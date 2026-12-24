@@ -62,14 +62,14 @@ Tokens are CSS variables in `app/globals.css` (space-separated RGB channels) and
 | `EmptyState` | What will be here, and the action that fills it |
 | `Dialog`, `FormDialog`, `ConfirmActionDialog` | Native `<dialog>`: focus stays inside and returns, Escape closes |
 | `Popover` | Menus of the top bar |
-| `Skeleton` | Loading; used by `app/app/loading.tsx` |
+| `Skeleton` | The place of something that is still loading |
 | `StatCard`, `MoneyTotals` | A figure with its name; one line per currency, because currencies are never added |
 
 Toasts (`useToast`) confirm something that finished and go away by themselves; one about a problem stays until it is closed. Errors people have to act on are shown as a `Notice` next to the form.
 
 ## States
 
-- **Loading**: `app/app/loading.tsx` for pages, `loading` on the button that was pressed.
+- **Loading**: `NavigationProgress` shows a bar from the click on a link until the next page is there, `loading` marks the button that was pressed. There is no `loading.tsx`: with one, every link on the screen makes the server start that page in advance, and a missing document answers 200.
 - **Empty**: every list has two empty states, "nothing yet" with the first action and "nothing matches" for a search.
 - **Error**: `app/app/error.tsx` and `app/error.tsx` offer a retry and a way out and show a reference, never the error itself.
 - **Not found**: `app/app/not-found.tsx`, `app/not-found.tsx`, and `app/share/not-found.tsx` for links that expired.

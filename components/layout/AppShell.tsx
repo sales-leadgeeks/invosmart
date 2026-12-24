@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 
 import { activeHref, MOBILE_TABS, NAV_SECTIONS, type NavItem } from "./navigation";
+import { NavigationProgress } from "./NavigationProgress";
 import { useSwitchWorkspace } from "./useSwitchWorkspace";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -220,6 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <NavigationProgress />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
         {t("nav.skipToContent")}
       </a>

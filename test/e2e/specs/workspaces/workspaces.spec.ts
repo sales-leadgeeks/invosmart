@@ -140,7 +140,8 @@ test(
     expect((await (await a.api.get(`/api/invoices/${invoice.id}`)).json()).data.id).toBe(invoice.id);
 
     const page = await (await _newBrowserContext(await outsider.api.request.storageState())).newPage();
-    await page.goto(`/app/workspaces/${org}`);
+    const response = await page.goto(`/app/workspaces/${org}`);
+    expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   },
 );
