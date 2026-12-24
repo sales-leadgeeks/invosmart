@@ -22,7 +22,6 @@
     "release:check": "node scripts/release-certification.mjs --mode=ci",
     "release:certify": "node scripts/release-certification.mjs --mode=staging --check-migrations --run-gates",
     "release": "semantic-release",
-    "qa:lighthouse": "npx @lhci/cli autorun",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",

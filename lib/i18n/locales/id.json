@@ -1591,7 +1591,8 @@
       "registeredEmail": "Terima kasih sudah mendaftar. Masuk dengan email dan kata sandi yang Anda pilih, lalu periksa email dari kami di kotak masuk Anda.",
       "passwordChanged": "Kata sandi Anda sudah diganti dan semua perangkat sudah keluar. Masuk dengan kata sandi yang baru.",
       "signedOutEverywhere": "Semua perangkat sudah keluar.",
-      "accountDeleted": "Akun Anda sudah dihapus."
+      "accountDeleted": "Akun Anda sudah dihapus.",
+      "metaDescription": "Masuk ke InvoSmart untuk membuat invoice, melihat siapa yang sudah membayar, dan memantau arus kas."
     },
     "signInErrors": {
       "CredentialsSignin": "Email atau kata sandi salah.",
@@ -1608,7 +1609,8 @@
       "name": "Nama Anda",
       "submit": "Buat akun",
       "haveAccount": "Sudah punya akun?",
-      "signIn": "Masuk"
+      "signIn": "Masuk",
+      "metaDescription": "Buat akun InvoSmart untuk mengirim invoice, menerima pembayaran online, dan mengingatkan klien dalam bahasa Indonesia atau Inggris."
     },
     "forgot": {
       "title": "Atur ulang kata sandi",

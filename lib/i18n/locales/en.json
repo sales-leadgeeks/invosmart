@@ -1591,7 +1591,8 @@
       "registeredEmail": "Thanks for signing up. Sign in with the email and password you chose, and check your inbox for an email from us.",
       "passwordChanged": "Your password was changed and you were signed out on every device. Sign in with the new one.",
       "signedOutEverywhere": "You were signed out on every device.",
-      "accountDeleted": "Your account was deleted."
+      "accountDeleted": "Your account was deleted.",
+      "metaDescription": "Sign in to InvoSmart to create invoices, see who has paid and follow your cash flow."
     },
     "signInErrors": {
       "CredentialsSignin": "The email or password is not correct.",
@@ -1608,7 +1609,8 @@
       "name": "Your name",
       "submit": "Create account",
       "haveAccount": "Already have an account?",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "metaDescription": "Create an InvoSmart account to send invoices, get paid online and remind clients in Indonesian or English."
     },
     "forgot": {
       "title": "Reset your password",

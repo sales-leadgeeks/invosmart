@@ -91,7 +91,6 @@ Going to production: the
 | `db:studio` | `npm run db:studio` | Open Prisma Studio GUI |
 | `local` | `npm run local` | Database, migrations, demo data and dev server in one command |
 | `db:seed` | `npm run db:seed` | Create the demo account and its data, once |
-| `qa:lighthouse` | `npm run qa:lighthouse` | Run Lighthouse audit |
 | `release` | `npm run release` | Trigger semantic release |
 
 ---

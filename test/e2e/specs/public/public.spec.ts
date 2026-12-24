@@ -53,19 +53,19 @@ test.describe("public pages: signed out", () => {
 
   test(
     "PUB-05 search engines find the public pages only, and signed links send no referrer",
-    { annotation: covers("/robots.txt", "/sitemap.xml", "/auth/login", "/share/[id]", "/receipts/[id]/verify") },
+    { annotation: covers("/robots.txt", "/sitemap.xml", "/auth/login", "/auth/forgot", "/auth/reset", "/share/[id]", "/receipts/[id]/verify") },
     async ({ page, request }) => {
       const sitemap = await (await request.get("/sitemap.xml")).text();
-      expect([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname)).toEqual(["/", "/privacy", "/terms"]);
+      expect([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname)).toEqual(["/", "/auth/login", "/auth/register", "/privacy", "/terms"]);
       expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /app/");
 
       const robots = page.locator('meta[name="robots"]').last();
-      for (const path of ["/", "/privacy", "/terms"]) {
+      for (const path of ["/", "/auth/login", "/auth/register?callbackUrl=%2Fapp%2Fclients", "/privacy", "/terms"]) {
         await page.goto(path);
         await expect(robots, path).toHaveAttribute("content", "index, follow");
         await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
       }
-      for (const path of ["/auth/login", "/auth/register", "/share/unknown?token=x", "/receipts/unknown/verify?token=x"]) {
+      for (const path of ["/auth/forgot", "/auth/reset", "/share/unknown?token=x", "/receipts/unknown/verify?token=x"]) {
         const response = await page.goto(path);
         await expect(robots, path).toHaveAttribute("content", /noindex/);
         expect(response?.headers()["referrer-policy"], path).toBe("no-referrer");

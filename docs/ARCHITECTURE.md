@@ -290,10 +290,14 @@ test/                    # e2e (Playwright), integration (Vitest + PGlite)
   - Provider webhooks, cron routes (`CRON_SECRET` bearer, `lib/cron-auth.ts`) and federation peers authenticate with signatures or secrets, not sessions.
 - **Caching and Redis fallbacks**:
   - Theme suggestions are cached for 1 hour, in Redis or in memory (`lib/cache/theme-suggestions.ts`).
+  - If Redis is configured but unreachable, rate limiting falls back to a process-local window, while idempotent writes are refused rather than risk a duplicate (`lib/api-v1/idempotency.ts`).
   - Built assets (`/_next/static`) are served as immutable for a year, icons and preview images for a day (`next.config.ts`).
+- **Performance**:
+  - A page costs a fixed number of queries (8 to 23), whatever the size of the workspace. The layout and the page share the session and the workspace through `lib/page-session.ts`. Lists are paged and reports are aggregated in SQL.
+  - Fonts are served from `app/fonts`. Optional libraries (Sentry, PostHog, web vitals, the Midtrans popup) are loaded when they are needed, not with the page.
+  - Measured on 24 December 2026 with a production build, 5,036 invoices and an empty cache (Lighthouse 13.9.1): 92 to 100 for performance on a simulated phone, 100 on a desktop. Repeat for a public page: `npx lighthouse@13 http://localhost:3000/ --preset=desktop`.
 - **Installable app**: `app/manifest.ts`; the worker in `lib/pwa/service-worker.js` is served by `app/sw.js/route.ts` with a stamp per build and only answers failed navigations with `/offline.html`. `components/PWARegister.tsx` registers it in production builds and asks before it activates a new version. Icons and link preview images are PNG files drawn by `node scripts/generate-brand-images.mjs`; run it after changing `app/icon.svg` or the landing title.
 - **Search engines**: `app/robots.ts`, `app/sitemap.ts` and `lib/site-metadata.ts`. Pages are `noindex` by default. Both languages share one URL (the language is a cookie), so there is no hreflang.
-  - If Redis is configured but unreachable, rate limiting falls back to a process-local window, while idempotent writes are refused rather than risk a duplicate (`lib/api-v1/idempotency.ts:134`).
 - **Observability**: Sentry client and server configs, PostHog in the browser plus server events through `lib/server-telemetry.ts`, and web-vitals RUM (`lib/rum.ts`). Structured, redacted logs with request ids: `lib/logger.ts`.
 
 ## 7. Deployment

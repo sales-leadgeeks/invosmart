@@ -78,7 +78,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | # | Item | Status | Notes |
 |---|---|---|---|
 | 37 | Structured logs, liveness and readiness, server events from cron | `done` | JSON logs with request ids and redaction, `/api/health/live` and `/ready`, server events that work from cron jobs |
-| 38 | Performance and Lighthouse targets, self-hosted fonts | `todo` | |
+| 38 | Performance and Lighthouse targets, self-hosted fonts | `in progress` | Queries, bundles and public pages done; dashboard accessibility needs the merge of 31–34 |
 | 39 | Coverage thresholds | `todo` | |
 | 40 | Demo seed, one-command setup, go-live checklist | `done` | `npm run local` starts everything after `npm install`; `npm run db:seed` makes a demo workspace through the app's services; checklist in [DEPLOYMENT.md](./DEPLOYMENT.md#go-live-checklist) |
 

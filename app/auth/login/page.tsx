@@ -3,12 +3,15 @@ import type { Metadata } from "next";
 import { callbackPath } from "@/lib/auth/callback-url";
 import { isEmailConfigured } from "@/lib/email/send";
 import { getI18n } from "@/lib/i18n/server";
+import { publicPageMetadata } from "@/lib/site-metadata";
 import { isGoogleConfigured } from "@/server/auth";
 
 import { LoginForm } from "./LoginForm";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getI18n()).t("auth.signIn.title") };
+  const { t, locale } = await getI18n();
+  const title = t("auth.signIn.title");
+  return { title, ...publicPageMetadata({ path: "/auth/login", title, description: t("auth.signIn.metaDescription"), locale }) };
 }
 
 type SearchParams = Record<string, string | string[] | undefined>;
