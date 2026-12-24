@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 
@@ -32,7 +33,9 @@ const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
   const currentLink = useRef<HTMLAnchorElement>(null);
 
   // The list is longer than a small screen.
-  useEffect(() => currentLink.current?.scrollIntoView({ block: "nearest" }), [current]);
+  useEffect(() => {
+    currentLink.current?.scrollIntoView({ block: "nearest" });
+  }, [current]);
 
   return (
     <nav aria-label={t("nav.mainNavigation")} className="flex flex-col gap-5">
@@ -178,11 +181,10 @@ const MobileTabs = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 /** Full menu on phones and tablets: a native modal dialog, so focus stays inside. */
 const MobileMenu = ({ onClose }: { onClose: () => void }) => {
   const { t } = useTranslation();
+  const ref = useModalDialog();
   return (
     <dialog
-      ref={(dialog) => {
-        if (dialog && !dialog.open) dialog.showModal();
-      }}
+      ref={ref}
       aria-label={t("nav.mainNavigation")}
       onCancel={onClose}
       onClick={(event) => {

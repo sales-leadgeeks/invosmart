@@ -30,14 +30,16 @@ export function ImportResults({ kind, report: { counts, items }, error, importin
   return (
     <Card>
       <CardHeader title={t("imports.check.title")} description={t("imports.check.description")} />
-      <dl className="grid grid-cols-3 gap-4 px-4 py-4 sm:px-5" role="status">
+      <div role="status">
+        <dl className="grid grid-cols-3 gap-4 px-4 py-4 sm:px-5">
         {(["new", "exists", "invalid"] as const).map((outcome) => (
           <div key={outcome}>
             <dt className="text-sm text-muted">{t(`imports.check.${outcome}`)}</dt>
             <dd className="mt-0.5 text-xl font-semibold">{format.number(counts[outcome])}</dd>
           </div>
         ))}
-      </dl>
+        </dl>
+      </div>
       <Table label={t("imports.check.title")} className="border-t border-line">
         <thead>
           <tr>

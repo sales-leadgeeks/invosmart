@@ -47,11 +47,11 @@ const mix = (from: Rgb, to: Rgb, amount: number): Rgb =>
 const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [15, 23, 42];
 
-/** Moves `color` towards `target` until it has `ratio` contrast with `against`. */
-const ensureContrast = (color: Rgb, against: Rgb, target: Rgb, ratio: number): Rgb => {
+/** Moves `color` towards `target` until it has `ratio` contrast with every background. */
+const ensureContrast = (color: Rgb, backgrounds: Rgb[], target: Rgb, ratio: number): Rgb => {
   for (let step = 0; step <= 20; step += 1) {
     const candidate = mix(color, target, step / 20);
-    if (contrastRatio(candidate, against) >= ratio) return candidate;
+    if (backgrounds.every((background) => contrastRatio(candidate, background) >= ratio)) return candidate;
   }
   return target;
 };
@@ -68,9 +68,10 @@ export const themeVariables = ({ primary, mode }: ThemeShape): Record<string, st
   const onPrimary = contrastRatio(primaryRgb, BLACK) >= 4.5 ? BLACK : WHITE;
   return {
     "--color-primary": channels(primaryRgb),
-    "--color-primary-fill": channels(onPrimary === WHITE ? ensureContrast(primaryRgb, WHITE, BLACK, 4.6) : primaryRgb),
+    "--color-primary-fill": channels(onPrimary === WHITE ? ensureContrast(primaryRgb, [WHITE], BLACK, 4.6) : primaryRgb),
     "--color-on-primary": channels(onPrimary),
-    "--color-primary-ink": channels(ensureContrast(primaryRgb, SURFACES[mode], readable, 4.6)),
+    // Also on its own tint, `bg-primary/15` to `/20`: the current page, the avatar.
+    "--color-primary-ink": channels(ensureContrast(primaryRgb, [SURFACES[mode], mix(SURFACES[mode], primaryRgb, 0.2)], readable, 4.6)),
   };
 };
 

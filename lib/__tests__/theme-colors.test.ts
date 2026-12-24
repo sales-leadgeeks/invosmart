@@ -15,6 +15,8 @@ describe("theme colors", () => {
         const pair = (left: string, right: [number, number, number]) => contrastRatio(rgb(variables[left]), right);
         expect(pair("--color-primary-fill", rgb(variables["--color-on-primary"])), `${color} fill`).toBeGreaterThanOrEqual(4.5);
         expect(pair("--color-primary-ink", surfaces[mode]), `${color} ink ${mode}`).toBeGreaterThanOrEqual(4.5);
+        const tint = surfaces[mode].map((base, index) => Math.round(base + ([r, g, b][index] - base) * 0.2)) as [number, number, number];
+        expect(pair("--color-primary-ink", tint), `${color} ink on its tint ${mode}`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

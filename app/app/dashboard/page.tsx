@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui/Card";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
+import { StatCard } from "@/components/ui/StatCard";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { toCalendarDate, toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -72,19 +73,17 @@ export default async function DashboardPage() {
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {tiles.map(({ label, href, value, note }) => (
-          <Card key={label}>
-            <CardBody>
-              <dl>
-                <dt className="text-sm text-muted">
-                  <Link href={href} className="underline-offset-2 hover:underline">
-                    {label}
-                  </Link>
-                </dt>
-                <dd className="mt-1 text-base font-semibold tabular-nums sm:text-xl">{value}</dd>
-                {note ? <dd className="mt-0.5 text-xs text-muted">{note}</dd> : null}
-              </dl>
-            </CardBody>
-          </Card>
+          <StatCard
+            key={label}
+            label={
+              <Link href={href} className="underline-offset-2 hover:underline">
+                {label}
+              </Link>
+            }
+            note={note}
+          >
+            {value}
+          </StatCard>
         ))}
       </div>
 

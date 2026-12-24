@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
+import { StatCard } from "@/components/ui/StatCard";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { portalLink } from "@/lib/clients/portal";
 import { billedInvoices } from "@/lib/clients/statement";
@@ -78,21 +79,16 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
       ) : null}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-5">
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {[
               { label: t("clients.received"), totals: received },
               { label: t("dashboard.outstanding"), totals: outstanding },
             ].map(({ label, totals }) => (
-              <Card key={label}>
-                <CardBody>
-                  <dt className="text-sm text-muted">{label}</dt>
-                  <dd className="mt-1 text-xl font-semibold">
-                    <MoneyTotals totals={totals} emptyCurrency={client.currency} />
-                  </dd>
-                </CardBody>
-              </Card>
+              <StatCard key={label} label={label}>
+                <MoneyTotals totals={totals} emptyCurrency={client.currency} />
+              </StatCard>
             ))}
-          </dl>
+          </div>
           <Card>
             <CardHeader
               title={t("dashboard.recentInvoices")}
