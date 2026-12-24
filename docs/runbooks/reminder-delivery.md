@@ -343,5 +343,4 @@ The response is `{ "success": true, "summary": { scanned, materialized, claimed,
 > **Gap:** no bounce/complaint feedback into `InvoiceReminderDelivery`.
 >
 > **Gap:** no rotation procedure for `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`.
->
-> **Gap:** `auditDelivery` emits a `invoice_reminder_delivery` PostHog event through `trackEvent` in `lib/telemetry.ts`, which is the browser SDK (`posthog-js`) initialised by `components/telemetry/TelemetryProvider.tsx`. Whether it captures anything from a server-side cron run was not verified; do not rely on PostHog for reminder health. The `AuditLog` rows are the reliable record.
+

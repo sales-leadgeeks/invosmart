@@ -10,7 +10,7 @@ import { resend } from "@/lib/email/resend";
 import { documentRelations } from "@/lib/invoices/issuer";
 import type { InvoiceDocument } from "@/lib/invoices/pdf";
 import { formatMoney } from "@/lib/money";
-import { trackEvent } from "@/lib/telemetry";
+import { captureServerEvent } from "@/lib/server-telemetry";
 import { decryptWorkspaceSecret } from "@/lib/team/secrets";
 import { sendSlackWebhook } from "@/lib/team/slack";
 
@@ -531,7 +531,7 @@ const auditDelivery = (
       ...details,
     },
   });
-  void trackEvent("invoice_reminder_delivery", {
+  void captureServerEvent("invoice_reminder_delivery", {
     organizationId: occurrence.organizationId,
     occurrenceId: occurrence.id,
     deliveryId: delivery.id,

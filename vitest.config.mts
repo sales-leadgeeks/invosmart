@@ -16,7 +16,6 @@ export default defineConfig({
       { find: /^@prisma\/client$/, replacement: path.resolve(__dirname, "test/mocks/prisma-client.ts") },
       { find: /^bcrypt$/, replacement: path.resolve(__dirname, "test/mocks/bcrypt.ts") },
       { find: /^posthog-js$/, replacement: path.resolve(__dirname, "test/mocks/posthog-js.ts") },
-      { find: /^posthog-node$/, replacement: path.resolve(__dirname, "test/mocks/posthog-node.ts") },
       { find: /^@sentry\/nextjs$/, replacement: path.resolve(__dirname, "test/mocks/sentry-nextjs.ts") },
       { find: /^@sentry\/core$/, replacement: path.resolve(__dirname, "test/mocks/sentry-core.ts") },
       { find: /^reactflow\/dist\/style\.css$/, replacement: path.resolve(__dirname, "test/mocks/empty.css") },
