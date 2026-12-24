@@ -115,14 +115,15 @@ export const isAiConfigured = (env: Record<string, string | undefined> = process
 
 type ChatRequest = Omit<Parameters<ReturnType<typeof createClient>["chat"]["completions"]["create"]>[0], "model">;
 
-const askModel = async <Draft>(kind: string, request: ChatRequest, parse: (content: string) => Draft): Promise<Draft> => {
+/** One model call whose answer `parse` turns into data. Every failure has a code the UI can explain. */
+export const askModel = async <Answer>(kind: string, request: ChatRequest, parse: (content: string) => Answer): Promise<Answer> => {
   if (!isAiConfigured()) throw new DomainError("AI_NOT_CONFIGURED", "AI features are not configured", 503);
   let content: string;
   try {
     const answer = await createClient().chat.completions.create({ model: DEFAULT_MODEL, ...request });
     content = answer.choices[0]?.message?.content ?? "";
   } catch (error) {
-    console.error("ai draft request failed", { kind, name: error instanceof Error ? error.name : "unknown" });
+    console.error("ai request failed", { kind, name: error instanceof Error ? error.name : "unknown" });
     throw new DomainError("AI_UNAVAILABLE", "The AI service did not answer", 502);
   }
   try {

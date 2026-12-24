@@ -7,11 +7,11 @@ import { SortableTh } from "@/components/lists/SortableTh";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
-import { getInvoiceCurrencies } from "@/lib/analytics";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import { markUserOverdueInvoices } from "@/lib/invoices";
+import { getInvoiceCurrencies } from "@/lib/invoices/currencies";
 import { balanceDue } from "@/lib/invoices/ledger";
 import { listInvoices, parseInvoiceListQuery } from "@/lib/invoices/list";
 import { loadAppPage } from "@/lib/invoices/page-data";
@@ -32,7 +32,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   await markUserOverdueInvoices(db, userId, new Date(), organizationId);
   const [{ invoices, counts, pagination }, currencies, client] = await Promise.all([
     listInvoices(db, scope, query, settings.timeZone),
-    getInvoiceCurrencies(scope),
+    getInvoiceCurrencies(db, scope),
     query.clientId ? db.client.findFirst({ where: { id: query.clientId, ...scope }, select: { name: true } }) : null,
   ]);
   const filtered = Boolean(query.q || query.status || query.clientId || query.currency || query.from || query.to);

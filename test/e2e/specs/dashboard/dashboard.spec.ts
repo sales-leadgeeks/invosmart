@@ -11,12 +11,9 @@
 // - Auto-OVERDUE: GET /api/invoices/<id> turns a SENT/UNPAID invoice with a
 //   past dueAt into OVERDUE (isInvoiceOverdue); GET /api/invoices also runs
 //   markUserOverdueInvoices for the workspace.
-// - /app/dashboard/insight (server page, getRevenueInsight) renders h1
-//   "Insight pembayaran real-time" and, client-only, RevenueInsightView:
-//   "Monthly Revenue (Last 6 Months)", "Paid vs Overdue invoices", the fastest
-//   paying client and the overdue clients list. GET /api/insight/revenue
-//   returns the same RevenueInsight: months (6), revenue/paid/overdue per month
-//   by issuedAt, topClient, overdueClients.
+// - GET /api/insight/revenue (lib/reports/insight.ts): six months of money
+//   received by payment month, paid and overdue counts, topClient (fastest to
+//   pay) and overdueClients. The page for it is /app/reports (reports.spec.ts).
 // - Paid invoices come from factory.payInvoiceViaMidtrans (real attempt +
 //   signed settlement), which records exactly one Payment per invoice.
 import type { Page } from "@playwright/test";
@@ -103,10 +100,10 @@ test.describe("dashboard", () => {
   );
 
   test(
-    "DSH-02 /app/dashboard/insight renders the insight headings; GET /api/insight/revenue totals match",
-    { annotation: covers("/app/dashboard/insight", "/api/insight/revenue") },
+    "DSH-02 GET /api/insight/revenue counts the money received and names the overdue client",
+    { annotation: covers("/api/insight/revenue") },
     async ({ isolatedUser }) => {
-      const { page, api, factory } = isolatedUser;
+      const { api, factory } = isolatedUser;
       const { paidA, paidB, late, revenue } = await seedPaidAndOverdue(factory, api);
 
       const response = await api.get("/api/insight/revenue");
@@ -120,21 +117,12 @@ test.describe("dashboard", () => {
       expect(insight.revenue.at(-1)).toBe(revenue);
       expect(insight.overdueClients).toEqual([late.client]);
       expect([paidA.client, paidB.client]).toContain(insight.topClient?.client);
-
-      await page.goto("/app/dashboard/insight");
-      await expect(page.getByRole("heading", { level: 1, name: "Insight pembayaran real-time" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Monthly Revenue (Last 6 Months)" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Paid vs Overdue invoices" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: /Klien paling cepat membayar/ })).toBeVisible();
-      await expect(page.getByRole("heading", { name: /Klien dengan invoice overdue/ })).toBeVisible();
-      await expect(page.getByText(insight.topClient!.client, { exact: true })).toBeVisible();
-      await expect(page.getByRole("listitem").filter({ hasText: late.client })).toBeVisible();
     },
   );
 
   test(
-    "DSH-03 an empty workspace renders the dashboard and insight empty states without page errors",
-    { annotation: covers("/app/dashboard", "/api/invoices", "/app/dashboard/insight", "/api/insight/revenue") },
+    "DSH-03 an empty workspace renders the dashboard empty state and has no revenue, without page errors",
+    { annotation: covers("/app/dashboard", "/api/invoices", "/api/insight/revenue") },
     async ({ isolatedUser, guards }) => {
       const { page, api } = isolatedUser;
 
@@ -147,11 +135,6 @@ test.describe("dashboard", () => {
       await expect(statValue(page, "Invoice overdue")).toHaveText("0");
       await expect(radioCount(page, "All")).toHaveText("0");
       await expect(page.getByText("Ups, dashboard kami lagi bermasalah")).toHaveCount(0);
-
-      await page.goto("/app/dashboard/insight");
-      await expect(page.getByRole("heading", { level: 1, name: "Insight pembayaran real-time" })).toBeVisible();
-      await expect(page.getByText("Belum ada data pembayaran untuk menentukan klien tercepat.")).toBeVisible();
-      await expect(page.getByText("Tidak ada klien yang terlambat membayar saat ini.")).toBeVisible();
 
       const insight = (await (await api.get("/api/insight/revenue")).json()) as RevenueInsight;
       expect(sum(insight.revenue) + sum(insight.paid) + sum(insight.overdue)).toBe(0);

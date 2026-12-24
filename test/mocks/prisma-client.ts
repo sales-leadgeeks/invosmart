@@ -183,6 +183,19 @@ class FederationInboundEventDelegate {
   deleteMany = vi.fn();
 }
 
+/** Fragments for $queryRaw; the double of $queryRaw never reads them. */
+export const Prisma = {
+  sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
+  raw: (text: string) => ({ strings: [text], values: [] }),
+};
+
+class ExpenseDelegate {
+  count = vi.fn();
+  create = vi.fn();
+  findMany = vi.fn();
+  groupBy = vi.fn();
+}
+
 export class PrismaClient {
   // Interactive transactions run the callback against this same client.
   $transaction = vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(this));
@@ -198,6 +211,7 @@ export class PrismaClient {
   invoiceEvent = new InvoiceEventDelegate();
   creditNote = new CreditNoteDelegate();
   auditLog = new AuditLogDelegate();
+  expense = new ExpenseDelegate();
   client = new ClientDelegate();
   invoiceTemplate = new InvoiceTemplateDelegate();
   featureFlag = new FeatureFlagDelegate();

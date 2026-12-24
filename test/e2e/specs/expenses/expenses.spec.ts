@@ -57,7 +57,7 @@ test.describe("expenses", () => {
   test(
     "EXN-02 a scanned receipt becomes an expense by default, or an invoice draft, after a review",
     { annotation: covers("/app/receipts/scan", "/api/receipts/ai-scan", "/api/expenses") },
-    async ({ isolatedUser }) => {
+    async ({ isolatedUser, stub }) => {
       const { page, api } = isolatedUser;
       await page.goto("/app/receipts/scan");
       await expect(page.getByText("The photo is only read, not stored.")).toBeVisible();
@@ -68,6 +68,9 @@ test.describe("expenses", () => {
       await expect(page.getByLabel("Date", { exact: true })).toHaveValue("2026-08-14");
       await expect(page.getByLabel(/Amount paid/)).toHaveValue("283050");
       await expect(page.getByLabel(/Tax in the amount/)).toHaveValue("28050");
+      const calls = await stub.requests("/openai/v1/chat/completions");
+      expect(calls).toHaveLength(1);
+      expect(calls[0].body, "the photo is sent inline, never as a link").toContain('"url":"data:image/jpeg;base64,');
 
       await page.getByRole("radio", { name: /^Invoice draft/ }).check();
       await expect(page.getByRole("combobox", { name: "Client" })).toHaveValue("Toko Stub Mart");

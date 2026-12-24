@@ -46,8 +46,6 @@
     "dashboardDesc": "Ikhtisar performa & aktivitas",
     "clients": "Klien",
     "clientsDesc": "Kelola klien Anda",
-    "insightAnalytics": "Analisis Wawasan",
-    "insightAnalyticsDesc": "Tren revenue dan status pembayaran",
     "manualInvoice": "Invoice Manual",
     "manualInvoiceDesc": "Susun invoice profesional secara manual",
     "aiGenerator": "Generator AI",
@@ -777,19 +775,14 @@
       "withoutDueDate": "Tanpa jatuh tempo"
     },
     "profit": {
-      "description": "{basis} dikurangi pengeluaran, per bulan. {tax}",
       "basis": "Pendapatan",
       "bases": {
         "received": "Uang diterima",
         "invoiced": "Ditagih"
       },
-      "basisDescriptions": {
-        "received": "Uang yang diterima pada tanggal pembayarannya",
-        "invoiced": "Invoice pada tanggal terbitnya, setelah nota kredit,"
-      },
       "tax": "Pajak",
-      "taxExcluded": "tanpa pajak",
-      "taxIncluded": "termasuk pajak",
+      "taxExcluded": "Tanpa pajak",
+      "taxIncluded": "Termasuk pajak",
       "taxExcludedDescription": "Jumlah tanpa pajak: pajak yang Anda pungut bukan pendapatan.",
       "taxIncludedDescription": "Jumlah termasuk pajak.",
       "month": "Bulan",
@@ -797,7 +790,29 @@
       "profit": "Laba",
       "chart": "Pendapatan dan pengeluaran per bulan",
       "byCategory": "Pengeluaran per kategori",
-      "noExpenses": "Tidak ada pengeluaran di periode ini."
+      "noExpenses": "Tidak ada pengeluaran di periode ini.",
+      "descriptions": {
+        "received": "Uang diterima dikurangi pengeluaran, per bulan. Pendapatan dihitung pada tanggal pembayaran.",
+        "invoiced": "Invoice dikurangi nota kredit dan pengeluaran, per bulan. Pendapatan dihitung pada tanggal terbit, sudah dibayar atau belum."
+      }
     }
+  },
+  "insight": {
+    "description": "{period}. Jumlahnya adalah uang yang diterima dan dikeluarkan, termasuk pajak.",
+    "summary": "Ringkasan AI",
+    "summaryDescription": "AI membaca angka di halaman ini dan menyebutkan yang menonjol.",
+    "ask": "Tulis ringkasan",
+    "askAgain": "Tulis ulang",
+    "whatStandsOut": "Yang menonjol",
+    "nextStep": "Langkah berikutnya",
+    "disclaimer": "Ditulis oleh AI. Cocokkan dengan angka di bawah sebelum bertindak.",
+    "received": "Diterima",
+    "expenses": "Pengeluaran",
+    "outstanding": "Belum dibayar",
+    "overdue": "Lewat jatuh tempo",
+    "byMonth": "Diterima dan dikeluarkan per bulan",
+    "paidInvoices": "Invoice lunas",
+    "topClients": "Klien dengan pembayaran terbesar",
+    "allReports": "Semua laporan"
   }
 }

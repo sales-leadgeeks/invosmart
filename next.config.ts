@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
   },
+  async redirects() {
+    return [{ source: "/app/dashboard/insight", destination: "/app/reports", permanent: true }];
+  },
   async headers() {
     return [
       {

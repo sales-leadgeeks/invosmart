@@ -46,8 +46,6 @@
     "dashboardDesc": "Performance overview & activity",
     "clients": "Clients",
     "clientsDesc": "Manage your customers",
-    "insightAnalytics": "Insight Analytics",
-    "insightAnalyticsDesc": "Revenue trends and payment status",
     "manualInvoice": "Manual Invoice",
     "manualInvoiceDesc": "Create professional invoices manually",
     "aiGenerator": "AI Generator",
@@ -777,19 +775,14 @@
       "withoutDueDate": "No due date"
     },
     "profit": {
-      "description": "{basis} minus expenses, by month. {tax}",
       "basis": "Income",
       "bases": {
         "received": "Money received",
         "invoiced": "Invoiced"
       },
-      "basisDescriptions": {
-        "received": "Money received on its payment date",
-        "invoiced": "Invoices on their issue date, minus credit notes,"
-      },
       "tax": "Tax",
-      "taxExcluded": "without tax",
-      "taxIncluded": "tax included",
+      "taxExcluded": "Without tax",
+      "taxIncluded": "Tax included",
       "taxExcludedDescription": "Amounts are without tax: the tax you charge is not income.",
       "taxIncludedDescription": "Amounts include tax.",
       "month": "Month",
@@ -797,7 +790,29 @@
       "profit": "Profit",
       "chart": "Income and expenses by month",
       "byCategory": "Expenses by category",
-      "noExpenses": "No expenses in this period."
+      "noExpenses": "No expenses in this period.",
+      "descriptions": {
+        "received": "Money received minus expenses, by month. Income counts on the payment date.",
+        "invoiced": "Invoices minus credit notes and expenses, by month. Income counts on the issue date, paid or not."
+      }
     }
+  },
+  "insight": {
+    "description": "{period}. Amounts are money received and spent, tax included.",
+    "summary": "AI summary",
+    "summaryDescription": "AI reads the numbers on this page and says what stands out.",
+    "ask": "Write a summary",
+    "askAgain": "Write again",
+    "whatStandsOut": "What stands out",
+    "nextStep": "Next step",
+    "disclaimer": "Written by AI. Check it against the numbers below before you act on it.",
+    "received": "Received",
+    "expenses": "Expenses",
+    "outstanding": "Outstanding",
+    "overdue": "Overdue",
+    "byMonth": "Received and spent by month",
+    "paidInvoices": "Paid invoices",
+    "topClients": "Clients who paid the most",
+    "allReports": "All reports"
   }
 }

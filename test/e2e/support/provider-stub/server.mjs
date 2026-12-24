@@ -56,7 +56,7 @@ const pickFixtureName = (body) => {
   const t = text.toLowerCase();
   if (t.includes("malformed")) return "completion-malformed";
   if (t.includes("palet warna")) return "theme-suggest";
-  if (t.includes("analis finansial")) return "insight";
+  if (t.includes("financial summary")) return "insight";
   if (t.includes("governance explainer")) return "explain";
   return "invoice-draft";
 };

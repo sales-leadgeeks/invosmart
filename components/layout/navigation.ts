@@ -47,7 +47,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: "nav.sectionReports",
     items: [
-      { href: "/app/dashboard/insight", label: "nav.insightAnalytics", icon: BarChart3 },
+      { href: "/app/reports", label: "nav.reports", icon: BarChart3 },
       { href: "/app/insight", label: "nav.aiInsights", icon: LineChart },
     ],
   },
@@ -72,7 +72,7 @@ export const MOBILE_TABS: NavItem[] = [
   { href: "/app/clients", label: "nav.clients", icon: UsersRound },
 ];
 
-/** The deepest matching destination, so /app/dashboard/insight does not also light up /app/dashboard. */
+/** The deepest matching destination, so /app/invoices/templates does not also light up /app/invoices. */
 export const activeHref = (pathname: string, items: NavItem[]): string | undefined =>
   items
     .map((item) => item.href)
