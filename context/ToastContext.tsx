@@ -62,11 +62,8 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
       const record: ToastRecord = { id, ...toast };
       setToasts((current) => [...current, record]);
 
-      const timeout = window.setTimeout(() => {
-        dismiss(id);
-      }, AUTO_DISMISS_MS);
-
-      timeouts.current.set(id, timeout);
+      // A problem stays until it was read.
+      if (toast.variant !== "error") timeouts.current.set(id, window.setTimeout(() => dismiss(id), AUTO_DISMISS_MS));
 
       return id;
     },
@@ -115,7 +112,7 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
 export const useToast = () => {
   const context = useContext(ToastContext);
   if (!context) {
-    throw new Error("useToast harus digunakan di dalam ToastProvider");
+    throw new Error("useToast must be used within a ToastProvider");
   }
   return context;
 };

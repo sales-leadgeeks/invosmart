@@ -402,14 +402,14 @@ export async function inviteMember(
   organizationId: string,
   input: { email: string; role?: "ADMIN" | "MEMBER" | "VIEWER" },
 ): Promise<{ invitation: Json & { id: string; email: string; role: string }; token: string }> {
-  const body = await expectJson<{ data: Json & { id: string; email: string; role: string }; token: string }>(
+  const { data } = await expectJson<{ data: Json & { id: string; email: string; role: string; token: string } }>(
     await apiRequest(request, "POST", `/api/workspaces/${encodeURIComponent(organizationId)}/invitations`, {
       data: { email: input.email, role: input.role ?? "MEMBER" },
     }),
     201,
     "POST /api/workspaces/[id]/invitations",
   );
-  return { invitation: body.data, token: body.token };
+  return { invitation: data, token: data.token };
 }
 
 /**

@@ -21,5 +21,5 @@ export const GET = workspaceRoute<Params>(options, async ({ params }) =>
 /** The answer is the only time the token of the link can be read. */
 export const POST = workspaceRoute<Params>(options, async ({ request, actor, params }) => {
   const { invitation, token } = await createInvitation(db, { ...actor, organizationId: params.id }, await readJson(request, InvitationSchema));
-  return NextResponse.json({ data: invitation, token }, { status: 201 });
+  return NextResponse.json({ data: { ...invitation, token } }, { status: 201 });
 });

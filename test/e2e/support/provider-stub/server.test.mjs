@@ -99,7 +99,7 @@ test("posthog queries: answered by name, only for a key and a known query", asyn
 
 test("openai: default, keyword, image and header selection", async () => {
   assert.equal((await content(await chat("buat invoice"))).client, "Acme Stub Co");
-  assert.equal((await content(await chat("Suggest a primary and an accent colour that suit a brand"))).primary, "#0F766E");
+  assert.equal((await content(await chat("Suggest a brand color for a business"))).primary, "#0F766E");
   assert.ok((await content(await chat("Financial summary: {}"))).recommendation);
   const agent = await post("/openai/v1/chat/completions", { messages: [{ role: "system", content: "You explain a page speed suggestion to..." }, { role: "user", content: "{}" }] });
   assert.ok((await content(agent)).why);

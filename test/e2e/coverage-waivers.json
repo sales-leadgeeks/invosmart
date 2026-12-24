@@ -9,7 +9,7 @@
     {
       "route": "/app/workspace-invitations",
       "status": "no-route",
-      "reason": "There is no invitations index page; only /app/workspace-invitations/accept exists (WS-04/WS-05). Invitation links (WorkspaceInvitationPanel.tsx) point at /accept?token=..., so nothing links to the index."
+      "reason": "There is no invitations index page; only /app/workspace-invitations/accept exists (WS-04/WS-05). Invitation links (app/app/workspaces/[id]/Invitations.tsx) point at /accept?token=..., so nothing links to the index."
     },
     {
       "route": "/receipts/[id]",

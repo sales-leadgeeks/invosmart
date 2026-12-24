@@ -69,7 +69,7 @@ const pickFixtureName = (body) => {
   if (hasImage) return "receipt-scan";
   const t = text.toLowerCase();
   if (t.includes("malformed")) return "completion-malformed";
-  if (t.includes("accent colour")) return "theme-suggest";
+  if (t.includes("suggest a brand color")) return "theme-suggest";
   if (t.includes("financial summary")) return "insight";
   return "invoice-draft";
 };

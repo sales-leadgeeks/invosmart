@@ -13,7 +13,7 @@ Every maintained document, one line each. If you add a doc, add it here. If two 
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md): components, boundaries, data flow, diagrams.
 - [adr/](./adr/README.md): Architecture Decision Records 001–015; superseded records point to their replacement.
-- [DESIGN.md](./DESIGN.md): UI/UX design system (glassmorphism tokens, typography, layout).
+- [DESIGN.md](./DESIGN.md): design system: tokens, components, layout, charts, accessibility, voice.
 
 ## Product
 

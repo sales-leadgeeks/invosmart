@@ -1,4 +1,5 @@
 import { isValidLocale, type Locale } from "@/lib/i18n/core";
+import { balanceDue } from "@/lib/invoices/ledger";
 import { DEFAULT_THEME, normalizeHex } from "@/lib/theme/colors";
 import { DEFAULT_TIME_ZONE } from "@/lib/tax";
 
@@ -16,6 +17,7 @@ type DocumentOwner = {
     email: string | null;
     phone: string | null;
     taxId: string | null;
+    paymentInstructions: string | null;
     timeZone: string;
     documentLocale: string;
     logoUrl: string | null;
@@ -63,6 +65,10 @@ export const issuerOf = ({ organization, user }: DocumentOwner): Issuer => {
     font: font === "serif" || font === "mono" ? font : "sans",
   };
 };
+
+/** Payment instructions for the document, while there is something to pay. */
+export const howToPay = (invoice: Pick<DocumentOwner, "organization"> & Parameters<typeof balanceDue>[0]): string | null =>
+  invoice.status === "DRAFT" || balanceDue(invoice) > 0 ? (invoice.organization?.paymentInstructions ?? null) : null;
 
 /** Language for the recipient: their own setting, else the workspace's. */
 export const documentLocale = ({ organization, client_rel }: Pick<DocumentOwner, "organization" | "client_rel">): Locale => {

@@ -2,7 +2,7 @@ import type { CreditNoteRow, Db } from "@/lib/db";
 import { createTranslator, type Translate } from "@/lib/i18n/core";
 import { createFormatter } from "@/lib/i18n/format";
 import { readLineItems } from "@/lib/invoices/documents";
-import { documentLocale, documentRelations, documentTimeZone, issuerOf, type Issuer } from "@/lib/invoices/issuer";
+import { documentLocale, documentRelations, documentTimeZone, howToPay, issuerOf, type Issuer } from "@/lib/invoices/issuer";
 import { balanceDue } from "@/lib/invoices/ledger";
 import { safeRequest } from "@/lib/net/safe-request";
 import { renderDocumentPdf } from "@/lib/pdf/document";
@@ -68,6 +68,7 @@ export const renderInvoicePdf = async (invoice: InvoiceDocument): Promise<Uint8A
     taxInclusive: invoice.taxInclusive,
     total: invoice.total,
     settlement: settlementRows(invoice, t),
+    howToPay: howToPay(invoice),
     notes: invoice.notes,
   });
 };

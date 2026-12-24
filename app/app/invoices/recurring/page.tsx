@@ -68,7 +68,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
                 <tbody>
                   {schedules.map((schedule) => (
                     <Tr key={schedule.id}>
-                      <Td className="min-w-36 font-medium">
+                      <Td className="font-medium sm:min-w-36">
                         <Link href={`${BASE_PATH}/${schedule.id}`} className="text-primary-ink underline-offset-2 hover:underline">
                           {schedule.client}
                         </Link>

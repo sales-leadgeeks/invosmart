@@ -60,7 +60,7 @@ export const registerAccount = async (db: Db, input: RegisterInput, request: Acc
 
   try {
     const user = await createUserWithPersonalWorkspace<{ id: string; name: string | null; email: string }>(
-      { name, email, password },
+      { name, email, password, locale: request.locale },
       db as unknown as WorkspaceDatabase,
     );
     void logAuditEvent({

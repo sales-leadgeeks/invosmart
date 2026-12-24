@@ -160,6 +160,7 @@ timestamps support the versioned customer API without exposing raw secrets.
 | `20261224140000_recurring_invoices` | `RecurringInvoice` and the link from an invoice to its occurrence |
 | `20261224150000_quotes_and_portal` | `Quote`, `Invoice.quoteId`, `Client.portalVersion` |
 | `20261224160000_events_and_delivery_health` | `Notification`, `WebhookEndpoint`, `WebhookDelivery`, `Client.emailProblem`, delivery results on reminders |
+| `20261227100000_workspace_setup` | `Organization.paymentInstructions` and `Organization.setupSkipped` |
 
 ---
 
@@ -228,7 +229,7 @@ erDiagram
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
 | `User` | Account identity: credentials (bcrypt `password`, null for Google-only accounts), `emailVerifiedAt` (when the address was last proven), `sessionVersion` (copied into session tokens; raising it signs out every session), `deletedAt` (the person deleted the account; only an empty row is left), two-factor (`twoFactorSecret` encrypted like Slack URLs, `twoFactorEnabledAt`, `twoFactorLastStep` against reuse of a code), branding and theme preferences, `locale`, `defaultCurrency`. `activeOrganizationId` is only a hint and is always rechecked against `Membership`. | Has memberships, invoices, clients, templates, audit logs, sent invitations, created API keys. `email` is unique. | Global identity | — |
-| `Organization` | A workspace. Every signup gets a personal one (`lib/workspace-provisioning.ts`). Holds branding, currency, time zone, document language, business details and tax settings. `closedAt` is set when the owner closed it: nobody has access and only financial records are left. | Owns members, invoices, clients, templates, invitations, notification endpoints, reminder rules, API keys. | Root of a tenant | — |
+| `Organization` | A workspace. Every signup gets a personal one (`lib/workspace-provisioning.ts`). Holds branding, currency, time zone, document language, business details, payment instructions (`paymentInstructions`, printed on open invoices), tax settings and whether the setup checklist was hidden (`setupSkipped`). `closedAt` is set when the owner closed it: nobody has access and only financial records are left. | Owns members, invoices, clients, templates, invitations, notification endpoints, reminder rules, API keys. | Root of a tenant | — |
 | `Membership` | The user ↔ workspace link that carries the role. It is the only source of authorization. | `@@unique([organizationId, userId])`. Cascades with both sides. | Workspace | `WorkspaceRole`: `OWNER`, `ADMIN`, `MEMBER`, `VIEWER` |
 | `AccountToken` | A single-use link sent by email: `CONFIRM_EMAIL` (24 h) or `RESET_PASSWORD` (1 h). Only the SHA-256 `tokenHash` is stored, with the address the link was sent to. Using a token deletes it; expired ones are deleted when the user asks for a new one. | `tokenHash` is unique. Cascades with `User`. | Global identity | `AccountTokenPurpose` |
 | `RecoveryCode` | Signs in once without the authenticator app. Only the SHA-256 `codeHash` is stored; using a code deletes it. | `@@unique([userId, codeHash])`. Cascades with `User`. | Global identity | — |

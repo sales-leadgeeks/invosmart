@@ -127,4 +127,37 @@ test.describe("dashboard", () => {
       expect(guards.pageErrors.map((error) => error.message)).toEqual([]);
     },
   );
+
+  test(
+    "DSH-04 the setup checklist follows what is in the workspace and can be hidden for good",
+    { annotation: covers("/app/dashboard", "/api/workspaces/[id]") },
+    async ({ isolatedUser }) => {
+      const { page, factory } = isolatedUser;
+      const progress = (count: number) => page.getByText(`Done: ${count} of 5`);
+
+      await page.goto("/app/dashboard");
+      await expect(page.getByRole("heading", { name: "Set up your workspace" })).toBeVisible();
+      // Online payment is set up in this environment, so clients can already pay.
+      await expect(progress(1)).toBeVisible();
+
+      await page.getByRole("link", { name: "Add your business details" }).click();
+      await page.getByLabel("Address").fill("Jl. Merdeka 1, Bandung");
+      await page.getByLabel("How clients can pay").fill("BCA 1234567890 a.n. Studio Rani");
+      await page.getByRole("button", { name: "Save business details" }).click();
+      await expect(page.getByText("Workspace settings saved")).toBeVisible();
+
+      await factory.createClient();
+      await factory.createInvoice();
+      await page.goto("/app/dashboard");
+      await expect(progress(4)).toBeVisible();
+      await expect(page.getByRole("link", { name: "Issue it and send it" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Create your first invoice" })).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Hide this list" }).click();
+      await expect(page.getByRole("heading", { name: "Set up your workspace" })).toHaveCount(0);
+      await page.reload();
+      await expect(dashboardHeading(page)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Set up your workspace" })).toHaveCount(0);
+    },
+  );
 });

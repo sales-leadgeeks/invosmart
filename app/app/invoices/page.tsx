@@ -112,7 +112,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                 canWrite={can("write")}
                 header={
                   <>
-                    {header("number", "invoices.number")}
+                    {header("number", "invoices.number", { className: "max-sm:pl-4" })}
                     {header("client", "documents.client", { className: "max-sm:hidden" })}
                     {header("issued", "invoices.issueDate", { className: "max-md:hidden" })}
                     {header("due", "invoices.dueDate", { className: "max-md:hidden" })}

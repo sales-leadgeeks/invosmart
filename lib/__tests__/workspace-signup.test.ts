@@ -85,7 +85,7 @@ const expectWorkspaceProvisionedInTransaction = () => {
   expect(root.$transaction).toHaveBeenCalledTimes(1);
 
   expect(tx.user.create).toHaveBeenCalledWith({
-    data: { name: "Ari", email: "ari@example.com", password: "hashed-rahasia1234" },
+    data: { name: "Ari", email: "ari@example.com", password: "hashed-rahasia1234", locale: "en" },
   });
   expect(tx.organization.create).toHaveBeenCalledWith({
     data: {

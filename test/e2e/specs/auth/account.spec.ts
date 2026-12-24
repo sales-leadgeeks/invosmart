@@ -24,6 +24,28 @@ const expectSignedOut = async (request: APIRequestContext) => {
   expect((await request.get("/api/invoices")).status()).toBe(401);
 };
 
+test.describe("in Indonesian", () => {
+  test.use({ storageState: anonymous, locale: "id-ID" });
+
+  test("ACC-11 someone who registers in Indonesian keeps that language after signing in", { annotation: covers("/auth/register", "/auth/login", "/app/dashboard", "/api/user/locale") }, async ({ page }) => {
+    const [email, password] = [uniqueEmail("acc11"), "satu kata sandi panjang"];
+    await page.goto("/auth/register");
+    await page.getByLabel("Nama Anda").fill("Sari Dewi");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Kata sandi", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Buat akun", exact: true }).click();
+    await expect(page).toHaveURL(/\/auth\/login/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Kata sandi", { exact: true }).fill(password);
+    const saved = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/user/locale");
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    expect(await (await saved).json()).toEqual({ data: { locale: "id" } });
+    await expect(page.getByRole("heading", { level: 1, name: /^Halo, / })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "id");
+    expect((await page.context().cookies()).find(({ name }) => name === "invosmart.locale")?.value).toBe("id");
+  });
+});
+
 test(
   "ACC-10 a person downloads their data and deletes the account, which signs out and frees the address",
   { annotation: covers("/app/profile", "/api/account", "/api/account/export", "/auth/login") },
@@ -215,7 +237,7 @@ test.describe("account: signed in", () => {
       };
       const signOut = async () => {
         await page.getByRole("button", { name: "Account menu" }).click();
-        await page.getByRole("button", { name: "Log Out" }).click();
+        await page.getByRole("button", { name: "Sign out", exact: true }).click();
         await expect(login.heading).toBeVisible();
       };
 

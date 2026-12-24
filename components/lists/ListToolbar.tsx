@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
@@ -45,6 +45,7 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => update({ q: value.trim() }), 300);
   };
+  const [filtersOpen, setFiltersOpen] = useState(() => filters.some(({ name }) => params.get(name)));
   const active = Boolean(applied) || filters.some(({ name }) => params.get(name));
 
   return (
@@ -62,8 +63,19 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
           className={cn(controlClass, "pl-9")}
         />
       </div>
+      {filters.length > 0 ? (
+        <Button
+          variant="secondary"
+          className="px-3 sm:hidden"
+          aria-label={t("lists.filters")}
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden />
+        </Button>
+      ) : null}
       {filters.map((filter) => (
-        <label key={filter.name} className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label key={filter.name} className={cn("flex flex-col gap-1 text-xs font-medium text-muted max-sm:grow", !filtersOpen && "max-sm:hidden")}>
           {filter.label}
           {filter.kind === "select" ? (
             <select value={params.get(filter.name) ?? ""} onChange={(event) => update({ [filter.name]: event.target.value })} className={cn(controlClass, "min-w-28 pr-8")}>

@@ -60,6 +60,7 @@ test(
 
     const response = await page.goto(`/app/invoices/${invoice.id}`);
     expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
     await expect(invoiceHeading(page, invoice.number)).toHaveCount(0);
     await expect(page.getByText(invoice.number)).toHaveCount(0);
 

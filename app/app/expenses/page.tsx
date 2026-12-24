@@ -106,7 +106,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                     <SortableTh sort="date" className="max-sm:hidden" {...sortable}>
                       {t("expenses.date")}
                     </SortableTh>
-                    <SortableTh sort="vendor" {...sortable}>
+                    <SortableTh sort="vendor" className="max-sm:pl-4" {...sortable}>
                       {t("expenses.vendor")}
                     </SortableTh>
                     <Th className="max-sm:hidden">{t("expenses.category")}</Th>
@@ -123,7 +123,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                     return (
                       <Tr key={expense.id}>
                         <Td className="whitespace-nowrap text-muted max-sm:hidden">{date}</Td>
-                        <Td className="max-sm:w-full max-sm:max-w-0 sm:max-w-80">
+                        <Td className="max-sm:w-full max-sm:max-w-0 max-sm:pl-4 sm:max-w-80">
                           {canWrite ? (
                             <Link href={`/app/expenses/${expense.id}/edit`} className="font-medium text-primary-ink underline-offset-2 hover:underline">
                               {expense.vendor}

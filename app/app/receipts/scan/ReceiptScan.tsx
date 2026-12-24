@@ -7,8 +7,8 @@ import { ExpenseForm, type CategoryOption } from "@/components/expenses/ExpenseF
 import { DraftReview, type DraftDefaults } from "@/components/invoices/DraftReview";
 import { ReceiptUpload } from "@/components/receipts/ReceiptUpload";
 import { Notice } from "@/components/ui/Card";
+import { RadioCards } from "@/components/ui/RadioCards";
 import type { ReceiptDraft } from "@/lib/ai/invoice-draft";
-import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 
 const TARGETS = [
@@ -25,36 +25,22 @@ export function ReceiptScan({ defaults, categories }: { defaults: DraftDefaults;
 
   return (
     <div className="flex flex-col gap-5">
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">{t("receipts.scan.saveAs")}</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {TARGETS.map(({ value, icon: Icon }) => (
-            <label
-              key={value}
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border bg-surface px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
-                target === value ? "border-primary-ink" : "border-line hover:border-muted/60",
-              )}
-            >
-              <input
-                type="radio"
-                name="target"
-                value={value}
-                checked={target === value}
-                onChange={() => setTarget(value)}
-                className="mt-1 size-4 shrink-0 accent-[rgb(var(--color-primary-fill))]"
-              />
-              <span className="min-w-0">
-                <span className="flex items-center gap-2 font-medium">
-                  <Icon className="size-4 text-muted" aria-hidden />
-                  {t(`receipts.scan.targets.${value}`)}
-                </span>
-                <span className="text-sm text-muted">{t(`receipts.scan.targets.${value}Description`)}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <RadioCards
+        legend={t("receipts.scan.saveAs")}
+        name="target"
+        value={target}
+        onChange={setTarget}
+        options={TARGETS.map(({ value, icon: Icon }) => ({
+          value,
+          label: (
+            <>
+              <Icon className="size-4 text-muted" aria-hidden />
+              {t(`receipts.scan.targets.${value}`)}
+            </>
+          ),
+          description: t(`receipts.scan.targets.${value}Description`),
+        }))}
+      />
       <ReceiptUpload onScanned={(draft) => setResult({ id: Date.now(), draft })} />
       {!result ? null : target === "invoice" ? (
         <DraftReview key={result.id} draft={result.draft} defaults={defaults} />

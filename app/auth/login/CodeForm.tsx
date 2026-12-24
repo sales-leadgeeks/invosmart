@@ -20,7 +20,9 @@ export function CodeForm({ onSubmit, onBack }: CodeFormProps) {
   const [recovery, setRecovery] = useState(false);
   const container = useRef<HTMLDivElement>(null);
 
-  useEffect(() => container.current?.querySelector("input")?.focus(), [recovery]);
+  useEffect(() => {
+    container.current?.querySelector("input")?.focus();
+  }, [recovery]);
 
   return (
     <div ref={container} className="flex flex-col gap-5">

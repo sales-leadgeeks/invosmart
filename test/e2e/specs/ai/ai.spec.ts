@@ -15,10 +15,9 @@
 //   error is a 400 { error: "Invalid AI response", fallback }.
 // - The AI summary of /app/insight is RPT-03 in reports.spec.ts, the receipt
 //   scanner EXN-02 in expenses.spec.ts.
-// - /app/settings/theme (ThemeSettingsPanel): "Dapatkan Saran AI" -> POST
-//   /api/ai/theme-suggest { brandName, preferredMode } -> applyAiTheme (not
-//   persisted) and shows the label/description; the hex labels next to the
-//   colour inputs show the applied palette.
+// - /app/settings/theme: "Suggest a color with AI" POSTs /api/ai/theme-suggest
+//   { mode } and shows the color without saving it. The prompt names the
+//   active workspace and contains "Suggest a brand color".
 // - AI-06: the OpenAI SDK (openai 4.x) retries 503 twice (maxRetries 2), so
 //   the stub is forced to 503 for 3 calls; the spec asserts on the first
 //   request and tolerates 1..3 recorded calls.
@@ -47,9 +46,8 @@ const DRAFT = {
 };
 const THEME = {
   primary: "#0F766E",
-  accent: "#F59E0B",
   label: "Stub Teal",
-  description: "Canned teal and amber palette from the e2e provider stub.",
+  description: "Canned teal color from the e2e provider stub.",
 };
 /** Text of the last user message the app sent to the stub (string or multi-part content). */
 function lastUserContent(request: StubRequest): { text: string; parts: Array<{ type?: string; image_url?: { url?: string } }> } {
@@ -179,38 +177,27 @@ test.describe("AI theme", () => {
   test.slow();
 
   test(
-    "AI-04 'Dapatkan Saran AI' on /app/settings/theme applies the canned palette",
+    "AI-04 a suggested color is tried out on /app/settings/theme and not saved",
     { annotation: covers("/app/settings/theme", "/api/ai/theme-suggest") },
     async ({ isolatedUser, stub }) => {
-      const { page, user } = isolatedUser;
+      const { page, api, user } = isolatedUser;
       await page.goto("/app/settings/theme");
-      await expect(page.getByRole("heading", { name: "Theme Settings" })).toBeVisible();
-
       const suggested = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/ai/theme-suggest" && r.request().method() === "POST",
       );
-      await page.getByRole("button", { name: "Dapatkan Saran AI" }).click();
+      await page.getByRole("button", { name: "Suggest a color with AI" }).click();
       const response = await suggested;
       expect(response.status()).toBe(200);
-      expect(await response.json()).toEqual({
-        data: { ...THEME, primary: THEME.primary.toLowerCase(), accent: THEME.accent.toLowerCase() },
-        cached: false,
-      });
+      expect(await response.json()).toEqual({ data: { ...THEME, primary: THEME.primary.toLowerCase() } });
 
-      // The hex labels next to the colour inputs show the applied palette.
-      await expect(page.getByLabel("Pilih warna utama")).toHaveValue(THEME.primary.toLowerCase());
-      await expect(page.getByLabel("Pilih warna aksen")).toHaveValue(THEME.accent.toLowerCase());
-      await expect(page.getByText(THEME.primary, { exact: true })).toBeVisible();
-      await expect(page.getByText(THEME.accent, { exact: true })).toBeVisible();
+      await expect(page.getByLabel("Color code")).toHaveValue(THEME.primary.toLowerCase());
+      await expect(page.getByText(THEME.label)).toBeVisible();
       await expect(page.getByText(THEME.description)).toBeVisible();
-      await expect(page.getByRole("button", { name: `Apply ${THEME.label} theme` })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Simpan Tema" })).toBeEnabled();
+      expect(await (await api.get("/api/user/theme")).json()).toEqual({ data: { primary: "#6366f1", mode: "dark" } });
 
       const calls = await stub.requests(COMPLETIONS);
       expect(calls).toHaveLength(1);
-      const sent = lastUserContent(calls[0]).text;
-      expect(sent).toContain("accent colour");
-      expect(sent).toContain(user.name);
+      expect(lastUserContent(calls[0]).text).toContain(user.workspace.organization.name);
     },
   );
 });

@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { ClientCombobox } from "@/components/clients/ClientCombobox";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
+import { CurrencyOptions } from "@/components/ui/CurrencyOptions";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
 import { useToast } from "@/context/ToastContext";
 import { useHydrated } from "@/hooks/useHydrated";
@@ -13,7 +14,7 @@ import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { toCalendarDate } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n";
-import { parseMoneyInput, SUPPORTED_CURRENCIES, toMoneyInput } from "@/lib/money";
+import { parseMoneyInput, toMoneyInput } from "@/lib/money";
 
 export type CategoryOption = { id: string; name: string };
 
@@ -127,11 +128,7 @@ export function ExpenseForm({ initial, categories }: { initial: ExpenseFormIniti
               ))}
             </SelectField>
             <SelectField label={t("expenses.currency")} {...bind("currency")}>
-              {SUPPORTED_CURRENCIES.map(({ code, name }) => (
-                <option key={code} value={code}>
-                  {`${code} – ${name}`}
-                </option>
-              ))}
+              <CurrencyOptions current={draft.currency} />
             </SelectField>
             <TextField
               label={t("expenses.form.amountLabel", { currency: draft.currency })}

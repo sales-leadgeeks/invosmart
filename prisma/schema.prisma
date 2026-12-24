@@ -99,27 +99,31 @@ enum WorkspaceRole {
 }
 
 model Organization {
-  id              String    @id @default(cuid())
-  name            String
-  logoUrl         String?
-  primaryColor    String?
-  fontFamily      String?
-  defaultCurrency String    @default("IDR")
+  id                  String    @id @default(cuid())
+  name                String
+  logoUrl             String?
+  primaryColor        String?
+  fontFamily          String?
+  defaultCurrency     String    @default("IDR")
   /// IANA zone for document dates, numbering periods and schedules.
-  timeZone        String    @default("Asia/Jakarta")
+  timeZone            String    @default("Asia/Jakarta")
   /// Default for new documents: prices already include tax.
-  taxInclusive    Boolean   @default(false)
+  taxInclusive        Boolean   @default(false)
   /// Language of PDFs and emails for recipients; Client.documentLocale overrides it.
-  documentLocale  String    @default("en")
+  documentLocale      String    @default("en")
   /// Business identity printed on documents.
-  address         String?
-  taxId           String?
-  email           String?
-  phone           String?
+  address             String?
+  taxId               String?
+  email               String?
+  phone               String?
+  /// How clients can pay without the online checkout, printed on open invoices.
+  paymentInstructions String?
+  /// Someone hid the setup checklist on the dashboard.
+  setupSkipped        Boolean   @default(false)
   /// Closed by its owner: nobody has access, only financial records are left.
-  closedAt        DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  closedAt            DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   taxRates              TaxRate[]
   memberships           Membership[]

@@ -77,7 +77,7 @@ test.describe("templates", () => {
       const instantiate = page.waitForResponse(
         (r) => new URL(r.url()).pathname === `/api/invoices/templates/${template.id}/instantiate` && r.request().method() === "POST",
       );
-      await templateRow(page, template.name).getByRole("button", { name: `Create an invoice from ${template.name}` }).click();
+      await templateRow(page, template.name).getByRole("button", { name: `Use ${template.name} for a new invoice` }).click();
       const response = await instantiate;
       expect(response.status()).toBe(201);
       const { data: invoice } = (await response.json()) as { data: InvoiceRecord };
@@ -111,7 +111,7 @@ test.describe("templates", () => {
       const renamed = `E2E TPL-03 renamed ${tag()}`;
 
       await page.goto("/app/invoices/templates");
-      await page.getByRole("link", { name: `Edit ${template.name}` }).click();
+      await page.getByRole("link", { name: template.name }).click();
       const name = page.getByLabel("Template name");
       await expect(name).toHaveValue(template.name);
       await name.fill(renamed);
@@ -151,7 +151,7 @@ test.describe("templates", () => {
       await viewer.page.goto("/app/invoices/templates");
       await expect(viewer.page.getByRole("heading", { level: 1, name: "Invoice templates" })).toBeVisible();
       await expect(templateRow(viewer.page, ownerTemplate.name)).toBeVisible();
-      for (const control of ["New template", "Create an invoice from", "Edit", "Delete"]) {
+      for (const control of ["New template", /^Use /, ownerTemplate.name, "Delete"]) {
         await expect(viewer.page.getByRole("main").getByRole("link", { name: control }).or(viewer.page.getByRole("main").getByRole("button", { name: control }))).toHaveCount(0);
       }
 

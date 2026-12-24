@@ -493,7 +493,7 @@ test(
     const active = (await viewer.factory.listWorkspaces()).find((m) => m.active)!;
     const workspace = new WorkspacePage(page);
     await workspace.gotoDetail(active.organizationId, active.organization.name);
-    await expect(page.getByText("Your role: VIEWER")).toBeVisible();
+    await expect(page.getByText("Your role: Viewer")).toBeVisible();
     await expect(workspace.membersHeading).toBeVisible();
     await expect(workspace.inviteHeading).toHaveCount(0);
 

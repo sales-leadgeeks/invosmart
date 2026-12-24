@@ -1,9 +1,10 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -44,11 +45,8 @@ export function TemplateRowActions({ template }: { template: { id: string; name:
       >
         {t("templates.use")}
       </Button>
-      <ButtonLink size="sm" variant="ghost" href={`/app/invoices/templates/${template.id}`} aria-label={t("templates.editNamed", { name: template.name })}>
-        {t("common.edit")}
-      </ButtonLink>
-      <Button size="sm" variant="ghost" className="text-danger" aria-label={t("templates.deleteNamed", { name: template.name })} onClick={() => setConfirming(true)}>
-        {t("common.delete")}
+      <Button size="sm" variant="ghost" className="px-2" aria-label={t("templates.deleteNamed", { name: template.name })} onClick={() => setConfirming(true)}>
+        <Trash2 className="size-4" aria-hidden />
       </Button>
       <ConfirmActionDialog
         open={confirming}

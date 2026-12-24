@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Download } from "lucide-react";
+import { BadgeCheck, Download, Receipt } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -30,7 +30,7 @@ export function ReceiptAction({ paymentId, receipt, canCreate }: ReceiptActionPr
       <span className="inline-flex items-center">
         <a href={`/api/receipts/${receipt.id}/pdf`} className={linkClass}>
           <Download className="size-4" aria-hidden />
-          {receipt.number}
+          <span className="max-sm:sr-only">{receipt.number}</span>
         </a>
         {receipt.verifyToken ? (
           <a href={`/receipts/${receipt.id}/verify?token=${receipt.verifyToken}`} className={linkClass} aria-label={t("receipts.verifyNamed", { number: receipt.number })}>
@@ -55,8 +55,8 @@ export function ReceiptAction({ paymentId, receipt, canCreate }: ReceiptActionPr
     }
   };
   return (
-    <Button size="sm" variant="secondary" loading={busy} onClick={() => void create()}>
-      {t("payments.createReceipt")}
+    <Button size="sm" variant="secondary" icon={<Receipt className="size-4" aria-hidden />} loading={busy} onClick={() => void create()} className="max-sm:px-2">
+      <span className="max-sm:sr-only">{t("payments.createReceipt")}</span>
     </Button>
   );
 }

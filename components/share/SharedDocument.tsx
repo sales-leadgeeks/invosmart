@@ -21,6 +21,7 @@ type SharedDocumentProps = {
   facts: Array<[string, string]>;
   document: StoredDocument & { discount: number; total: number; notes: string | null };
   settlement?: { paid: number; credited: number; balance: number };
+  howToPay?: string | null;
   /** Payment, answer, downloads. */
   children?: ReactNode;
 };
@@ -36,7 +37,7 @@ export function SharedPage({ t, children }: { t: Translate; children: ReactNode 
 }
 
 /** An invoice or quote as its recipient reads it. */
-export function SharedDocument({ t, issuer, title, number, recipientLabel, badge, recipient, facts, document, settlement, children }: SharedDocumentProps) {
+export function SharedDocument({ t, issuer, title, number, recipientLabel, badge, recipient, facts, document, settlement, howToPay, children }: SharedDocumentProps) {
   return (
     <SharedPage t={t}>
       <Card>
@@ -75,6 +76,12 @@ export function SharedDocument({ t, issuer, title, number, recipientLabel, badge
             }}
           />
         </CardBody>
+        {howToPay ? (
+          <CardBody className="border-t border-line text-sm">
+            <h2 className="text-sm text-muted">{t("pdf.howToPay")}</h2>
+            <p className="mt-1 whitespace-pre-line break-words">{howToPay}</p>
+          </CardBody>
+        ) : null}
         {document.notes ? <CardBody className="whitespace-pre-line border-t border-line text-sm">{document.notes}</CardBody> : null}
         {children}
       </Card>

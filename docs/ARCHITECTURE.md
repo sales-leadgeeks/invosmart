@@ -225,7 +225,7 @@ sequenceDiagram
 |---|---|---|---|
 | Framework | Next.js 15 App Router, React 18 | Pages, route handlers, middleware | [001](./adr/001-nextjs-app-router.md) |
 | Language | TypeScript 5.9 | Type safety | |
-| Styling | Tailwind CSS v4, Framer Motion | UI; charts are own components (`components/charts`) | [008](./adr/008-glassmorphism-design-system.md) |
+| Styling | Tailwind CSS v4 on semantic tokens, in-repo components and charts ([DESIGN.md](./DESIGN.md)) | UI | [019](./adr/019-plain-design-system.md) |
 | Database | PostgreSQL via Prisma 6 (all environments). PGlite for e2e and integration tests | System of record | [011](./adr/011-postgresql-only.md) (supersedes 002) |
 | Cache | Upstash Redis, optional, with in-process fallbacks | Caches, rate limits and v1 idempotency | |
 | Auth | NextAuth 4 (Credentials + Google), JWT sessions | Browser sessions | |

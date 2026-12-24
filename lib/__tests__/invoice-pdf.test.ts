@@ -87,9 +87,21 @@ describe("renderInvoicePdf", () => {
     if (currency !== "IDR") expect(text).not.toMatch(/Rp/);
   });
 
+  it("says how to pay while there is something to pay", async () => {
+    const organization = { ...invoice().organization!, paymentInstructions: "BCA 1234567890\na.n. Studio Satu" };
+    const paid = { status: "PAID", paid: 2_331, credited: 0 } as const;
+    for (const status of ["SENT", "OVERDUE", "DRAFT"] as const) {
+      const text = await textOf(invoice({ organization, status, paid: 0, credited: 0 }));
+      expect(text).toContain("How to pay");
+      expect(text).toContain("BCA 1234567890");
+    }
+    expect(await textOf(invoice({ organization, ...paid }))).not.toContain("BCA");
+    expect(await textOf(invoice())).not.toContain("How to pay");
+  });
+
   it("uses the client's language when it has one", async () => {
     const text = await textOf(invoice({ client_rel: { documentLocale: "id", company: null, address: null, email: "a@b.test", taxId: null } as never }));
-    expect(text).toContain("Jatuh Tempo");
+    expect(text).toContain("Jatuh tempo");
     expect(text).toContain("Ditagihkan kepada");
     expect(text).toContain("31 Des 2026");
   });
