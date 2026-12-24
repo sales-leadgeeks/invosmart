@@ -1,6 +1,7 @@
 // ADM: the pages of /app/admin and /devtools as a whole. What each of them does
 // is in the other specs of this folder and in specs/devtools.
 import { expect, test } from "../../fixtures";
+import { wcagProblems } from "../../support/axe";
 import { openSettled } from "../../support/ui";
 
 // @covers: /app/admin, /app/admin/audit-logs, /app/admin/auto-actions, /app/admin/experiments, /app/admin/feature-flags, /app/admin/uptime
@@ -66,14 +67,30 @@ test.describe("operator pages", () => {
     await expect(page).toHaveURL("/devtools/ai-tuning?status=PENDING");
   });
 
-  test("ADM-04 no page is wider than a phone", async ({ persona }) => {
-    test.slow();
-    const { page } = await persona("platformAdmin");
-    await page.setViewportSize({ width: 375, height: 800 });
-    for (const { path, heading } of PAGES) {
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
-    }
-  });
+  for (const { mode, viewport } of [
+    { mode: "dark", viewport: { width: 1280, height: 800 } },
+    { mode: "light", viewport: { width: 375, height: 740 } },
+  ]) {
+    test(`ADM-04 no page has WCAG 2.2 AA problems or scrolls sideways (${mode}, ${viewport.width} px)`, async ({ persona }) => {
+      test.slow();
+      const { page, api, factory } = await persona("platformAdmin");
+      const experimentId = await factory.createExperiment([
+        { impressions: 40, conversions: 4 },
+        { impressions: 40, conversions: 5 },
+      ]);
+      expect((await api.put("/api/user/theme", { data: { themeMode: mode } })).status()).toBe(200);
+      try {
+        await page.setViewportSize(viewport);
+        for (const path of [...PAGES.map((entry) => entry.path), `/app/admin/experiments/${experimentId}`]) {
+          await page.goto(path);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+          await expect(page.getByRole("main").locator("[aria-busy=true]")).toHaveCount(0);
+          expect.soft(await wcagProblems(page), path).toEqual([]);
+          expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${path}: page width`).toBeLessThanOrEqual(viewport.width);
+        }
+      } finally {
+        await api.put("/api/user/theme", { data: { themeMode: "dark" } });
+      }
+    });
+  }
 });
