@@ -1,16 +1,15 @@
 import { UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
 
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, EmptyState } from "@/components/ui/Card";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
+import { getPageSession } from "@/lib/page-session";
 import { hashInvitationToken } from "@/lib/team/invitations";
 import { invitationProblem } from "@/lib/team/members";
-import { authOptions } from "@/server/auth";
 
 import { JoinButton } from "./JoinButton";
 
@@ -19,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AcceptInvitationPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
-  const user = (await getServerSession(authOptions))?.user;
+  const user = (await getPageSession())?.user;
   if (!user?.id || !user.email) redirect("/auth/login");
   const { token } = await searchParams;
   const { t } = await getI18n();

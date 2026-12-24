@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
 
 import { ButtonLink } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/Card";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
+import { getPageSession, getPageWorkspace } from "@/lib/page-session";
 import { hasWorkspacePermission, resolveWorkspaceContext } from "@/lib/workspaces";
-import { authOptions } from "@/server/auth";
 
 import { Invitations } from "./Invitations";
 import { MemberList } from "./MemberList";
@@ -17,10 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function WorkspacePage({ params }: { params: Promise<{ id: string }> }) {
-  const userId = (await getServerSession(authOptions))?.user?.id;
+  const userId = (await getPageSession())?.user?.id;
   if (!userId) redirect("/auth/login");
   const { id } = await params;
-  const [workspace, active] = await Promise.all([resolveWorkspaceContext(userId, id), resolveWorkspaceContext(userId)]);
+  const [workspace, active] = await Promise.all([resolveWorkspaceContext(userId, id), getPageWorkspace(userId)]);
   if (!workspace?.membership || workspace.organizationId !== id) notFound();
 
   const { role } = workspace.membership;

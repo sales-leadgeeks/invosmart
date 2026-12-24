@@ -1,4 +1,3 @@
-import { getServerSession } from "next-auth";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -6,8 +5,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/Card";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
-import { resolveWorkspaceContext } from "@/lib/workspaces";
-import { authOptions } from "@/server/auth";
+import { getPageSession, getPageWorkspace } from "@/lib/page-session";
 
 import { NewWorkspace } from "./NewWorkspace";
 import { WorkspaceSwitchButton } from "./WorkspaceSwitchButton";
@@ -17,12 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function WorkspacesPage() {
-  const userId = (await getServerSession(authOptions))?.user?.id;
+  const userId = (await getPageSession())?.user?.id;
   if (!userId) redirect("/auth/login");
 
   const [{ t }, active, memberships] = await Promise.all([
     getI18n(),
-    resolveWorkspaceContext(userId),
+    getPageWorkspace(userId),
     db.membership.findMany({
       where: { userId },
       include: { organization: { select: { name: true, _count: { select: { memberships: true } } } } },

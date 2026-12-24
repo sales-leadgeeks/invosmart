@@ -1,12 +1,12 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useTransition } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, EmptyState } from "@/components/ui/Card";
 import { useTranslation } from "@/lib/i18n";
+import { loadSentry } from "@/lib/monitoring/sentry-browser";
 
 export type PageErrorProps = { error: Error & { digest?: string }; reset: () => void };
 
@@ -17,7 +17,9 @@ export function PageError({ error, reset, home }: PageErrorProps & { home: { hre
   const [retrying, startTransition] = useTransition();
 
   useEffect(() => {
-    Sentry.captureException(error);
+    void loadSentry()
+      ?.then(({ captureException }) => captureException(error))
+      .catch(() => undefined);
   }, [error]);
 
   const retry = () =>
