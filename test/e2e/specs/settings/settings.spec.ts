@@ -11,8 +11,8 @@
 //   ("Save Preference" / "Simpan Pengaturan").
 // - Theme (context/ThemeContext.tsx): "Simpan Tema" -> saveTheme() -> PUT
 //   /api/user/theme { themePrimary, themeAccent, themeMode }; the provider
-//   applies `--color-primary: "<r> <g> <b>"` on <html> and persists to
-//   localStorage `invosmart.theme`, then GET /api/user/theme overrides it.
+//   applies `--color-primary: "<r> <g> <b>"` on <html> and remembers it in the
+//   `invosmart.theme` cookie; GET /api/user/theme overrides it when signed in.
 //   ThemeSettingsPanel.tsx:141 is syncBrandingWithTheme(): it sends
 //   PATCH /api/user/branding { primaryColor } after the theme PUT, and only
 //   when the user's brandingSyncWithTheme is true. So the theme itself is
@@ -40,8 +40,6 @@ import { E2E_APP_URL } from "../../playwright.env";
 import { LOCALE_COOKIE } from "../../../../lib/i18n/core";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
-
-const THEME_STORAGE_KEY = "invosmart.theme";
 
 const isApi = (method: string, path: string) => (response: { url(): string; request(): { method(): string } }) =>
   response.request().method() === method && new URL(response.url()).pathname === path;
@@ -133,8 +131,8 @@ test.describe("settings and profile", () => {
       // Branding has no GET handler (PUT/PATCH only).
       expect((await api.get("/api/user/branding")).status()).toBe(405);
 
-      // Without the local copy the provider must take the color from the account.
-      await page.evaluate((key) => window.localStorage.removeItem(key), THEME_STORAGE_KEY);
+      // Without the cookie the provider must take the color from the account.
+      await page.context().clearCookies({ name: "invosmart.theme" });
       await page.reload();
       await expect(page.getByText(`Tema aktif: ${primary.toUpperCase()}`)).toBeVisible();
       await expect.poll(() => htmlPrimaryVar(page)).toBe(primaryRgb);

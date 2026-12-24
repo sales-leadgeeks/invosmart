@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { dispatchEvent, getOrchestratorSnapshot, isOrchestrationEnabled } from "./orchestrator";
 import { type PersistedPriority, type PrioritySignal, updateAgentPriorities } from "./priority";
 import { describeScalingDecision, evaluateScaling, sampleBacklogSize, type ScalingDecision, type ScalingState } from "./scaler";
@@ -101,7 +102,7 @@ const dispatchLoopEvent = async (result: LoopRunResult) => {
       },
     });
   } catch (error) {
-    console.warn("Failed to emit autonomy loop event", error);
+    logger.warn("Autonomy loop event could not be sent", { error });
   }
 };
 
@@ -284,7 +285,7 @@ const scheduleNextRun = async () => {
       }
       await runLoop();
     } catch (error) {
-      console.error("Autonomy loop failure", error);
+      logger.error("Autonomy loop failed", { error });
     } finally {
       await scheduleNextRun();
     }

@@ -2,6 +2,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
+import { logger } from "@/lib/logger";
+
 const sha256 = (value: string) => createHash("sha256").update(value, "utf8").digest();
 
 // Hash both sides so the buffers always have equal length (timingSafeEqual
@@ -31,9 +33,7 @@ export const requireFederationBearer = (request: Request) => {
     if (process.env.NODE_ENV === "production") {
       if (!warnedMissingSecret) {
         warnedMissingSecret = true;
-        console.warn(
-          "[security] FEDERATION_TOKEN_SECRET is not set: federation peer bearer auth is disabled (fail closed).",
-        );
+        logger.warn("FEDERATION_TOKEN_SECRET is not set: federation peers are refused");
       }
       return NextResponse.json({ error: "Federation is not configured" }, { status: 503 });
     }

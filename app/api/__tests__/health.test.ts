@@ -7,6 +7,8 @@ vi.mock("@/lib/db", () => ({
   db: { $queryRaw: queryRaw },
 }));
 
+import { GET as live } from "@/app/api/health/live/route";
+import { GET as ready } from "@/app/api/health/ready/route";
 import { GET } from "@/app/api/health/route";
 import { clearRateLimiters } from "@/lib/rate-limit";
 
@@ -80,5 +82,46 @@ describe("GET /api/health", () => {
     expect(limited.headers.get("Retry-After")).toBeTruthy();
     expect((await health()).status).toBe(200);
     expect(queryRaw).toHaveBeenCalledTimes(10);
+  });
+});
+
+describe("GET /api/health/live and /api/health/ready", () => {
+  const readyRequest = () => ready(new NextRequest("http://localhost:3000/api/health/ready", { headers: { "x-forwarded-for": "203.0.113.8" } }));
+
+  beforeEach(() => {
+    clearRateLimiters();
+    queryRaw.mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reports the process as live while the database is down", async () => {
+    queryRaw.mockRejectedValue(new Error("down"));
+
+    const response = await live();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: "ok", timestamp: expect.any(String) });
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("is ready only when the database answers, and hides why it does not", async () => {
+    queryRaw.mockResolvedValueOnce([]);
+    const up = await readyRequest();
+    expect([up.status, up.headers.get("Cache-Control")]).toEqual([200, "no-store"]);
+
+    queryRaw.mockRejectedValueOnce(new Error("connection refused at 10.0.0.5:5432"));
+    const down = await readyRequest();
+    expect(down.status).toBe(503);
+    expect(await down.json()).toEqual({ status: "degraded", checks: { db: "error" }, timestamp: expect.any(String) });
+  });
+
+  it("allows a probe every second and no more", async () => {
+    queryRaw.mockResolvedValue([]);
+    for (let i = 0; i < 60; i += 1) expect((await readyRequest()).status).toBe(200);
+    expect((await readyRequest()).status).toBe(429);
   });
 });

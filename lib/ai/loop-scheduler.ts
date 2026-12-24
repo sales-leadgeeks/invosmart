@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 
 import { isAutonomyEnabled, runLoop, type LoopTelemetry } from "./loop";
 
@@ -133,9 +134,7 @@ export async function runScheduledTick({
       try {
         await db.autonomyLoopState.update({ where: { id: row.id }, data: { claimedUntil: null } });
       } catch (error) {
-        console.error("[autonomy] lease release failed", {
-          message: error instanceof Error ? error.message : String(error),
-        });
+        logger.error("Autonomy lease could not be released", { error });
       }
     }
   }

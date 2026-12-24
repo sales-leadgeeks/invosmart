@@ -9,6 +9,7 @@ import {
 } from "@/lib/feature-flags";
 import { authOptions } from "@/server/auth";
 import { isPlatformAdmin } from "@/lib/devtools/access";
+import { logger } from "@/lib/logger";
 
 // Feature flags are GLOBAL (they affect every tenant), so they are gated on
 // platform-admin identity, never on workspace role: every user owns a personal
@@ -27,7 +28,7 @@ export async function GET() {
     const flags = await getAllFlags();
     return NextResponse.json({ data: flags, flags });
   } catch (error) {
-    console.error("[Admin FeatureFlags GET] Error:", error);
+    logger.error("Feature flags could not be read", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ data: result, flag: result }, { status: body.id ? 200 : 201 });
   } catch (error) {
-    console.error("[Admin FeatureFlags POST] Error:", error);
+    logger.error("Feature flag could not be saved", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -107,7 +108,7 @@ export async function DELETE(request: NextRequest) {
     await deleteFlag(id);
     return NextResponse.json({ success: true, message: "Flag deleted successfully" });
   } catch (error) {
-    console.error("[Admin FeatureFlags DELETE] Error:", error);
+    logger.error("Feature flag could not be deleted", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

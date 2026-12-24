@@ -79,7 +79,7 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
   // Static mirror of the computed covers() argument below for scripts/e2e-coverage-check.mjs; keep in sync.
   // @covers: /, /auth/login, /app/dashboard, /app/admin/experiments
   const pages = [
-    { path: "/", heading: /Suite invoicing premium/ },
+    { path: "/", heading: "Send the invoice. InvoSmart does the reminding." },
     { path: "/auth/login", heading: "Masuk ke Invosmart" },
     { path: "/app/dashboard", heading: /^Hello, / },
     { path: "/app/admin/experiments", heading: "Mulai Eksperimen" },

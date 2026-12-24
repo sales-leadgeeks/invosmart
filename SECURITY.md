@@ -105,6 +105,12 @@ Set for every path in `next.config.ts`:
 - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: strict-origin-when-cross-origin`,
   `Permissions-Policy: geolocation=()`.
+- `Referrer-Policy: no-referrer` for addresses that carry a token
+  (`SIGNED_LINK_PATHS`: `/share`, `/receipts`, `/portal`, `/quote`, `/auth`,
+  `/app/workspace-invitations`). Add a new kind of signed link there.
+- Pages are `noindex` unless they opt in (`app/layout.tsx`,
+  `lib/site-metadata.ts`); only the landing page, privacy policy and terms do.
+  API answers carry `X-Robots-Tag: noindex, nofollow`.
 - `Content-Security-Policy` from `buildContentSecurityPolicy()` in
   `lib/security/csp.ts`: `default-src 'self'`; scripts from self, PostHog and
   the Midtrans Snap host; `connect-src` to self, PostHog and Sentry ingest;
@@ -118,6 +124,13 @@ No `Strict-Transport-Security` header is set by the app. HTTPS is enforced
 per route with `enforceHttps` (`lib/security.ts`), which returns `403` when
 `x-forwarded-proto` is not `https` in production, and by the `/api/v1`
 authorizer.
+
+### Data on the device
+
+The service worker (`lib/pwa/service-worker.js`) keeps one public file,
+`/offline.html`, in Cache Storage and never adds a response at runtime, so
+there is nothing to clear on sign-out. Every answer to an API `GET`, PDFs
+included, is sent with `Cache-Control: private, no-store` (`middleware.ts`).
 
 ### Rate limiting
 
@@ -319,6 +332,10 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
 
 ## Data privacy
 
+The public privacy policy (`lib/legal/privacy.ts`, `/privacy`) repeats the facts
+below for users in plain language. Change it, in both languages, whenever this
+section changes.
+
 ### Personal data held
 
 | Model | Personal data | Purpose |
@@ -349,9 +366,16 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
   `secrets`, `authToken`, `accessToken` and `session` at any depth. It is a
   key denylist, so PII stored under any other key name is not removed.
 - **Sentry**: error events (`instrumentation.ts`, `sentry.server.config.ts`, `instrumentation-client.ts`).
-  `sendDefaultPii` is not enabled and no user is attached to events.
+  `lib/monitoring/sentry-privacy.ts` turns off user info, cookies, headers,
+  bodies, query strings, SQL parameters and local variables, and cleans
+  addresses and tokens out of error messages.
 - **PostHog**: product analytics; no `identify()` call with user details
-  exists in the app code.
+  exists in the app code. The browser sends only events the app names:
+  autocapture, recordings and surveys are off, and addresses lose their query
+  and token (`lib/telemetry.ts`). Server events pass through `lib/redact.ts`.
+- **Server logs** (the host's log viewer): written by `lib/logger.ts`, which
+  removes secrets and contact details (`lib/redact.ts`); see
+  [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md#structured-logging).
 - **OpenAI or Gemini**: invoice text and receipt images sent to the AI
   routes (`/api/invoices/ai`, `/api/receipts/ai-scan`, `/api/ai/*`).
 

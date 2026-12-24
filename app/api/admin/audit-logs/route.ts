@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { authOptions } from "@/server/auth";
 import { canManageWorkspace, resolveWorkspaceContextForRequest } from "@/lib/workspaces";
 
@@ -105,7 +106,7 @@ export async function GET(request: NextRequest) {
       skip,
     });
   } catch (error) {
-    console.error("Failed to query audit logs:", error);
+    logger.error("Audit log could not be read", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

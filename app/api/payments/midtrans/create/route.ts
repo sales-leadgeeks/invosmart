@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/server/auth';
 import { db } from '@/lib/db';
+import { logger } from '@/lib/logger';
 import { canWriteWorkspace, resolveWorkspaceContextForRequest } from '@/lib/workspaces';
 import { PAYMENT_PROVIDERS, isInvoicePayable } from '@/lib/payments/lifecycle';
 import {
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(serializeAttempt(attempt));
   } catch (error) {
-    console.error('Error creating Midtrans transaction:', error);
+    logger.error('Midtrans transaction could not be created', { error });
     return NextResponse.json({ error: 'Failed to create transaction' }, { status: 500 });
   }
 }

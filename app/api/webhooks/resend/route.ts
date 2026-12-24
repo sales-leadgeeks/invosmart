@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { handleResendEvent, type ResendEvent } from "@/lib/email/events";
 import { verifyResendWebhook } from "@/lib/email/resend";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 
@@ -15,14 +16,14 @@ export async function POST(request: Request) {
   try {
     event = verifyResendWebhook(payload, { id, timestamp: header("timestamp"), signature: header("signature") }) as unknown as ResendEvent;
   } catch (error) {
-    console.warn("[ResendWebhook] signature verification failed", error instanceof Error ? error.message : error);
+    logger.warn("Resend webhook signature rejected", { error });
     return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
   }
   try {
     // Valid events that are not about anything here are acknowledged, so they are not sent again.
     return NextResponse.json({ received: true, ...(await handleResendEvent(db, event, id)) });
   } catch (error) {
-    console.error("[ResendWebhook] failed to persist delivery event", error);
+    logger.error("Resend delivery event could not be saved", { error });
     // A 5xx tells Resend to retry a valid event when our database is down.
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }

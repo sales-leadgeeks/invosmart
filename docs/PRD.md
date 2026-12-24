@@ -80,7 +80,7 @@ To be the definitive "Smart AI Invoice & Insight Platform" for Indonesian freela
 ## 7. Success Metrics
 - **Performance:** Maintain `< 2s` load time and `> 90` Lighthouse accessibility score.
 - **Quality:** Maintain `> 80%` test coverage.
-- **Business/Scale (Target Landing Page KPIs):** 
+- **Business/Scale (targets, not results; never shown as facts in the product):**
   - 12K+ invoices processed via the platform.
   - $8.2M+ total transaction value managed.
 - **User Adoption:** High utilization rate of AI Composer and Receipt Scanner among weekly active users (WAU).

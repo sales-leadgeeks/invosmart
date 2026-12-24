@@ -1,5 +1,7 @@
 import { Redis } from "@upstash/redis";
 
+import { logger } from "@/lib/logger";
+
 export type ScalingMetrics = {
   avgLatencyMs: number;
   backlogSize: number;
@@ -32,7 +34,7 @@ const getRedis = () => {
     return Redis.fromEnv();
   } catch (error) {
     if (process.env.NODE_ENV !== "test") {
-      console.warn("Redis client unavailable, scaling decisions will rely on provided backlog.", error);
+      logger.warn("Redis is unavailable, scaling uses the given backlog", { error });
     }
     return null;
   }
@@ -47,7 +49,7 @@ export const sampleBacklogSize = async (streamKey: string): Promise<number | nul
     return typeof length === "number" ? length : Number(length);
   } catch (error) {
     if (process.env.NODE_ENV !== "test") {
-      console.warn("Failed to read redis backlog", error);
+      logger.warn("Redis backlog could not be read", { error });
     }
     return null;
   }

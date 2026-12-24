@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { handleWhatsAppStatuses, isWhatsAppSignatureValid, verifySubscription } from "@/lib/whatsapp/webhook";
 
 export const runtime = "nodejs";
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
   try {
     return NextResponse.json({ received: true, matched: await handleWhatsAppStatuses(db, payload as Parameters<typeof handleWhatsAppStatuses>[1]) });
   } catch (error) {
-    console.error("[WhatsAppWebhook] failed to persist statuses", error);
+    logger.error("WhatsApp statuses could not be saved", { error });
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 }

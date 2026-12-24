@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { logger } from "@/lib/logger";
 import { captureServerMetric } from "@/lib/server-telemetry";
 
 type RouteHandler<TArgs extends unknown[]> = (...args: TArgs) => Promise<Response>;
@@ -30,7 +31,7 @@ export const withTiming = <TArgs extends unknown[]>(
       throw error;
     } finally {
       const duration = Date.now() - startedAt;
-      console.log(`[API] ${method} ${path} took ${duration}ms`);
+      logger.info("API request", { method, path, status, durationMs: duration });
       void captureServerMetric(options?.metricName ?? "api_latency", duration, {
         path,
         method,

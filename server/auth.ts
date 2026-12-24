@@ -7,6 +7,7 @@ import { verify } from "@/lib/hash";
 import { LoginSchema } from "@/lib/schemas";
 import { createUserWithPersonalWorkspace, isUniqueConstraintError } from "@/lib/workspaces";
 import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
+import { logger } from "@/lib/logger";
 
 const providers: NextAuthOptions["providers"] = [
   Credentials({
@@ -196,8 +197,8 @@ const handleGoogleSignIn = async ({
     // Log only the error class/code, not the message: Prisma messages can
     // embed query arguments (email addresses).
     const code = (error as { code?: unknown } | null)?.code;
-    console.error("[auth] Google sign-in failed", {
-      name: error instanceof Error ? error.name : typeof error,
+    logger.error("Google sign-in failed", {
+      cause: error instanceof Error ? error.name : typeof error,
       code: typeof code === "string" ? code : undefined,
     });
     return loginErrorRedirect(GOOGLE_SIGNIN_ERRORS.failed);

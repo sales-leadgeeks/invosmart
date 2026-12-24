@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsUpDown, LogOut, Menu, Plus, ShieldCheck, UserRound, X } from "lucide-react";
+import { Check, ChevronsUpDown, CircleHelp, LogOut, Menu, Plus, ShieldCheck, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -142,6 +142,10 @@ const AccountMenu = () => {
             <Link href="/app/profile" onClick={close} className={menuItemClass}>
               <UserRound className="size-4" aria-hidden />
               {t("nav.profile")}
+            </Link>
+            <Link href="/app/help" onClick={close} className={menuItemClass}>
+              <CircleHelp className="size-4" aria-hidden />
+              {t("nav.help")}
             </Link>
             {isPlatformAdmin ? (
               <Link href="/app/admin" onClick={close} className={menuItemClass}>

@@ -1,3 +1,5 @@
+import { logger } from "@/lib/logger";
+
 /* Lightweight AI client adapter over Gemini (Google Generative AI) and OpenAI.
 
    It exposes a minimal shape compatible with the project's existing usage:
@@ -263,7 +265,7 @@ export const createClient = () => {
             if (!secondary || !reason) throw error;
 
             // No keys, prompts or provider messages in this log line.
-            console.warn("ai provider failover", { from: primary.provider, to: secondary.provider, reason });
+            logger.warn("AI provider failover", { from: primary.provider, to: secondary.provider, reason });
             return secondary.chat.completions.create({
               ...args,
               model: resolveModelForProvider(args.model, secondary.provider),

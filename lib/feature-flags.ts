@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import type { FeatureFlag, Prisma } from "@prisma/client";
 
 export type FlagContext = {
@@ -76,7 +77,7 @@ export async function getFlag(flagName: string, context?: FlagContext): Promise<
 
     return false;
   } catch (error) {
-    console.error(`[getFlag] Error evaluating flag "${flagName}":`, error);
+    logger.error("Feature flag could not be evaluated", { flag: flagName, error });
     return DEFAULT_FLAGS[flagName] ?? false;
   }
 }
@@ -90,7 +91,7 @@ export async function getAllFlags(): Promise<FeatureFlag[]> {
       orderBy: { createdAt: "desc" },
     });
   } catch (error) {
-    console.error("[getAllFlags] Error fetching flags:", error);
+    logger.error("Feature flags could not be listed", { error });
     return [];
   }
 }

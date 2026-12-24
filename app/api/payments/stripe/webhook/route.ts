@@ -23,6 +23,7 @@ import {
 } from '@/lib/payments/settlement';
 import { lockInvoice, lockPaymentAttempt } from '@/lib/payments/locks';
 import { refreshInvoiceBalance } from '@/lib/invoices/ledger';
+import { logger } from '@/lib/logger';
 
 type StripePayload = Record<string, unknown>;
 
@@ -86,8 +87,7 @@ export async function POST(request: Request) {
       process.env.STRIPE_WEBHOOK_SECRET!,
     );
   } catch (error: unknown) {
-    const err = error as Error;
-    console.error(`Webhook signature verification failed: ${err.message}`);
+    logger.warn('Stripe webhook signature was refused', { error });
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
@@ -384,9 +384,12 @@ export async function POST(request: Request) {
 
     if (result.duplicateSettlement?.firstDetection) {
       const { marker } = result.duplicateSettlement;
-      console.error(
-        `[payments] Duplicate settlement: Stripe payment ${paymentIntentId ?? event.id} (attempt ${attempt.id}) arrived for invoice ${result.invoiceId}, which is already settled or void. No Payment was created; manual refund required.`,
-      );
+      logger.error('Duplicate settlement: no payment was created, manual refund required', {
+        provider: 'stripe',
+        providerPaymentId: paymentIntentId ?? event.id,
+        attemptId: attempt.id,
+        invoiceId: result.invoiceId,
+      });
       void logAuditEvent({
         tenantId: result.organizationId,
         userId: result.userId,
@@ -406,9 +409,11 @@ export async function POST(request: Request) {
     }
 
     if (result.manualReview) {
-      console.warn(
-        `[payments] Stripe payment ${paymentIntentId ?? event.id} was recorded for invoice ${result.invoiceId}, which had already been marked PAID by hand. Review required.`,
-      );
+      logger.warn('Payment recorded for an invoice already marked paid by hand, review required', {
+        provider: 'stripe',
+        providerPaymentId: paymentIntentId ?? event.id,
+        invoiceId: result.invoiceId,
+      });
       void logAuditEvent({
         tenantId: result.organizationId,
         userId: result.userId,
@@ -446,7 +451,7 @@ export async function POST(request: Request) {
       });
       if (existingEvent) return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
     }
-    console.error('Error processing Stripe webhook:', error);
+    logger.error('Stripe webhook failed', { error });
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

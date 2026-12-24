@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runUptimeChecks } from "@/lib/monitoring/uptime";
 import { requireCronAuthorization } from "@/lib/cron-auth";
+import { logger } from "@/lib/logger";
 
 export async function GET(request: NextRequest) {
   const authError = requireCronAuthorization(request);
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error("[Cron Uptime GET] Error:", message);
+    logger.error("Uptime run failed", { error });
     return NextResponse.json(
       {
         success: false,
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error("[Cron Uptime POST] Error:", message);
+    logger.error("Uptime run failed", { error });
     return NextResponse.json(
       {
         success: false,

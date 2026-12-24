@@ -59,7 +59,7 @@ describe("usePredictivePrefetch", () => {
         usePredictivePrefetch(
           [
             { route: "/app/help", confidence: 0.5 },
-            { route: "/app/about", confidence: 0.4 },
+            { route: "/app/receipts", confidence: 0.4 },
           ],
           { enabled: true },
         ),

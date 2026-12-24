@@ -57,7 +57,7 @@ InvoSmart relies heavily on layered glass and gradient effects to create a premi
 
 ## Layout Patterns
 
-- **Landing Page:** Full-width sections utilizing an editorial grid, metric badges, and testimonials.
+- **Public pages** (`app/(site)`): server-rendered, text first, on the same tokens as the app. The landing page describes only what the product does: no invented customers, numbers, quotes or prices. Its invoice is marked as an example and calculated by the real code (`components/site/ExampleInvoice.tsx`).
 - **App Pages:** Persistent sidebar navigation with a main content area.
 - **Settings:** Tabbed interface for organizing preferences.
 - **Admin:** Dashboard grid layout optimized for data density.

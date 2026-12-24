@@ -5,6 +5,7 @@ import { publish } from "@/lib/events/publish";
 import { readDocumentContent } from "@/lib/invoices/documents";
 import { sendInvoice } from "@/lib/invoices/send";
 import { insertInvoice, recordInvoiceCreated, type InvoiceActor } from "@/lib/invoices/service";
+import { logger } from "@/lib/logger";
 
 import { occurrenceOn } from "./schedule";
 
@@ -131,7 +132,7 @@ export const runRecurringInvoices = async (db: Db, now = new Date()): Promise<Re
     } catch (error) {
       // One broken schedule must not stop the others; its page shows why.
       summary.failed += 1;
-      console.error(`[recurring] schedule ${id} failed:`, error);
+      logger.error("Recurring schedule failed", { scheduleId: id, error });
       await reportFailure(db, id, errorText(error), toCalendarDate(now, "UTC"));
     }
   }

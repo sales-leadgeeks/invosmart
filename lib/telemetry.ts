@@ -1,3 +1,7 @@
+import type { CaptureResult } from "posthog-js";
+
+import { redactUrl } from "@/lib/redact";
+
 type TelemetryProperties = Record<string, unknown> | undefined;
 
 type PosthogClient = {
@@ -47,6 +51,26 @@ const loadPosthogModule = (): PosthogModule | Promise<PosthogModule> => {
   return import("posthog-js");
 };
 
+const ADDRESS_KEY = /url|referrer|path|route/i;
+
+const cleanAddresses = <T extends Record<string, unknown> | undefined>(properties: T): T =>
+  properties &&
+  (Object.fromEntries(
+    Object.entries(properties).map(([key, value]) => [
+      key,
+      typeof value === "string" && ADDRESS_KEY.test(key) ? redactUrl(value) : value,
+    ]),
+  ) as T);
+
+/** PostHog adds the page address to every event; on shared invoices it holds the token. */
+export const withoutSignedLinks = (event: CaptureResult | null): CaptureResult | null =>
+  event && {
+    ...event,
+    properties: cleanAddresses(event.properties),
+    $set: cleanAddresses(event.$set),
+    $set_once: cleanAddresses(event.$set_once),
+  };
+
 // Lazy-initialize posthog so this module can be imported from server code
 // without pulling client-only side-effects into the server bundle.
 export function initTelemetry(): Promise<void> {
@@ -75,6 +99,17 @@ export function initTelemetry(): Promise<void> {
         capture_pageview: false,
         capture_pageleave: true,
         persistence: "localStorage+cookie",
+        // Only the events the app names. Clicks, recordings and page errors would
+        // carry client names and amounts, so project settings cannot turn them on.
+        autocapture: false,
+        rageclick: false,
+        capture_dead_clicks: false,
+        capture_heatmaps: false,
+        capture_exceptions: false,
+        disable_session_recording: true,
+        disable_surveys: true,
+        disable_external_dependency_loading: true,
+        before_send: withoutSignedLinks,
       });
       posthogClient = client;
       initialized = true;

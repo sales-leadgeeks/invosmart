@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireCronAuthorization } from "@/lib/cron-auth";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { dispatchReminders } from "@/lib/reminders/deliver";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +23,7 @@ export async function GET(request: NextRequest) {
       summary,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error("[Cron Reminder Delivery GET] Error:", message.slice(0, 240));
+    logger.error("Reminder delivery run failed", { error });
     return NextResponse.json(
       { success: false, error: "Reminder delivery dispatch failed" },
       { status: 500 },

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { publish } from "@/lib/events/publish";
 import { hashInvitationToken, verifyInvitationToken } from "@/lib/team/invitations";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { logger } from "@/lib/logger";
 
 type RouteContext = { params: Promise<{ token: string }> };
 
@@ -83,7 +84,7 @@ export async function POST(_request: Request, { params }: RouteContext) {
     if (error instanceof Error && error.message === "INVITATION_ALREADY_CLAIMED") {
       return NextResponse.json({ error: "Invitation has already been claimed" }, { status: 409 });
     }
-    console.error("[WorkspaceInvitation] Failed to accept invitation:", error);
+    logger.error("Workspace invitation could not be accepted", { error });
     return NextResponse.json({ error: "Unable to accept invitation" }, { status: 500 });
   }
 }

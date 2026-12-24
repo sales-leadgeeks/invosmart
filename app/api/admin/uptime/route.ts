@@ -8,6 +8,7 @@ import {
   runUptimeChecks,
 } from "@/lib/monitoring/uptime";
 import { isPlatformAdmin } from "@/lib/devtools/access";
+import { logger } from "@/lib/logger";
 
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
       stats,
     });
   } catch (error) {
-    console.error("[Admin Uptime GET] Error:", error);
+    logger.error("Uptime history could not be read", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
       stats,
     });
   } catch (error) {
-    console.error("[Admin Uptime POST] Error:", error);
+    logger.error("Manual uptime check failed", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

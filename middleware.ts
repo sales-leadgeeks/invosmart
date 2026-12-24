@@ -1,5 +1,6 @@
-import { withAuth } from "next-auth/middleware";
-import { NextResponse, type NextRequest } from "next/server";
+import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/request-id";
 import {
   CSRF_HEADER_NAME,
   CSRF_PROTECTED_METHODS,
@@ -13,6 +14,18 @@ import {
 
 type ResponseCookies = {
   set: (name: string, value: string, options?: Record<string, unknown>) => void;
+};
+
+const PUBLIC_API_DESCRIPTION = "/api/openapi.json";
+
+/** Lets the request through with an id that the app logs and the caller sees. */
+const passThrough = (req: NextRequest): NextResponse => {
+  const headers = new Headers(req.headers);
+  const requestId = resolveRequestId(headers.get(REQUEST_ID_HEADER));
+  headers.set(REQUEST_ID_HEADER, requestId);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set(REQUEST_ID_HEADER, requestId);
+  return response;
 };
 
 export function handleCsrfAndResponse(req: NextRequest): Response {
@@ -37,7 +50,7 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
   // so they bypass CSRF and do not receive a CSRF cookie.
   const isSignedWebhook = isCsrfExemptWebhook(pathname, method);
   if (isSignedWebhook) {
-    return NextResponse.next();
+    return passThrough(req);
   }
 
   // Enforce CSRF token validation on all mutating API routes (POST, PUT, DELETE, PATCH under /api/*)
@@ -59,7 +72,13 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
     }
   }
 
-  const response = NextResponse.next();
+  const response = passThrough(req);
+
+  // Client and invoice data: no copy in the browser's disk cache or a proxy.
+  // Answers to other methods are never cached anyway.
+  if (method === "GET" && pathname.startsWith("/api/") && pathname !== PUBLIC_API_DESCRIPTION) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
 
   // Ensure CSRF cookie is set on outgoing responses when missing
   const responseCookies = (response as unknown as { cookies: ResponseCookies }).cookies;
@@ -77,7 +96,7 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
   return response;
 }
 
-export default withAuth(
+const guardAppAndApi = withAuth(
   function middleware(req: NextRequest) {
     return handleCsrfAndResponse(req);
   },
@@ -94,6 +113,15 @@ export default withAuth(
   }
 );
 
+const NEEDS_SESSION_OR_CSRF = /^\/(app|api)(\/|$)/;
+
+export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+  if (!NEEDS_SESSION_OR_CSRF.test(req.nextUrl.pathname)) return passThrough(req);
+  // withAuth answers nothing for NextAuth's own routes.
+  return (await guardAppAndApi(req as NextRequestWithAuth, event)) ?? passThrough(req);
+}
+
 export const config = {
-  matcher: ["/app/:path*", "/api/:path*"],
+  // Every page and route handler; static files and build assets are skipped.
+  matcher: ["/app/:path*", "/api/:path*", "/((?!_next/|.*\\.\\w+$).*)"],
 };

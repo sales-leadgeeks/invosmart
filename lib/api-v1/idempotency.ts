@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import type { Redis } from "@upstash/redis";
 
 import { getApiRedis } from "@/lib/api-v1/redis";
+import { logger } from "@/lib/logger";
 
 export type IdempotentResult<T> = {
   status: number;
@@ -131,7 +132,7 @@ const executeWithRedis = async <T>(
         claimed = record?.state === "pending" && record.owner === owner;
       }
     } catch (error) {
-      console.warn("[api-v1] Redis idempotency store unavailable; refusing the request.", error);
+      logger.warn("Idempotency store is unavailable, request refused", { error });
       return { kind: "unavailable" };
     }
 
@@ -146,7 +147,7 @@ const executeWithRedis = async <T>(
 
       const completed: StoredRecord<T> = { state: "completed", fingerprint, result };
       await redis.set(redisKey, completed, { ex: RESULT_TTL_SECONDS }).catch((error: unknown) => {
-        console.warn("[api-v1] Failed to persist idempotent result; retries after the pending claim expires may re-run.", error);
+        logger.warn("Idempotent result could not be saved, a late retry may run again", { error });
       });
       return { kind: "executed", result };
     }

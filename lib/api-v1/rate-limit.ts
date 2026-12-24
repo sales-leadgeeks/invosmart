@@ -1,6 +1,7 @@
 import type { Redis } from "@upstash/redis";
 
 import { getApiRedis } from "@/lib/api-v1/redis";
+import { logger } from "@/lib/logger";
 
 export type ApiRateLimitState = {
   limit: number;
@@ -102,7 +103,7 @@ export const consumeApiRateLimit = async (
     try {
       return await consumeDistributed(redis, identifier, bucket, limit, now, windowMs);
     } catch (error) {
-      console.warn("[api-v1] Redis rate limit unavailable; using process-local window.", error);
+      logger.warn("Redis rate limit is unavailable, using a per-process window", { error });
     }
   }
 

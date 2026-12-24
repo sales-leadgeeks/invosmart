@@ -259,14 +259,14 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 
 - **Code**:
   - Browser analytics, toggled by `NEXT_PUBLIC_ENABLE_TELEMETRY`
-  - Server events in `lib/server-telemetry.ts`
-- **Env**:
-  - Server: `POSTHOG_API_KEY` (falls back to `NEXT_PUBLIC_POSTHOG_KEY`) and
-    `POSTHOG_API_HOST` (falls back to `NEXT_PUBLIC_POSTHOG_HOST`, then
-    `https://app.posthog.com`).
-  - Browser: `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`.
+  - Server events in `lib/server-telemetry.ts`: one `POST <host>/batch/` per
+    event with a 3 s timeout and no retry
+- **Env**: `NEXT_PUBLIC_POSTHOG_KEY` (project key) and
+  `NEXT_PUBLIC_POSTHOG_HOST` for both. The server falls back to
+  `POSTHOG_API_HOST`, then `https://app.posthog.com`.
 - **Read API**: the AI optimizer queries PostHog (`lib/ai/optimizer.ts`) with
-  `POSTHOG_API_KEY` and `POSTHOG_PROJECT_ID`.
+  `POSTHOG_API_KEY` (a personal key, never used to record events) and
+  `POSTHOG_PROJECT_ID`.
 - **CSP**: allows `https://app.posthog.com` only. A different PostHog host
   needs a matching change in `lib/security/csp.ts`.
 

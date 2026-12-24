@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { getClientIp } from "@/lib/audit/auditLogger";
 import { notFoundError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 import { rateLimit } from "@/lib/rate-limit";
 import { enforceHttps } from "@/lib/security";
 
@@ -30,7 +31,7 @@ export const shareRoute =
     } catch (error) {
       const response = toErrorResponse(error);
       if (response) return response;
-      console.error(`[share] ${bucket} failed:`, error instanceof Error ? error.message : error);
+      logger.error("Shared link request failed", { bucket, error });
       return errorResponse("Something went wrong", "INTERNAL_ERROR", 500);
     }
   };

@@ -23,7 +23,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | 5 | Amounts hold cents (minor units), with a value-preserving migration | `done` | Integer minor units in `BIGINT` columns, expand step with sync triggers for the previous release ([ADR 017](./adr/017-money-in-minor-units.md)). `/api/v1` keeps major units |
 | 6 | Atomic per-workspace invoice numbering | `done` | `NumberSequence`, incremented in the inserting transaction; concurrency test |
 | 7 | Workspace scope on the insight page; audit of every business query | `in progress` | Insight page fixed; audit of every query continues with the merge of the open branches |
-| 8 | Landing page describes only what works | `in progress` | On branch |
+| 8 | Landing page describes only what works | `done` | Bilingual landing page without invented claims; the example invoice is priced by the real calculation |
 | 9 | Workspace tax settings (name, rates, inclusive/exclusive), PPN default | `done` | Several rates per workspace, inclusive or exclusive. New workspaces start with PPN 11%; existing ones keep the 10% "Tax" they were charging. Rates need the owner's confirmation |
 
 ### B. Security and accounts
@@ -35,7 +35,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | 12 | Data export, account deletion, workspace ownership transfer | `todo` | |
 | 13 | Shared rate limiting through Redis when configured | `in progress` | On branch |
 | 14 | Nonce-based script CSP and HSTS | `in progress` | On branch |
-| 15 | Privacy policy and terms pages (drafts for legal review) | `in progress` | On branch |
+| 15 | Privacy policy and terms pages (drafts for legal review) | `done` | `/privacy` and `/terms` in both languages, marked as drafts. Company details and open legal points are highlighted; see the go-live checklist |
 
 ### C. Core invoicing
 
@@ -70,14 +70,14 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | 32 | Onboarding and empty, loading, error and not-found states | `todo` | |
 | 33 | WCAG 2.2 AA with axe on every main page in both themes | `todo` | |
 | 34 | Consistent, polished interface on mobile and desktop | `todo` | |
-| 35 | PWA icons, offline page and update prompt | `in progress` | On branch |
-| 36 | SEO for public pages; private and signed pages not indexed | `in progress` | On branch |
+| 35 | PWA icons, offline page and update prompt | `done` | PNG icons, manifest, offline page and update prompt; only the offline page is ever cached |
+| 36 | SEO for public pages; private and signed pages not indexed | `done` | `noindex` unless a page opts in; sitemap, robots, structured data and preview images for the public pages |
 
 ### F. Operations
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 37 | Structured logs, liveness and readiness, server events from cron | `in progress` | On branch |
+| 37 | Structured logs, liveness and readiness, server events from cron | `done` | JSON logs with request ids and redaction, `/api/health/live` and `/ready`, server events that work from cron jobs |
 | 38 | Performance and Lighthouse targets, self-hosted fonts | `todo` | |
 | 39 | Coverage thresholds | `todo` | |
 | 40 | Demo seed, one-command setup, go-live checklist | `todo` | |

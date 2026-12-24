@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { dispatchWebhookAlert } from "@/lib/ai/webhooks";
+import { logger } from "@/lib/logger";
 
 // Relative paths are resolved against the deployed host (resolveTargetUrl).
 // The deep health check pings the database; /api/invoices is not probed
@@ -85,8 +86,8 @@ export async function checkEndpoint(
         createdAt: checkTime,
       },
     });
-  } catch (dbErr) {
-    console.error("[UptimeCheck] Failed to save DB record:", dbErr);
+  } catch (error) {
+    logger.error("Uptime check could not be saved", { error });
   }
 
   if (status === "DOWN" || statusCode !== 200) {
@@ -98,8 +99,8 @@ export async function checkEndpoint(
         status: "triggered",
         createdAt: checkTime,
       });
-    } catch (alertErr) {
-      console.error("[UptimeCheck] Failed to dispatch webhook alert:", alertErr);
+    } catch (error) {
+      logger.error("Uptime alert could not be sent", { error });
     }
   }
 
@@ -139,8 +140,8 @@ export async function getUptimeHistory(limit = 50) {
       orderBy: { createdAt: "desc" },
       take: limit,
     });
-  } catch (err) {
-    console.error("[UptimeCheck] Failed to query uptime history:", err);
+  } catch (error) {
+    logger.error("Uptime history could not be read", { error });
     return [];
   }
 }
@@ -216,8 +217,8 @@ export async function getUptime24hStats(): Promise<Endpoint24hStat[]> {
     }
 
     return stats;
-  } catch (err) {
-    console.error("[UptimeCheck] Failed to compute 24h stats:", err);
+  } catch (error) {
+    logger.error("Uptime statistics could not be computed", { error });
     return [];
   }
 }

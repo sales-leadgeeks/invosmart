@@ -66,12 +66,9 @@
     "mainNavigation": "Main navigation",
     "aiInsights": "AI Insights",
     "aiInsightsDesc": "Automatic financial insights from AI",
-    "about": "About",
-    "aboutDesc": "Learn InvoSmart vision & roadmap",
     "receipts": "Receipts",
     "receiptsDesc": "Create and verify receipts",
     "help": "Help",
-    "helpDesc": "FAQ and API documentation",
     "activeAccount": "Active account",
     "expandSidebar": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
@@ -272,11 +269,15 @@
   },
   "footer": {
     "label": "Site information",
-    "tagline": "Invoices, payments and reminders for Indonesian freelancers and small businesses.",
+    "tagline": "Invoices, payments and reminders for freelancers and small businesses in Indonesia.",
     "home": "Home",
     "login": "Log in",
     "register": "Create account",
-    "version": "Version {version}"
+    "version": "Version {version}",
+    "openApp": "Open the app",
+    "privacy": "Privacy policy",
+    "terms": "Terms of service",
+    "contact": "Contact"
   },
   "tax": {
     "title": "Taxes",
@@ -913,5 +914,179 @@
     },
     "dayBefore": "1 day before the due date",
     "dayAfter": "1 day after the due date"
+  },
+  "landing": {
+    "title": "Send the invoice. InvoSmart does the reminding.",
+    "lead": "Invoicing for freelancers and small businesses in Indonesia. Prices in rupiah, PPN already set up, and a payment link your client can open without an account.",
+    "example": {
+      "badge": "Example",
+      "label": "Example of an invoice and its history",
+      "issuer": "Studio Rani",
+      "client": "For Kopi Tiga",
+      "itemMenu": "Menu design",
+      "itemPhotos": "Product photos",
+      "due": "Due 15 Dec",
+      "sentOn": "1 Dec",
+      "remindedOn": "12 Dec",
+      "paidOn": "14 Dec"
+    },
+    "flow": {
+      "title": "One invoice, from start to finish",
+      "write": {
+        "title": "Write",
+        "body": "Type the items, start from a template, or paste a chat message. A photo of an order works too: AI fills in a draft and you check it before it is saved."
+      },
+      "send": {
+        "title": "Send",
+        "body": "Email the invoice with a payment link, or download the PDF and send it yourself. The document uses your client's language."
+      },
+      "remind": {
+        "title": "Remind",
+        "body": "Choose the days before and after the due date. Your client gets an email, and your team can get a Slack message, until the invoice is paid."
+      },
+      "collect": {
+        "title": "Get paid",
+        "body": "Clients pay online through Midtrans or Stripe. For cash or a bank transfer you record the payment yourself, in full or in part."
+      },
+      "close": {
+        "title": "Close",
+        "body": "Issue a receipt that anyone can check from its link. If the amount changes later, a credit note leaves the original invoice intact."
+      }
+    },
+    "local": {
+      "title": "Built for rupiah, PPN and your time zone",
+      "rupiah": {
+        "title": "Rupiah without cents",
+        "body": "Rp 150.000 is written the way your client writes it. Invoices in dollars or another currency keep their own totals and are never added to rupiah."
+      },
+      "tax": {
+        "title": "PPN is ready",
+        "body": "A rupiah workspace starts with PPN as its default tax. Change the rate, add another tax, include tax in your prices or remove it."
+      },
+      "time": {
+        "title": "WIB, WITA or WIT",
+        "body": "Due dates, invoice numbers and reminders follow the time zone of your workspace."
+      },
+      "language": {
+        "title": "Indonesian and English",
+        "body": "Work in one language and send documents in the other. You can choose it for each client."
+      }
+    },
+    "more": {
+      "title": "Also in InvoSmart",
+      "quotes": {
+        "title": "Quotes",
+        "body": "Send an offer and turn it into an invoice once the client accepts."
+      },
+      "recurring": {
+        "title": "Recurring invoices",
+        "body": "Repeat an invoice on a schedule instead of retyping it."
+      },
+      "discounts": {
+        "title": "Discounts",
+        "body": "Per line or on the total, as a percentage or an amount."
+      },
+      "portal": {
+        "title": "Client portal",
+        "body": "Clients see their documents from a private link, without a password."
+      },
+      "expenses": {
+        "title": "Expenses",
+        "body": "Record what you spend next to what you earn."
+      },
+      "reports": {
+        "title": "Reports",
+        "body": "What was paid, what is open and what is late, per currency."
+      },
+      "spreadsheets": {
+        "title": "Excel and CSV",
+        "body": "Import what you have and export it all for your accountant."
+      },
+      "team": {
+        "title": "Team roles",
+        "body": "Invite people to a workspace and decide who may change things and who may only read."
+      },
+      "api": {
+        "title": "API and webhooks",
+        "body": "Connect your own systems with API keys and event notifications."
+      }
+    },
+    "plain": {
+      "title": "What it does not do",
+      "body": "InvoSmart does not file your taxes, issue e-Faktur or replace your bookkeeping. It gives you and your accountant the numbers for that.",
+      "dataTitle": "Your data",
+      "dataBody": "People see only the workspaces they were invited to. Card details are entered at Midtrans or Stripe and never reach InvoSmart."
+    },
+    "closing": {
+      "title": "Start with your next invoice",
+      "body": "Create an account, fill in your business details and send it."
+    }
+  },
+  "legal": {
+    "draftTitle": "Draft, not reviewed by a lawyer",
+    "draftBody": "This text describes how the software works today. Have a lawyer review it and complete the highlighted parts before you offer the service to customers.",
+    "updated": "Last updated: {date}",
+    "contents": "Contents",
+    "companyName": "[company name]",
+    "companyAddress": "[company address]",
+    "companyEmail": "[contact email]"
+  },
+  "help": {
+    "title": "Help",
+    "description": "Short answers about sending invoices, getting paid and your workspace.",
+    "send": {
+      "question": "How do I send an invoice?",
+      "answer": "Choose New invoice, pick a client, add the items and issue the invoice. Open it and choose Send by email. The email contains the invoice and a link to view it. You can also download the PDF and send it yourself."
+    },
+    "online": {
+      "question": "How does a client pay online?",
+      "answer": "The link in the email opens the invoice. It has a payment button when Midtrans or Stripe is set up for this installation. The invoice changes to Paid when the provider confirms the payment, not when the client returns to the page."
+    },
+    "manual": {
+      "question": "The client paid in cash or by bank transfer. What now?",
+      "answer": "Open the invoice and choose Record payment. Enter the amount you received. If it is less than the balance, the invoice stays open for the rest."
+    },
+    "correct": {
+      "question": "How do I correct an invoice I already sent?",
+      "answer": "Edit it and give a reason, which is kept in the history. You can also void an invoice that has no payments, or lower the amount owed with a credit note. A paid invoice keeps its amounts."
+    },
+    "tax": {
+      "question": "Where do I set PPN and other taxes?",
+      "answer": "Owners and admins find taxes under Workspace. New documents start with the default taxes. You can change the taxes of a single document or line without touching the setting."
+    },
+    "currency": {
+      "question": "Why are there several totals on the dashboard?",
+      "answer": "Each currency has its own total. InvoSmart does not convert currencies or add them together."
+    },
+    "roles": {
+      "question": "Who can see my invoices?",
+      "answer": "Only members of your workspace. Owners and admins manage the workspace, members create and edit documents, viewers can only read. Anyone who has the link to an invoice can open that invoice until the link expires."
+    },
+    "ai": {
+      "question": "What do the AI features send?",
+      "answer": "The text or photo you submit goes to the AI provider set up for this installation. The answer is a draft: check it before you save. Without a provider, these features say that AI is not set up."
+    },
+    "api": {
+      "question": "Can I connect my own software?",
+      "answer": "Yes. Create a key under API keys and use the REST API. The machine-readable description is linked below."
+    },
+    "openApi": "API description (OpenAPI)",
+    "contactTitle": "Still stuck?",
+    "contactBody": "Write to us with the invoice number and what you saw:"
+  },
+  "pwa": {
+    "updateReady": "A new version of InvoSmart is ready.",
+    "reload": "Reload",
+    "later": "Later",
+    "offlineTitle": "You are offline",
+    "offlineBody": "InvoSmart needs a connection to show your invoices. For your safety nothing about them is stored on this device. This page reloads when you are back online.",
+    "shortcutNewInvoice": "New invoice",
+    "shortcutInvoices": "Invoices"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "The page could not be shown. Try again, or go back to the home page. What you saved before is not affected.",
+    "reference": "Reference: {digest}",
+    "home": "Go to the home page"
   }
 }
