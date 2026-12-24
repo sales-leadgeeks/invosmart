@@ -269,7 +269,9 @@ test/                    # e2e (Playwright), integration (Vitest + PGlite)
   - Provider webhooks, cron routes (`CRON_SECRET` bearer, `lib/cron-auth.ts`) and federation peers authenticate with signatures or secrets, not sessions.
 - **Caching and Redis fallbacks**:
   - Theme suggestions are cached for 1 hour, in Redis or in memory (`lib/cache/theme-suggestions.ts`).
-  - Static assets are served with `Cache-Control: public, max-age=31536000, immutable` (`next.config.ts`).
+  - Built assets (`/_next/static`) are served as immutable for a year, icons and preview images for a day (`next.config.ts`).
+- **Installable app**: `app/manifest.ts`; the worker in `lib/pwa/service-worker.js` is served by `app/sw.js/route.ts` with a stamp per build and only answers failed navigations with `/offline.html`. `components/PWARegister.tsx` registers it in production builds and asks before it activates a new version. Icons and link preview images are PNG files drawn by `node scripts/generate-brand-images.mjs`; run it after changing `app/icon.svg` or the landing title.
+- **Search engines**: `app/robots.ts`, `app/sitemap.ts` and `lib/site-metadata.ts`. Pages are `noindex` by default. Both languages share one URL (the language is a cookie), so there is no hreflang.
   - If Redis is configured but unreachable, `/api/v1` rate limiting falls back to a process-local window, while idempotent writes are refused rather than risk a duplicate (`lib/api-v1/idempotency.ts:134`).
 - **Observability**: Sentry client and server configs, PostHog in the browser plus server events through `lib/server-telemetry.ts`, and web-vitals RUM (`lib/rum.ts`). Structured, redacted logs with request ids: `lib/logger.ts`.
 

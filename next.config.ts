@@ -2,6 +2,16 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { buildContentSecurityPolicy } from "./lib/security/csp";
 
+/** Pages opened from a signed or one-time link; see SECURITY.md. */
+const SIGNED_LINK_PATHS = [
+  "/share/:path*",
+  "/receipts/:path*",
+  "/portal/:path*",
+  "/quote/:path*",
+  "/auth/:path*",
+  "/app/workspace-invitations/:path*",
+];
+
 const nextConfig: NextConfig = {
   eslint: {
     // Skip ESLint during `next build`. Tests and development still run linting.
@@ -48,14 +58,20 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/:all*(js|css|svg|png|jpg|jpeg|gif|webp|avif|ico|woff|woff2)",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
+        // No fingerprint in the name, so a changed image shows up within a day.
+        source: "/:folder(icons|og)/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
+      {
+        source: "/api/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      // Later entries win. These addresses carry a token that opens a document,
+      // joins a workspace or resets a password.
+      ...SIGNED_LINK_PATHS.map((source) => ({
+        source,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      })),
     ];
   },
 };

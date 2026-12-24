@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ExampleInvoice } from "@/components/site/ExampleInvoice";
 import { ButtonLink } from "@/components/ui/Button";
+import { appUrl } from "@/lib/app-url";
+import { LOCALES } from "@/lib/i18n/core";
 import { getI18n } from "@/lib/i18n/server";
+import { publicPageMetadata } from "@/lib/site-metadata";
 
 const FLOW = ["write", "send", "remind", "collect", "close"] as const;
 const LOCAL = ["rupiah", "tax", "time", "language"] as const;
@@ -11,10 +15,26 @@ const MORE = ["quotes", "recurring", "discounts", "portal", "expenses", "reports
 const container = "mx-auto max-w-6xl px-4 sm:px-6";
 const sectionTitle = "max-w-2xl text-3xl leading-tight sm:text-4xl";
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await getI18n();
+  return publicPageMetadata({ path: "/", title: t("meta.title"), description: t("meta.description"), locale });
+}
+
 export default async function LandingPage() {
   const { t } = await getI18n();
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "InvoSmart",
+    url: appUrl("/"),
+    description: t("meta.description"),
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    inLanguage: LOCALES,
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <section className={`${container} grid items-center gap-12 pb-20 pt-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16 lg:pb-28 lg:pt-20`}>
         <div>
           <h1 className="text-[2.75rem] leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-[4.25rem]">{t("landing.title")}</h1>
@@ -28,7 +48,7 @@ export default async function LandingPage() {
             </ButtonLink>
           </div>
         </div>
-        <ExampleInvoice />
+        <ExampleInvoice t={t} />
       </section>
 
       <section className="border-t border-line bg-surface">
