@@ -25,7 +25,7 @@ type Attempt = {
 };
 
 /** Counters hold a hash, so Redis does not become a list of addresses. */
-const hashEmail = (email: string) => createHash("sha256").update(email).digest("base64url");
+export const hashEmail = (email: string) => createHash("sha256").update(email).digest("base64url");
 
 const callerKey = ({ email, address, device }: Attempt) => `login:caller:${hashEmail(email)}:${device ? `device:${device}` : address ? networkOf(address) : "unknown"}`;
 

@@ -10,6 +10,7 @@ import { DomainError } from "@/lib/errors";
 import type { Locale } from "@/lib/i18n/core";
 import { countRequest, isOverLimit } from "@/lib/request-counter";
 
+import { hashEmail } from "./login-throttle";
 import { issueToken, TOKEN_LIFETIME_HOURS } from "./tokens";
 
 const EMAILS_PER_HOUR = 5;
@@ -40,7 +41,7 @@ const deliver = async ({ to, ...recipient }: Recipient, content: Pick<AccountEma
 };
 
 const assertMailAllowed = async (kind: string, to: string) => {
-  const count = await countRequest(`account-mail:${kind}:${to}`, EMAILS_PER_HOUR, HOUR_MS);
+  const count = await countRequest(`account-mail:${kind}:${hashEmail(to)}`, EMAILS_PER_HOUR, HOUR_MS);
   if (isOverLimit(count)) throw new DomainError("TOO_MANY_EMAILS", "Too many emails were sent to this address", 429);
 };
 

@@ -58,6 +58,8 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 ¹ Owner memberships cannot be changed or removed by anyone, and `OWNER` cannot be assigned (see "Ownership rules").
 ² An `ADMIN` can invite `MEMBER` or `VIEWER` only.
 
+Sending an invoice by email and enabling an email reminder rule also need the person's own address to be confirmed, whatever the role (`lib/auth/confirmed-email.ts`, [SECURITY.md](../SECURITY.md#confirmed-addresses)).
+
 ## Ownership rules
 
 These are enforced in `app/api/workspaces/[id]/members/[membershipId]/route.ts` and `app/api/workspaces/[id]/invitations/route.ts`:

@@ -42,11 +42,11 @@ export const requirePassword = async (account: { password: string | null }, pass
 export const registerAccount = async (db: Db, input: RegisterInput, request: AccountRequest): Promise<void> => {
   const { name, email } = input;
   const password = await hash(input.password);
-  const existing = async () => {
-    const account = await db.user.findUnique({ where: { email }, select: { name: true } });
-    afterResponse(() => sendAccountNotice("accountExists", { to: email, name: account?.name ?? null, locale: request.locale }));
-  };
-  if (await db.user.findUnique({ where: { email }, select: { id: true } })) return existing();
+  // Greets the owner by the name on the account, never by the one just typed in.
+  const tellOwner = (ownerName: string | null) =>
+    afterResponse(() => sendAccountNotice("accountExists", { to: email, name: ownerName, locale: request.locale }));
+  const owner = await db.user.findUnique({ where: { email }, select: { name: true } });
+  if (owner) return tellOwner(owner.name);
 
   try {
     const user = await createUserWithPersonalWorkspace<{ id: string; name: string | null; email: string }>(
@@ -67,7 +67,7 @@ export const registerAccount = async (db: Db, input: RegisterInput, request: Acc
   } catch (error) {
     // Lost a race with another registration for this address.
     if (!isUniqueConstraintError(error)) throw error;
-    return existing();
+    tellOwner(null);
   }
 };
 
