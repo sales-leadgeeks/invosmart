@@ -37,9 +37,6 @@ export type WorkspaceAuthMode = "compat" | "enforce";
 export const getWorkspaceAuthMode = (): WorkspaceAuthMode =>
   process.env.WORKSPACE_AUTH_MODE?.trim().toLowerCase() === "enforce" ? "enforce" : "compat";
 
-const legacyFallback = (userId: string): WorkspaceContext | null =>
-  getWorkspaceAuthMode() === "enforce" ? null : legacyContext(userId);
-
 const workspaceDb = db as unknown as WorkspaceDatabase;
 
 /** See `createUserWithPersonalWorkspace` in lib/workspace-provisioning.ts; defaults to the app client. */
@@ -103,23 +100,11 @@ export const resolveWorkspaceContext = async (
     return null;
   }
 
-  // Lightweight route doubles used by legacy tests and pre-migration
-  // deployments may not expose the additive delegates yet. Preserve the
-  // existing user-owned contract in that compatibility window.
-  if (!client.user || !client.membership || !client.organization) {
-    return legacyFallback(userId);
-  }
-
   if (requestedOrganizationId) {
     const membership = await client.membership.findUnique({
       where: membershipWhere(requestedOrganizationId, userId),
       select: membershipSelect,
     });
-
-    if (membership === undefined) {
-      return legacyFallback(userId);
-    }
-
     return membership ? contextFromMembership(userId, membership) : null;
   }
 
@@ -127,30 +112,14 @@ export const resolveWorkspaceContext = async (
     where: { id: userId },
     select: { id: true, name: true, email: true, activeOrganizationId: true },
   });
+  if (!user) return null;
 
-  // Preserve compatibility with existing route unit tests and pre-workspace
-  // deployments where the user delegate is not yet backed by these columns.
-  if (user === undefined) {
-    return legacyFallback(userId);
-  }
-
-  if (!user) {
-    return legacyFallback(userId);
-  }
-
-  if (user?.activeOrganizationId) {
+  if (user.activeOrganizationId) {
     const activeMembership = await client.membership.findUnique({
       where: membershipWhere(user.activeOrganizationId, userId),
       select: membershipSelect,
     });
-
-    if (activeMembership) {
-      return contextFromMembership(userId, activeMembership);
-    }
-
-    if (activeMembership === undefined) {
-      return legacyFallback(userId);
-    }
+    if (activeMembership) return contextFromMembership(userId, activeMembership);
   }
 
   const membership = await client.membership.findFirst({
@@ -158,18 +127,8 @@ export const resolveWorkspaceContext = async (
     orderBy: { createdAt: "asc" },
     select: membershipSelect,
   });
-
-  if (membership) {
-    return contextFromMembership(userId, membership);
-  }
-
-  if (membership === undefined) {
-    return legacyFallback(userId);
-  }
-
-  if (getWorkspaceAuthMode() === "enforce") {
-    return null;
-  }
+  if (membership) return contextFromMembership(userId, membership);
+  if (getWorkspaceAuthMode() === "enforce") return null;
 
   const provisioned = await ensurePersonalWorkspace(userId, user, client);
   return provisioned ?? legacyContext(userId);
@@ -209,6 +168,3 @@ export const workspaceScope = (context: WorkspaceContext) =>
   context.organizationId
     ? { organizationId: context.organizationId }
     : { userId: context.userId };
-
-export const workspaceData = (context: WorkspaceContext) =>
-  context.organizationId ? { organizationId: context.organizationId } : {};

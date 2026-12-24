@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+
 
 import type { DbTx } from "@/lib/db";
 import { notifyMembers, type NotificationInput } from "@/lib/notifications/service";
@@ -29,5 +29,3 @@ export const publish = async (tx: DbTx, organizationId: string, events: Workspac
     events.flatMap(({ id, at, webhook }) => (webhook ? [{ ...webhook, eventId: id, at: at ?? new Date() }] : [])),
   );
 };
-
-export type JsonObject = Prisma.InputJsonObject;

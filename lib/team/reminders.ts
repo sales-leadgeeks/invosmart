@@ -105,6 +105,3 @@ export const createReminderOccurrenceKey = (input: ReminderOccurrenceInput): str
   const digest = createHash("sha256").update(canonical, "utf8").digest("hex");
   return `reminder:${OCCURRENCE_KEY_VERSION}:${digest}`;
 };
-
-export const getReminderOccurrenceKey = createReminderOccurrenceKey;
-export const buildReminderOccurrenceKey = createReminderOccurrenceKey;

@@ -134,7 +134,7 @@ E2E_APP_PORT=3107 npm run test:e2e:smoke
 
 | Job | File | Steps of note | Limit |
 |---|---|---|---|
-| `build-and-test` | `.github/workflows/release.yml` | lint, typecheck, unit tests, `npm run test:integration` on PGlite and on PostgreSQL 16, migration replay and drift check, plain `npm run build`, `release:check` | |
+| `build-and-test` | `.github/workflows/release.yml` | lint, typecheck, `npm run test:coverage` (unit and integration tests with thresholds), `npm run test:integration` on PostgreSQL 16, migration replay and drift check, plain `npm run build`, `release:check` | |
 | `e2e-smoke` | `release.yml` | `npm ci`, `prisma generate`, cached Chromium, `npm run e2e:build`, `node scripts/e2e-coverage-check.mjs`, `npm run test:e2e:smoke`, per-spec durations, `QA-report` artifact (7 days) | 20 min (Playwright `globalTimeout` 15) |
 | `e2e-full` | `.github/workflows/e2e-full.yml` | nightly + manual; matrix `enforce`/`compat`; migration replay and drift check; `npm run test:e2e`; measured gate warns above 18 min; artifacts 14 days | 25 min (`globalTimeout` 22) |
 | `post-deploy-tests` | `release.yml` | `@staging` only, `environment: staging` | 20 min |

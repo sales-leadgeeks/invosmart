@@ -91,13 +91,3 @@ export const apiNoContent = (init: ApiResponseInit) =>
     status: init.status ?? 204,
     headers: responseHeaders(init.requestId, init.headers),
   });
-
-export const withApiHeaders = (
-  response: Response,
-  requestId: string,
-  headers: Record<string, string> = {},
-) => {
-  response.headers.set("x-request-id", requestId);
-  Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
-  return response;
-};

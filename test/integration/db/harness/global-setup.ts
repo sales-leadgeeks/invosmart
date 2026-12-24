@@ -5,7 +5,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import type { GlobalSetupContext } from "vitest/node";
+import type { TestProject } from "vitest/node";
 
 import { createStub } from "../../../e2e/support/provider-stub/server.mjs";
 import {
@@ -79,7 +79,7 @@ const preparePostgres = async (port: number): Promise<string> => {
   return url;
 };
 
-export default async function setup({ provide }: GlobalSetupContext) {
+export default async function setup({ provide }: TestProject) {
   const realPort = postgresPort();
   if (realPort !== null) {
     const databaseUrl = await preparePostgres(realPort);

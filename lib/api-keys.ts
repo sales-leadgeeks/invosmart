@@ -42,7 +42,7 @@ export type ApiKeyDateLike = Date | string | number;
 export type StoredApiKey = {
   id: string;
   organizationId: string;
-  createdById?: string;
+  createdById: string;
   name?: string;
   prefix: string;
   secretHash: string;
@@ -57,7 +57,7 @@ export type VerifiedApiKey = {
   id: string;
   organizationId: string;
   /** User who created the key; retained as the actor for legacy row fields. */
-  userId: string | null;
+  userId: string;
   prefix: string;
   name?: string;
   scopes: ApiKeyScope[];
@@ -241,7 +241,7 @@ export const verifyApiKey = async (
     apiKey: {
       id: record.id,
       organizationId: record.organizationId,
-      userId: record.createdById ?? null,
+      userId: record.createdById,
       prefix: record.prefix,
       name: record.name,
       scopes: scopes as ApiKeyScope[],

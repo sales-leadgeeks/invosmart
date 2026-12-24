@@ -76,25 +76,23 @@ jobs:
         run: npm run test:doc-checks
       - name: Typecheck
         run: npm run typecheck
+      - name: Typecheck integration tests
+        run: npm run typecheck:tests
       - name: Typecheck e2e sources
         run: npm run typecheck:e2e
         env:
           NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
           ENABLE_TELEMETRY: "false"
-      - name: Unit tests
-        run: npm run test
+      # Unit tests, and the [INT] scenarios against an in-memory pglite-server
+      # started by the suite itself (E2E_DB_PORT+10); the job's placeholder
+      # DATABASE_URL is never used (the harness injects and guards its own
+      # loopback URL). Fails below the thresholds in vitest.coverage.config.mts.
+      - name: Unit and integration tests with coverage
+        run: npm run test:coverage
         env:
           NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
           ENABLE_TELEMETRY: "false"
-      # [INT] scenarios against an in-memory pglite-server started by the
-      # suite itself (E2E_DB_PORT+10); the job's placeholder DATABASE_URL is
-      # never used (the harness injects and guards its own loopback URL).
-      - name: Integration tests (PGlite)
-        run: npm run test:integration
-        env:
-          NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
-          ENABLE_TELEMETRY: "false"
-      # The same tests on a real server with parallel connections, where races
+      # The integration tests again on a real server with parallel connections, where races
       # between requests, webhooks and cron runs can happen.
       - name: Integration tests (PostgreSQL)
         run: npm run test:integration

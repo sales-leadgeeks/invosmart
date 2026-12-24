@@ -216,7 +216,7 @@ describe("API-INT-12 quotes", () => {
     expect((await api.get("quotes?status=sent")).data).toMatchObject([{ id, status: "SENT" }]);
     expect((await api.get("quotes?status=paid")).status).toBe(400);
 
-    await recordDecision(db, { organizationId: api.organizationId, userId: api.userId }, id, { decision: "ACCEPTED" });
+    await recordDecision(db, { organizationId: api.organizationId, userId: api.userId, source: "app" }, id, { decision: "ACCEPTED" });
     const invoice = await api.post(`quotes/${id}/invoice`);
     expect(invoice).toMatchObject({ status: 201, data: { status: "DRAFT", total: 34.65, currency: "USD" } });
     const again = await api.post(`quotes/${id}/invoice`);

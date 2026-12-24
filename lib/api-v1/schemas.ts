@@ -56,8 +56,3 @@ export const ApiInvoicePatchSchema = z
 
 export const ApiClientCreateSchema = ClientCreateSchema.extend({ currency: apiCurrency.default("IDR") });
 export const ApiClientPatchSchema = ClientCreateSchema.extend({ currency: apiCurrency }).partial();
-
-export type ApiInvoiceCreateInput = z.infer<typeof ApiInvoiceCreateSchema>;
-export type ApiInvoicePatchInput = z.infer<typeof ApiInvoicePatchSchema>;
-export type ApiClientCreateInput = z.infer<typeof ApiClientCreateSchema>;
-export type ApiClientPatchInput = z.infer<typeof ApiClientPatchSchema>;

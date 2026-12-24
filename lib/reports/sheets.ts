@@ -1,6 +1,6 @@
 import type { CalendarDate } from "@/lib/dates";
 import { categoryName } from "@/lib/expenses/categories";
-import type { MessageKey, Translate } from "@/lib/i18n/core";
+import type { Translate } from "@/lib/i18n/core";
 import { dateCell, money, rate, type Cell, type Sheet } from "@/lib/spreadsheet/table";
 
 import { AGING_BUCKETS, agingReport } from "./aging";
@@ -167,5 +167,3 @@ const BUILDERS: Record<ReportName, (context: SheetContext) => Promise<Sheet[]>> 
 };
 
 export const reportSheets = (context: SheetContext): Promise<Sheet[]> => BUILDERS[context.request.report](context);
-
-export const reportTitle = (report: ReportName, t: Translate): string => t(`reports.names.${report}` as MessageKey);

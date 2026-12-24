@@ -53,10 +53,13 @@ describe("e2e provider base-URL seam", () => {
     expect(stripeApi.protocol).toBe("https");
 
     expect(Object.prototype.hasOwnProperty.call(snap.apiConfig, "getSnapApiBaseUrl")).toBe(false);
-    expect(snap.apiConfig.isProduction).toBe(true);
-    expect(snap.apiConfig.getSnapApiBaseUrl()).toBe("https://app.midtrans.com/snap/v1");
-    snap.apiConfig.isProduction = false;
     expect(snap.apiConfig.getSnapApiBaseUrl()).toBe("https://app.sandbox.midtrans.com/snap/v1");
+  });
+
+  it("calls production Midtrans only with a production key", async () => {
+    vi.stubEnv("MIDTRANS_SERVER_KEY", "Mid-server-live");
+    const { snap } = await loadClients();
+    expect(snap.apiConfig.getSnapApiBaseUrl()).toBe("https://app.midtrans.com/snap/v1");
   });
 
   it("points both providers at the loopback stub when the flag is set", async () => {
@@ -67,10 +70,10 @@ describe("e2e provider base-URL seam", () => {
     expect(Number(stripeApi.port)).toBe(4010);
     expect(stripeApi.protocol).toBe("http");
 
-    expect(snap.apiConfig.isProduction).toBe(true);
-    expect(snap.apiConfig.getSnapApiBaseUrl()).toBe(`${STUB}/snap-production/v1`);
-    snap.apiConfig.isProduction = false;
+    expect(snap.apiConfig.isProduction).toBe(false);
     expect(snap.apiConfig.getSnapApiBaseUrl()).toBe(`${STUB}/snap-sandbox/v1`);
+    snap.apiConfig.isProduction = true;
+    expect(snap.apiConfig.getSnapApiBaseUrl()).toBe(`${STUB}/snap-production/v1`);
   });
 
   it("leaves other Snap instances (statics and prototype) untouched", async () => {

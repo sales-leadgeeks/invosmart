@@ -178,9 +178,9 @@ the same run.
 4. `npm run lint`
 5. `npm run docs:env-check`, `npm run docs:route-check`, `npm run docs:link-check`
    and `npm run test:doc-checks` (tests for the two docs check scripts)
-6. `npm run typecheck` and `npm run typecheck:e2e`
-7. `npm run test`
-8. `npm run test:integration`, on PGlite and on PostgreSQL 16
+6. `npm run typecheck`, `npm run typecheck:tests` and `npm run typecheck:e2e`
+7. `npm run test:coverage`: the unit and integration tests (PGlite), with coverage thresholds
+8. `npm run test:integration` again on PostgreSQL 16
 9. `npm run build`
 
 It uploads `QA-report/` and `test-results/` as evidence.

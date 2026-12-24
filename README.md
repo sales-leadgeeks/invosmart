@@ -81,6 +81,7 @@ Going to production: the
 | `test:e2e:smoke` | `npm run test:e2e:smoke` | Playwright `@smoke` subset |
 | `test:e2e:contract` | `npm run test:e2e:contract` | No-DB contract gate (app server only) |
 | `test:e2e:staging` | `npm run test:e2e:staging` | `@staging` specs against `PLAYWRIGHT_BASE_URL` |
+| `test:coverage` | `npm run test:coverage` | Unit and integration tests together, with coverage thresholds |
 | `test:integration` | `npm run test:integration` | Vitest DB integration layer |
 | `e2e:build` | `npm run e2e:build` | Production build for e2e (see below) |
 | `e2e:db` | `npm run e2e:db` | In-memory PGlite Postgres server for e2e |

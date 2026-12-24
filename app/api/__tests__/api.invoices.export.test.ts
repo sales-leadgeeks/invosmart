@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 
 import { GET } from "@/app/api/invoices/export/route";
 import { db } from "@/lib/db";
+import { actAsMember } from "@/test/helpers/member";
 
 import { excelDate, readXlsx } from "../../../test/helpers/xlsx";
 
@@ -13,6 +14,7 @@ describe("GET /api/invoices/export", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSession.mockReset();
+    actAsMember(db);
   });
 
   afterEach(() => {
@@ -109,7 +111,7 @@ describe("GET /api/invoices/export", () => {
 
     expect(findManySpy).toHaveBeenCalledTimes(1);
     expect(findManySpy.mock.calls[0][0]).toMatchObject({
-      where: { AND: [{ AND: [{ userId: "user-1" }] }, { status: "UNPAID" }] },
+      where: { AND: [{ AND: [{ organizationId: "org-1" }] }, { status: "UNPAID" }] },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
 

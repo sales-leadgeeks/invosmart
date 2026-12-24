@@ -200,7 +200,7 @@ describe("LED-INT-03 void", () => {
     const attempt = await db.paymentAttempt.create({ data: { invoiceId: invoice.id, provider: "stripe", idempotencyKey: uid(), amount: 3_303, currency: "USD" } });
     await voidInvoice(invoice.id);
     const createPayment = vi.fn();
-    const outcome = await db.$transaction((tx) => settleInvoiceOnce(tx, { attemptId: attempt.id, invoiceId: invoice.id, gatewayPaymentId: "pi", createPayment }));
+    const outcome = await db.$transaction((tx) => settleInvoiceOnce(tx, { attemptId: attempt.id, invoiceId: invoice.id, gatewayPaymentId: "pi", currency: "USD", createPayment }));
     expect(outcome).toEqual({ kind: "duplicate", reason: "invoice_void", settledPaymentId: null });
     expect(createPayment).not.toHaveBeenCalled();
   });

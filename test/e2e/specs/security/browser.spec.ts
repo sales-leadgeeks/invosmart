@@ -120,7 +120,7 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
       const invoice = await factory.createInvoice({ status: "SENT" });
       await page.goto(`/app/invoices/${invoice.id}`);
       await expect(invoiceHeading(page, invoice.number)).toBeVisible();
-      await expect(page.getByRole("button", { name: "Take payment" })).toBeVisible();
+      await page.getByRole("button", { name: "Take payment" }).click();
 
       // snap.js was requested from the sandbox host (key prefix SB-Mid) and
       // executed under the page's CSP.

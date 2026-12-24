@@ -29,10 +29,11 @@ const SANDBOX_KEY_PREFIX = "SB-Mid";
 
 export type MidtransEnvironment = "sandbox" | "production";
 
+/** Works for client and server keys: both start with SB-Mid in the sandbox. */
 export function getMidtransEnvironment(
-  clientKey: string | undefined
+  key: string | undefined
 ): MidtransEnvironment {
-  return clientKey?.startsWith(SANDBOX_KEY_PREFIX) ? "sandbox" : "production";
+  return key?.startsWith(SANDBOX_KEY_PREFIX) ? "sandbox" : "production";
 }
 
 export interface MidtransCspHosts {
