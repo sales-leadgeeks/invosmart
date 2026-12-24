@@ -29,7 +29,9 @@ export const E2E_APP_URL = `http://localhost:${E2E_APP_PORT}`;
 // The database and the provider stub bind to 127.0.0.1 only.
 export const E2E_STUB_URL = `http://127.0.0.1:${E2E_STUB_PORT}`;
 export const E2E_DB_READY_URL = `http://127.0.0.1:${E2E_DB_PORT + 1}/ready`;
-export const E2E_DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${E2E_DB_PORT}/postgres?connection_limit=1&pool_timeout=30`;
+// PGlite serves one client. Prisma would replace an idle connection after five
+// minutes, in the middle of a full run, and the next query could find no server.
+export const E2E_DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${E2E_DB_PORT}/postgres?connection_limit=1&pool_timeout=30&max_idle_connection_lifetime=0`;
 export const E2E_PLACEHOLDER_DATABASE_URL = "postgresql://placeholder:placeholder@localhost:5432/placeholder";
 
 export const E2E_WORKSPACE_AUTH_MODE = process.env.E2E_WORKSPACE_AUTH_MODE === "compat" ? "compat" : "enforce";
