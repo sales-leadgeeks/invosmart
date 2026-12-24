@@ -15,6 +15,21 @@ describe('currency formatting', () => {
     expect(formatCurrency(50_000)).toContain('50.000');
   });
 
+  it.each([
+    ['IDR', 'Rp 1.234.567'],
+    ['USD', '$1,234,567.00'],
+    ['SGD', 'S$1,234,567.00'],
+    ['AUD', 'A$1,234,567.00'],
+    ['EUR', '1.234.567,00 €'],
+    ['JPY', '¥1,234,567'],
+  ])('prints %s with its own symbol', (currency, expected) => {
+    expect(formatCurrency(1_234_567, currency).replace(/\u00a0/g, ' ')).toBe(expected);
+  });
+
+  it('never shows an unknown currency as rupiah', () => {
+    expect(formatCurrency(1_234.5, 'chf')).toBe('CHF 1,234.50');
+  });
+
   it('normalizes currency codes for symbol lookup', () => {
     expect(getCurrencySymbol('usd')).toBe('$');
   });

@@ -9,6 +9,7 @@ export type DashboardInvoice = {
   subtotal: number;
   tax: number;
   total: number;
+  currency: string;
   status: InvoiceStatusValue;
   issuedAt: string;
   dueAt: string | null;

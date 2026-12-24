@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
-import { formatAmount, formatDate } from '@/lib/receipts/format';
+import { formatCurrency } from '@/lib/currency';
+import { formatDate } from '@/lib/receipts/format';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -113,7 +114,7 @@ export default async function ReceiptVerifyPage({ params, searchParams }: PagePr
             <div>
               <p className="text-xs text-text/60">Jumlah Dibayar</p>
               <p className="mt-1 text-lg font-bold text-green-500">
-                {formatAmount(payment.paidAmount, payment.paidCurrency)}
+                {formatCurrency(payment.paidAmount, payment.paidCurrency)}
               </p>
             </div>
             <div>

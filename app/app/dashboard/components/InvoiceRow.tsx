@@ -9,6 +9,7 @@ import {
   invoiceStatusValues,
   type InvoiceStatusValue,
 } from "@/lib/schemas";
+import { formatCurrency } from "@/lib/currency";
 import { useTranslation } from "@/lib/i18n/context";
 
 type InvoiceRowProps = {
@@ -30,13 +31,6 @@ const statusStyles: Record<InvoiceStatusValue, string> = {
   [InvoiceStatusEnum.enum.OVERDUE]:
     "border border-rose-500/40 bg-rose-500/15 text-rose-200",
 };
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(value);
 
 const formatDate = (value: string | null) => {
   if (!value) {
@@ -94,9 +88,9 @@ export const InvoiceRow = ({ invoice, disabled, onUpdateStatus, onDelete }: Invo
       </td>
       <td className="px-2 py-1 sm:px-6 sm:py-5 align-top block sm:table-cell">
         <div className="space-y-1 flex justify-between sm:block items-center">
-          <p className="text-sm font-semibold text-text">{formatCurrency(invoice.total)}</p>
+          <p className="text-sm font-semibold text-text">{formatCurrency(invoice.total, invoice.currency)}</p>
           <p className="text-xs text-text/45 hidden sm:block">
-            Subtotal {formatCurrency(invoice.subtotal)} · Pajak {formatCurrency(invoice.tax)}
+            Subtotal {formatCurrency(invoice.subtotal, invoice.currency)} · Pajak {formatCurrency(invoice.tax, invoice.currency)}
           </p>
           <p className="text-xs text-text/70 sm:hidden">Due: {formatDate(invoice.dueAt)}</p>
         </div>

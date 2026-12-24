@@ -1,5 +1,7 @@
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 
+import { formatCurrency } from "@/lib/currency";
+
 const DEFAULT_PRIMARY_COLOR = "#6366f1"; // indigo-500
 const DEFAULT_ACCENT_COLOR = "#22d3ee";
 const FONT_MAP = {
@@ -63,6 +65,7 @@ type PdfInvoice = {
   subtotal: number;
   tax: number;
   total: number;
+  currency: string;
   status: string;
   issuedAt: Date | string;
   dueAt: Date | string | null;
@@ -143,14 +146,6 @@ const resolvePdfPalette = (user: PdfUser): PdfPalette => {
     usingTheme: false,
   };
 };
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
 
 const drawHeader = async (
   page: PDFPage,
@@ -322,6 +317,7 @@ const drawInvoiceMeta = (
 const drawItemsTable = (
   page: PDFPage,
   items: InvoiceItem[],
+  currency: string,
   fonts: { regular: PDFFont; bold: PDFFont },
   palette: PdfPalette,
 ) => {
@@ -370,7 +366,7 @@ const drawItemsTable = (
       color: rgb(0.15, 0.15, 0.2),
     });
 
-    page.drawText(formatCurrency(item.price), {
+    page.drawText(formatCurrency(item.price, currency), {
       x: columnX[2],
       y,
       size: 10,
@@ -378,7 +374,7 @@ const drawItemsTable = (
       color: rgb(0.15, 0.15, 0.2),
     });
 
-    page.drawText(formatCurrency(item.qty * item.price), {
+    page.drawText(formatCurrency(item.qty * item.price, currency), {
       x: columnX[3],
       y,
       size: 10,
@@ -417,7 +413,7 @@ const drawTotals = (
       color: highlight ? palette.accent : rgb(0.25, 0.25, 0.3),
     });
 
-    page.drawText(formatCurrency(amount), {
+    page.drawText(formatCurrency(amount, invoice.currency), {
       x: page.getWidth() - margin - 80,
       y,
       size: highlight ? 12 : 11,
@@ -494,7 +490,7 @@ export async function generateInvoicePDF(invoice: PdfInvoice, user: PdfUser) {
 
   await drawHeader(page, pdf, user, fonts, palette);
   drawInvoiceMeta(page, invoice, fonts, palette);
-  const afterTableY = drawItemsTable(page, items, fonts, palette);
+  const afterTableY = drawItemsTable(page, items, invoice.currency, fonts, palette);
   drawTotals(page, invoice, fonts, palette, afterTableY);
   drawFooter(page, fonts, palette);
 

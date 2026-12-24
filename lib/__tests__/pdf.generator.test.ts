@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateInvoicePDF } from "@/lib/pdf-generator";
 
+import { extractPdfText } from "../../test/helpers/pdf-text";
+
 type InvoiceRecord = Parameters<typeof generateInvoicePDF>[0];
 type UserRecord = Parameters<typeof generateInvoicePDF>[1];
 
@@ -18,6 +20,7 @@ const createInvoice = (): InvoiceRecord => ({
   subtotal: 11_000_000,
   tax: 1_100_000,
   total: 12_100_000,
+  currency: "IDR",
   status: "SENT",
   issuedAt: new Date("2024-10-01T00:00:00.000Z"),
   dueAt: new Date("2024-10-15T00:00:00.000Z"),
@@ -55,5 +58,18 @@ describe("generateInvoicePDF", () => {
     const prefix = Buffer.from(pdfBytes).toString("utf8", 0, 4);
     expect(prefix).toBe("%PDF");
     expect(pdfBytes.byteLength).toBeLessThan(1_000_000);
+  });
+
+  it.each([
+    ["IDR", "Rp 12.100.000"],
+    ["USD", "$12,100,000.00"],
+    ["EUR", "12.100.000,00 €"],
+    ["JPY", "¥12,100,000"],
+    ["CHF", "CHF 12,100,000.00"],
+  ])("prints every amount of a %s invoice in that currency", async (currency, total) => {
+    const text = extractPdfText(await generateInvoicePDF({ ...createInvoice(), currency }, createUser()));
+
+    expect(text).toContain(total);
+    if (currency !== "IDR") expect(text).not.toContain("Rp");
   });
 });

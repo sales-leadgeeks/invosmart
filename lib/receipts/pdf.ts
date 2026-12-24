@@ -4,7 +4,8 @@
 
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import { Receipt, Payment, Invoice, User } from '@prisma/client';
-import { formatAmount, formatDate, formatDateTime } from './format';
+import { formatCurrency } from '@/lib/currency';
+import { formatDate, formatDateTime } from './format';
 import { PAID_STAMP_SVG, COMPANY_SEAL_PLACEHOLDER_SVG, getDigitalSignatureBlock, svgToDataUrl } from './stamp-assets';
 
 type ReceiptWithRelations = Receipt & {
@@ -66,8 +67,8 @@ export async function generateReceiptPdf(receipt: ReceiptWithRelations): Promise
     ['Invoice:', invoiceNumber],
     ['Pelanggan:', client],
     ['', ''],
-    ['Jumlah Tagihan:', formatAmount(invoiceTotal)],
-    ['Jumlah Dibayar:', formatAmount(paidAmount, payment.paidCurrency)],
+    ['Jumlah Tagihan:', formatCurrency(invoiceTotal, invoice.currency)],
+    ['Jumlah Dibayar:', formatCurrency(paidAmount, payment.paidCurrency)],
     ['Metode Pembayaran:', method || '-'],
     ['Tanggal Bayar:', formatDate(paidAt)],
   ];

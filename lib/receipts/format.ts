@@ -2,14 +2,6 @@
  * Receipt formatting utilities
  */
 
-export function formatAmount(amount: number, currency = 'IDR'): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-  }).format(amount);
-}
-
 export function formatDate(date: Date): string {
   return new Intl.DateTimeFormat('id-ID', {
     year: 'numeric',
