@@ -22,7 +22,7 @@ To be the definitive "Smart AI Invoice & Insight Platform" for Indonesian freela
 |---------|-------------|---------------------|
 | **User Authentication** | Secure sign-up/sign-in via NextAuth.js. | Supports credentials and optional Google OAuth. Passwords hashed with bcrypt, cost 10 (`lib/hash.ts`). Google sign-in is rejected unless Google asserts `email_verified: true` (`server/auth.ts:173`). Signup also provisions a personal workspace in the same transaction. |
 | **Invoice Management (CRUD)** | Create, Read, Update, Delete invoices. | Statuses: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` (`prisma/schema.prisma`, `InvoiceStatus`). Numbers are `INV-YYYYMM-NNN`, unique per workspace (`generateInvoiceNumber`, `lib/schemas.ts`). Tax rate defaults to 10% and can be overridden per invoice (`taxRate`, `lib/schemas.ts:46`). Line items stored as JSON. A `SENT`/`UNPAID` invoice past its due date becomes `OVERDUE` when read. |
-| **Dashboard & Cashflow Board** | Centralized view of financial health. | Live cashflow metrics, Recharts visualizations for revenue (paid/overdue), and status filters. |
+| **Dashboard & Cashflow Board** | Centralized view of financial health. | Live cashflow metrics, a chart of revenue (paid/overdue), and status filters. |
 | **PDF Export** | Pure JS generation of invoices via pdf-lib. | Custom branding (logo, colors, fonts) and status badges (e.g., PAID, OVERDUE). |
 | **Settings & Branding** | Configure company profile and UI preferences. | Dark/light mode (Glassmorphism UI), custom primary/accent colors. Changes sync with PDF exports. |
 

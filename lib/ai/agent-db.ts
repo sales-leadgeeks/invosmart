@@ -7,8 +7,9 @@ import { db, type Db } from "@/lib/db";
  * written with it, whatever an agent or a model decides. Raw SQL is refused
  * too, as it could reach any table.
  *
- * lib/__tests__/agent-db.test.ts keeps the list closed and checks that no
- * agent module imports the full client.
+ * test/integration/db/agent-db.test.ts keeps the list closed, and
+ * lib/__tests__/agent-boundaries.test.ts that no agent module imports the full
+ * client.
  */
 const AGENT_MODELS = [
   "OptimizationLog",
