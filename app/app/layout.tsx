@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { ConfirmEmailBanner } from "@/components/auth/ConfirmEmailBanner";
 import { AppShell } from "@/components/layout/AppShell";
 import { WorkspaceProvider, type ActiveWorkspace } from "@/components/layout/WorkspaceContext";
-import { AiOptimizerProvider } from "@/context/AiOptimizerContext";
 import { db } from "@/lib/db";
 import { isPlatformAdmin } from "@/lib/devtools/access";
 import { isEmailConfigured } from "@/lib/email/send";
@@ -52,12 +51,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           isPlatformAdmin: isPlatformAdmin(session),
         }}
       >
-        <AiOptimizerProvider>
-          <AppShell>
-            {needsConfirmation && session.user?.email ? <ConfirmEmailBanner email={session.user.email} /> : null}
-            {children}
-          </AppShell>
-        </AiOptimizerProvider>
+        <AppShell>
+          {needsConfirmation && session.user?.email ? <ConfirmEmailBanner email={session.user.email} /> : null}
+          {children}
+        </AppShell>
       </WorkspaceProvider>
     </TimeZoneProvider>
   );
