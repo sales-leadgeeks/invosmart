@@ -22,7 +22,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | 4 | Totals are grouped by currency, never mixed | `done` | Every total is a list with one amount per currency; e2e and integration tests with mixed currencies |
 | 5 | Amounts hold cents (minor units), with a value-preserving migration | `done` | Integer minor units in `BIGINT` columns, expand step with sync triggers for the previous release ([ADR 017](./adr/017-money-in-minor-units.md)). `/api/v1` keeps major units |
 | 6 | Atomic per-workspace invoice numbering | `done` | `NumberSequence`, incremented in the inserting transaction; concurrency test |
-| 7 | Workspace scope on the insight page; audit of every business query | `in progress` | Insight page fixed; audit of every query continues with the merge of the open branches |
+| 7 | Workspace scope on the insight page; audit of every business query | `done` | Every business query checked in an independent review; the one cross-workspace write (optimizer schedule) and 14 other findings are fixed with tests |
 | 8 | Landing page describes only what works | `done` | Bilingual landing page without invented claims; the example invoice is priced by the real calculation |
 | 9 | Workspace tax settings (name, rates, inclusive/exclusive), PPN default | `done` | Several rates per workspace, inclusive or exclusive. New workspaces start with PPN 11%; existing ones keep the 10% "Tax" they were charging. Rates need the owner's confirmation |
 
@@ -59,7 +59,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | 26 | Outbound webhooks | `done` | Standard Webhooks signatures, transactional outbox, 9 attempts, delivery log, secret rotation, public addresses only |
 | 27 | `/api/v1` for payments, templates, quotes, recurring schedules and reminders | `done` | Seven resources with a read and a write scope each; a test compares the OpenAPI document with the routes |
 | 28 | WhatsApp reminder channel | `done` | Off unless configured. Formats checked against Meta's Node SDK; a real account is needed to confirm (go-live checklist) |
-| 29 | AI assistant for the active workspace | `todo` | |
+| 29 | AI assistant for the active workspace | `done` | Eight read-only tools inside the workspace of the session; four kinds of change as proposals that run once after confirmation; daily limit; tested against a scripted model. Real answers need a provider key |
 | 30 | AI agents: no financial side effects, audited, reversible, restart-safe | `todo` | |
 
 ### E. Experience

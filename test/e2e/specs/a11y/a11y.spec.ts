@@ -44,6 +44,7 @@ const APP_PAGES = [
   "/app/reports?report=profit",
   "/app/insight",
   "/app/ai-invoice",
+  "/app/assistant",
   "/app/reminders",
   "/app/notifications",
   "/app/profile",

@@ -55,6 +55,8 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Reminders | send failed ones again | ✅ | ✅ | ✅ | ❌ | `app/api/reminders/**/retry` (`write`) |
 | Webhooks | view, create, edit, rotate secret, test, view log, delete | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/webhooks/**` (`manage_workspace`) |
 | Notifications | read and mark one's own, choose categories | ✅ | ✅ | ✅ | ✅ | `app/api/notifications/**` (own rows only) |
+| Assistant | ask, read and clear one's own conversation | ✅ | ✅ | ✅ | ✅ | `app/api/assistant/route.ts` (`read`) |
+| Assistant | confirm a proposed change | ✅ | ✅ | ✅ | ❌ | `app/api/assistant/actions/[id]/route.ts` (`write`) |
 | Workspace | create a new workspace (caller becomes `OWNER`) | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/route.ts` POST (any signed-in user; no membership needed) |
 | Workspace | switch active workspace | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/switch/route.ts` (membership re-checked) |
 | Workspace | view settings and tax rates | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/route.ts`, `[id]/tax-rates/route.ts` (GET, `read`) |

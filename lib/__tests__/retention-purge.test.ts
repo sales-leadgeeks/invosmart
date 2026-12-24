@@ -53,7 +53,7 @@ const fakeDb = (pages: { audit?: Row[][]; ip?: Row[][]; reminder?: Row[][] } = {
     deleteMany: vi.fn(async (args: { where: { id: { in: string[] } } }) => ({ count: args.where.id.in.length })),
   };
   const empty = () => ({ count: vi.fn().mockResolvedValue(0), findMany: vi.fn(async () => []), deleteMany: vi.fn() });
-  const models: Record<string, unknown> = { auditLog, invoiceReminderOccurrence, notification: empty(), webhookDelivery: empty() };
+  const models: Record<string, unknown> = { auditLog, invoiceReminderOccurrence, notification: empty(), webhookDelivery: empty(), assistantMessage: empty() };
   const db = new Proxy(models, {
     get(target, prop: string) {
       touched.add(prop);
@@ -125,6 +125,7 @@ describe("runRetentionPurge", () => {
       ipAddressesCleared: 7,
       notificationsDeleted: 0,
       webhookDeliveriesDeleted: 0,
+      assistantMessagesDeleted: 0,
       reminderOccurrencesDeleted: 3,
       batches: 0,
       truncated: false,
@@ -157,6 +158,7 @@ describe("runRetentionPurge", () => {
       ipAddressesCleared: 1,
       notificationsDeleted: 0,
       webhookDeliveriesDeleted: 0,
+      assistantMessagesDeleted: 0,
       reminderOccurrencesDeleted: 1,
       batches: 4,
       truncated: false,
@@ -237,6 +239,7 @@ describe("runRetentionPurge", () => {
       ipAddressesCleared: 1,
       notificationsDeleted: 0,
       webhookDeliveriesDeleted: 0,
+      assistantMessagesDeleted: 0,
       reminderOccurrencesDeleted: 2,
       batches: 4,
       truncated: false,
@@ -256,13 +259,13 @@ describe("runRetentionPurge", () => {
     expect(error.partial).toMatchObject({ auditLogsDeleted: 1, ipAddressesCleared: 0, reminderOccurrencesDeleted: 0 });
   });
 
-  it("touches only logs, reminders and notifications", async () => {
+  it("touches only logs, reminders, notifications and conversations", async () => {
     const { db, touched } = fakeDb({ audit: [rows("a", 1)], ip: [rows("ip", 1)], reminder: [rows("r", 1)] });
 
     await runRetentionPurge({ now: NOW, dryRun: false, config: config(), db });
     await runRetentionPurge({ now: NOW, dryRun: true, config: config(), db });
 
-    expect([...touched].sort()).toEqual(["auditLog", "invoiceReminderOccurrence", "notification", "webhookDelivery"]);
+    expect([...touched].sort()).toEqual(["assistantMessage", "auditLog", "invoiceReminderOccurrence", "notification", "webhookDelivery"]);
   });
 
   it("never references a payment, invoice or receipt model in its source", () => {

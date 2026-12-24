@@ -7,7 +7,7 @@ const MAX_ACTIVITY = 5_000;
 /** What the app knows about a person. Business records belong to a workspace and are exported there. */
 export const exportAccount = async (db: Db, actor: AccountActor) => {
   const { userId } = actor;
-  const [profile, memberships, apiKeys, activity] = await Promise.all([
+  const [profile, memberships, apiKeys, activity, assistant] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
@@ -41,6 +41,11 @@ export const exportAccount = async (db: Db, actor: AccountActor) => {
       orderBy: { createdAt: "desc" },
       take: MAX_ACTIVITY,
     }),
+    db.assistantMessage.findMany({
+      where: { userId, clearedAt: null },
+      select: { organizationId: true, role: true, content: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
   auditAccount(userId, "ACCOUNT_EXPORT", actor);
   return {
@@ -49,5 +54,6 @@ export const exportAccount = async (db: Db, actor: AccountActor) => {
     workspaces: memberships.map(({ role, createdAt, organization }) => ({ ...organization, role, joinedAt: createdAt })),
     apiKeys,
     activity,
+    assistant,
   };
 };

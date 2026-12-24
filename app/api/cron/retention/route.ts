@@ -90,6 +90,7 @@ async function handle(request: NextRequest) {
               reminderOccurrencesDeleted: 0,
               notificationsDeleted: 0,
               webhookDeliveriesDeleted: 0,
+              assistantMessagesDeleted: 0,
               batches: 0,
               truncated: false,
             },

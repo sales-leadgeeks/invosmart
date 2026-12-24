@@ -527,8 +527,9 @@ section changes.
   removes secrets and contact details (`lib/redact.ts`); see
   [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md#structured-logging).
 - **OpenAI or Gemini**: invoice text and receipt images sent to the AI
-  routes (`/api/invoices/ai`, `/api/receipts/ai-scan`, `/api/ai/*`). A receipt
-  photo is only read; the app does not store it.
+  routes (`/api/invoices/ai`, `/api/receipts/ai-scan`, `/api/ai/*`), and
+  questions to the assistant with the records needed to answer them
+  (`/api/assistant`). A receipt photo is only read; the app does not store it.
 
 ### Retention and deletion
 
@@ -539,7 +540,7 @@ applies these periods:
 |---|---|---|
 | `AuditLog` rows | 12 months (`RETENTION_AUDIT_LOG_DAYS`, default 365) | Deleted. This also removes the audit evidence older than 12 months. |
 | `AuditLog.ipAddress` | 90 days (`RETENTION_IP_DAYS`, default 90; must not exceed the audit-log period) | Set to `null`; the row stays until its own 12 months are up. |
-| Notifications and finished webhook deliveries (`Notification`, `WebhookDelivery`) | 90 days (`RETENTION_NOTIFICATION_DAYS`) | Deleted. Waiting deliveries are never deleted. |
+| Notifications, finished webhook deliveries and conversations with the assistant (`Notification`, `WebhookDelivery`, `AssistantMessage`) | 90 days (`RETENTION_NOTIFICATION_DAYS`) | Deleted. Waiting deliveries are never deleted. |
 | Reminder occurrences and their deliveries (`InvoiceReminderOccurrence`, `InvoiceReminderDelivery`, including delivery error messages) | 12 months after `scheduledAt`, once the occurrence is `SENT`, `FAILED` or `SKIPPED` (`RETENTION_REMINDER_DAYS`, default 365) | Deleted; deliveries go with their occurrence (FK cascade). Pending or retrying occurrences are never deleted. |
 | Financial records of a closed workspace (`Organization.closedAt`) | 10 years (`RETENTION_CLOSED_WORKSPACE_DAYS`, default 3650) | The workspace, its invoices, payments, receipts, credit notes, expenses and clients are deleted. |
 | Payments, payment attempts, payment events (including provider payloads), invoices, expenses, receipts and receipt audit logs of a workspace in use | Indefinitely | Not purged. They are financial records needed for reconciliation and dispute handling, and the unique `PaymentEvent (provider, providerEventId)` is what stops a replayed webhook from settling twice, so deleting events would weaken that idempotency. |
@@ -577,6 +578,29 @@ Not covered: AI and agent logs, `UptimeCheck`, `FederationInboundEvent` and
 
 The last three ask for the password again (or the address, for an account that
 signs in with Google) and count towards the limit of 10 tries in 15 minutes.
+
+## AI assistant
+
+`/api/assistant` (`lib/assistant/`) lets a language model answer questions about
+one workspace. The model is treated as untrusted, because it reads text that
+clients and others wrote.
+
+- **It only reads.** The model answers with the name of a tool and arguments. The
+  server checks both and runs the query inside the workspace of the session.
+  There is no way to name another workspace, and unknown tools and arguments are
+  refused.
+- **Changes are proposals.** For a new draft, sending an invoice, recording a
+  payment or saving a client the server checks the request, stores what would
+  run (`AssistantAction`), and shows it to the member in its own words, not the
+  model's. Nothing happens until the member confirms; that needs the `write`
+  permission at that moment, works once, and expires after 15 minutes. It runs
+  the same service as the page, and fails when the invoice changed meanwhile.
+  Emails go to the saved address of the client only.
+- **Its answers are plain text.** They are never rendered as links, images or
+  markup, so an answer cannot send data anywhere.
+- **Limits:** 10 questions a minute per person, `AI_ASSISTANT_DAILY_LIMIT` a day
+  per workspace, 6 model calls per question.
+- Confirmed proposals are in the audit log as `ASSISTANT_ACTION`.
 
 ## Audit logging
 

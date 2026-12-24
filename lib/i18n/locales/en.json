@@ -78,7 +78,8 @@
     "reminders": "Reminders",
     "expenses": "Expenses",
     "reports": "Reports",
-    "switchWorkspaceFrom": "{name}: switch workspace"
+    "switchWorkspaceFrom": "{name}: switch workspace",
+    "assistant": "Assistant"
   },
   "settings": {
     "language": {
@@ -412,7 +413,11 @@
     "INVITATION_PENDING": "There is already an open invitation for this address. Revoke it to create a new link.",
     "OWNER_ROLE_FIXED": "The owner's role cannot be changed. Transfer the ownership first.",
     "INVITATION_OTHER_EMAIL": "This invitation is for another email address. Sign in with that one.",
-    "NOTIFICATION_ENDPOINT_NOT_FOUND": "This Slack connection no longer exists."
+    "NOTIFICATION_ENDPOINT_NOT_FOUND": "This Slack connection no longer exists.",
+    "ASSISTANT_LIMIT_REACHED": "This workspace has used its questions for today. Try again tomorrow.",
+    "ASSISTANT_PROPOSAL_STALE": "The invoice changed after this was prepared. Ask again to get a new proposal.",
+    "ASSISTANT_ACTION_NOT_FOUND": "This proposal no longer exists.",
+    "INTERNAL_ERROR": "Something went wrong. Please try again."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -1959,5 +1964,61 @@
     "GBP": "British pound",
     "AUD": "Australian dollar",
     "JPY": "Japanese yen"
+  },
+  "assistant": {
+    "title": "Assistant",
+    "description": "Ask about your invoices, clients, quotes and expenses. It can prepare changes, and nothing happens until you confirm.",
+    "notConfigured": "The assistant needs an AI provider, and none is set up on this server.",
+    "empty": "What would you like to know?",
+    "suggestions": {
+      "overdue": "Which clients are late with payments?",
+      "month": "How much did I receive this month?",
+      "expected": "What payments can I expect in the next weeks?",
+      "draft": "Prepare an invoice"
+    },
+    "label": "Your message",
+    "placeholder": "Ask a question",
+    "send": "Send",
+    "thinking": "Looking it up",
+    "you": "You",
+    "assistant": "Assistant",
+    "proposal": "I prepared this. Check it, then confirm or cancel.",
+    "hint": "Answers can be wrong. Check important numbers in your reports. Your question and the data needed to answer it are sent to the AI provider.",
+    "clear": "Clear conversation",
+    "clearTitle": "Clear this conversation?",
+    "clearDescription": "Your messages and the answers are erased. Invoices and clients stay as they are.",
+    "cleared": "Conversation cleared",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "open": "Open",
+    "kinds": {
+      "create_invoice_draft": "New draft invoice",
+      "send_invoice": "Send invoice by email",
+      "record_payment": "Record payment",
+      "create_client": "New client"
+    },
+    "facts": {
+      "client": "Client",
+      "company": "Company",
+      "email": "Email",
+      "phone": "Phone",
+      "invoice": "Invoice",
+      "items": "Items",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "total": "Total",
+      "amount": "Amount",
+      "method": "Method",
+      "date": "Date",
+      "dueOn": "Due date",
+      "notes": "Notes"
+    },
+    "status": {
+      "RUNNING": "In progress",
+      "DONE": "Done",
+      "FAILED": "Not done",
+      "DISMISSED": "Cancelled",
+      "EXPIRED": "Expired. Ask again to get a new proposal."
+    }
   }
 }

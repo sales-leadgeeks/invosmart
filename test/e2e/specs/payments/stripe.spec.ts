@@ -285,7 +285,7 @@ test.describe("payments: Stripe webhook rules", () => {
       const invoice = (await created.json()).data as { id: string };
       const response = await api.post("/api/payments/stripe/create-session", { data: { invoiceId: invoice.id } });
       expect(response.status()).toBe(422);
-      expect(await response.json()).toEqual({ error: "Unsupported invoice currency: XTS" });
+      expect(await response.json()).toEqual({ error: "Unsupported invoice currency: XTS", code: "PAYMENT_CURRENCY_UNSUPPORTED" });
       expect((await stub.requests("/v1/checkout/sessions")).filter((entry) => entry.method === "POST")).toHaveLength(0);
     },
   );

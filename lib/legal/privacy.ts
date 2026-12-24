@@ -50,7 +50,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             "Midtrans and Stripe, when a client pays online: invoice number, item descriptions, amount, currency and, for Midtrans, the client's name. The payer enters payment details on the provider's own page.",
             "Resend, when you send an invoice or a reminder: the recipient's address and the content of the email.",
             "Google, when you choose to sign in with Google.",
-            "Google Gemini or an OpenAI-compatible provider, when you use an AI feature: the text or photo you submit and, for the business summary, totals with the names of your largest clients.",
+            "Google Gemini or an OpenAI-compatible provider, when you use an AI feature: the text or photo you submit for the business summary, totals with the names of your largest clients, and for the assistant, your questions with the records needed to answer them.",
             "Slack, when a workspace connects it: invoice number, client name and amount of a reminder.",
             "Upstash, when customers use the API: request counters and, for up to 24 hours, the answer to a request so that a repeat is not carried out twice.",
             "Sentry, when an error occurs: technical details of the error. Request contents, cookies and addresses are removed first.",
@@ -73,6 +73,7 @@ export const PRIVACY_POLICY: LegalDocument = {
           [
             "Security records: 12 months. The IP address in them is removed after 90 days.",
             "Records of sent reminders: 12 months.",
+            "Conversations with the assistant: 90 days, or until you clear them.",
             "Documents, payments and expenses: as long as the workspace is in use. After it is closed we keep issued invoices, payments, receipts and expenses locked for ten years, because Indonesian tax rules require records to be kept that long, and then erase them.",
             "Everything else in a closed workspace, and the personal details of a deleted account: erased at once.",
             "Links to an invoice in an email stop working 30 days after its due date.",
@@ -163,7 +164,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             "Midtrans dan Stripe, saat klien membayar online: nomor invoice, deskripsi item, jumlah, mata uang, dan nama klien untuk Midtrans. Pembayar mengisi rincian pembayaran di halaman penyedia.",
             "Resend, saat Anda mengirim invoice atau pengingat: alamat penerima dan isi email.",
             "Google, jika Anda memilih masuk dengan Google.",
-            "Google Gemini atau penyedia yang kompatibel dengan OpenAI, saat Anda memakai fitur AI: teks atau foto yang Anda kirim dan, untuk ringkasan bisnis, angka total beserta nama klien terbesar Anda.",
+            "Google Gemini atau penyedia yang kompatibel dengan OpenAI, saat Anda memakai fitur AI: teks atau foto yang Anda kirim untuk ringkasan bisnis, angka total beserta nama klien terbesar Anda, dan untuk asisten, pertanyaan Anda beserta data yang diperlukan untuk menjawabnya.",
             "Slack, jika workspace menghubungkannya: nomor invoice, nama klien, dan jumlah pada pengingat.",
             "Upstash, saat pelanggan memakai API: penghitung permintaan dan, hingga 24 jam, jawaban atas permintaan supaya pengulangan tidak dijalankan dua kali.",
             "Sentry, saat terjadi kesalahan: rincian teknis kesalahan itu. Isi permintaan, cookie, dan alamat dihapus lebih dulu.",
@@ -186,6 +187,7 @@ export const PRIVACY_POLICY: LegalDocument = {
           [
             "Catatan keamanan: 12 bulan. Alamat IP di dalamnya dihapus setelah 90 hari.",
             "Catatan pengingat yang terkirim: 12 bulan.",
+            "Percakapan dengan asisten: 90 hari, atau sampai Anda menghapusnya.",
             "Dokumen, pembayaran, dan pengeluaran: selama workspace dipakai. Setelah workspace ditutup, invoice yang sudah terbit, pembayaran, kuitansi, dan pengeluaran kami simpan terkunci selama sepuluh tahun, karena aturan pajak Indonesia mewajibkan catatan disimpan selama itu, lalu kami hapus.",
             "Data lain di workspace yang ditutup, dan data pribadi dari akun yang dihapus: langsung dihapus.",
             "Tautan invoice di email tidak berlaku lagi 30 hari setelah jatuh tempo.",
