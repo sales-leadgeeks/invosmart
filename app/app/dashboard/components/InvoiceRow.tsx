@@ -18,14 +18,6 @@ type InvoiceRowProps = {
   onDelete: (invoiceId: string) => void;
 };
 
-const statusLabels: Record<InvoiceStatusValue, string> = {
-  [InvoiceStatusEnum.enum.DRAFT]: "Draft",
-  [InvoiceStatusEnum.enum.SENT]: "Sent",
-  [InvoiceStatusEnum.enum.PAID]: "Paid",
-  [InvoiceStatusEnum.enum.UNPAID]: "Unpaid",
-  [InvoiceStatusEnum.enum.OVERDUE]: "Overdue",
-};
-
 const statusStyles: Record<InvoiceStatusValue, string> = {
   [InvoiceStatusEnum.enum.DRAFT]:
     "border border-white/10 bg-white/[0.05] text-text/60",
@@ -67,11 +59,8 @@ export const InvoiceRow = ({ invoice, disabled, onUpdateStatus, onDelete }: Invo
   const { t } = useTranslation();
   const [selectedStatus, setSelectedStatus] = useState<InvoiceStatusValue>(invoice.status);
 
-  const getStatusLabel = (status: InvoiceStatusValue) => {
-    const key = `invoices.status.${status.toLowerCase()}`;
-    const translated = t(key);
-    return translated && translated !== key ? translated : statusLabels[status];
-  };
+  const getStatusLabel = (status: InvoiceStatusValue) =>
+    t(`invoices.status.${status.toLowerCase() as Lowercase<InvoiceStatusValue>}`);
 
   const updateDisabled = useMemo(
     () => disabled || selectedStatus === invoice.status,

@@ -9,13 +9,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { SignOutButton } from "@/components/auth/SignOutButton";
-import { useTranslation } from "@/lib/i18n";
+import { useTranslation, type MessageKey } from "@/lib/i18n";
 
 type NavItem = {
   href: string;
-  labelKey?: string;
+  labelKey?: MessageKey;
   label: string;
-  descriptionKey?: string;
+  descriptionKey?: MessageKey;
   description: string;
   icon: ComponentType<{ className?: string }>;
 };

@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { useTranslation } from "@/lib/i18n/context";
+import { useTranslation, type MessageKey, type Translate } from "@/lib/i18n";
 
 interface TopbarProps {
   title?: string;
@@ -14,7 +14,7 @@ interface TopbarProps {
   isNavigationOpen?: boolean;
 }
 
-const routeKeys: Record<string, string> = {
+const routeKeys: Record<string, MessageKey> = {
   "/app": "common.appName",
   "/app/dashboard": "nav.dashboard",
   "/app/dashboard/insight": "nav.insightAnalytics",
@@ -28,31 +28,8 @@ const routeKeys: Record<string, string> = {
   "/app/settings/branding": "nav.branding",
 };
 
-const routeTitles: Record<string, string> = {
-  "/app": "Workspace",
-  "/app/dashboard": "Dashboard",
-  "/app/dashboard/insight": "Revenue Insight",
-  "/app/insight": "AI Invoice Insights",
-  "/app/about": "Tentang InvoSmart",
-  "/app/help": "Pusat Bantuan",
-  "/app/profile": "Profil",
-  "/app/ai-invoice": "AI Generator",
-  "/app/invoices": "Invoice",
-  "/app/settings/theme": "Pengaturan Tema",
-  "/app/settings/branding": "Branding",
-};
-
-const resolveTitle = (pathname: string, t: (key: string) => string) => {
-  if (routeKeys[pathname]) {
-    const translated = t(routeKeys[pathname]);
-    if (translated && translated !== routeKeys[pathname]) {
-      return translated;
-    }
-  }
-
-  if (routeTitles[pathname]) {
-    return routeTitles[pathname];
-  }
+const resolveTitle = (pathname: string, t: Translate) => {
+  if (routeKeys[pathname]) return t(routeKeys[pathname]);
 
   const segments = pathname.split("/").filter(Boolean);
   if (!segments.length) {

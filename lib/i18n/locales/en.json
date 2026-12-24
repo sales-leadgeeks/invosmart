@@ -86,5 +86,23 @@
     "notes": "Notes",
     "items": "Items",
     "actions": "Actions"
+  },
+  "email": {
+    "greeting": "Hello {name},",
+    "sentVia": "Sent by {issuer} via InvoSmart",
+    "invoice": {
+      "invoiceSubject": "Invoice #{number} from {issuer}",
+      "reminderSubject": "Invoice #{number} reminder from {issuer}",
+      "heading": "Invoice {number}",
+      "invoiceIntro": "You have a new invoice from {issuer}.",
+      "reminderIntro": "This is a friendly reminder about your open invoice from {issuer}.",
+      "dueLabel": "Payment is due by",
+      "item": "Description",
+      "quantity": "Qty",
+      "price": "Price",
+      "amount": "Amount",
+      "pay": "Pay invoice",
+      "view": "View invoice"
+    }
   }
 }

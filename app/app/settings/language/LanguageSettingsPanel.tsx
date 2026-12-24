@@ -5,7 +5,7 @@ import { Globe, Check, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/context/ToastContext";
-import { useTranslation, type Locale } from "@/lib/i18n";
+import { useTranslation, type Locale, type MessageKey } from "@/lib/i18n";
 
 export interface LanguageSettingsPanelProps {
   initialLocale?: Locale;
@@ -46,7 +46,7 @@ export function LanguageSettingsPanel({ initialLocale }: LanguageSettingsPanelPr
     }
   };
 
-  const languages: { code: Locale; labelKey: string; flag: string; nativeName: string }[] = [
+  const languages: { code: Locale; labelKey: MessageKey; flag: string; nativeName: string }[] = [
     {
       code: "en",
       labelKey: "settings.language.en",

@@ -86,5 +86,23 @@
     "notes": "Catatan",
     "items": "Item",
     "actions": "Aksi"
+  },
+  "email": {
+    "greeting": "Halo {name},",
+    "sentVia": "Dikirim oleh {issuer} melalui InvoSmart",
+    "invoice": {
+      "invoiceSubject": "Invoice #{number} dari {issuer}",
+      "reminderSubject": "Pengingat invoice #{number} dari {issuer}",
+      "heading": "Invoice {number}",
+      "invoiceIntro": "Anda menerima invoice baru dari {issuer}.",
+      "reminderIntro": "Ini pengingat untuk invoice Anda dari {issuer} yang belum lunas.",
+      "dueLabel": "Jatuh tempo pembayaran",
+      "item": "Deskripsi",
+      "quantity": "Jml",
+      "price": "Harga",
+      "amount": "Jumlah",
+      "pay": "Bayar invoice",
+      "view": "Lihat invoice"
+    }
   }
 }

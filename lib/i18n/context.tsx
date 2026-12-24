@@ -1,91 +1,15 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import enDictionary from "./locales/en.json";
-import idDictionary from "./locales/id.json";
+import { createTranslator, DEFAULT_LOCALE, getTranslation, isValidLocale, type Locale, type Translate } from "./core";
 import { csrfFetch } from "@/lib/security/csrf-client";
 
-export type Locale = "en" | "id";
-
-export const DEFAULT_LOCALE: Locale = "en";
 export const STORAGE_KEY = "invosmart.locale";
-
-export const dictionaries: Record<Locale, Record<string, unknown>> = {
-  en: enDictionary,
-  id: idDictionary,
-};
-
-export const isValidLocale = (value: unknown): value is Locale =>
-  typeof value === "string" && (value === "en" || value === "id");
-
-/**
- * Traverses a nested object by dot-separated path (e.g. "settings.language.title")
- */
-export function getNestedValue(obj: unknown, path: string): string | undefined {
-  if (!obj || typeof obj !== "object") {
-    return undefined;
-  }
-
-  const parts = path.split(".");
-  let current: unknown = obj;
-
-  for (const part of parts) {
-    if (current && typeof current === "object" && part in (current as Record<string, unknown>)) {
-      current = (current as Record<string, unknown>)[part];
-    } else {
-      return undefined;
-    }
-  }
-
-  return typeof current === "string" ? current : undefined;
-}
-
-/**
- * Interpolates parameter placeholders in string like {{name}} or {name}
- */
-export function interpolateParams(
-  template: string,
-  params?: Record<string, string | number>,
-): string {
-  if (!params || Object.keys(params).length === 0) {
-    return template;
-  }
-
-  let result = template;
-  for (const [key, value] of Object.entries(params)) {
-    const valStr = String(value);
-    result = result.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), valStr);
-    result = result.replace(new RegExp(`\\{${key}\\}`, "g"), valStr);
-  }
-  return result;
-}
-
-/**
- * Core translation resolver function with fallback
- */
-export function getTranslation(
-  locale: Locale,
-  key: string,
-  params?: Record<string, string | number>,
-): string {
-  const dict = dictionaries[locale] ?? dictionaries[DEFAULT_LOCALE];
-  let val = getNestedValue(dict, key);
-
-  if (val === undefined && locale !== DEFAULT_LOCALE) {
-    val = getNestedValue(dictionaries[DEFAULT_LOCALE], key);
-  }
-
-  if (val === undefined) {
-    return key;
-  }
-
-  return interpolateParams(val, params);
-}
 
 export interface I18nContextValue {
   locale: Locale;
   setLocale: (newLocale: Locale) => Promise<void>;
-  t: (key: string, params?: Record<string, string | number>) => string;
+  t: Translate;
   isLoading: boolean;
 }
 
@@ -169,12 +93,7 @@ export function I18nProvider({
     }
   }, []);
 
-  const t = useCallback(
-    (key: string, params?: Record<string, string | number>) => {
-      return getTranslation(locale, key, params);
-    },
-    [locale],
-  );
+  const t = useCallback<Translate>((key, params) => getTranslation(locale, key, params), [locale]);
 
   const value = useMemo<I18nContextValue>(
     () => ({
@@ -192,8 +111,7 @@ export function I18nProvider({
 const fallbackContext: I18nContextValue = {
   locale: DEFAULT_LOCALE,
   setLocale: async () => {},
-  t: (key: string, params?: Record<string, string | number>) =>
-    getTranslation(DEFAULT_LOCALE, key, params),
+  t: createTranslator(DEFAULT_LOCALE),
   isLoading: false,
 };
 

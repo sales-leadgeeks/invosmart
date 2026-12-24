@@ -28,7 +28,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { SignOutButton } from "@/components/auth/SignOutButton";
-import { useTranslation } from "@/lib/i18n/context";
+import { useTranslation, type MessageKey } from "@/lib/i18n";
 
 const WIDTH_EXPANDED = 280;
 const WIDTH_COLLAPSED = 80;
@@ -37,9 +37,9 @@ const STORAGE_KEY = "invosmart.sidebar";
 
 type NavItem = {
   href: string;
-  labelKey?: string;
+  labelKey?: MessageKey;
   label: string;
-  descriptionKey?: string;
+  descriptionKey?: MessageKey;
   description: string;
   icon: ComponentType<{ className?: string }>;
 };
