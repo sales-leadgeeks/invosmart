@@ -84,21 +84,45 @@ npx prisma migrate status
 The baseline PostgreSQL migration is located at:
 `prisma/migrations/20260811000000_init_postgresql_schema/migration.sql`
 
-This migration creates the original 18 tables and 8 PostgreSQL enum types (the Phase 1 core, AI and audit models), with their indexes and foreign keys. Later migrations add the remaining 16 tables and 4 enums; `prisma/schema.prisma` currently defines **34 models and 12 enums**.
+This migration creates the original 18 tables and 8 PostgreSQL enum types (the Phase 1 core, AI and audit models), with their indexes and foreign keys. Later migrations add the rest. CI replays the whole chain on an empty database and fails on any difference from `prisma/schema.prisma` (`E2E_SCHEMA_MODE=migrate node test/e2e/support/db/serve.mjs --check`).
 
 | Migration | Tables added | Enums added |
 |---|---|---|
 | `20260811000000_init_postgresql_schema` | 18 | 8 |
+| `20260811120000_repair_client_and_missing_columns` | 3 (`Client`, `Organization`, `Membership`) | 1 |
 | `20260811171520_add_m0_phase2_models` | 3 | 0 |
 | `20260812170000_payment_idempotency` | 0 (constraints/indexes) | 0 |
 | `20260812173000_payment_attempts_events` | 2 | 2 |
-| `20260813120000_workspace_rbac_foundation` | 3 | 1 |
+| `20260813120000_workspace_rbac_foundation` | 0 (backfill, constraints) | 0 |
 | `20260813130000_team_operations` | 4 | 0 |
 | `20260814100000_invoice_reminder_deliveries` | 1 | 1 |
 | `20260814110000_api_keys` | 1 | 0 |
 | `20260827070000_add_performance_indexes` | 0 (indexes) | 0 |
 | `20261016170000_federation_inbound_events` | 1 | 0 |
 | `20261016180000_cron_lease` | 1 | 0 |
+| `20261017090000_autonomy_loop_state` | 1 | 0 |
+| `20261224090000_reconcile_schema_drift` | 0 (constraints/indexes) | 0 |
+
+### 3.4.1 Reconciling an existing database
+
+Until 2026-12-24 the chain could not build an empty database: `20260811171520_add_m0_phase2_models` referred to `Client` before any migration created it, and `20260813120000_workspace_rbac_foundation` used `ON CONFLICT` on an index it had not created yet. `20260811120000_repair_client_and_missing_columns` creates those objects early, and `20261224090000_reconcile_schema_drift` closes the remaining gap with `schema.prisma`. No historical migration file was edited, so recorded checksums stay valid. Both new migrations are guarded and safe on a database that already has the objects.
+
+Back up first (see [runbooks/backup-restore.md](./runbooks/backup-restore.md)), then run `npx prisma migrate status` and pick the matching row:
+
+| State of the database | What to do |
+|---|---|
+| Empty | `npx prisma migrate deploy` |
+| Every migration up to `20261017090000` is recorded as applied | `npx prisma migrate deploy`. The repair migration is reported as pending although it is older than applied ones; `migrate deploy` applies it anyway, as a no-op or to fill in missing objects |
+| `20260811171520` (or `20260813120000`) is recorded as **failed** (`P3009`/`P3018`) | The failed migration rolled back completely. Run `npx prisma migrate resolve --rolled-back <name>`, then `npx prisma migrate deploy` |
+| Created with `prisma db push`, no `_prisma_migrations` table (`P3005`) | Mark what the database already contains as applied: `npx prisma migrate resolve --applied <name>` for each migration up to and including `20261017090000`, **except** `20260811120000`. Then `npx prisma migrate deploy` |
+
+Afterwards confirm there is no drift; the command prints an empty migration and exits 0:
+
+```bash
+npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script --exit-code
+```
+
+`20261224090000` clears `Invoice.clientId` values that point to a client that no longer exists (only possible on a database that lacked the foreign key) and drops the per-user client email index; client emails are unique per workspace.
 
 ### 3.5 Payment Lifecycle Migration
 
@@ -180,7 +204,7 @@ erDiagram
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
 | `Invoice` | An invoice. `client` is a denormalised client name, `items` holds line items as JSON, totals are integers. `number` is `INV-YYYYMM-NNN`, generated per workspace (`generateInvoiceNumber` in `lib/schemas.ts`). | `@@unique([organizationId, number])`. Optional `clientId` → `Client`. Has payment attempts, payments and reminder occurrences. | Workspace + legacy `userId` | `InvoiceStatus`: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` |
-| `Client` | A customer record: contact details, tax ID, currency. | `@@unique([userId, email])` and `@@unique([organizationId, email])`. Has invoices and templates. | Workspace + legacy `userId` | — |
+| `Client` | A customer record: contact details, tax ID, currency. | `@@unique([organizationId, email])`: one client per email in a workspace. Has invoices and templates. | Workspace + legacy `userId` | — |
 | `InvoiceTemplate` | A reusable invoice body, used by `POST /api/invoices/templates/[id]/instantiate`. | Optional `clientId` → `Client` (`SetNull`). | Workspace + legacy `userId` | — |
 
 How invoice status changes:

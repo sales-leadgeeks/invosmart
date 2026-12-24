@@ -7,11 +7,9 @@ import { E2E_DB_LOG_FILE } from "../../playwright.env";
 import {
   apiRequest,
   createClient,
-  createWorkspace,
   ensureActiveWorkspace,
   registerAndLogin,
   registerUser,
-  switchWorkspace,
   uniqueEmail,
 } from "../../support/api-factories";
 import { loginViaCredentialsApi } from "../../support/auth";
@@ -24,10 +22,9 @@ import { loginViaCredentialsApi } from "../../support/auth";
 //
 // Two triggers are used for a unique violation reaching the app's connection:
 // a registration race (tolerant: since the registration fix the losers answer
-// 409 and no INSERT may reach the index) and a deterministic one (same client
-// email in a second workspace of the same user; @@unique([userId, email]);
-// 500 today, known bug CLI-03b). If both answer 4xx (fixed), this spec still
-// checks connection stability, and the real P2002 coverage lives in
+// 409 and no INSERT may reach the index) and concurrent creates of one client
+// email in one workspace (@@unique([organizationId, email])). Deterministic
+// P2002 coverage lives in
 // test/integration/db/pglite-errors.test.ts.
 const connectionsAfterReady = () => {
   const log = readFileSync(resolve(process.cwd(), E2E_DB_LOG_FILE), "utf8").split("\n");
@@ -69,17 +66,17 @@ test.describe("database errors keep the app's connection", () => {
     const client = await createClient(request);
     expect(client.id).toBeTruthy();
 
-    // Deterministic P2002: same user, same client email, second workspace.
+    // Concurrent creates may pass the pre-check together; a loser's INSERT
+    // hits @@unique([organizationId, email]).
     const sharedEmail = uniqueEmail("p2002");
-    await createClient(request, { email: sharedEmail });
-    const second = await createWorkspace(request);
-    await switchWorkspace(request, second.organizationId);
-    const dup = await apiRequest(request, "POST", "/api/clients", {
-      organizationId: second.organizationId,
-      data: { name: "P2002 trigger", email: sharedEmail },
-    });
-    test.info().annotations.push({ type: "p2002-trigger-status", description: String(dup.status()) });
-    expect([400, 409, 500]).toContain(dup.status());
+    const creates = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        apiRequest(request, "POST", "/api/clients", { data: { name: "P2002 trigger", email: sharedEmail } }),
+      ),
+    );
+    const createStatuses = creates.map((r) => r.status()).sort();
+    test.info().annotations.push({ type: "p2002-trigger-statuses", description: createStatuses.join(",") });
+    expect(createStatuses).toEqual([201, 409, 409, 409]);
     await registerAndLogin(request);
     const clients = await apiRequest(request, "GET", "/api/clients");
     expect(clients.status()).toBe(200);

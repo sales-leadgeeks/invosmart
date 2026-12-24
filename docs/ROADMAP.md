@@ -6,7 +6,85 @@
 
 This document outlines the strategic roadmap and upcoming features for InvoSmart. It is divided into three main phases: Near-term, Mid-term, and Long-term.
 
-## Current Execution Update (2026-08-13)
+## Production push (started 2026-12-24)
+
+Work list for taking InvoSmart to production readiness, in execution order. Status is one of `todo`, `in progress`, `done` or `blocked`. An item counts as `done` when it passes against the local provider stubs; confirmations that need real credentials are in the go-live checklist in [DEPLOYMENT.md](./DEPLOYMENT.md).
+
+Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all doc checks pass; 1037 unit tests pass (1 skipped); 53 integration tests pass; 242 e2e tests pass (enforce). `prisma migrate deploy` on an empty database fails; `npm audit --omit=dev` fails.
+
+### A. Release blockers
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 1 | Migrations apply to an empty database without drift; replay check blocks PRs; e2e uses `migrate` | `done` | Two ordering faults repaired by inserted, guarded migrations; no historical file edited. Reconciliation steps: [DATABASE.md §3.4.1](./DATABASE.md#341-reconciling-an-existing-database). Client emails are now unique per workspace only |
+| 2 | Vulnerable dependencies cleared; audit step in CI | `todo` | |
+| 3 | PDFs use the invoice currency | `todo` | |
+| 4 | Totals are grouped by currency, never mixed | `todo` | |
+| 5 | Amounts hold cents (minor units), with a value-preserving migration | `todo` | |
+| 6 | Atomic per-workspace invoice numbering | `todo` | |
+| 7 | Workspace scope on the insight page; audit of every business query | `todo` | |
+| 8 | Landing page describes only what works | `todo` | |
+| 9 | Workspace tax settings (name, rates, inclusive/exclusive), PPN default | `todo` | |
+
+### B. Security and accounts
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 10 | Email verification, password reset and change, sign-out everywhere | `todo` | |
+| 11 | TOTP two-factor authentication, recovery codes, login throttling | `todo` | |
+| 12 | Data export, account deletion, workspace ownership transfer | `todo` | |
+| 13 | Shared rate limiting through Redis when configured | `todo` | |
+| 14 | Nonce-based script CSP and HSTS | `todo` | |
+| 15 | Privacy policy and terms pages (drafts for legal review) | `todo` | |
+
+### C. Core invoicing
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 16 | Server-side pagination, search, sorting, filters and bulk actions | `todo` | |
+| 17 | Invoice lifecycle: discounts, per-line tax, partial payments, void, duplicate, credit notes, timeline | `todo` | |
+| 18 | Recurring invoices | `todo` | |
+| 19 | Quotes with client acceptance and one-time conversion | `todo` | |
+| 20 | Client portal through signed links | `todo` | |
+| 21 | Expenses linked to the receipt scanner, profit reporting | `todo` | |
+| 22 | Reports: aging, revenue by client, tax summary, cash-flow forecast | `todo` | |
+| 23 | Real `.xlsx` export and CSV import | `todo` | |
+
+### D. Platform and AI
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 24 | In-app notification center | `todo` | |
+| 25 | Reminder operations: health, retry, catch-up, bounce feedback | `todo` | |
+| 26 | Outbound webhooks | `todo` | |
+| 27 | `/api/v1` for payments, templates, quotes, recurring schedules and reminders | `todo` | |
+| 28 | WhatsApp reminder channel | `todo` | |
+| 29 | AI assistant for the active workspace | `todo` | |
+| 30 | AI agents: no financial side effects, audited, reversible, restart-safe | `todo` | |
+
+### E. Experience
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 31 | Full Indonesian and English coverage with a missing-key check | `todo` | |
+| 32 | Onboarding and empty, loading, error and not-found states | `todo` | |
+| 33 | WCAG 2.2 AA with axe on every main page in both themes | `todo` | |
+| 34 | Consistent, polished interface on mobile and desktop | `todo` | |
+| 35 | PWA icons, offline page and update prompt | `todo` | |
+| 36 | SEO for public pages; private and signed pages not indexed | `todo` | |
+
+### F. Operations
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 37 | Structured logs, liveness and readiness, server events from cron | `todo` | |
+| 38 | Performance and Lighthouse targets, self-hosted fonts | `todo` | |
+| 39 | Coverage thresholds | `todo` | |
+| 40 | Demo seed, one-command setup, go-live checklist | `todo` | |
+
+---
+
+## Execution Update (2026-08-13)
 
 The latest execution pass is focused on release readiness around the Phase 2 foundation. Statuses distinguish an available implementation from provider/device validation that is still outstanding: `✅ Done` means the feature implementation is present, while `🚧 Hardening` means the implementation exists but its production validation is not complete.
 

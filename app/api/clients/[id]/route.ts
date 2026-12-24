@@ -22,7 +22,7 @@ const forbidden = () => NextResponse.json({ error: "Workspace access denied" }, 
 const clientEmailConflict = () =>
   NextResponse.json(
     {
-      error: "A client with this email already exists for your account.",
+      error: "A client with this email already exists in this workspace.",
       code: "CLIENT_EMAIL_CONFLICT",
       field: "email",
     },
@@ -104,9 +104,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       data: { ...parsed.data, ...workspaceData(workspace) }
     });
   } catch (error) {
-    // The pre-check above is workspace-scoped, but the schema also has
-    // @@unique([userId, email]): the same user reusing a client email from
-    // another workspace (or an update racing the pre-check) lands here.
+    // An update racing the pre-check above hits @@unique([organizationId, email]).
     if (isUniqueConstraintError(error)) {
       return clientEmailConflict();
     }

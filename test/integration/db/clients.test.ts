@@ -1,8 +1,6 @@
-// CLI-INT-01: POST /api/clients and PUT /api/clients/[id] map the @@unique([userId, email]) violation
-// (the same user reusing a client email in a second workspace) to a 409 with
-// an error code instead of an unhandled 500. The desired per-workspace
-// behaviour (201) needs a schema change; CLI-03b in the e2e suite keeps it
-// documented as test.fail.
+// CLI-INT-01: client emails are unique per workspace. The same user can reuse
+// one in another workspace; inside a workspace the pre-check answers 409, and
+// so does a create or update that races it into @@unique([organizationId, email]).
 // @covers: /api/clients, /api/clients/[id] (route handlers called in-process; scripts/e2e-coverage-check.mjs)
 import { describe, expect, it, vi } from "vitest";
 
@@ -20,54 +18,61 @@ const post = (organizationId: string, body: Record<string, unknown>) =>
   createClient(request(`/api/clients?organizationId=${organizationId}`, { method: "POST", body }));
 
 describe("CLI-INT-01 client email uniqueness", () => {
-  it("answers 409 CLIENT_EMAIL_CONFLICT when the same user reuses a client email in a second workspace", async () => {
+  it("accepts a client email the user already has in another workspace, on create and on update", async () => {
     const { user, organization } = await createUserWithWorkspace();
     const second = await createWorkspace(user);
     signInAs(user);
     const email = `int+client-${uid()}@invosmart.test`;
-
-    const first = await post(organization.id, { name: `Int client ${uid()}`, email });
-    expect(first.status).toBe(201);
-
-    const reused = await post(second.id, { name: `Int client ${uid()}`, email });
-    expect(reused.status).toBe(409);
-    expect(await reused.json()).toMatchObject({ code: "CLIENT_EMAIL_CONFLICT", field: "email", error: expect.any(String) });
-    expect(await db.client.count({ where: { organizationId: second.id } })).toBe(0);
-
-    // The workspace-scoped pre-check still answers first inside one workspace.
-    const duplicate = await post(organization.id, { name: `Int client ${uid()}`, email });
-    expect(duplicate.status).toBe(409);
-    expect(await duplicate.json()).toMatchObject({ code: "CLIENT_EMAIL_CONFLICT", field: "email" });
-
-    // The connection survives the constraint violation: a different email in
-    // the second workspace is created.
-    const other = await post(second.id, { name: `Int client ${uid()}`, email: `int+client-${uid()}@invosmart.test` });
-    expect(other.status).toBe(201);
-  });
-
-  it("answers 409 CLIENT_EMAIL_CONFLICT when an update reuses an email the user has in another workspace", async () => {
-    const { user, organization } = await createUserWithWorkspace();
-    const second = await createWorkspace(user);
-    signInAs(user);
-    const email = `int+client-${uid()}@invosmart.test`;
+    const other = `int+client-${uid()}@invosmart.test`;
 
     expect((await post(organization.id, { name: `Int client ${uid()}`, email })).status).toBe(201);
-    const target = await (await post(second.id, { name: `Int client ${uid()}`, email: `int+client-${uid()}@invosmart.test` })).json();
+    expect((await post(second.id, { name: `Int client ${uid()}`, email })).status).toBe(201);
 
-    // Not caught by the workspace-scoped pre-check: only @@unique([userId, email]) fires.
-    const reused = await put(second.id, target.data.id, { name: target.data.name, email });
-    expect(reused.status).toBe(409);
-    expect(await reused.json()).toMatchObject({ code: "CLIENT_EMAIL_CONFLICT", field: "email", error: expect.any(String) });
-    expect((await db.client.findUniqueOrThrow({ where: { id: target.data.id } })).email).not.toBe(email);
-
-    // The workspace-scoped pre-check answers the same 409 inside one workspace.
+    const target = await (await post(second.id, { name: `Int client ${uid()}`, email: other })).json();
+    expect((await put(organization.id, target.data.id, { name: target.data.name, email: other })).status).toBe(404);
     const sibling = await (await post(organization.id, { name: `Int client ${uid()}`, email: `int+client-${uid()}@invosmart.test` })).json();
-    const duplicate = await put(organization.id, sibling.data.id, { name: sibling.data.name, email });
-    expect(duplicate.status).toBe(409);
-    expect(await duplicate.json()).toMatchObject({ code: "CLIENT_EMAIL_CONFLICT", field: "email" });
+    expect((await put(organization.id, sibling.data.id, { name: sibling.data.name, email: other })).status).toBe(200);
+  });
 
-    // The connection survives the constraint violation and a fresh email is accepted.
-    const ok = await put(second.id, target.data.id, { name: target.data.name, email: `int+client-${uid()}@invosmart.test` });
-    expect(ok.status).toBe(200);
+  it("answers 409 CLIENT_EMAIL_CONFLICT for a duplicate inside one workspace, on create and on update", async () => {
+    const { user, organization } = await createUserWithWorkspace();
+    signInAs(user);
+    const email = `int+client-${uid()}@invosmart.test`;
+    expect((await post(organization.id, { name: `Int client ${uid()}`, email })).status).toBe(201);
+
+    const duplicate = await post(organization.id, { name: `Int client ${uid()}`, email });
+    expect(duplicate.status).toBe(409);
+    expect(await duplicate.json()).toMatchObject({ code: "CLIENT_EMAIL_CONFLICT", field: "email", error: expect.any(String) });
+
+    const sibling = await (await post(organization.id, { name: `Int client ${uid()}`, email: `int+client-${uid()}@invosmart.test` })).json();
+    const reused = await put(organization.id, sibling.data.id, { name: sibling.data.name, email });
+    expect(reused.status).toBe(409);
+    expect(await reused.json()).toMatchObject({ code: "CLIENT_EMAIL_CONFLICT", field: "email" });
+    expect((await db.client.findUniqueOrThrow({ where: { id: sibling.data.id } })).email).not.toBe(email);
+  });
+
+  it("answers 409 when the unique index, not the pre-check, catches the duplicate", async () => {
+    const { user, organization } = await createUserWithWorkspace();
+    signInAs(user);
+    const email = `int+client-${uid()}@invosmart.test`;
+    const sibling = await (await post(organization.id, { name: `Int client ${uid()}`, email: `int+client-${uid()}@invosmart.test` })).json();
+    expect((await post(organization.id, { name: `Int client ${uid()}`, email })).status).toBe(201);
+
+    // Every pre-check misses, as it does for the loser of a race. Patched and
+    // restored by hand: mockRestore() on a Prisma delegate leaves it undefined.
+    const delegate = db.client;
+    const originalFindFirst = delegate.findFirst;
+    const answers = [null, sibling.data, null];
+    delegate.findFirst = (async () => answers.shift()) as unknown as typeof delegate.findFirst;
+    try {
+      expect((await post(organization.id, { name: `Int client ${uid()}`, email })).status).toBe(409);
+      expect((await put(organization.id, sibling.data.id, { name: sibling.data.name, email })).status).toBe(409);
+      expect(answers).toEqual([]);
+    } finally {
+      delegate.findFirst = originalFindFirst;
+    }
+
+    // The connection survives the constraint violations.
+    expect((await post(organization.id, { name: `Int client ${uid()}`, email: `int+client-${uid()}@invosmart.test` })).status).toBe(201);
   });
 });

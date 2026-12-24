@@ -72,7 +72,7 @@ export default async function setup({ provide }: GlobalSetupContext) {
     PATH: process.env.PATH ?? "",
     HOME: process.env.HOME ?? "",
     E2E_DB_PORT: String(dbPort),
-    E2E_SCHEMA_MODE: process.env.E2E_SCHEMA_MODE ?? "push",
+    E2E_SCHEMA_MODE: process.env.E2E_SCHEMA_MODE ?? "",
     ...(process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {}),
   };
   const child: ChildProcess = spawn(process.execPath, [resolve(repoRoot, "test/e2e/support/db/serve.mjs")], {

@@ -80,6 +80,12 @@ jobs:
         env:
           NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
           ENABLE_TELEMETRY: "false"
+      # Blocking: prisma/migrations must build an empty database (in-memory
+      # PGlite on E2E_DB_PORT+20) and leave no difference from schema.prisma.
+      - name: Migration replay and drift check
+        run: node test/e2e/support/db/serve.mjs --check
+        env:
+          E2E_SCHEMA_MODE: migrate
       # Plain production build (no e2e stamp). The browser suite, including the
       # critical contract spec (tagged @smoke), runs in the e2e-smoke job
       # against its own `npm run e2e:build`.

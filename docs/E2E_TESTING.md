@@ -43,7 +43,7 @@ Playwright (workers: 1)
 
 ### Database: PGlite behind a filtered pglite-server
 
-- `serve.mjs` starts `test/e2e/support/db/pglite-server.mjs` (`-h 127.0.0.1 -m 1 -d memory://`), waits for its listening line, applies the schema with `applySchema()` (`test/e2e/support/db/schema.mjs`, `E2E_SCHEMA_MODE=push` by default), seeds the platform admin, and only then answers `GET /ready`. The app starts after that, so it never sees an empty database. The server log is copied to `QA-report/pglite-server.log`.
+- `serve.mjs` starts `test/e2e/support/db/pglite-server.mjs` (`-h 127.0.0.1 -m 1 -d memory://`), waits for its listening line, applies the schema with `applySchema()` (`test/e2e/support/db/schema.mjs`, `E2E_SCHEMA_MODE=migrate` by default, the same `prisma migrate deploy` production runs), seeds the platform admin, and only then answers `GET /ready`. The app starts after that, so it never sees an empty database. The server log is copied to `QA-report/pglite-server.log`.
 - `pglite-server.mjs` runs the unmodified `PGLiteSocketServer` over a PGlite whose `execProtocolRawStream` is wrapped. Root cause (electric-sql/pglite#958): PGlite 0.5.8 / pglite-socket 0.2.11 answers a failing extended-protocol message with `E` plus a premature ReadyForQuery `Z`, then the regular `Z` for `Sync`. Prisma treats the duplicate `Z` as a protocol violation and drops the connection, so the next 1-4 queries fail; any app path that catches a `P2002` and continues was affected. The filter drops the trailing 6-byte `Z` only for a single non-startup, non-`Q`/`S`/`F` message whose reply also contains an `E`; everything else passes through byte for byte.
 - Forward-compat guard: unexpected framing, more than one message, no `E` or no trailing `Z` all degrade to passthrough, so a fixed upstream runs through the wrapper unchanged. Remove the filter once upstream ships the fix and `test/e2e/support/db/pglite-server.test.mjs` passes against the stock CLI. Other checks: `test/integration/db/pglite-errors.test.ts`, `test/e2e/specs/support/db-errors.spec.ts` (exactly one `Client connected` after `ready`).
 - Shared-session caveat: PGlite is a single backend, so every socket client shares one session, including Prisma's named prepared statements (`s0`, `s1`, ...). A second Prisma client collides with the first one's statements, which is why `-m 2` fails. For the same reason the platform-admin seed runs `DEALLOCATE ALL` before it disconnects; otherwise the app's first write fails with `42P05`.
@@ -84,6 +84,11 @@ Every test makes its own users and workspaces with unique emails (`e2e+<spec>+<r
 
 The e2e server is always `next start` (production), so the CSRF cookie is `__Host-csrf-token`, which is `Secure`. Playwright's `APIRequestContext` sends Secure cookies only to `localhost`, so the app, `baseURL` and `NEXTAUTH_URL` use `http://localhost:${E2E_APP_PORT}`; the stub and the database stay on `127.0.0.1`. The `api` fixture sends the cookie's value as `x-csrf-token`. There is no CSRF bypass.
 
+### Migration checks
+
+- `E2E_SCHEMA_MODE=migrate node test/e2e/support/db/serve.mjs --check` applies `prisma/migrations` to an empty database with the Prisma CLI, then runs `prisma migrate diff` against `schema.prisma` and prints the missing SQL if they differ. It blocks every pull request (`build-and-test`).
+- `test/integration/db/migrations.test.ts` covers databases that already hold data. `MigrationReplay` (`harness/migrations.ts`) applies the migration files to an in-process PGlite up to a chosen migration, the test inserts rows as the older release stored them, then the rest is applied. Add a case there for every migration that moves or converts data.
+
 ## Environment
 
 `test/e2e/playwright.env.ts` is the single source of e2e env: ports, URLs, secrets, persona identities, and the full env handed to each server (`e2eAppEnv()`, `e2eContractAppEnv()`). Every provider and telemetry variable is set explicitly, blank where the integration must be absent, so ambient shell values cannot leak into a run. Variables you may set when running the suite:
@@ -95,7 +100,7 @@ The e2e server is always `next start` (production), so the CSRF cookie is `__Hos
 | `E2E_STUB_PORT` | `4010` | Provider stub port |
 | `E2E_WORKSPACE_AUTH_MODE` | `enforce` | Sets the app's `WORKSPACE_AUTH_MODE` and selects `@mode:` scenarios |
 | `E2E_TIER` | unset | `nightly` raises `globalTimeout` to 22 min (15 min otherwise); `staging` enables `@staging` specs |
-| `E2E_SCHEMA_MODE` | `push` | `push` (`prisma db push`) or `migrate` (`prisma migrate deploy`, broken on a fresh DB today) |
+| `E2E_SCHEMA_MODE` | `migrate` | `migrate` (`prisma migrate deploy`) or `push` (`prisma db push`, for trying a schema change before its migration is written) |
 | `E2E_CONTRACT_ONLY` | unset | `1` = no-DB contract gate (`npm run test:e2e:contract`) |
 | `PLAYWRIGHT_BASE_URL` | unset | Staging run against a deployed app: no `webServer`, only `@staging` specs |
 | `E2E_STAGING_USER_EMAIL` / `_PASSWORD` | unset | The staging account (GitHub `staging` environment secrets) |
@@ -129,9 +134,9 @@ E2E_APP_PORT=3107 npm run test:e2e:smoke
 
 | Job | File | Steps of note | Limit |
 |---|---|---|---|
-| `build-and-test` | `.github/workflows/release.yml` | lint, typecheck, unit tests, `npm run test:integration`, plain `npm run build`, `release:check` | |
+| `build-and-test` | `.github/workflows/release.yml` | lint, typecheck, unit tests, `npm run test:integration`, migration replay and drift check, plain `npm run build`, `release:check` | |
 | `e2e-smoke` | `release.yml` | `npm ci`, `prisma generate`, cached Chromium, `npm run e2e:build`, `node scripts/e2e-coverage-check.mjs`, `npm run test:e2e:smoke`, per-spec durations, `QA-report` artifact (7 days) | 20 min (Playwright `globalTimeout` 15) |
-| `e2e-full` | `.github/workflows/e2e-full.yml` | nightly + manual; matrix `enforce`/`compat`; non-blocking migration replay check; `npm run test:e2e`; measured gate warns above 18 min; artifacts 14 days | 25 min (`globalTimeout` 22) |
+| `e2e-full` | `.github/workflows/e2e-full.yml` | nightly + manual; matrix `enforce`/`compat`; migration replay and drift check; `npm run test:e2e`; measured gate warns above 18 min; artifacts 14 days | 25 min (`globalTimeout` 22) |
 | `post-deploy-tests` | `release.yml` | `@staging` only, `environment: staging` | 20 min |
 | `staging-certification` | `release.yml` | `release:certify`, then `@staging` | manual |
 
@@ -195,7 +200,6 @@ These tests assert the desired behaviour and are marked as expected to fail unti
 
 | Test | Marker | Product bug |
 |---|---|---|
-| CLI-03b (`specs/clients/clients.spec.ts`) | `test.fail` | Schema: `Client` `@@unique([userId, email])` makes client emails unique per user across workspaces, while the intended rule is per workspace. Needs a migration; until then the route answers 409 `CLIENT_EMAIL_CONFLICT` instead of the former 500 (CLI-03c, CLI-INT-01) |
 | fixtures guard self-test (`specs/support/fixtures.spec.ts`) | `test.fail` | Not a product bug: proves the `guards` fixture fails a test that requests a non-loopback host |
 | WS-14 compat fallback (`test/integration/db/workspaces.test.ts`) | `it.fails` | `docs/WORKSPACE_RBAC.md` "Migration sequence" step 5 promises a compat `userId` fallback for legacy null-organization rows that `lib/workspaces.ts` does not implement; a passing pin test asserts current behaviour |
 
@@ -210,11 +214,9 @@ Recorded while building the suite; none is fixed by it.
 - The dashboard lists only the newest 20 invoices with no pagination control (INV-10).
 - `/app/admin` (the hub) has no platform-admin gate, while three of the pages it links to do (`audit-logs` page, `uptime` and `feature-flags` layouts): a workspace owner sees the cards and is redirected to `/app` from the audit-logs card (ADM-01). Experiments and auto-actions are workspace-level.
 - Workspace rename and delete are intentionally out of scope: there is no route or UI (waiver `/api/workspaces/[id]`, status `no-route`; it fails if the route appears).
-- `prisma migrate deploy` fails on a fresh database: `20260811171520_add_m0_phase2_models` adds an FK to `"Client"` before `20260813120000_workspace_rbac_foundation` creates it (`P3018`). A separate migration-repair task owns the fix.
 
 ## Known limitations
 
-- The schema is applied with `prisma db push` (`E2E_SCHEMA_MODE=push`) because the migration chain is broken on a fresh database. The nightly job runs `E2E_SCHEMA_MODE=migrate node test/e2e/support/db/serve.mjs --check` as a non-blocking step; switch the default to `migrate` once the repair lands.
 - `workers: 1` and one in-memory database per run. The next step if the nightly run exceeds 18 min is sharding with one pglite-server and stub per shard (ports already come from env).
 - Interactive transactions under `connection_limit=1` can hit Prisma `P2028` (transaction `maxWait`). Not seen so far; if it appears, raise `maxWait` in the probe and note it here rather than changing app code.
 - The `@staging` tier, Google OAuth, Slack delivery and real sandbox payments run only on staging, with secrets the user adds to the GitHub `staging` environment (`E2E_STAGING_USER_EMAIL`, `E2E_STAGING_USER_PASSWORD`). They are user-run.

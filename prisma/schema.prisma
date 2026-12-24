@@ -688,7 +688,6 @@ model Client {
   invoices         Invoice[]
   invoiceTemplates InvoiceTemplate[]
 
-  @@unique([userId, email], map: "client_user_email")
   @@unique([organizationId, email], map: "client_organization_email")
   @@index([userId])
   @@index([organizationId])

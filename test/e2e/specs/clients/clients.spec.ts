@@ -12,12 +12,8 @@
 // - POST /api/clients first looks for a client with the same email in the
 //   caller's workspace scope and answers 409 { code: "CLIENT_EMAIL_CONFLICT",
 //   field: "email" }; only then does
-//   prisma.client.create run, where @@unique([organizationId, email]) and
-//   @@unique([userId, email]) (prisma/schema.prisma) apply. A P2002 from
-//   create answers 409 { code: "CLIENT_EMAIL_CONFLICT", field: "email" }
-//   (CLI-03c). Clients are meant to be unique per WORKSPACE, so the per-user
-//   constraint is itself the bug; dropping it is a schema change, and CLI-03b
-//   documents the desired 201 as test.fail until that migration lands.
+//   prisma.client.create run, where @@unique([organizationId, email])
+//   (prisma/schema.prisma) applies. A P2002 from create answers the same 409.
 // - Every factory user has a membership, so the workspace scope is
 //   { organizationId } in both WORKSPACE_AUTH_MODE values; nothing here is
 //   mode-dependent.
@@ -139,42 +135,31 @@ test.describe("CLI-03 duplicate client email", () => {
     {
       annotation: [
         ...covers("/api/clients"),
-        {
-          type: "issue",
-          description:
-            "prisma/schema.prisma Client @@unique([userId, email]) (map client_user_email) makes client emails unique per USER across workspaces; the intended rule is per workspace (@@unique([organizationId, email])). Needs a migration that drops client_user_email; until then the create answers 409 CLIENT_EMAIL_CONFLICT (CLI-03c).",
-        },
       ],
     },
     async ({ newApiUser }) => {
-      // Desired behaviour, blocked on the schema change: a second workspace of
-      // the same user accepts the email (201).
-      test.fail(true, "schema: Client @@unique([userId, email]) blocks per-workspace client emails (migration pending)");
       const a = await newApiUser("cli03b-a");
       const email = uniqueEmail("cli03b");
       await a.factory.createClient({ email });
 
       const second = await a.factory.createWorkspace();
       const response = await a.api.post("/api/clients", { organizationId: second.organizationId, data: { name: `E2E CLI-03b ${tag()}`, email } });
-      test.info().annotations.push({ type: "observed-status", description: String(response.status()) });
       expect(response.status()).toBe(201);
       expect((await response.json()).data).toMatchObject({ email, organizationId: second.organizationId });
     },
   );
 
   test(
-    "CLI-03c the same user reusing a client email in a second workspace never gets a 500 (409 CLIENT_EMAIL_CONFLICT until the schema changes)",
+    "CLI-03c concurrent creates with one email in one workspace: one 201, the rest 409",
     { annotation: covers("/api/clients") },
     async ({ newApiUser }) => {
       const a = await newApiUser("cli03c-a");
       const email = uniqueEmail("cli03c");
-      await a.factory.createClient({ email });
-
-      const second = await a.factory.createWorkspace();
-      const response = await a.api.post("/api/clients", { organizationId: second.organizationId, data: { name: `E2E CLI-03c ${tag()}`, email } });
-      // 201 once the per-user constraint is dropped (then CLI-03b passes too).
-      expect([201, 409]).toContain(response.status());
-      if (response.status() === 409) {
+      const responses = await Promise.all(
+        Array.from({ length: 4 }, () => a.api.post("/api/clients", { data: { name: `E2E CLI-03c ${tag()}`, email } })),
+      );
+      expect(responses.map((response) => response.status()).sort()).toEqual([201, 409, 409, 409]);
+      for (const response of responses.filter((candidate) => candidate.status() === 409)) {
         expect(await response.json()).toMatchObject({ code: "CLIENT_EMAIL_CONFLICT", field: "email", error: expect.any(String) });
       }
     },
