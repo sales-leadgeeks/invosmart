@@ -41,10 +41,10 @@ export default async function WorkspacesPage() {
             {memberships.map(({ id, organizationId, role, organization }) => (
               <li key={id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
                 <div className="min-w-0">
-                  <h2 className="flex flex-wrap items-center gap-2 text-base">
-                    <span className="break-words">{organization.name}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="min-w-0 break-words text-base">{organization.name}</h2>
                     {organizationId === active?.organizationId ? <Badge tone="success">{t("team.active")}</Badge> : null}
-                  </h2>
+                  </div>
                   <p className="mt-0.5 text-sm text-muted">
                     {t("team.yourRole", { role: t(`team.roles.${role}`) })} · {t("team.memberCount", { count: organization._count.memberships })}
                   </p>
