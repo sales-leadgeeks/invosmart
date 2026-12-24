@@ -87,7 +87,7 @@ test("DEV-03 page speed comes from PostHog, and an outage shows an error instead
 
   await stub.force({ target: "/posthog/", status: 500, count: 3 });
   await page.reload();
-  await expect(page.getByText("PostHog did not answer. Try again in a moment.")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "PostHog did not answer. Try again in a moment." })).toBeVisible();
   await expect(pages).toHaveCount(0);
 });
 
