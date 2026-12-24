@@ -336,7 +336,7 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
 ### Where personal data leaves the system
 
 - **Resend**: recipient email address, invoice details and a signed payment
-  link (`app/api/invoices/[id]/send-email/route.ts`, `lib/team/reminder-delivery.ts`).
+  link (`app/api/invoices/[id]/send-email/route.ts`, `lib/reminders/senders.ts`).
 - **Stripe and Midtrans**: invoice amount, currency and reference; the
   customer enters payment details on the provider's page, not in InvoSmart.
 - **Workspace Slack endpoints**: reminder notifications to the URL each
@@ -364,6 +364,7 @@ applies these periods:
 |---|---|---|
 | `AuditLog` rows | 12 months (`RETENTION_AUDIT_LOG_DAYS`, default 365) | Deleted. This also removes the audit evidence older than 12 months. |
 | `AuditLog.ipAddress` | 90 days (`RETENTION_IP_DAYS`, default 90; must not exceed the audit-log period) | Set to `null`; the row stays until its own 12 months are up. |
+| Notifications and finished webhook deliveries (`Notification`, `WebhookDelivery`) | 90 days (`RETENTION_NOTIFICATION_DAYS`) | Deleted. Waiting deliveries are never deleted. |
 | Reminder occurrences and their deliveries (`InvoiceReminderOccurrence`, `InvoiceReminderDelivery`, including delivery error messages) | 12 months after `scheduledAt`, once the occurrence is `SENT`, `FAILED` or `SKIPPED` (`RETENTION_REMINDER_DAYS`, default 365) | Deleted; deliveries go with their occurrence (FK cascade). Pending or retrying occurrences are never deleted. |
 | Payments, payment attempts, payment events (including provider payloads), invoices, receipts and receipt audit logs | Indefinitely | Not purged. They are financial records needed for reconciliation and dispute handling, and the unique `PaymentEvent (provider, providerEventId)` is what stops a replayed webhook from settling twice, so deleting events would weaken that idempotency. |
 

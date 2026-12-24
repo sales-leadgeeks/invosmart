@@ -95,7 +95,7 @@ flowchart LR
 - **Reminders** run as a pipeline of three tables:
   1. `InvoiceReminderRule`: a per-workspace offset in days from the due date.
   2. `InvoiceReminderOccurrence`: created by cron `/api/cron/reminders` for invoices that are `SENT`, `UNPAID` or `OVERDUE`. Occurrences are deduplicated by a unique `occurrenceKey` (`lib/team/reminders.ts`).
-  3. `InvoiceReminderDelivery`: one row per channel (EMAIL or SLACK), sent by cron `/api/cron/reminder-delivery`. Deliveries use leases (10 minutes), idempotency keys, and up to 5 attempts with backoff (`lib/team/reminder-delivery.ts:29-31`).
+  3. `InvoiceReminderDelivery`: one row per channel (EMAIL, WHATSAPP or SLACK), sent by cron `/api/cron/reminder-delivery`. Deliveries use leases (10 minutes), idempotency keys, and up to 5 attempts with backoff (`lib/reminders/deliver.ts:29-31`).
 - Per-workspace Slack webhook URLs are encrypted with `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` (`lib/team/secrets.ts`).
 
 ### Payments
@@ -168,7 +168,7 @@ The email also contains a payment link: the share URL with `?action=pay` (`send-
 ```mermaid
 flowchart LR
     Rule[InvoiceReminderRule<br/>offsetDays] -->|/api/cron/reminders| Occ[InvoiceReminderOccurrence<br/>unique occurrenceKey]
-    Occ -->|/api/cron/reminder-delivery| Del[InvoiceReminderDelivery<br/>EMAIL / SLACK]
+    Occ -->|/api/cron/reminder-delivery| Del[InvoiceReminderDelivery<br/>EMAIL / WHATSAPP / SLACK]
     Del -->|lease, retry ≤5| Out[Resend / Slack webhook]
 ```
 
@@ -250,7 +250,11 @@ lib/
 ├── receipts/            # receipt service, guards, PDF
 ├── security/            # CSRF, CSP
 ├── stats/               # frequentist A/B helpers
-├── team/                # reminders, reminder delivery, Slack, invitations, secrets
+├── events/              # publish(): one place that notifies members and queues webhooks
+├── notifications/       # in-app notifications and preferences
+├── reminders/           # schedule, delivery, provider feedback
+├── webhooks/            # signed webhooks to customers
+├── team/                # Slack, invitations, secrets
 ├── workspaces.ts        # tenancy resolution and permission matrix
 └── api-keys.ts, openapi.ts, feature-flags.ts, rate-limit.ts, cron-auth.ts, …
 middleware.ts            # session gate + CSRF
@@ -274,4 +278,4 @@ test/                    # e2e (Playwright), integration (Vitest + PGlite)
 
 ## 7. Deployment
 
-The app runs on Vercel with five Vercel crons (`vercel.json`): four every 5 minutes (uptime, reminders, reminder delivery, autonomy loop) and the daily retention purge. CI and release run in `.github/workflows/release.yml`. The `deploy` job applies database migrations (`prisma migrate deploy`) before `vercel deploy --prod`. [DEPLOYMENT.md](./DEPLOYMENT.md) covers the release order, migrations, rollback and environment configuration.
+The app runs on Vercel with seven Vercel crons (`vercel.json`): webhooks every minute, five every 5 minutes (uptime, reminders, reminder delivery, recurring invoices, autonomy loop) and the daily retention purge. CI and release run in `.github/workflows/release.yml`. The `deploy` job applies database migrations (`prisma migrate deploy`) before `vercel deploy --prod`. [DEPLOYMENT.md](./DEPLOYMENT.md) covers the release order, migrations, rollback and environment configuration.

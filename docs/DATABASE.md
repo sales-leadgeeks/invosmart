@@ -157,6 +157,7 @@ timestamps support the versioned customer API without exposing raw secrets.
 | `20261224130000_invoice_ledger` | `CreditNote`, `InvoiceEvent`, `Invoice.paidMinor`/`creditedMinor`/`voidedAt`, the status `VOID` |
 | `20261224140000_recurring_invoices` | `RecurringInvoice` and the link from an invoice to its occurrence |
 | `20261224150000_quotes_and_portal` | `Quote`, `Invoice.quoteId`, `Client.portalVersion` |
+| `20261224160000_events_and_delivery_health` | `Notification`, `WebhookEndpoint`, `WebhookDelivery`, `Client.emailProblem`, delivery results on reminders |
 
 ---
 
@@ -168,9 +169,9 @@ timestamps support the versioned customer API without exposing raw secrets.
 
 | Ownership | Meaning | Models |
 |---|---|---|
-| **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey`, `TaxRate`, `RecurringInvoice`, `Quote` |
+| **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey`, `TaxRate`, `RecurringInvoice`, `Quote`, `Notification` (one row per member), `WebhookEndpoint` |
 | **Workspace with legacy user fallback** | `organizationId` is **nullable** (`onDelete: SetNull`) and `userId` is required. While `WORKSPACE_AUTH_MODE=compat`, rows with no organization are scoped to their `userId` (the `LEGACY` role in `lib/workspaces.ts`). Under `enforce`, only membership grants access. | `Invoice`, `Client`, `InvoiceTemplate` |
-| **Inherited from parent** | No ownership column of their own. Access follows the parent row, and they are deleted with it (`onDelete: Cascade`). | `Payment`, `PaymentAttempt`, `PaymentEvent`, `CreditNote`, `InvoiceEvent` (via `Invoice`); `Receipt`, `ReceiptAuditLog` (via `Payment`); `InvoiceReminderDelivery` (via `InvoiceReminderOccurrence`) |
+| **Inherited from parent** | No ownership column of their own. Access follows the parent row, and they are deleted with it (`onDelete: Cascade`). | `Payment`, `PaymentAttempt`, `PaymentEvent`, `CreditNote`, `InvoiceEvent` (via `Invoice`); `Receipt`, `ReceiptAuditLog` (via `Payment`); `InvoiceReminderDelivery` (via `InvoiceReminderOccurrence`); `WebhookDelivery` (via `WebhookEndpoint`) |
 | **Tenant-tagged, no FK** | A free-form tenant string or nullable `organizationId` without a foreign key. Readers must filter on it. | `AuditLog.tenantId`, `ContentExperiment`, `AiAutoAction`, `GlobalContentSignal`, `FederationMetrics.tenantId`, `FederationInboundEvent.tenantId` |
 | **Global / platform** | Not tenant data. Only platform admins can read or change it (see [WORKSPACE_RBAC.md](./WORKSPACE_RBAC.md#platform-administrators)). | `User` (identity), `FeatureFlag`, `UptimeCheck`, `CronLease`, `NumberSequence` (keyed by workspace id), `AutonomyLoopState`, `OptimizationLog`, `ExplanationLog`, `LearningProfile`, `AgentEventLog`, `AgentPriority`, `RecoveryLog` |
 
@@ -256,9 +257,13 @@ How invoice status changes (`lib/invoices/ledger.ts`, `lib/invoices/service.ts`)
 
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
-| `InvoiceReminderRule` | A reminder policy: `offsetDays` relative to the due date (−365…365) and `channels` (`EMAIL`, `SLACK`). | Has occurrences. | Workspace | `enabled` flag |
+| `InvoiceReminderRule` | A reminder policy: `offsetDays` relative to the due date (−365…365) and `channels` (`EMAIL`, `WHATSAPP`, `SLACK`). | Has occurrences. | Workspace | `enabled` flag |
 | `InvoiceReminderOccurrence` | One scheduled reminder for one invoice and rule. `/api/cron/reminders` creates it, and the unique `occurrenceKey` keeps cron retries idempotent. `/api/cron/retention` deletes `SENT`/`FAILED`/`SKIPPED` occurrences scheduled more than 12 months ago, with their deliveries (cascade); pending ones are kept. | `@@unique(occurrenceKey)`. Has one delivery per channel. | Workspace | `status` (string), rolled up from its deliveries: `PENDING`, `RETRY`, `SENT`, `FAILED`, `SKIPPED` |
-| `InvoiceReminderDelivery` | One delivery attempt row per channel, processed by `/api/cron/reminder-delivery`. | `@@unique([occurrenceId, channel])` | Via occurrence | `InvoiceReminderDeliveryStatus`: `PENDING`, `PROCESSING`, `RETRY`, `SENT`, `FAILED`, `SKIPPED` |
+| `InvoiceReminderDelivery` | One row per channel, processed by `/api/cron/reminder-delivery`. `deliveredAt` and a later `FAILED` come from the provider's webhook; `redrives` counts "Send again". | `@@unique([occurrenceId, channel])` | Via occurrence | `InvoiceReminderDeliveryStatus`: `PENDING`, `PROCESSING`, `RETRY`, `SENT`, `FAILED`, `SKIPPED` |
+
+| `Notification` | An event for one member. The text is made from `type` and `data` in the reader's language. Kept 90 days. | `@@unique([userId, key])`: publishing an event twice notifies once. | Workspace + `userId` | read or unread, by `readAt` |
+| `WebhookEndpoint` | A customer's URL with its subscribed events and encrypted signing secrets (the previous one for 24 hours after a rotation). | Has deliveries. | Workspace | `enabled`, `disabledReason` (`failing`, `gone`) |
+| `WebhookDelivery` | The outbox: written in the transaction of the change, sent by `/api/cron/webhooks`. Kept 90 days once finished. | `@@unique([endpointId, eventId])` | Via endpoint | `WebhookDeliveryStatus`: `PENDING`, `SUCCEEDED`, `FAILED` |
 
 Invoice email delivery (`POST /api/invoices/[id]/send-email`) has no table of its own. Attempts are appended to `Invoice.emailLog` (JSON) and `emailedAt` is set. A send is tried at most 4 times (`MAX_EMAIL_ATTEMPTS`, `lib/invoice-delivery.ts:21-22`).
 
@@ -339,20 +344,21 @@ Only the transitions the code enforces are listed here.
 - A provider settlement for an invoice that was already paid online, or is void, leaves the attempt `SETTLED`. It creates no `Payment` and records a `duplicateSettlement` marker so the money can be refunded.
 - A gateway payment on an invoice that was marked paid by hand records the `Payment` with a `reviewRequired` marker.
 
-**`InvoiceReminderDeliveryStatus`.** Controlled by `lib/team/reminder-delivery.ts`. Every update is a compare-and-set on the expected current status.
+**`InvoiceReminderDeliveryStatus`.** Controlled by `lib/reminders/deliver.ts`. Every update is a compare-and-set on the expected current status.
 
 | From | To | Trigger |
 |---|---|---|
 | `PENDING`, `RETRY` | `PROCESSING` | Claimed by a worker when `nextAttemptAt` is due. Increments `attempts` and sets `claimedAt`. |
 | `PROCESSING` | `SENT` | The provider accepted the message. |
-| `PROCESSING` | `RETRY` | Retryable failure and `attempts < 5`. Backoff is 5 min, 15 min, 1 h, then 6 h (`REMINDER_RETRY_DELAYS_MS`). |
-| `PROCESSING` | `FAILED` | Non-retryable failure, or the retry limit (`MAX_REMINDER_DELIVERY_ATTEMPTS = 5`) is reached. |
+| `PROCESSING` | `RETRY` | Retryable failure and `attempts < 5`. Backoff is 5 min, 15 min, 1 h, then 6 h (`RETRY_DELAYS_MS`). |
+| `PROCESSING` | `FAILED` | Non-retryable failure, or the retry limit (`MAX_ATTEMPTS = 5`) is reached. |
 | `PROCESSING` | `SKIPPED` | Invalid channel, the provider reported a skip, or the invoice became paid. |
-| `PROCESSING` (claim older than 10 min) | `RETRY`, or `FAILED` if attempts are used up | Stale lease recovery (`REMINDER_DELIVERY_LEASE_MS`). |
-| `PENDING`, `RETRY` | `FAILED` | Found with `attempts >= 5` when it would be claimed. |
-| `PENDING`, `RETRY`, `PROCESSING` | `SKIPPED` | The invoice is paid. Reminders are suppressed with `errorCode: paid_invoice`. |
+| `PROCESSING` (claim older than 10 min) | `RETRY`, or `FAILED` if attempts are used up | Stale lease recovery (`LEASE_MS`). |
+| `PROCESSING` | `SKIPPED` | The invoice was settled first (`errorCode: paid_invoice`). |
+| `SENT` | `FAILED` | The provider reports a bounce or complaint afterwards. |
+| `FAILED` | `PENDING` | A member asks to send it again. |
 
-`SENT`, `FAILED` and `SKIPPED` are terminal: the dispatcher never claims them again.
+The dispatcher never claims `SENT`, `FAILED` or `SKIPPED` rows.
 
 An occurrence's status is rolled up from its deliveries:
 - `PENDING`/`RETRY` while any delivery is still active

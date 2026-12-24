@@ -18,7 +18,7 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 | AI auto-action created / reverted | `lib/ai/approval-gates.ts` -> `dispatchWebhookAlert` | `AiAutoAction` rows, `/app/admin/auto-actions`; Slack / Discord | Slack and/or Discord, if configured |
 | AI auto-action, recovery, rollback audit | `logAuditEvent` in `lib/ai/approval-gates.ts`, `lib/ai/recoveryAgent.ts` | `AuditLog`; `/app/admin/audit-logs` | Nobody |
 | Invoice, client, auth, workspace, API-key, payment-webhook audit | `logAuditEvent` in the routes listed under [Audit logs](#audit-logs) | `AuditLog` | Nobody |
-| Reminder delivery state changes | `auditDelivery` in `lib/team/reminder-delivery.ts` -> `AuditLog` (`INVOICE_REMINDER_*`) | `AuditLog`; `InvoiceReminderDelivery` rows | Nobody |
+| Reminder delivery state changes | `lib/reminders/deliver.ts` -> `AuditLog` (`INVOICE_REMINDER_*`) | `AuditLog`; `InvoiceReminderDelivery` rows | Nobody |
 | Invoice email delivery events (delivered, bounced, complained...) | `app/api/webhooks/resend/route.ts` -> `AuditLog` (`INVOICE_EMAIL_*`) | `AuditLog`; `Invoice.emailLog` | Nobody |
 | Platform admin misconfiguration | `warnAboutAdminConfig` (`lib/devtools/access.ts`), called from `instrumentation.ts` `register()` | Runtime logs (`[security] ...`) | Nobody |
 | Liveness | `GET /api/health` returns `{status:"ok"}` | Uptime check, manual `curl` | See Uptime row |
@@ -45,11 +45,10 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 - **RUM:** `lib/rum.ts` reports CLS, FCP, LCP, TTFB and INP (FID fallback) plus navigation timing. Sampling per page load is `NEXT_PUBLIC_RUM_SAMPLE_RATE` (default `0.2`, clamped 0..1), overridable by `globalThis.__INVOSMART_RUM_RATE__` or `localStorage["invosmart:rum-sample-rate"]`. Bots (`/bot|crawler|spider|crawling/i`) are not sampled. Events include route, theme, viewport and connection information and the PostHog distinct id.
 - **Env:** `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `POSTHOG_API_KEY`, `POSTHOG_API_HOST`, `POSTHOG_PROJECT_ID`, `ENABLE_TELEMETRY`, `NEXT_PUBLIC_ENABLE_TELEMETRY`. `POSTHOG_API_KEY` and `POSTHOG_PROJECT_ID` also let the AI optimizer query PostHog metrics.
 - **CSP:** only `https://app.posthog.com` is allowed; another host needs a change in `lib/security/csp.ts` ([INTEGRATIONS.md](./INTEGRATIONS.md#observability)).
-- **PII posture:** server events include organization and invoice identifiers and AI metadata, not names or email addresses in the call sites reviewed (`app/api/invoices/route.ts`, `lib/team/reminder-delivery.ts`). RUM events include the PostHog distinct id. Any new event must follow the same rule.
+- **PII posture:** server events include organization and invoice identifiers and AI metadata, not names or email addresses in the call sites reviewed (`app/api/invoices/route.ts`, `lib/reminders/deliver.ts`). RUM events include the PostHog distinct id. Any new event must follow the same rule.
 
 > **Gap:** PostHog is the only consumer of web vitals. The `/api/dev/perf/summary` devtools endpoint builds its LCP/INP/FCP series with a deterministic generator (`generateTimeseries`), not from stored data, so it is not a monitoring source.
 >
-> **Gap:** `lib/team/reminder-delivery.ts` reports `invoice_reminder_delivery` through `trackEvent` (the browser SDK). Server-side capture from a cron run was not verified; use `AuditLog` for reminder health.
 >
 > **Gap:** no PostHog dashboards, alerts or event dictionary are in the repository.
 

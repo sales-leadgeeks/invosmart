@@ -17,7 +17,9 @@ not repeated here.
 |---|---|---|---|
 | Stripe | Out (checkout) + in (webhook) | If Stripe checkout is offered | Checkout and webhook return `503` |
 | Midtrans | Out (Snap) + in (notification) | If Midtrans checkout is offered | Checkout fails with `500`; notifications fail the signature check (`403`) |
-| Resend | Out (email) + in (webhook) | Yes, for invoice and reminder email | Sends fail at Resend; webhook returns `400` |
+| Resend | Out (email) + in (webhook) | Yes, for all email | Sending answers `503 EMAIL_NOT_CONFIGURED`; webhook returns `400` |
+| WhatsApp Cloud API | Out + in (webhook) | No | The channel cannot be chosen; reminders on it are skipped |
+| Customer webhooks | Out | No | The settings page says that they are not set up |
 | Google OAuth | In (sign-in) | No | Google sign-in is not offered |
 | Gemini / OpenAI | Out | For AI features | AI routes throw (no key) |
 | Upstash Redis / Vercel KV | Out | Yes | Rate limits, idempotency, caches and the agent stream fall back to process memory |
@@ -160,40 +162,38 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 
 ## Email: Resend
 
-- **Purpose**: invoice emails with a signed payment link, and reminder emails.
-- **Code**:
-  - `lib/email/resend.ts`: client and webhook verification
-  - `app/api/invoices/[id]/send-email/route.ts`
-  - `lib/invoice-delivery.ts`: status model and retry policy
-  - `lib/team/reminder-delivery.ts`
-  - `app/api/webhooks/resend/route.ts`
-- **Env**: `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (defaults to
-  `onboarding@resend.dev`), `RESEND_WEBHOOK_SECRET`, and `NEXT_PUBLIC_APP_URL`
-  for links.
-- **Retries**:
-  - Invoice email allows 3 retries after the first attempt, with delays of
-    1 min, 5 min and 30 min. Only transient failures are retried (timeouts,
-    network errors, HTTP 408, 409, 425, 429 and 5xx); validation and
-    recipient errors are final (`classifyEmailFailure`).
-  - Reminder deliveries retry after 5 min, 15 min, 1 h and 6 h.
-- **Webhook**: `POST /api/webhooks/resend`. Register it in Resend for the
-  delivery events. It is exempt from CSRF.
-  - Verification: Standard Webhooks (svix) signature with
-    `RESEND_WEBHOOK_SECRET`, using headers `svix-id`, `svix-timestamp` and
-    `svix-signature` (`webhook-*` names are also accepted).
-  - Deduplication: by provider event id.
-  - Events update the invoice's delivery status and write an
-    `INVOICE_EMAIL_*` audit entry.
-  - Responses:
+- **Purpose**: invoice, quote and reminder emails.
+- **Code**: `lib/email/send.ts` (the only place that sends), `lib/email/resend.ts` (webhook signature), `lib/email/events.ts` (delivery events), `lib/invoice-delivery.ts` (status model and retry policy of invoice emails).
+- **Env**: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_WEBHOOK_SECRET`, and `NEXT_PUBLIC_APP_URL` for links.
+- **Not configured**: without the key or the sender address nothing is sent. The API answers `503 EMAIL_NOT_CONFIGURED`, the app says so, and automatic sending cannot be turned on.
+- **Retries**: only temporary failures (timeouts, network errors, HTTP 408, 409, 425, 429 and 5xx, `classifyEmailFailure`). Invoice emails allow 3 more attempts after 1, 5 and 30 minutes; reminders retry after 5 min, 15 min, 1 h and 6 h.
+- **Webhook**: `POST /api/webhooks/resend`. Register it in Resend for the delivery events: delivered, delayed, failed, bounced, complained, suppressed.
+  - The Standard Webhooks signature is checked with `RESEND_WEBHOOK_SECRET` (headers `svix-*` or `webhook-*`). `400` for a bad one, `200` for everything understood or not about this app, `500` if saving failed, so that Resend sends it again.
+  - A bounce or complaint turns the reminder into a failed one, is remembered on the client (`Client.emailProblem`), stops automatic email to that address and notifies the team. A later delivery to the address clears a bounce; a complaint stays until the address changes.
 
-    | Status | When |
-    |---|---|
-    | `400` | Invalid signature, or the secret is missing |
-    | `200` | Accepted, including unknown event types, unmatched emails and duplicates (shown in the response body) |
-    | `500` | Processing failed; Resend retries |
-- **Not configured**: there is no explicit check. With no `RESEND_API_KEY`,
-  the client uses a placeholder key, sends are rejected by Resend and recorded
-  as failed deliveries.
+## WhatsApp
+
+- **Purpose**: reminders to the client's phone. Off unless `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_REMINDER_TEMPLATE` are set; the app then shows the channel as not set up.
+- **Code**: `lib/whatsapp/client.ts`, `lib/whatsapp/webhook.ts`.
+- **Consent**: Meta allows business messages only to people who agreed to them. The rule editor says so; the workspace is responsible for it.
+- **Template**: a business can start a conversation only with a template that Meta approved. Create one in WhatsApp Manager, category *Utility*, under the name in `WHATSAPP_REMINDER_TEMPLATE`, in **both** languages, with six placeholders in the body, in this order: client, invoice number, issuer, open amount, due date, link.
+
+  | Language | Body |
+  |---|---|
+  | Indonesian (`id`) | Halo {{1}}, invoice {{2}} dari {{3}} sebesar {{4}} jatuh tempo pada {{5}}. Lihat dan bayar di {{6}}. Abaikan pesan ini jika Anda sudah membayar. |
+  | English (`en`) | Hello {{1}}, invoice {{2}} from {{3}} for {{4}} is due on {{5}}. View and pay it at {{6}}. Please ignore this message if you have already paid. |
+
+- **Numbers**: `Client.phone` is turned into digits with a country code. A number that starts with 0 is read as Indonesian (0812… becomes 62812…).
+- **Webhook**: `GET` and `POST /api/webhooks/whatsapp`, field `messages`, with `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET`. Without it a message counts as sent even when it does not arrive.
+- **Verified against**: the message and webhook formats of Meta's published Node SDK, and the local provider stub. A real account has not been used; see the go-live checklist.
+
+## Webhooks to customers
+
+- **Purpose**: tell a customer's system what happened. Each workspace manages its endpoints under **Webhooks** (`/app/settings/webhooks`). The events, payload and signature are documented for receivers in [API.md](./API.md#webhooks).
+- **Code**: `lib/webhooks/`. Deliveries are rows written in the transaction of the change (`outbox.ts`), so an event is sent exactly when the change was saved. `/api/cron/webhooks` sends them every minute (`dispatch.ts`).
+- **Env**: `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`. Signing secrets are stored encrypted; without the key the page says that webhooks are not set up.
+- **Retries**: 9 attempts over about three days, `Retry-After` respected. An endpoint that answers `410`, or had no success while a delivery used all its attempts, is turned off and the managers are notified.
+- **Network protection**: `lib/net/safe-request.ts`. Only `https` on public addresses, checked again when the connection is made; no redirects, 15 seconds, 100 KB.
 
 ## Sign-in: Google OAuth
 
@@ -283,10 +283,8 @@ There are two separate uses:
    rotation in [SECURITY.md](../SECURITY.md#notification-key-rotation)).
    - Only `hooks.slack.com` and `hooks.slack-gov.com` URLs are accepted
      (`lib/team/slack.ts`).
-   - Requests time out after 5 s. Up to 3 attempts with a 250 ms backoff, and
-     `Retry-After` is honoured up to 30 s.
-   - Reminder delivery sends one attempt per run and relies on the reminder
-     retry schedule.
+   - A workspace connects it under **Reminders**. Requests time out after 5 s;
+     retries follow the reminder schedule.
 2. **Platform alerts.** `SLACK_WEBHOOK_URL` receives AI auto-action and uptime
    alerts as Block Kit messages (`lib/ai/webhooks.ts`). It is also the default
    target of the `lib/team/slack.ts` notifier when no URL is passed.

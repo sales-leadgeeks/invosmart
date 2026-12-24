@@ -54,11 +54,11 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 24 | In-app notification center | `todo` | |
-| 25 | Reminder operations: health, retry, catch-up, bounce feedback | `todo` | |
-| 26 | Outbound webhooks | `todo` | |
+| 24 | In-app notification center | `done` | Bell, page and preferences per category; polling every 30 seconds, which also refreshes the open page |
+| 25 | Reminder operations: health, retry, catch-up, bounce feedback | `done` | Overview with reasons and "Send again", 7-day catch-up, bounces and complaints from the provider, failures notify the team. Reminders go out at 09:00 local time |
+| 26 | Outbound webhooks | `done` | Standard Webhooks signatures, transactional outbox, 9 attempts, delivery log, secret rotation, public addresses only |
 | 27 | `/api/v1` for payments, templates, quotes, recurring schedules and reminders | `todo` | |
-| 28 | WhatsApp reminder channel | `todo` | |
+| 28 | WhatsApp reminder channel | `done` | Off unless configured. Formats checked against Meta's Node SDK; a real account is needed to confirm (go-live checklist) |
 | 29 | AI assistant for the active workspace | `todo` | |
 | 30 | AI agents: no financial side effects, audited, reversible, restart-safe | `todo` | |
 

@@ -48,6 +48,10 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Receipts | create | ✅ | ✅ | ✅ | ❌ | `app/api/receipts/create/route.ts:34` |
 | Reminder rules | view | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/reminder-rules/route.ts` GET (membership only, no permission check) |
 | Reminder rules | create, edit, delete | ✅ | ✅ | ❌ | ❌ | `reminder-rules/route.ts:20`, `reminder-rules/[ruleId]/route.ts:20` (`manage_workspace`) |
+| Reminders | view deliveries | ✅ | ✅ | ✅ | ✅ | `app/api/reminders/route.ts` (`read`) |
+| Reminders | send failed ones again | ✅ | ✅ | ✅ | ❌ | `app/api/reminders/**/retry` (`write`) |
+| Webhooks | view, create, edit, rotate secret, test, view log, delete | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/webhooks/**` (`manage_workspace`) |
+| Notifications | read and mark one's own, choose categories | ✅ | ✅ | ✅ | ✅ | `app/api/notifications/**` (own rows only) |
 | Workspace | create a new workspace (caller becomes `OWNER`) | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/route.ts` POST (any signed-in user; no membership needed) |
 | Workspace | switch active workspace | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/switch/route.ts` (membership re-checked) |
 | Workspace | view settings and tax rates | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/route.ts`, `[id]/tax-rates/route.ts` (GET, `read`) |

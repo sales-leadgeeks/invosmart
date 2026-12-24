@@ -107,6 +107,69 @@ Clients should use the HTTP status and `error.code`, not localized message
 text, for retry and remediation decisions. Rate-limited responses include
 `Retry-After` and the applicable limit headers.
 
+## Webhooks
+
+Owners and admins add endpoints under **Settings → Webhooks**. InvoSmart sends a
+`POST` with a JSON body for each subscribed event, normally within a minute.
+
+```http
+POST /your/endpoint
+Content-Type: application/json
+webhook-id: evt_cmy1q9so8000u7dbrerg4p8qg
+webhook-timestamp: 1798128000
+webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
+```
+
+```json
+{
+  "type": "invoice.paid",
+  "timestamp": "2026-12-24T16:00:00.000Z",
+  "data": {
+    "invoice": {
+      "id": "cmy1q9so8000u7dbrerg4p8qg",
+      "number": "INV-202612-001",
+      "status": "PAID",
+      "client": "PT Nusantara Digital",
+      "clientId": "cmy1q9s3s000a7dbrv9ugpi7i",
+      "currency": "IDR",
+      "total": 1776000,
+      "paid": 1776000,
+      "credited": 0,
+      "balance": 0,
+      "issuedAt": "2026-12-10T03:00:00.000Z",
+      "dueAt": "2026-12-24T16:59:59.000Z",
+      "paidAt": "2026-12-24T16:00:00.000Z"
+    }
+  }
+}
+```
+
+| Event | When | Also in `data` |
+|---|---|---|
+| `invoice.created`, `invoice.issued`, `invoice.deleted` | Written, issued to the client, deleted | |
+| `invoice.revised`, `invoice.voided` | An issued invoice changed or was cancelled | `reason` |
+| `invoice.paid`, `invoice.reopened`, `invoice.overdue` | Fully settled, open again, past its due date | |
+| `payment.recorded`, `payment.removed`, `payment.refunded` | Money received, entry undone, money returned | `payment.amount`, `payment.method` |
+| `credit_note.created` | | `creditNote` |
+| `quote.sent`, `quote.accepted`, `quote.declined` | | `quote` instead of `invoice` |
+
+Amounts are in major units, as everywhere in v1. Read the items with
+`GET /api/v1/invoices/{id}`.
+
+**Verify every request.** The signature follows
+[Standard Webhooks](https://www.standardwebhooks.com/), so an existing library
+can check it. By hand: the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{raw body}`,
+keyed with the base64-decoded part of the secret after `whsec_`, in base64.
+`webhook-signature` holds one `v1,…` value per valid secret, separated by
+spaces; accept the request if one matches, and refuse timestamps more than five
+minutes old. After "Replace secret" both secrets sign for 24 hours.
+
+**Answer with 2xx within 15 seconds.** Anything else, redirects included, is
+tried again after 1, 5 and 30 minutes, 2, 6, 12, 24 and 24 hours. `webhook-id`
+stays the same, so store it to ignore repeats. Events can arrive out of order;
+use `timestamp`, or read the current state from the API. `410` turns the
+endpoint off at once; so does failing every attempt without any success.
+
 ## OpenAPI and compatibility
 
 The machine-readable contract is available at `/api/openapi.json`. The
