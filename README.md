@@ -136,7 +136,7 @@ invosmart/
 - 📄 **PDF Export**: Generate professional invoices with custom branding.
 - 📊 **Dashboard**: Comprehensive revenue analytics and insights.
 - 🧠 **AI Optimization**: Advanced 6-agent AI system for intelligent automation.
-- 🎨 **Modern Design**: Sleek dark/light glassmorphism UI.
+- 🎨 **Interface**: Dark and light mode, Indonesian and English, built for phones and keyboards.
 - 🔒 **Authentication**: Secure NextAuth integration with Google OAuth.
 - 📈 **Observability**: Built-in Sentry error tracking and PostHog analytics.
 - 🚀 **CI/CD**: Streamlined Vercel deployment pipeline.

@@ -37,7 +37,7 @@
     "status": "Status",
     "date": "Date",
     "language": "Language",
-    "unexpectedError": "Something went wrong. Please try again.",
+    "unexpectedError": "Something went wrong. Try again.",
     "networkError": "No connection to the server. Check your network and try again.",
     "actions": "Actions",
     "copyFailed": "Your browser did not allow copying"
@@ -551,7 +551,7 @@
     "payment": "Payment",
     "payNow": "Pay now",
     "payWith": "Pay with {provider}",
-    "startFailed": "The payment could not be started. Please try again.",
+    "startFailed": "The payment could not be started. Try again.",
     "paymentProcessing": "Your payment was received or is being processed. This page updates once the provider confirms it.",
     "paymentPending": "Your payment is pending. This page updates once the provider confirms it.",
     "paymentCancelled": "The payment was cancelled. You can try again below.",

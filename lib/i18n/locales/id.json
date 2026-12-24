@@ -37,7 +37,7 @@
     "status": "Status",
     "date": "Tanggal",
     "language": "Bahasa",
-    "unexpectedError": "Terjadi kesalahan. Silakan coba lagi.",
+    "unexpectedError": "Terjadi kesalahan. Coba lagi.",
     "networkError": "Tidak terhubung ke server. Periksa jaringan Anda lalu coba lagi.",
     "actions": "Tindakan",
     "copyFailed": "Browser Anda tidak mengizinkan penyalinan"
@@ -551,7 +551,7 @@
     "payment": "Pembayaran",
     "payNow": "Bayar sekarang",
     "payWith": "Bayar dengan {provider}",
-    "startFailed": "Pembayaran tidak dapat dimulai. Silakan coba lagi.",
+    "startFailed": "Pembayaran tidak dapat dimulai. Coba lagi.",
     "paymentProcessing": "Pembayaran Anda sudah diterima atau sedang diproses. Halaman ini diperbarui setelah penyedia mengonfirmasi.",
     "paymentPending": "Pembayaran Anda masih tertunda. Halaman ini diperbarui setelah penyedia mengonfirmasi.",
     "paymentCancelled": "Pembayaran dibatalkan. Anda bisa mencoba lagi di bawah.",
