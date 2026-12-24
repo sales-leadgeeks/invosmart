@@ -1,12 +1,8 @@
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { db as defaultDb } from "@/lib/db";
-import {
-  buildInvoiceShareUrl,
-  classifyEmailFailure,
-  createInvoiceShareToken,
-} from "@/lib/invoice-delivery";
 import { buildInvoiceEmail, invoiceEmailContent } from "@/lib/email/invoice-email";
-import { resend } from "@/lib/email/resend";
+import { sendEmail } from "@/lib/email/send";
+import { invoiceLinks } from "@/lib/invoices/send";
 import { documentRelations } from "@/lib/invoices/issuer";
 import type { InvoiceDocument } from "@/lib/invoices/pdf";
 import { formatMoney } from "@/lib/money";
@@ -218,55 +214,24 @@ export const sendReminderEmail: ReminderProvider = async ({ occurrence, delivery
     };
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "http://localhost:3000";
-  const viewUrl = buildInvoiceShareUrl(baseUrl, invoice.id, createInvoiceShareToken(invoice.id));
-  const paymentUrl = new URL(viewUrl);
-  paymentUrl.searchParams.set("action", "pay");
-
-  const email = buildInvoiceEmail({
-    kind: "reminder",
-    ...invoiceEmailContent(invoice),
-    viewUrl,
-    paymentUrl: paymentUrl.toString(),
+  const email = buildInvoiceEmail({ kind: "reminder", ...invoiceEmailContent(invoice), ...invoiceLinks(invoice.id) });
+  const result = await sendEmail({
+    to: recipient,
+    ...email,
+    tags: [
+      { name: "invoice_id", value: invoice.id },
+      { name: "reminder_occurrence", value: occurrence.occurrenceKey },
+      { name: "reminder_attempt", value: String(Math.max(1, delivery.attempts)) },
+    ],
+    idempotencyKey,
   });
-
-  const attempt = Math.max(1, delivery.attempts);
-  try {
-    const result = await resend.emails.send(
-      {
-        from: process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev",
-        to: recipient,
-        subject: email.subject,
-        html: email.html,
-        text: email.text,
-        tags: [
-          { name: "invoice_id", value: invoice.id },
-          { name: "reminder_occurrence", value: occurrence.occurrenceKey },
-          { name: "reminder_attempt", value: String(attempt) },
-        ],
-      },
-      { idempotencyKey },
-    );
-    const providerRef = result.data?.id;
-    if (result.error || !providerRef) {
-      const classification = classifyEmailFailure(result.error || new Error("Resend did not return a provider message id"));
-      return {
-        ok: false,
-        code: classification.statusCode ? `resend_http_${classification.statusCode}` : "resend_error",
-        message: classification.reason || "Resend rejected the reminder",
-        retryable: classification.retryable,
-      };
-    }
-    return { ok: true, providerRef, status: "accepted" };
-  } catch (error) {
-    const classification = classifyEmailFailure(error);
-    return {
-      ok: false,
-      code: classification.statusCode ? `resend_http_${classification.statusCode}` : "resend_error",
-      message: classification.reason || safeErrorMessage(error),
-      retryable: classification.retryable,
-    };
-  }
+  if (result.ok) return { ok: true, providerRef: result.messageId, status: "accepted" };
+  return {
+    ok: false,
+    code: result.code === "not_configured" ? "email_not_configured" : result.statusCode ? `resend_http_${result.statusCode}` : "resend_error",
+    message: result.reason,
+    retryable: result.retryable,
+  };
 };
 
 /** Send one Slack reminder using the workspace's encrypted incoming webhook. */

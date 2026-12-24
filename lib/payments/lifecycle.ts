@@ -211,9 +211,11 @@ export function decidePaymentTransition(
     PENDING: ["AUTHORIZED", "SETTLED", "EXPIRED", "CANCELLED", "FAILED"],
     AUTHORIZED: ["SETTLED", "EXPIRED", "CANCELLED", "FAILED"],
     SETTLED: ["REFUNDED"],
-    EXPIRED: [],
-    CANCELLED: [],
-    FAILED: [],
+    // The provider's page can outlive our attempt, and Snap lets the client try
+    // another method after a denial. Money that arrives is always recorded.
+    EXPIRED: ["AUTHORIZED", "SETTLED"],
+    CANCELLED: ["AUTHORIZED", "SETTLED"],
+    FAILED: ["AUTHORIZED", "SETTLED"],
     // A provider may send multiple partial-refund events. The status remains
     // REFUNDED while the ledger's cumulative refundedAmount increases.
     REFUNDED: [],

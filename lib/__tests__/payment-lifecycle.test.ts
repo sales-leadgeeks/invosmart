@@ -120,4 +120,10 @@ describe('payment lifecycle', () => {
     expect(isFullyRefunded(1000, 999)).toBe(false);
     expect(isFullyRefunded(1000, 1000)).toBe(true);
   });
+
+  it.each(["EXPIRED", "CANCELLED", "FAILED"] as const)("records money that arrives after an attempt became %s, but nothing else", (status) => {
+    expect(decidePaymentTransition(status, "SETTLED")).toBe("apply");
+    expect(decidePaymentTransition(status, "AUTHORIZED")).toBe("apply");
+    expect(decidePaymentTransition(status, "REFUNDED")).toBe("invalid");
+  });
 });
