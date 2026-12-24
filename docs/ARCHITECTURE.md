@@ -83,7 +83,7 @@ flowchart LR
 ### Invoices, clients, templates, export
 - The invoice routes (`app/api/invoices/*`) and client routes (`app/api/clients/*`) are workspace-scoped and validated with Zod (`lib/schemas.ts`).
 - PDFs are generated on request by `app/api/invoices/[id]/pdf` using pdf-lib (`lib/pdf-generator.ts`), not when the invoice is created.
-- Recurring templates live in `app/api/invoices/templates/*`. CSV/XLSX export is in `app/api/invoices/export` and `lib/export-utils.ts`.
+- Recurring templates live in `app/api/invoices/templates/*`. CSV and `.xlsx` files are written by `lib/spreadsheet`.
 - Invoice statuses: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` (`schema.prisma:250-255`).
 
 ### Invoice delivery and reminders
@@ -114,7 +114,24 @@ flowchart LR
 ### Receipts
 - Receipts are created from invoices (`lib/receipts/service.ts`). Each one has a verification token, stamp assets and its own audit trail (`ReceiptAuditLog`).
 - Verification is public at `/receipts/[id]/verify`.
-- Receipt image scanning uses the LLM client (`app/api/receipts/ai-scan`).
+- Receipt image scanning uses the LLM client (`app/api/receipts/ai-scan`). The person chooses whether the result becomes an expense or an invoice draft and reviews it before saving; the photo is not stored.
+
+### Expenses
+- `lib/expenses` holds expenses and their categories (`app/app/expenses`, `app/api/expenses/*`). A workspace gets the default categories the first time they are read. A default stores a key that the UI translates; an own category stores its name. A category that is in use is archived, not deleted.
+- `spentOn` is a calendar date without a time zone. `amount` includes `tax`, which is only filled in when it can be claimed back.
+
+### Import
+- `/app/clients/import` and `/app/invoices/import` read a CSV file in three requests to the same route: `preview` (columns and a suggested mapping), `check` (what would happen to every row, without writing) and `import`. The file is sent each time and parsed in memory (`lib/import`); it is never stored. The audit log keeps its SHA-256 hash and the counts.
+- The person chooses the columns and how the file writes numbers and dates. A value that does not fit is reported with its row; it is never guessed. Rows with problems are left out, the others are imported.
+- Importing a file twice changes nothing: a client is recognized by its email, or by its name when the row has no email, and an invoice by its number, which is unique in the workspace.
+- Every invoice goes through `insertInvoice` and `insertManualPayment` in its own transaction. A request stops after 25 seconds and answers how many are left; the page then sends the file again.
+
+### Reports
+- `lib/reports` computes receivables by age, revenue by client, tax, the cash-flow forecast and profit for `/app/reports`; `sheets.ts` turns the same results into `.xlsx` and `.csv`. `/app/insight` and `/api/insight/revenue` use them too.
+- The database adds everything up (`Payment`, `CreditNote`, `Invoice`, `Expense`), so a report reads one row per client, month or tax. Drafts and void invoices never count, and one report is always in one currency.
+- Days, weeks and months follow the workspace's time zone. Their boundaries are computed in the app (`lib/dates.ts`) and passed as UTC timestamps, so the result does not depend on the time zone of the database session.
+- Bases: tax counts on the invoice date and a credit note on its own date. Profit counts income on the payment date (default) or the issue date, without tax unless the reader includes it. A refund reduces the payment it belongs to, because the date of a refund is not stored.
+- The forecast adds up `SOURCES` in `cash-flow.ts`; today that is only the balance of open invoices.
 
 ### Platform features
 - **i18n**: `en` and `id` locales (`lib/i18n/locales/`). The user's choice is stored in `User.locale` through `/api/user/locale`.
@@ -124,7 +141,7 @@ flowchart LR
 
 ### AI features
 - **LLM client**: `lib/ai.ts` uses Gemini (`gemini-2.5-flash`) when `GEMINI_API_KEY` is set, otherwise OpenAI (`gpt-4o-mini`). The primary is chosen by configuration; when both keys are set, a timeout, network error or HTTP 408/429/5xx is retried once on the other provider, and every call is bounded by `AI_REQUEST_TIMEOUT_MS` (default 20 s). See [ADR 012](./adr/012-gemini-first-ai-provider.md).
-- **Uses**: invoice composition from natural language (`app/api/invoices/ai`), receipt scanning, invoice insight, theme suggestions, and recommendation explanations.
+- **Uses**: invoice composition from natural language (`app/api/invoices/ai`), receipt scanning, a short text about the workspace's own numbers (`app/api/ai/invoice-insight`; the server reads the numbers, the model only writes about them), theme suggestions, and recommendation explanations.
 - **Autonomous agent subsystem**: six agents (optimizer, learning, governance, insight, recovery, federation) communicate through the MAP protocol and an orchestrator. Each is gated by `ENABLE_AI_*` flags. Content variants are scored with LinUCB ([ADR 013](./adr/013-linucb-content-selection.md)). Details: [docs/ai/](./ai/) and [AGENTS.md](../AGENTS.md).
   - The autonomy loop (`lib/ai/loop.ts`) is driven by the `/api/cron/autonomy` cron every 5 minutes (`lib/ai/loop-scheduler.ts`). The schedule, the scaler state and the pause flag persist in `AutonomyLoopState`, so the effective minimum interval in production is 5 minutes. The loop ships paused; a platform admin resumes it through `/api/devtools/autonomy`. The in-process `setTimeout` loop remains for local development only. See [ADR 016](./adr/016-autonomy-loop-cron-scheduling.md).
 

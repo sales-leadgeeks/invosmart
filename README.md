@@ -158,14 +158,16 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | Domain | Route prefixes | Reference |
 |--------|----------------|-----------|
 | **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md) |
-| **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`, `/payments`, `/credit-notes`, `/void`, `/duplicate`), `/api/invoices/bulk`, `/api/invoices/recurring/*`, `/api/invoices/export` (CSV, or `?format=xlsx` for an Excel 2003 XML Spreadsheet served as `.xml`), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
+| **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`, `/payments`, `/credit-notes`, `/void`, `/duplicate`), `/api/invoices/bulk`, `/api/invoices/recurring/*`, `/api/invoices/export` (`.csv`, or `.xlsx` with `?format=xlsx`), `/api/invoices/import` and `/api/clients/import` (CSV), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
+| **Expenses** | `/api/expenses`, `/api/expenses/[id]`, `/api/expenses/categories/*`, `/api/expenses/export` (`.xlsx`, or `.csv` with `?format=csv`) | session API, workspace-scoped |
+| **Reports** | `/api/reports/[report]/export` (`aging`, `revenue`, `tax`, `cash-flow`, `profit`; `.xlsx`, or `.csv` with `?format=csv`), `/api/insight/revenue` | session API, workspace-scoped |
 | **Payments** | `/api/payments`, `/api/payments/[attemptId]`, `/api/payments/{stripe,midtrans}/*` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |
 | **Quotes** | `/api/quotes`, `/api/quotes/[id]` (+ `/status`, `/decision`, `/convert`, `/send-email`, `/pdf`) | session API, workspace-scoped |
 | **Public share** | `/api/share/*`: checkout, quote answers, and invoice, quote, receipt and statement PDFs, authorised by a signed link, no session | [SECURITY.md](./SECURITY.md#public-links), [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#payments) |
 | **Workspaces & team** | `/api/workspaces/*` (settings, tax rates, webhooks, members, invitations, API keys, notifications, reminder rules), `/api/workspace-invitations/[token]/accept` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md) |
 | **Customer API v1** | `/api/v1/invoices/*`, `/api/v1/clients/*`, `/api/openapi.json` | [docs/API.md](./docs/API.md) |
 | **Receipts** | `/api/receipts/*` | |
-| **AI / optimizer** | `/api/ai/*`, `/api/ai-optimizer/*`, `/api/opt/*`, `/api/insight/revenue`, `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
+| **AI / optimizer** | `/api/ai/*`, `/api/ai-optimizer/*`, `/api/opt/*`, `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
 | **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*`, `/api/dev/perf/summary` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |
 | **Reminders & notifications** | `/api/reminders/*` (deliveries, retry), `/api/notifications/*` (own list, unread count, preferences) | [docs/runbooks/reminder-delivery.md](./docs/runbooks/reminder-delivery.md) |
 | **User settings** | `/api/user/{locale,theme,branding}` | |

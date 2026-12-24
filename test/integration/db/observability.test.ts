@@ -9,7 +9,8 @@ import { GET as live } from "@/app/api/health/live/route";
 import { GET as ready } from "@/app/api/health/ready/route";
 
 import { E2E_SECRETS } from "../../e2e/playwright.env";
-import { DAY_MS, createInvoice, createUserWithWorkspace, db, request, resetStub, stubRequests, stubUrl, uid, waitFor } from "./harness/fixtures";
+import { createInvoice, createUserWithWorkspace, db, request, resetStub, stubRequests, stubUrl, uid, waitFor } from "./harness/fixtures";
+import { dueForReminder } from "../../e2e/support/api-factories";
 
 type PosthogBatch = { batch?: Array<{ properties?: Record<string, unknown> }> };
 
@@ -44,7 +45,7 @@ describe("analytics from a cron run", () => {
     await createInvoice({
       userId: user.id,
       organizationId: organization.id,
-      dueAt: new Date(Date.now() + 3 * DAY_MS - 60_000),
+      dueAt: dueForReminder(-3),
       clientId: client.id,
       client: client.name,
     });

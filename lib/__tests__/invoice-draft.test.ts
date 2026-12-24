@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isAiConfigured, parseInvoiceDraft } from "@/lib/ai/invoice-draft";
+import { isAiConfigured, parseInvoiceDraft, parseReceiptDraft } from "@/lib/ai/invoice-draft";
 
 const answer = (value: unknown) => `Here you go:\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\``;
 
@@ -37,6 +37,28 @@ describe("parseInvoiceDraft", () => {
       expect(() => parseInvoiceDraft(content, "IDR")).toThrow();
     },
   );
+});
+
+describe("parseReceiptDraft", () => {
+  const items = [{ name: "Kertas", qty: 2, price: 45_000 }];
+
+  it("adds the printed date, total and tax to the draft", () => {
+    expect(parseReceiptDraft(answer({ client: "Toko", currency: "USD", items: [{ name: "Pen", qty: 1, price: 10 }], date: "2026-08-14", total: 11.1, tax: 1.1 }), "IDR")).toMatchObject({
+      client: "Toko",
+      currency: "USD",
+      items: [{ name: "Pen", qty: 1, price: 1_000 }],
+      receipt: { date: "2026-08-14", total: 1_110, tax: 110 },
+    });
+  });
+
+  it("adds up the lines when the total is missing and leaves an unreadable date for the person", () => {
+    expect(parseReceiptDraft(answer({ client: "Toko", items, date: "14/08/2026", total: null, tax: "?" }), "IDR").receipt).toEqual({ date: null, total: 90_000, tax: 0 });
+  });
+
+  it("ignores a tax larger than the total and refuses an impossible total", () => {
+    expect(parseReceiptDraft(answer({ client: "Toko", items, total: 90_000, tax: 100_000 }), "IDR").receipt).toMatchObject({ total: 90_000, tax: 0 });
+    expect(() => parseReceiptDraft(answer({ client: "Toko", items, total: 1e20 }), "IDR")).toThrow();
+  });
 });
 
 describe("isAiConfigured", () => {

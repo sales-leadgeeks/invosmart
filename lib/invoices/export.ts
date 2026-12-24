@@ -1,0 +1,44 @@
+import type { Prisma } from "@prisma/client";
+
+import { toCalendarDate } from "@/lib/dates";
+import type { DbTx } from "@/lib/db";
+import type { MessageKey, Translate } from "@/lib/i18n/core";
+import { invoiceListWhere, invoiceOrderBy, type InvoiceListQuery } from "@/lib/invoices/list";
+import { readPages } from "@/lib/spreadsheet/pages";
+import { dateCell, money, type Row, type Sheet } from "@/lib/spreadsheet/table";
+
+const exportSelect = { number: true, client: true, status: true, issuedAt: true, dueAt: true, total: true, currency: true } as const;
+
+type InvoiceExport = { scope: Prisma.InvoiceWhereInput; query: InvoiceListQuery; timeZone: string; t: Translate };
+
+/** The invoices of the list on screen: same filters, same order. */
+export const invoiceSheet = (tx: Pick<DbTx, "invoice">, { scope, query, timeZone, t }: InvoiceExport): Sheet => {
+  const where = invoiceListWhere(scope, query, timeZone);
+  const orderBy = invoiceOrderBy(query);
+  async function* rows(): AsyncGenerator<Row> {
+    for await (const invoice of readPages((page) => tx.invoice.findMany({ where, orderBy, select: exportSelect, ...page }))) {
+      yield [
+        invoice.number,
+        invoice.client,
+        t(`invoices.status.${invoice.status.toLowerCase()}` as MessageKey),
+        dateCell(toCalendarDate(invoice.issuedAt, timeZone)),
+        dateCell(invoice.dueAt && toCalendarDate(invoice.dueAt, timeZone)),
+        money(invoice.total, invoice.currency),
+        invoice.currency,
+      ];
+    }
+  }
+  return {
+    name: t("invoices.title"),
+    columns: [
+      { header: t("spreadsheet.invoice.number"), width: 20 },
+      { header: t("spreadsheet.invoice.client"), width: 32 },
+      { header: t("spreadsheet.invoice.status") },
+      { header: t("spreadsheet.invoice.issuedOn") },
+      { header: t("spreadsheet.invoice.dueOn") },
+      { header: t("spreadsheet.invoice.total"), width: 18 },
+      { header: t("spreadsheet.invoice.currency"), width: 10 },
+    ],
+    rows: rows(),
+  };
+};

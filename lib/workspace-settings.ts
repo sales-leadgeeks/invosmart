@@ -70,7 +70,7 @@ export const getWorkspaceSettings = (db: Pick<Db, "organization">, organizationI
 
 export type WorkspaceSettings = Awaited<ReturnType<typeof getWorkspaceSettings>>;
 
-const requireOrganization = ({ organizationId }: InvoiceActor): string => {
+export const requireOrganization = ({ organizationId }: Pick<InvoiceActor, "organizationId">): string => {
   if (!organizationId) throw notFoundError("Workspace");
   return organizationId;
 };

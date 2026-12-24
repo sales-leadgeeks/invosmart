@@ -36,6 +36,9 @@ The color system relies on CSS variables (defined in `app/globals.css`) for a se
 - **Background:** A deep near-black in dark mode for maximum contrast and depth; clean white in light mode.
 - **Surfaces:** Layered elevations with subtle background shifts and borders to create depth without heavy drop shadows.
 
+### Charts
+`--color-series-1` and `--color-series-2` color chart marks, always in this order; text never uses them. They are fixed instead of following the brand theme, so the two stay apart for people with color blindness and keep 3:1 contrast on the surface in both modes. Every chart (`components/charts`) has its numbers in a table on the same page.
+
 ## Typography
 
 - **Primary Font:** Plus Jakarta Sans, loaded with `next/font/google` in `app/layout.tsx`. It is exposed under the legacy variable name `--font-geist-sans`, which `app/globals.css` applies to `body` (`font-family: var(--font-geist-sans), "Inter", system-ui, sans-serif`).

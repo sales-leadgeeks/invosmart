@@ -46,9 +46,9 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | 18 | Recurring invoices | `done` | Cron `/api/cron/recurring-invoices`; catches up after downtime |
 | 19 | Quotes with client acceptance and one-time conversion | `done` | The client answers the revision they were shown; one invoice per quote |
 | 20 | Client portal through signed links | `done` | One replaceable link per client: invoices, balance, open quotes, payment, receipts, statement PDF |
-| 21 | Expenses linked to the receipt scanner, profit reporting | `in progress` | On branch |
-| 22 | Reports: aging, revenue by client, tax summary, cash-flow forecast | `in progress` | On branch |
-| 23 | Real `.xlsx` export and CSV import | `in progress` | On branch |
+| 21 | Expenses linked to the receipt scanner, profit reporting | `done` | Expenses with categories and export; the receipt scanner fills an expense or an invoice draft; profit report |
+| 22 | Reports: aging, revenue by client, tax summary, cash-flow forecast | `done` | Receivables by age, revenue by client, tax, cash flow with recurring schedules, profit; one currency each, `.xlsx` and `.csv` |
+| 23 | Real `.xlsx` export and CSV import | `done` | Real `.xlsx` files from an in-repo writer; CSV import for clients and invoices with column mapping, dry run, row problems and duplicate detection |
 
 ### D. Platform and AI
 

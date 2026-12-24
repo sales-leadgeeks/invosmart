@@ -27,6 +27,9 @@ const config: Config = {
         warning: channels("warning"),
         danger: channels("danger"),
         info: channels("info"),
+        // Chart marks only, never text
+        "series-1": channels("series-1"),
+        "series-2": channels("series-2"),
       },
       fontFamily: {
         sans: ["var(--font-sans)", "Inter", "system-ui", "sans-serif"],

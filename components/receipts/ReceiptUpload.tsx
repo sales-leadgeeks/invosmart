@@ -4,7 +4,7 @@ import { Camera } from "lucide-react";
 import { useId, useState, type ChangeEvent, type DragEvent } from "react";
 
 import { Card, CardBody, Notice } from "@/components/ui/Card";
-import type { InvoiceDraft } from "@/lib/ai/invoice-draft";
+import type { ReceiptDraft } from "@/lib/ai/invoice-draft";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
@@ -24,7 +24,7 @@ const toDataUrl = async (file: File): Promise<string> => {
 };
 
 /** Reads one receipt photo with AI and hands the result to the caller. */
-export function ReceiptUpload({ onScanned }: { onScanned: (draft: InvoiceDraft, image: string) => void }) {
+export function ReceiptUpload({ onScanned }: { onScanned: (draft: ReceiptDraft) => void }) {
   const { t } = useTranslation();
   const id = useId();
   const [scanning, setScanning] = useState(false);
@@ -43,7 +43,7 @@ export function ReceiptUpload({ onScanned }: { onScanned: (draft: InvoiceDraft, 
       return;
     }
     try {
-      onScanned(await apiRequest<InvoiceDraft>("/api/receipts/ai-scan", { method: "POST", body: { image } }), image);
+      onScanned(await apiRequest<ReceiptDraft>("/api/receipts/ai-scan", { method: "POST", body: { image } }));
     } catch (failure) {
       setError(describeError(failure, t));
     } finally {
@@ -78,6 +78,7 @@ export function ReceiptUpload({ onScanned }: { onScanned: (draft: InvoiceDraft, 
           <span className="text-sm text-muted">{t("receipts.scan.hint")}</span>
           <input id={id} type="file" accept="image/*" disabled={scanning} onChange={onChange} className="sr-only" />
         </label>
+        <p className="text-sm text-muted">{t("receipts.scan.notStored")}</p>
         <p role="status" className="sr-only">
           {scanning ? t("receipts.scan.scanning") : ""}
         </p>

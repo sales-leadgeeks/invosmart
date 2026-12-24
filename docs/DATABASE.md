@@ -102,6 +102,7 @@ This migration creates the original 18 tables and 8 PostgreSQL enum types (the P
 | `20261016180000_cron_lease` | 1 | 0 |
 | `20261017090000_autonomy_loop_state` | 1 | 0 |
 | `20261224090000_reconcile_schema_drift` | 0 (constraints/indexes) | 0 |
+| `20261225220000_expenses` | 2 (`ExpenseCategory`, `Expense`) | 0 |
 
 ### 3.4.1 Reconciling an existing database
 
@@ -194,6 +195,10 @@ erDiagram
     Client |o--o{ Invoice : "billed (clientId)"
     Organization ||--o{ InvoiceTemplate : "owns (nullable)"
     Client |o--o{ InvoiceTemplate : "default client"
+    Organization ||--o{ ExpenseCategory : "owns"
+    Organization ||--o{ Expense : "owns"
+    ExpenseCategory ||--o{ Expense : "groups"
+    Client |o--o{ Expense : "made for"
     Invoice ||--o{ PaymentAttempt : "checkout"
     PaymentAttempt ||--o{ PaymentEvent : "webhook history"
     Invoice ||--o{ Payment : "ledger"
@@ -238,6 +243,8 @@ erDiagram
 | `NumberSequence` | The last number handed out per workspace, kind and month. Only ever incremented. | `@@id([scope, kind, period])` | Keyed by workspace id | — |
 | `Client` | A customer record: contact details, tax ID, currency, language of its documents. | `@@unique([organizationId, email])`: one client per email in a workspace. Has invoices and templates. | Workspace + legacy `userId` | — |
 | `InvoiceTemplate` | A reusable invoice body, used by `POST /api/invoices/templates/[id]/instantiate`. | Optional `clientId` → `Client` (`SetNull`). | Workspace + legacy `userId` | — |
+| `ExpenseCategory` | What expenses are grouped by. Defaults have a `key` the UI translates (`lib/expenses/categories.ts`), own ones a `name`. Archived when in use, never deleted. | `@@unique([organizationId, key])` | Workspace | `archivedAt` |
+| `Expense` | Money the workspace spent. `spentOn` is a DATE; `amountMinor` includes `taxMinor` (input tax). `createdById` has no foreign key. | `categoryId` → `ExpenseCategory` (`NoAction`), optional `clientId` → `Client` (`SetNull`) | Workspace | `source`: `manual`, `scan` |
 
 How invoice status changes (`lib/invoices/ledger.ts`, `lib/invoices/service.ts`):
 - `DRAFT` becomes `SENT` when it is issued or emailed. It never becomes a draft again.

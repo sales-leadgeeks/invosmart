@@ -16,7 +16,7 @@ import {
   refreshInvoiceBalance,
   removeManualPayments,
 } from "@/lib/invoices/ledger";
-import { nextDocumentNumber, numberingScope } from "@/lib/numbering";
+import { nextDocumentNumber, numberingScope, reserveDocumentNumber } from "@/lib/numbering";
 import type { InvoiceFormSchema, InvoiceStatusValue } from "@/lib/schemas";
 import { captureServerEvent } from "@/lib/server-telemetry";
 import { getDocumentDefaults } from "@/lib/tax";
@@ -51,22 +51,21 @@ const auditDetails = (invoice: InvoiceRow, source: string) => ({
 export type CreateInvoiceInput = InvoiceContentInput & {
   status?: "DRAFT" | "SENT";
   issuedAt?: Date;
+  /** An imported invoice keeps its own number; others get the next one. */
+  number?: string;
 };
 
 /** Inserts an invoice inside the caller's transaction. Use `createInvoice` unless you have one. */
 export const insertInvoice = async (
   tx: DbTx,
   actor: InvoiceActor,
-  { status = "DRAFT", issuedAt = new Date(), ...content }: CreateInvoiceInput,
+  { status = "DRAFT", issuedAt = new Date(), number: givenNumber, ...content }: CreateInvoiceInput,
 ): Promise<InvoiceRow> => {
   await assertClientInScope(tx, invoiceScope(actor), content.clientId);
   const defaults = await getDocumentDefaults(tx, actor.organizationId);
-  const number = await nextDocumentNumber(tx, {
-    scope: numberingScope(actor),
-    kind: "invoice",
-    date: issuedAt,
-    timeZone: defaults.timeZone,
-  });
+  const scope = numberingScope(actor);
+  if (givenNumber) await reserveDocumentNumber(tx, { scope, kind: "invoice", number: givenNumber });
+  const number = givenNumber ?? (await nextDocumentNumber(tx, { scope, kind: "invoice", date: issuedAt, timeZone: defaults.timeZone }));
   const invoice = await tx.invoice.create({
     data: {
       ...documentColumns(content, defaults),

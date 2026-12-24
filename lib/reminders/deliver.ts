@@ -6,6 +6,7 @@ import { publish } from "@/lib/events/publish";
 import { recordInvoiceEvent } from "@/lib/invoices/events";
 import { documentRelations } from "@/lib/invoices/issuer";
 import type { InvoiceDocument } from "@/lib/invoices/pdf";
+import { captureServerEvent } from "@/lib/server-telemetry";
 
 import { readChannels, type ReminderChannel } from "./channels";
 import { REMINDER_SENDERS, type ReminderSender, type SendResult } from "./senders";
@@ -53,7 +54,15 @@ const recoverStaleClaims = async (db: Db, now: Date) => {
 
 type Occurrence = { id: string; organizationId: string; occurrenceKey: string; invoice: InvoiceDocument };
 
-const audit = (occurrence: Occurrence, delivery: InvoiceReminderDelivery, status: string, details: Record<string, unknown> = {}) =>
+const report = (occurrence: Occurrence, delivery: InvoiceReminderDelivery, status: string, details: { providerRef?: string; errorCode?: string }) => {
+  void captureServerEvent("invoice_reminder_delivery", {
+    organizationId: occurrence.organizationId,
+    deliveryId: delivery.id,
+    channel: delivery.channel,
+    status,
+    attempts: delivery.attempts,
+    errorCode: details.errorCode,
+  });
   void logAuditEvent({
     tenantId: occurrence.organizationId,
     action: `INVOICE_REMINDER_${status}`,
@@ -61,6 +70,7 @@ const audit = (occurrence: Occurrence, delivery: InvoiceReminderDelivery, status
     entityId: delivery.id,
     details: { occurrenceId: occurrence.id, occurrenceKey: occurrence.occurrenceKey, channel: delivery.channel, attempts: delivery.attempts, status, ...details },
   });
+};
 
 /** Tells the team that a client was not reminded. */
 export const publishFailedReminder = (tx: DbTx, { organizationId, invoice }: Pick<Occurrence, "organizationId"> & { invoice: { id: string; number: string; client: string } }, delivery: Pick<InvoiceReminderDelivery, "id" | "redrives">) =>
@@ -90,7 +100,7 @@ const finish = async (db: Db, occurrence: Occurrence, delivery: InvoiceReminderD
     if (status === "FAILED") await publishFailedReminder(tx, occurrence, delivery);
   });
   summary[({ SENT: "sent", SKIPPED: "skipped", RETRY: "retried", FAILED: "failed" } as const)[status]] += 1;
-  audit(occurrence, delivery, status, result.ok ? { providerRef: result.providerRef } : { errorCode: result.code });
+  report(occurrence, delivery, status, result.ok ? { providerRef: result.providerRef } : { errorCode: result.code });
 };
 
 /** Sends due reminders. Overlapping runs share the work, and each delivery goes out once. */

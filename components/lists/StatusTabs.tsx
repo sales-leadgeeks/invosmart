@@ -2,9 +2,9 @@ import Link from "next/link";
 
 import { cn } from "@/lib/cn";
 
-export type StatusTab = { key: string; label: string; count: number; href: string; current: boolean };
+export type StatusTab = { key: string; label: string; count?: number; href: string; current: boolean };
 
-/** Filters of which one is always active, as links with counts. */
+/** Filters of which one is always active, as links, optionally with counts. */
 export const StatusTabs = ({ label, tabs }: { label: string; tabs: StatusTab[] }) => (
   <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line px-2 sm:px-3">
     {tabs.map(({ key, label: text, count, href, current }) => (
@@ -19,7 +19,7 @@ export const StatusTabs = ({ label, tabs }: { label: string; tabs: StatusTab[] }
         )}
       >
         {text}
-        <span className="rounded-full bg-overlay/10 px-1.5 text-xs tabular-nums">{count}</span>
+        {count === undefined ? null : <span className="rounded-full bg-overlay/10 px-1.5 text-xs tabular-nums">{count}</span>}
       </Link>
     ))}
   </nav>

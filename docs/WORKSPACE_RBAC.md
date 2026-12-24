@@ -30,7 +30,7 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Resource | Action | OWNER | ADMIN | MEMBER | VIEWER | Enforced in |
 |---|---|:-:|:-:|:-:|:-:|---|
 | Invoices | view, list, PDF, export | ✅ | ✅ | ✅ | ✅ | `lib/invoices/get-invoice.ts:62`, `app/api/invoices/route.ts` (GET), `app/api/invoices/[id]/pdf/route.ts`, `app/api/invoices/export/route.ts` (`canReadWorkspace`) |
-| Invoices | create, edit, issue, delete drafts, void, duplicate, bulk actions, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/**` (`workspaceRoute` with `write`) |
+| Invoices | create, import, edit, issue, delete drafts, void, duplicate, bulk actions, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/**` (`workspaceRoute` with `write`) |
 | Invoices | record or remove a manual payment, create a credit note | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/[id]/payments`, `[id]/credit-notes` (`write`) |
 | Quotes | view, list, PDF | ✅ | ✅ | ✅ | ✅ | `app/api/quotes/**` (`read`) |
 | Quotes | create, edit, send, record an answer, convert, delete | ✅ | ✅ | ✅ | ❌ | same routes (`write`) |
@@ -39,9 +39,11 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Recurring invoices | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/recurring/**` (`read`) |
 | Recurring invoices | create, edit, pause, delete | ✅ | ✅ | ✅ | ❌ | same routes (`write`) |
 | Clients | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/clients/route.ts`, `app/api/clients/[id]/route.ts` (GET, `canReadWorkspace`) |
-| Clients | create, edit, delete | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE, `canWriteWorkspace`) |
+| Clients | create, import, edit, delete | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE, `canWriteWorkspace`) |
 | Invoice templates | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/templates/route.ts`, `templates/[id]/route.ts` (GET) |
 | Invoice templates | create, edit, delete, instantiate | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE), `templates/[id]/instantiate/route.ts` |
+| Expenses | view, list, export | ✅ | ✅ | ✅ | ✅ | `app/app/expenses/page.tsx`, `app/api/expenses/export/route.ts` (`read`) |
+| Expenses and their categories | create, edit, archive, delete | ✅ | ✅ | ✅ | ❌ | `app/api/expenses/*` (`write`) |
 | Payments | view attempts and payments | ✅ | ✅ | ✅ | ✅ | `app/api/payments/route.ts:27`, `app/api/payments/[attemptId]/route.ts:23` |
 | Payments | start checkout (Stripe/Midtrans) | ✅ | ✅ | ✅ | ❌ | `app/api/payments/stripe/create-session/route.ts:51`, `app/api/payments/midtrans/create/route.ts:48` |
 | Receipts | view PDF and audit trail, AI scan | ✅ | ✅ | ✅ | ✅ | `app/api/receipts/[id]/pdf`, `[id]/audit`, `ai-scan` (`canReadWorkspace`) |
@@ -64,7 +66,7 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | API keys | list, view, create, edit, revoke | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/api-keys/route.ts:54`, `api-keys/[keyId]/route.ts:55` (`manage_workspace`) |
 | Slack / notification settings | view, create, edit, delete | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/notifications/route.ts:21`, `notifications/[endpointId]/route.ts:18,32` (`manage_workspace`) |
 | Audit log | Read workspace audit log (own workspace only) | ✅ | ✅ | ❌ | ❌ | `app/api/admin/audit-logs/route.ts:16` (`canManageWorkspace`, i.e. `manage_workspace`; denied → `403`; query scoped to the workspace at `:39-41`) |
-| Analytics, AI insight, optimizer views | view | ✅ | ✅ | ✅ | ✅ | `app/api/insight/revenue`, `app/api/ai/invoice-insight`, `app/api/opt/experiments`, `opt/auto/logs` (`canReadWorkspace`) |
+| Reports, AI insight, optimizer views | view, export reports | ✅ | ✅ | ✅ | ✅ | `app/app/reports/page.tsx`, `app/api/reports/[report]/export`, `app/api/insight/revenue`, `app/api/ai/invoice-insight` (`read`); `app/api/opt/experiments`, `opt/auto/logs` (`canReadWorkspace`) |
 | Optimizer actions | start, record metrics, choose winner, apply schedule, revert | ✅ | ✅ | ✅ | ❌ | `app/api/opt/*` POST routes (`canWriteWorkspace`) |
 
 ¹ Owner memberships cannot be changed or removed by anyone, and `OWNER` cannot be assigned (see "Ownership rules").

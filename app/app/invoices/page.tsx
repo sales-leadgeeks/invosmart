@@ -1,4 +1,4 @@
-import { Download, FileText, Plus } from "lucide-react";
+import { Download, FileText, Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
@@ -7,11 +7,11 @@ import { SortableTh } from "@/components/lists/SortableTh";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
-import { getInvoiceCurrencies } from "@/lib/analytics";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import { markOverdueInvoices } from "@/lib/invoices";
+import { getInvoiceCurrencies } from "@/lib/invoices/currencies";
 import { balanceDue } from "@/lib/invoices/ledger";
 import { listInvoices, parseInvoiceListQuery } from "@/lib/invoices/list";
 import { loadAppPage } from "@/lib/invoices/page-data";
@@ -32,15 +32,23 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   await markOverdueInvoices(db, scope);
   const [{ invoices, counts, pagination }, currencies, client] = await Promise.all([
     listInvoices(db, scope, query, settings.timeZone),
-    getInvoiceCurrencies(scope),
+    getInvoiceCurrencies(db, scope),
     query.clientId ? db.client.findFirst({ where: { id: query.clientId, ...scope }, select: { name: true } }) : null,
   ]);
   const filtered = Boolean(query.q || query.status || query.clientId || query.currency || query.from || query.to);
   const empty = !filtered && counts.ALL === 0;
-  const create = can("write") ? (
-    <ButtonLink href="/app/invoices/new" icon={<Plus className="size-4" aria-hidden />}>
-      {t("nav.newInvoice")}
+  const importLink = can("write") ? (
+    <ButtonLink href="/app/invoices/import" variant="secondary" icon={<Upload className="size-4" aria-hidden />}>
+      {t("imports.action")}
     </ButtonLink>
+  ) : null;
+  const create = can("write") ? (
+    <>
+      {importLink}
+      <ButtonLink href="/app/invoices/new" icon={<Plus className="size-4" aria-hidden />}>
+        {t("nav.newInvoice")}
+      </ButtonLink>
+    </>
   ) : null;
   const header = (sort: string, key: MessageKey, { numeric = false, className = "" } = {}) => (
     <SortableTh sort={sort} query={query} basePath={BASE_PATH} params={params} numeric={numeric} className={className}>
@@ -55,7 +63,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         description={client ? t("invoices.ofClient", { name: client.name }) : undefined}
         actions={
           empty ? null : (
-            <ButtonLink
+            <>
+              {importLink}
+              <ButtonLink
                 variant="secondary"
                 prefetch={false}
                 href={listHref("/api/invoices/export", params, { page: null, pageSize: null, format: "xlsx" })}
@@ -63,6 +73,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
               >
                 {t("lists.export")}
               </ButtonLink>
+            </>
           )
         }
       />

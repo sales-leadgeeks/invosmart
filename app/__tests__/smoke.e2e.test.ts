@@ -1,4 +1,4 @@
-import { InvoiceStatus, type PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -73,18 +73,14 @@ describe("Smoke tests for critical routes", () => {
     } as never);
 
     db.invoice.groupBy.mockResolvedValueOnce([{ currency: "IDR", _count: { _all: 1 } }] as never);
-    db.invoice.findMany.mockResolvedValueOnce([
-      {
-        total: 500_000,
-        status: InvoiceStatus.PAID,
-        issuedAt: new Date("2024-09-01T00:00:00.000Z"),
-        client: "PT Sukses",
-        paidAt: new Date("2024-09-03T00:00:00.000Z"),
-      },
-    ]);
+    db.user.findUnique.mockResolvedValue({ id: "user-1", activeOrganizationId: "org-1" } as never);
+    db.membership.findUnique.mockResolvedValue({ id: "m-1", organizationId: "org-1", userId: "user-1", role: "OWNER" } as never);
+    // The database adds the amounts up (test/integration/db/insight.test.ts checks them).
+    db.$queryRaw.mockResolvedValue([] as never);
 
-  const response = await GET(new Request("http://localhost/api/insight/revenue") as unknown as NextRequest);
+    const response = await GET(new NextRequest("http://localhost/api/insight/revenue"), { params: Promise.resolve({}) });
     expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ currency: "IDR", revenue: [0, 0, 0, 0, 0, 0], topClient: null });
   });
 
   it("fetches invoices via /api/invoices with 200 OK", async () => {

@@ -1,4 +1,4 @@
-import { Plus, UsersRound } from "lucide-react";
+import { Plus, Upload, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -27,9 +27,14 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const { clients, pagination } = await listClients(db, scope, query);
   const empty = pagination.total === 0 && !query.q;
   const create = can("write") ? (
-    <ButtonLink href="/app/clients/new" icon={<Plus className="size-4" aria-hidden />}>
-      {t("clients.new")}
-    </ButtonLink>
+    <>
+      <ButtonLink href="/app/clients/import" variant="secondary" icon={<Upload className="size-4" aria-hidden />}>
+        {t("imports.action")}
+      </ButtonLink>
+      <ButtonLink href="/app/clients/new" icon={<Plus className="size-4" aria-hidden />}>
+        {t("clients.new")}
+      </ButtonLink>
+    </>
   ) : null;
   const sortable = { query, basePath: BASE_PATH, params };
 

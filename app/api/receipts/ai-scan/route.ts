@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { requestInvoiceDraft } from "@/lib/ai/invoice-draft";
+import { requestReceiptDraft } from "@/lib/ai/invoice-draft";
 import { readJson, workspaceRoute } from "@/lib/api/workspace-route";
 import { db } from "@/lib/db";
 import { captureServerEvent } from "@/lib/server-telemetry";
@@ -20,11 +20,11 @@ const RequestSchema = z.object({
     .regex(/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+=*$/, "Image must be a PNG, JPEG or WebP data URL"),
 });
 
-/** Reads a receipt photo. Nothing is saved. */
+/** Reads a receipt photo for an expense or an invoice draft. Neither the photo nor the result is saved. */
 const postScan = workspaceRoute({ permission: "write", bucket: "ai-drafts" }, async ({ request, actor }) => {
   const { image } = await readJson(request, RequestSchema);
   const { currency } = await getDocumentDefaults(db, actor.organizationId);
-  const draft = await requestInvoiceDraft({ kind: "receipt", image }, currency);
+  const draft = await requestReceiptDraft(image, currency);
   void captureServerEvent("ai_receipt_scanned", { userId: actor.userId, itemCount: draft.items.length });
   return NextResponse.json({ data: draft });
 });

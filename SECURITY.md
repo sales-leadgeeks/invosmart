@@ -138,7 +138,7 @@ There are two limiters; neither is global.
 
 | Limiter | Where | Limit | Store |
 |---|---|---|---|
-| `rateLimit(request, bucket)` in `lib/rate-limit.ts` | Selected session routes: auth register, invoices, clients, templates, export, PDF, AI routes, receipt scan, revenue insight; public `GET /api/health?db=1` (`health-db` bucket); peer `POST /api/federation/events` (`federation-events` bucket) | 10 requests per 60 s per client IP per bucket (`share-checkout`: 20), `429` with `Retry-After` | Process memory, per serverless instance |
+| `rateLimit(request, bucket)` in `lib/rate-limit.ts` | Selected session routes: auth register, invoices, clients, expenses, templates, export, CSV import (30), PDF, AI routes, receipt scan, revenue insight; public `GET /api/health?db=1` (`health-db` bucket); peer `POST /api/federation/events` (`federation-events` bucket) | 10 requests per 60 s per client IP per bucket (`share-checkout`: 20), `429` with `Retry-After` | Process memory, per serverless instance |
 | `consumeApiRateLimit` in `lib/api-v1/rate-limit.ts` | Every `/api/v1/*` request, before key validation | 120 requests per 60 s per API key (or per IP when the key is missing or invalid), `429` with rate-limit headers | Upstash Redis fixed window; falls back to process memory when Redis is not configured |
 
 Because the session limiter is in memory, the effective limit scales with the
@@ -377,7 +377,8 @@ section changes.
   removes secrets and contact details (`lib/redact.ts`); see
   [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md#structured-logging).
 - **OpenAI or Gemini**: invoice text and receipt images sent to the AI
-  routes (`/api/invoices/ai`, `/api/receipts/ai-scan`, `/api/ai/*`).
+  routes (`/api/invoices/ai`, `/api/receipts/ai-scan`, `/api/ai/*`). A receipt
+  photo is only read; the app does not store it.
 
 ### Retention and deletion
 
@@ -390,7 +391,7 @@ applies these periods:
 | `AuditLog.ipAddress` | 90 days (`RETENTION_IP_DAYS`, default 90; must not exceed the audit-log period) | Set to `null`; the row stays until its own 12 months are up. |
 | Notifications and finished webhook deliveries (`Notification`, `WebhookDelivery`) | 90 days (`RETENTION_NOTIFICATION_DAYS`) | Deleted. Waiting deliveries are never deleted. |
 | Reminder occurrences and their deliveries (`InvoiceReminderOccurrence`, `InvoiceReminderDelivery`, including delivery error messages) | 12 months after `scheduledAt`, once the occurrence is `SENT`, `FAILED` or `SKIPPED` (`RETENTION_REMINDER_DAYS`, default 365) | Deleted; deliveries go with their occurrence (FK cascade). Pending or retrying occurrences are never deleted. |
-| Payments, payment attempts, payment events (including provider payloads), invoices, receipts and receipt audit logs | Indefinitely | Not purged. They are financial records needed for reconciliation and dispute handling, and the unique `PaymentEvent (provider, providerEventId)` is what stops a replayed webhook from settling twice, so deleting events would weaken that idempotency. |
+| Payments, payment attempts, payment events (including provider payloads), invoices, expenses, receipts and receipt audit logs | Indefinitely | Not purged. They are financial records needed for reconciliation and dispute handling, and the unique `PaymentEvent (provider, providerEventId)` is what stops a replayed webhook from settling twice, so deleting events would weaken that idempotency. |
 
 The periods are a product decision; `RETENTION_ENABLED` is only a first-run
 safety gate (the cron purges nothing until it is `true`, see

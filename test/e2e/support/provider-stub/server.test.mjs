@@ -70,7 +70,7 @@ test("resend and posthog", async () => {
 test("openai: default, keyword, image and header selection", async () => {
   assert.equal((await content(await chat("buat invoice"))).client, "Acme Stub Co");
   assert.equal((await content(await chat("Buatkan palet warna primer"))).primary, "#0F766E");
-  assert.ok((await content(await chat("Anda adalah analis finansial"))).totalRevenue);
+  assert.ok((await content(await chat("Financial summary: {}"))).recommendation);
   assert.ok((await content(await chat("Anda adalah AI governance explainer"))).why);
   const img = [{ type: "text", text: "scan" }, { type: "image_url", image_url: { url: "data:image/png;base64,AA" } }];
   assert.equal((await content(await chat(img))).client, "Toko Stub Mart");

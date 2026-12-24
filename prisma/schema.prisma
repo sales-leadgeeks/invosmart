@@ -83,6 +83,8 @@ model Organization {
   apiKeys               ApiKey[]
   notifications         Notification[]
   webhookEndpoints      WebhookEndpoint[]
+  expenseCategories     ExpenseCategory[]
+  expenses              Expense[]
 
   @@index([createdAt])
 }
@@ -1030,11 +1032,63 @@ model Client {
   recurringInvoices RecurringInvoice[]
   quotes            Quote[]
   invoiceTemplates  InvoiceTemplate[]
+  expenses          Expense[]
 
   @@unique([organizationId, email], map: "client_organization_email")
   @@index([userId])
   @@index([organizationId])
   @@index([organizationId, createdAt])
+}
+
+/// What expenses are grouped by. The first use of a workspace creates the
+/// defaults (lib/expenses/categories.ts).
+model ExpenseCategory {
+  id             String    @id @default(cuid())
+  organizationId String
+  /// Identifies a default category; the UI translates its name.
+  key            String?
+  /// Name of a category the workspace added.
+  name           String?
+  /// Hidden from the form; expenses that use it keep it.
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  expenses     Expense[]
+
+  @@unique([organizationId, key], map: "expense_category_organization_key")
+}
+
+/// Money the workspace spent.
+model Expense {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// A calendar date, as printed on the receipt.
+  spentOn        DateTime @db.Date
+  vendor         String
+  categoryId     String
+  clientId       String?
+  currency       String   @default("IDR")
+  /// What was paid, tax included.
+  amount         BigInt   @map("amountMinor")
+  /// The tax that is part of `amount`.
+  tax            BigInt   @default(0) @map("taxMinor")
+  note           String?
+  /// "manual" or "scan" (read from a receipt photo).
+  source         String   @default("manual")
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // NoAction is checked after the cascade, so deleting a workspace works.
+  category     ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  client       Client?         @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, spentOn])
+  @@index([categoryId])
+  @@index([clientId])
 }
 
 model InvoiceTemplate {

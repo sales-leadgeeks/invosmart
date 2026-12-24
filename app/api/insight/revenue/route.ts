@@ -1,41 +1,23 @@
-import { getServerSession } from "next-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-import { getRevenueInsight } from "@/lib/analytics";
-import { rateLimit } from "@/lib/rate-limit";
-import { enforceHttps } from "@/lib/security";
-import { authOptions } from "@/server/auth";
+import { workspaceRoute } from "@/lib/api/workspace-route";
+import { db } from "@/lib/db";
+import { getInvoiceCurrencies, pickCurrency } from "@/lib/invoices/currencies";
+import { loadInsight, toRevenueInsight } from "@/lib/reports/insight";
+import { getDocumentDefaults } from "@/lib/tax";
 import { withSpan } from "@/lib/tracing";
-import { canReadWorkspace, resolveWorkspaceContextForRequest, workspaceScope } from "@/lib/workspaces";
+import { requireOrganization } from "@/lib/workspace-settings";
 
-const unauthorized = () =>
-  NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+/** Money received per month over the last six months, in one currency. */
+const getRevenue = workspaceRoute({ permission: "read", bucket: "insight" }, async ({ request, actor }) => {
+  const organizationId = requireOrganization(actor);
+  const currencies = await getInvoiceCurrencies(db, { organizationId });
+  const currency = pickCurrency(currencies, request.nextUrl.searchParams.get("currency"));
+  const { timeZone } = await getDocumentDefaults(db, organizationId);
+  return NextResponse.json(toRevenueInsight(await loadInsight(db, { organizationId, currency, timeZone }), currency, currencies));
+});
 
-const revenueHandler = async (request: NextRequest) => {
-  const httpsCheck = enforceHttps(request);
-  if (httpsCheck) {
-    return httpsCheck;
-  }
-
-  const limited = rateLimit(request, "insight");
-  if (limited) {
-    return limited;
-  }
-
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return unauthorized();
-  }
-
-  const workspace = await resolveWorkspaceContextForRequest(request, session);
-  if (!workspace || !canReadWorkspace(workspace)) return NextResponse.json({ error: "Workspace access denied" }, { status: 403 });
-  const data = await getRevenueInsight(workspaceScope(workspace), request.nextUrl?.searchParams?.get("currency"));
-
-  return NextResponse.json(data);
-};
-
-export const GET = withSpan("api.insight.revenue", revenueHandler, {
+export const GET = withSpan("api.insight.revenue", getRevenue, {
   op: "http.server",
   attributes: { "api.operation": "revenue_insight" },
 });

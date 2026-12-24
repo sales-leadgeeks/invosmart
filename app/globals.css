@@ -25,6 +25,9 @@
   --color-warning: 251 191 36;
   --color-danger: 251 140 150;
   --color-info: 125 178 255;
+  /* Chart series, in this order; told apart with every kind of color vision. */
+  --color-series-1: 51 140 237;
+  --color-series-2: 231 102 36;
 }
 
 [data-theme="light"] {
@@ -42,6 +45,8 @@
   --color-warning: 146 84 4;
   --color-danger: 185 28 50;
   --color-info: 29 86 190;
+  --color-series-1: 37 125 224;
+  --color-series-2: 226 97 31;
 }
 
 @layer base {
