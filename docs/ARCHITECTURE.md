@@ -263,7 +263,7 @@ test/                    # e2e (Playwright), integration (Vitest + PGlite)
 
 - **Security** (summary; [SECURITY.md](../SECURITY.md) is the canonical source):
   - Sessions are NextAuth JWTs. Passwords are hashed with bcrypt.
-  - Every mutating browser `/api/*` call is CSRF-checked. Security headers and CSP are set in `next.config.ts` / `lib/security/csp.ts`.
+  - Every mutating browser `/api/*` call is CSRF-checked. Security headers are set in `next.config.ts`; the CSP of a page, with a nonce per request, in `middleware.ts` (`lib/security/csp.ts`).
   - Selected routes call `enforceHttps` (`lib/security.ts`) and count requests per user (signed in) or per IP address (public) in a shared window (`lib/rate-limit.ts`). `/api/v1` counts per key.
   - Provider webhooks, cron routes (`CRON_SECRET` bearer, `lib/cron-auth.ts`) and federation peers authenticate with signatures or secrets, not sessions.
 - **Caching and Redis fallbacks**:

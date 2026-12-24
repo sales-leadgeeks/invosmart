@@ -76,7 +76,7 @@ describe("PWA release assets", () => {
     expect(claim).toHaveBeenCalledOnce();
   });
 
-  it("bypasses CacheStorage for navigation, API, cross-origin, and mutating requests", async () => {
+  it("leaves navigation, API, cross-origin, and mutating requests to the browser", async () => {
     const script = readFileSync(resolve(projectRoot, "public/sw.js"), "utf8");
     const listeners = new Map<string, (event: { request?: { url: string; method: string; mode: string }; respondWith: (response: Promise<unknown>) => void }) => void>();
     const cache = { match: vi.fn().mockResolvedValue({ cached: true }), add: vi.fn() };
@@ -107,12 +107,12 @@ describe("PWA release assets", () => {
       { url: "https://cdn.example.test/app.js", method: "GET", mode: "cors" },
       { url: "https://app.example.test/api/invoices", method: "POST", mode: "cors" },
     ]) {
-      let response: Promise<unknown> | undefined;
-      fetchHandler!({ request, respondWith: (value) => { response = value; } });
-      await response;
+      const respondWith = vi.fn();
+      fetchHandler!({ request, respondWith });
+      expect(respondWith, request.url).not.toHaveBeenCalled();
     }
 
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(cache.match).not.toHaveBeenCalled();
   });
 });

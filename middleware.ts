@@ -1,5 +1,6 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse, type NextRequest } from "next/server";
+import { buildContentSecurityPolicy, createNonce } from "@/lib/security/csp";
 import {
   CSRF_HEADER_NAME,
   CSRF_PROTECTED_METHODS,
@@ -13,6 +14,20 @@ import {
 
 type ResponseCookies = {
   set: (name: string, value: string, options?: Record<string, unknown>) => void;
+};
+
+/**
+ * Lets the request through. A page also gets a Content-Security-Policy with a
+ * fresh nonce: Next reads it from the request header and puts it on its scripts.
+ */
+const proceed = (req: NextRequest, pathname: string): NextResponse => {
+  if (pathname.startsWith("/api/")) return NextResponse.next();
+  const policy = buildContentSecurityPolicy(createNonce());
+  const headers = new Headers(req.headers);
+  headers.set("Content-Security-Policy", policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
 };
 
 export function handleCsrfAndResponse(req: NextRequest): Response {
@@ -59,7 +74,7 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
     }
   }
 
-  const response = NextResponse.next();
+  const response = proceed(req, pathname);
 
   // Ensure CSRF cookie is set on outgoing responses when missing
   const responseCookies = (response as unknown as { cookies: ResponseCookies }).cookies;
@@ -95,5 +110,10 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/app/:path*", "/api/:path*", "/auth/:path*"],
+  matcher: [
+    "/app/:path*",
+    "/api/:path*",
+    // Every other page: all paths but Next's own files and the files in public/.
+    "/((?!_next/static|_next/image|[^/]+\\.[a-z0-9]+$).*)",
+  ],
 };

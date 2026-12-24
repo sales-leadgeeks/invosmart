@@ -190,7 +190,7 @@ Double-submit cookie, enforced in `middleware.ts` with helpers from
 - The cookie is `__Host-csrf-token` in production (Secure, `Path=/`, no
   Domain) and `csrf-token-v2` elsewhere. It is readable by same-origin
   JavaScript by design (`lib/security/csrf-client.ts` echoes it), `SameSite=Lax`.
-  The middleware issues it on any `/app/*`, `/auth/*` or `/api/*` response that lacks it.
+  The middleware issues it on any page or `/api/*` response that lacks it.
 - Exemptions:
   - `/api/auth/*` (NextAuth has its own CSRF token).
   - Signature-verified endpoints, exact path and `POST` only: the three
@@ -212,21 +212,48 @@ Double-submit cookie, enforced in `middleware.ts` with helpers from
 Set for every path in `next.config.ts`:
 
 - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
-  `Referrer-Policy: strict-origin-when-cross-origin`,
-  `Permissions-Policy: geolocation=()`.
-- `Content-Security-Policy` from `buildContentSecurityPolicy()` in
-  `lib/security/csp.ts`: `default-src 'self'`; scripts from self, PostHog and
-  the Midtrans Snap host; `connect-src` to self, PostHog and Sentry ingest;
-  `frame-src` self and the Snap host; `frame-ancestors 'none'`;
-  `object-src 'none'`; `upgrade-insecure-requests`. The Midtrans host is
-  sandbox or production depending on whether
-  `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` starts with `SB-Mid`.
-- The policy still allows `'unsafe-inline'` and `'unsafe-eval'` for scripts.
+  `Referrer-Policy: strict-origin-when-cross-origin` (pages under `/auth` use
+  `no-referrer`), `Permissions-Policy: camera=(), geolocation=(),
+  microphone=(), usb=()`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
+- `Strict-Transport-Security: max-age=63072000` in production. It leaves out
+  `includeSubDomains` and `preload`, because the app cannot know whether every
+  other host under the same domain serves HTTPS.
 
-No `Strict-Transport-Security` header is set by the app. HTTPS is enforced
-per route with `enforceHttps` (`lib/security.ts`), which returns `403` when
-`x-forwarded-proto` is not `https` in production, and by the `/api/v1`
-authorizer.
+HTTPS is also enforced per route with `enforceHttps` (`lib/security.ts`), which
+returns `403` when `x-forwarded-proto` is not `https` in production, and by the
+`/api/v1` authorizer.
+
+The **Content-Security-Policy** comes from `buildContentSecurityPolicy()` in
+`lib/security/csp.ts`:
+
+- **Pages** get theirs from `middleware.ts`, with a new 128-bit nonce for every
+  request. Next puts the nonce on its own scripts. `script-src` is
+  `'self' 'nonce-…' 'strict-dynamic'` plus the hosts below: no `'unsafe-inline'`
+  and no `'unsafe-eval'`. Only `next dev` adds `'unsafe-eval'`, which React's
+  development tools need.
+- `'strict-dynamic'` lets scripts that carry the nonce load others. That is how
+  Midtrans' `snap.js` and PostHog's extensions are loaded. Browsers that support
+  it ignore the host list in `script-src`; older ones use the list.
+- **API answers and files** get the same policy from `next.config.ts` with
+  `script-src 'none'`.
+- `style-src` keeps `'unsafe-inline'`. React writes `style` attributes, which a
+  nonce cannot allow, and the chart and graph libraries insert style elements.
+  Injected CSS cannot run code.
+- `connect-src` is self plus, when they are configured, the PostHog host
+  (`NEXT_PUBLIC_POSTHOG_HOST`, with PostHog Cloud's regional hosts) and the host
+  of `NEXT_PUBLIC_SENTRY_DSN`. `frame-src` is self and the Midtrans host, which
+  is sandbox or production depending on whether `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`
+  starts with `SB-Mid`. `worker-src 'self'`, `frame-ancestors 'none'`,
+  `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
+  `upgrade-insecure-requests`.
+- Every page is rendered per request (the root layout reads cookies), which a
+  nonce requires. A page that is ever made static would lose its scripts.
+- The service worker (`public/sw.js`) answers only for the few public files it
+  caches and leaves every other request to the browser, so the page's policy
+  applies to them and not the worker's.
+
+An inline `<script>` added to the app needs the nonce: read it from the
+`Content-Security-Policy` request header in a server component.
 
 ### Rate limiting
 

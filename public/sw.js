@@ -43,12 +43,10 @@ self.addEventListener('fetch', (event) => {
   const isSameOrigin = requestUrl.origin === self.location.origin;
   const isRead = event.request.method === 'GET';
 
-  // Authenticated, mutating, navigation, and cross-origin requests must always
-  // go to the network. CacheStorage only supports GET requests.
-  if (!isRead || isApi || !isSameOrigin || isNavigation) {
-    event.respondWith(fetch(event.request));
-    return;
-  }
+  // Authenticated, mutating, navigation, and cross-origin requests are left to
+  // the browser. Fetching them here would apply this file's connect-src to them
+  // and block scripts and images that the page itself may load.
+  if (!isRead || isApi || !isSameOrigin || isNavigation) return;
 
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))

@@ -278,8 +278,8 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - Browser: `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`.
 - **Read API**: the AI optimizer queries PostHog (`lib/ai/optimizer.ts`) with
   `POSTHOG_API_KEY` and `POSTHOG_PROJECT_ID`.
-- **CSP**: allows `https://app.posthog.com` only. A different PostHog host
-  needs a matching change in `lib/security/csp.ts`.
+- **CSP**: follows the key and host above (`lib/security/csp.ts`), so another
+  region or a proxy needs no change.
 
 ## Notifications
 

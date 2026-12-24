@@ -1,6 +1,10 @@
 import { DEFAULT_CURRENCY, isSupportedCurrency, MAX_MONEY } from "@/lib/money";
 import { z } from "zod";
 
+// In the browser the page's Content-Security-Policy forbids compiling code at
+// run time. Without this, zod tries it once and the attempt is reported.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
 export const MIN_PASSWORD_LENGTH = 10;
 /** bcrypt ignores what comes after 72 bytes, so a longer password would be weaker than it looks. */
 export const MAX_PASSWORD_BYTES = 72;

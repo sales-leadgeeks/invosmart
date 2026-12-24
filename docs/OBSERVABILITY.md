@@ -31,8 +31,8 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 - **Env** (see [.env.example](../.env.example)): `SENTRY_DSN` (server), `NEXT_PUBLIC_SENTRY_DSN` (browser), `NEXT_PUBLIC_SENTRY_ENV` / `SENTRY_ENV` (environment name; default `NODE_ENV`), `ENABLE_TELEMETRY` and `NEXT_PUBLIC_ENABLE_TELEMETRY` (set `false` to disable). With no DSN, `enabled` is `false` and nothing is sent. `SENTRY_AUTH_TOKEN`, `SENTRY_ORG_SLUG`, `SENTRY_PROJECT_SLUG` are read by the AI optimizer (`lib/ai/optimizer.ts`) to pull issue metrics, not by the SDK.
 - **Release tag:** `invo-smart@<NEXT_PUBLIC_APP_VERSION>` (`lib/release.ts`, default `v1.0.0`). Check "the Sentry release for new errors" after each deploy ([DEPLOYMENT.md](./DEPLOYMENT.md#after-every-production-deploy)).
 - **Sampling:** traces 0.1 in the browser and on the server. Session replay is not enabled.
-- **PII posture.** No `sendDefaultPii` option, no `beforeSend` and no scrubbing are configured anywhere in the repository, so the SDK defaults apply (default PII collection is off, but request URLs, headers the SDK keeps, and error messages are still sent). Do not put secrets or customer data in thrown error messages. `captureException` is called explicitly in only one place (`app/global-error.tsx`).
-- **CSP:** `connect-src` allows `https://*.ingest.sentry.io` (`lib/security/csp.ts`). A self-hosted or regional Sentry host needs a CSP change.
+- **PII posture.** `sendDefaultPii` is not set, so the SDK defaults apply (default PII collection is off, but request URLs, headers the SDK keeps, and error messages are still sent). `token=` values, which open password resets, shared invoices and invitations, are removed from addresses in errors, spans and breadcrumbs (`lib/redact-tokens.ts`). Do not put secrets or customer data in thrown error messages. `captureException` is called explicitly in only one place (`app/global-error.tsx`).
+- **CSP:** `connect-src` allows the host of `NEXT_PUBLIC_SENTRY_DSN` (`lib/security/csp.ts`), so regional and self-hosted Sentry work without a change.
 
 > **Gap:** no source-map upload configuration (`org`, `project`, `authToken` options for `withSentryConfig`) is present in `next.config.ts`; stack traces may be minified.
 >
@@ -40,11 +40,11 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 
 ## PostHog
 
-- **Browser:** `lib/telemetry.ts` (`initTelemetry`, `trackEvent`) using `posthog-js`; started by `components/telemetry/TelemetryProvider.tsx`, which also starts RUM. Pageviews are not auto-captured (`capture_pageview: false`); page leave is. Persistence is `localStorage+cookie`.
+- **Browser:** `lib/telemetry.ts` (`initTelemetry`, `trackEvent`) using `posthog-js`; started by `components/telemetry/TelemetryProvider.tsx`, which also starts RUM. Pageviews are not auto-captured (`capture_pageview: false`); page leave is. `before_send` removes `token=` values from addresses (`lib/redact-tokens.ts`). Persistence is `localStorage+cookie`.
 - **Server:** `lib/server-telemetry.ts` (`captureServerEvent`, `captureServerMetric`) with `posthog-node`, `flushAt: 1`, `flushInterval: 0`. Events carry `release` and `environment` and use `distinctId` `"system"` unless the caller passes one.
 - **RUM:** `lib/rum.ts` reports CLS, FCP, LCP, TTFB and INP (FID fallback) plus navigation timing. Sampling per page load is `NEXT_PUBLIC_RUM_SAMPLE_RATE` (default `0.2`, clamped 0..1), overridable by `globalThis.__INVOSMART_RUM_RATE__` or `localStorage["invosmart:rum-sample-rate"]`. Bots (`/bot|crawler|spider|crawling/i`) are not sampled. Events include route, theme, viewport and connection information and the PostHog distinct id.
 - **Env:** `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `POSTHOG_API_KEY`, `POSTHOG_API_HOST`, `POSTHOG_PROJECT_ID`, `ENABLE_TELEMETRY`, `NEXT_PUBLIC_ENABLE_TELEMETRY`. `POSTHOG_API_KEY` and `POSTHOG_PROJECT_ID` also let the AI optimizer query PostHog metrics.
-- **CSP:** only `https://app.posthog.com` is allowed; another host needs a change in `lib/security/csp.ts` ([INTEGRATIONS.md](./INTEGRATIONS.md#observability)).
+- **CSP:** with `NEXT_PUBLIC_POSTHOG_KEY` set, the host in `NEXT_PUBLIC_POSTHOG_HOST` and, for PostHog Cloud, its regional hosts are allowed (`lib/security/csp.ts`).
 - **PII posture:** server events include organization and invoice identifiers and AI metadata, not names or email addresses in the call sites reviewed (`app/api/invoices/route.ts`, `lib/team/reminder-delivery.ts`). RUM events include the PostHog distinct id. Any new event must follow the same rule.
 
 > **Gap:** PostHog is the only consumer of web vitals. The `/api/dev/perf/summary` devtools endpoint builds its LCP/INP/FCP series with a deterministic generator (`generateTimeseries`), not from stored data, so it is not a monitoring source.
