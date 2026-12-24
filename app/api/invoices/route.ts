@@ -4,39 +4,37 @@ import { readJson, workspaceRoute } from "@/lib/api/workspace-route";
 import { db } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
 import { markUserOverdueInvoices } from "@/lib/invoices";
-import { sumInvoicesByCurrency } from "@/lib/invoices/revenue";
+import { listInvoices, parseInvoiceListQuery } from "@/lib/invoices/list";
+import { receivedByCurrency } from "@/lib/invoices/revenue";
 import { createInvoice } from "@/lib/invoices/service";
-import { InvoiceCreateSchema, InvoiceStatusEnum, invoiceStatusValues, type InvoiceStatusValue } from "@/lib/schemas";
+import { InvoiceCreateSchema, InvoiceStatusEnum } from "@/lib/schemas";
+import { getDocumentDefaults } from "@/lib/tax";
 import { withSpan } from "@/lib/tracing";
 import { withTiming } from "@/middleware/withTiming";
 
-const parseStatusFilter = (value: string | null): InvoiceStatusValue | undefined => {
-  if (!value || value.toUpperCase() === "ALL") return undefined;
-  const parsed = InvoiceStatusEnum.safeParse(value.toUpperCase());
-  if (!parsed.success) throw new DomainError("INVALID_STATUS_FILTER", "Invalid status filter");
-  return parsed.data;
+/** Unlike the page, the API reports an unknown status instead of ignoring it. */
+const assertStatusFilter = (value: string | null) => {
+  if (!value || value.toUpperCase() === "ALL" || InvoiceStatusEnum.safeParse(value.toUpperCase()).success) return;
+  throw new DomainError("INVALID_STATUS_FILTER", "Invalid status filter");
 };
 
+/** One page of invoices; the parameters are those of /app/invoices (lib/invoices/list.ts). */
 const getInvoices = workspaceRoute({ permission: "read", bucket: "invoices" }, async ({ request, scope, actor }) => {
-  const status = parseStatusFilter(request.nextUrl.searchParams.get("status"));
+  const params = request.nextUrl.searchParams;
+  assertStatusFilter(params.get("status"));
+  const query = parseInvoiceListQuery(Object.fromEntries(params));
   await markUserOverdueInvoices(db, actor.userId, new Date(), actor.organizationId);
 
-  const [invoices, revenue, statusGroups] = await Promise.all([
-    db.invoice.findMany({
-      where: { ...scope, ...(status ? { status } : {}) },
-      take: 20,
-      orderBy: { createdAt: "desc" },
-    }),
-    sumInvoicesByCurrency(db, { ...scope, status: "PAID" }),
-    db.invoice.groupBy({ by: ["status"], where: scope, _count: { _all: true } }),
+  const { timeZone } = await getDocumentDefaults(db, actor.organizationId);
+  const [{ invoices, counts, pagination }, revenue] = await Promise.all([
+    listInvoices(db, scope, query, timeZone),
+    receivedByCurrency(db, scope),
   ]);
-  const counts = Object.fromEntries(invoiceStatusValues.map((value) => [value, 0])) as Record<InvoiceStatusValue, number>;
-  for (const group of statusGroups) counts[group.status] = group._count._all;
-
   return NextResponse.json({
     data: invoices,
+    pagination,
     stats: { revenue, unpaid: counts.UNPAID, overdue: counts.OVERDUE },
-    filterCounts: { ALL: Object.values(counts).reduce((sum, count) => sum + count, 0), ...counts },
+    filterCounts: counts,
   });
 });
 

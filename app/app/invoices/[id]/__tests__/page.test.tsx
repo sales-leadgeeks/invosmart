@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getInvoice: vi.fn(),
   findClient: vi.fn(),
+  payments: vi.fn(async (): Promise<unknown[]> => []),
   actions: vi.fn(),
   can: vi.fn(),
   redirect: vi.fn((url: string) => {
@@ -25,7 +26,11 @@ vi.mock("next/headers", () => ({
   },
 }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound }));
-vi.mock("@/lib/db", () => ({ db: { client: { findFirst: mocks.findClient } } }));
+vi.mock("@/lib/db", () => ({
+  db: { client: { findFirst: mocks.findClient }, payment: { findMany: mocks.payments }, creditNote: { findMany: async () => [] } },
+}));
+vi.mock("@/lib/invoices/timeline", () => ({ loadTimeline: async () => [] }));
+vi.mock("../InvoicePayments", () => ({ InvoicePayments: () => null }));
 vi.mock("@/lib/invoices/get-invoice", () => ({ getInvoiceForCurrentUser: mocks.getInvoice }));
 vi.mock("@/lib/i18n/server", () => ({ getI18n: vi.fn() }));
 vi.mock("@/lib/invoices/page-data", async () => {
@@ -59,6 +64,10 @@ const invoice = (overrides: Record<string, unknown> = {}) => ({
   discount: 0,
   tax: 231,
   total: 2_331,
+  paid: 0,
+  credited: 0,
+  voidedAt: null,
+  voidReason: null,
   taxes: [{ name: "PPN", rateBps: 1_100, base: 2_100, amount: 231 }],
   taxInclusive: false,
   currency: "USD",
@@ -108,7 +117,17 @@ describe("InvoiceDetailPage", () => {
     expect(mocks.actions).toHaveBeenCalledWith({
       canWrite: false,
       providers: expect.any(Array),
-      invoice: { id: "inv-1", number: "INV-001", client: "PT Kreatif", status: "SENT", recipientEmail: "" },
+      invoice: {
+        id: "inv-1",
+        number: "INV-001",
+        client: "PT Kreatif",
+        status: "SENT",
+        currency: "USD",
+        balance: 2_331,
+        creditable: 2_331,
+        settled: 0,
+        recipientEmail: "",
+      },
     });
     expect(container.innerHTML).not.toContain("secret@example.com");
   });
@@ -122,6 +141,13 @@ describe("InvoiceDetailPage", () => {
     expect(mocks.findClient).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "client-1", organizationId: "org-a" } }));
     expect(screen.getByRole("link", { name: "PT Kreatif" })).toHaveAttribute("href", "/app/clients/client-1");
     expect(mocks.actions).toHaveBeenCalledWith(expect.objectContaining({ invoice: expect.objectContaining({ recipientEmail: "ap@kreatif.test" }) }));
+  });
+
+  it("shows what is left of a partly paid invoice", async () => {
+    mocks.getInvoice.mockResolvedValue({ ok: true, invoice: invoice({ paid: 1_000 }) });
+    await render();
+    expect(screen.getByText("Partially paid")).toBeInTheDocument();
+    expect(screen.getByText("Balance due").nextElementSibling).toHaveTextContent("$13.31");
   });
 
   it("says a payment is being confirmed when the provider redirects back, without calling it paid", async () => {

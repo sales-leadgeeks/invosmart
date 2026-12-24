@@ -24,6 +24,12 @@ export const createDb = () =>
         total: { needs: { total: true }, compute: (row) => fromBigInt(row.total) },
         discount: { needs: { discount: true }, compute: (row) => fromBigInt(row.discount) },
         discountValue: { needs: { discountValue: true }, compute: (row) => nullableFromBigInt(row.discountValue) },
+        paid: { needs: { paid: true }, compute: (row) => fromBigInt(row.paid) },
+        credited: { needs: { credited: true }, compute: (row) => fromBigInt(row.credited) },
+      },
+      creditNote: {
+        amount: { needs: { amount: true }, compute: (row) => fromBigInt(row.amount) },
+        tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
       },
       invoiceTemplate: {
         subtotal: { needs: { subtotal: true }, compute: (row) => fromBigInt(row.subtotal) },
@@ -54,6 +60,7 @@ type Row<Delegate> = Prisma.Result<Delegate, Record<string, never>, "findUniqueO
 export type InvoiceRow = Row<Db["invoice"]>;
 export type InvoiceTemplateRow = Row<Db["invoiceTemplate"]>;
 export type PaymentRow = Row<Db["payment"]>;
+export type CreditNoteRow = Row<Db["creditNote"]>;
 export type PaymentAttemptRow = Row<Db["paymentAttempt"]>;
 
 declare global {

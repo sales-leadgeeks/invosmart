@@ -108,7 +108,7 @@ describe("i18n Framework (lib/i18n/)", () => {
       expect(getTranslation("id", "invoices.status.sent")).toBe("Terkirim");
       expect(getTranslation("id", "invoices.status.overdue")).toBe("Jatuh Tempo");
       expect(getTranslation("id", "nav.dashboard")).toBe("Dashboard");
-      expect(getTranslation("id", "nav.clients")).toBe("Pelanggan");
+      expect(getTranslation("id", "nav.clients")).toBe("Klien");
     });
 
     it("supports parameter interpolation in translations", () => {

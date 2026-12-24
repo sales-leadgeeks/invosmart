@@ -4,11 +4,19 @@ import type { z } from "zod";
 import { AuditAction, AuditEntity, logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Db, DbTx, InvoiceRow } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
-import { getStatusSideEffects, isInvoiceOverdue } from "@/lib/invoices";
+import { isInvoiceOverdue } from "@/lib/invoices";
 import { assertClientInScope, documentColumns, readDocumentContent, readLineItems } from "@/lib/invoices/documents";
-import { lockInvoice } from "@/lib/payments/settlement";
+import {
+  balanceDue,
+  insertManualPayment,
+  isOpenStatus,
+  lockInvoiceInScope,
+  recordInvoiceEvent,
+  refreshInvoiceBalance,
+  removeManualPayments,
+} from "@/lib/invoices/ledger";
 import { nextDocumentNumber, numberingScope } from "@/lib/numbering";
-import { parseInvoiceStatus, type InvoiceFormSchema, type InvoiceStatusValue } from "@/lib/schemas";
+import type { InvoiceFormSchema, InvoiceStatusValue } from "@/lib/schemas";
 import { captureServerEvent } from "@/lib/server-telemetry";
 import { getDocumentDefaults } from "@/lib/tax";
 
@@ -58,7 +66,7 @@ export const insertInvoice = async (
     date: issuedAt,
     timeZone: defaults.timeZone,
   });
-  return tx.invoice.create({
+  const invoice = await tx.invoice.create({
     data: {
       ...documentColumns(content, defaults),
       number,
@@ -72,6 +80,9 @@ export const insertInvoice = async (
       ...(actor.organizationId ? { organizationId: actor.organizationId } : {}),
     },
   });
+  await recordInvoiceEvent(tx, invoice.id, "CREATED", { actorId: actor.userId, source: actor.source });
+  if (status === "SENT") await recordInvoiceEvent(tx, invoice.id, "ISSUED", { actorId: actor.userId });
+  return invoice;
 };
 
 export const recordInvoiceCreated = (invoice: InvoiceRow, actor: InvoiceActor, extra: Record<string, unknown> = {}) => {
@@ -104,15 +115,6 @@ export const createInvoice = async (
   recordInvoiceCreated(invoice, actor, auditExtra);
   return invoice;
 };
-
-const findInvoice = async (db: DbTx, actor: InvoiceActor, id: string): Promise<InvoiceRow> => {
-  const invoice = await db.invoice.findFirst({ where: { id, ...invoiceScope(actor) } });
-  if (!invoice) throw notFoundError("Invoice");
-  return invoice;
-};
-
-const resolveStatus = (status: InvoiceStatusValue, dueAt: Date | null, now: Date): InvoiceStatusValue =>
-  isInvoiceOverdue({ status, dueAt }, now) ? "OVERDUE" : status;
 
 const recordInvoiceUpdated = (previous: InvoiceRow, updated: InvoiceRow, actor: InvoiceActor, revisionReason?: string) => {
   void captureServerEvent("invoice_updated", {
@@ -191,11 +193,8 @@ export const updateInvoice = async (
 };
 
 const applyInvoiceUpdate = async (db: DbTx, actor: InvoiceActor, id: string, input: UpdateInvoiceInput, now: Date) => {
-  // The scope check comes first, so another workspace's row is never locked. The
-  // lock then keeps a payment webhook from settling the invoice in between.
-  await findInvoice(db, actor, id);
-  await lockInvoice(db, id);
-  const existing = await findInvoice(db, actor, id);
+  // The lock keeps a payment webhook from settling the invoice in between.
+  const existing = await lockInvoiceInScope(db, actor, id);
   await assertClientInScope(db, invoiceScope(actor), input.clientId);
 
   const { items, currency, taxes, taxInclusive, discount } = input;
@@ -216,29 +215,97 @@ const applyInvoiceUpdate = async (db: DbTx, actor: InvoiceActor, id: string, inp
       )
     : {};
 
-  const previousStatus = parseInvoiceStatus(existing.status);
-  if (previousStatus !== "DRAFT" && !input.revisionReason && issuedContentChanged(existing, input, amounts as Partial<InvoiceRow>)) {
-    throw new DomainError("INVOICE_ISSUED", "An issued invoice can only be changed with a revision reason", 409);
-  }
-  const dueAt = input.dueAt === undefined ? existing.dueAt : input.dueAt ? new Date(input.dueAt) : null;
-  const status = resolveStatus(input.status ?? previousStatus, dueAt, now);
+  const revised = existing.status !== "DRAFT" && issuedContentChanged(existing, input, amounts as Partial<InvoiceRow>);
+  if (revised) assertRevisable(existing, input, amounts as Partial<InvoiceRow>);
+
   const data: Prisma.InvoiceUncheckedUpdateInput = {
     ...amounts,
     ...(input.client === undefined ? {} : { client: input.client }),
     ...(input.clientId === undefined ? {} : { clientId: input.clientId }),
     ...(input.notes === undefined ? {} : { notes: input.notes }),
     ...(input.issuedAt === undefined ? {} : { issuedAt: input.issuedAt }),
-    ...(input.status === undefined ? {} : getStatusSideEffects(previousStatus, input.status, now)),
-    dueAt,
-    status,
+    ...(input.dueAt === undefined ? {} : { dueAt: input.dueAt ? new Date(input.dueAt) : null }),
   };
-  return { previous: existing, updated: await db.invoice.update({ where: { id: existing.id }, data }) };
+  let updated = Object.keys(data).length > 0 ? await db.invoice.update({ where: { id }, data }) : existing;
+  if (revised) {
+    await recordInvoiceEvent(db, id, "REVISED", {
+      actorId: actor.userId,
+      reason: input.revisionReason,
+      previousTotal: existing.total,
+      previousCurrency: existing.currency,
+    });
+    // A lower total can be covered by what was already paid.
+    updated = await refreshInvoiceBalance(db, id, { actorId: actor.userId, now });
+  }
+  if (input.status !== undefined) updated = await changeStatus(db, actor, updated, input.status, now);
+  // Moving the due date also moves an open invoice in or out of OVERDUE.
+  const status = openStatusAt(updated, now);
+  if (status !== updated.status) updated = await db.invoice.update({ where: { id }, data: { status } });
+  return { previous: existing, updated };
 };
 
-export const deleteInvoice = async (db: DbTx, actor: InvoiceActor, id: string): Promise<void> => {
-  const existing = await findInvoice(db, actor, id);
-  const { count } = await db.invoice.deleteMany({ where: { id, ...invoiceScope(actor) } });
-  if (count === 0) throw new DomainError("INVOICE_NOT_FOUND", "Invoice not found", 404);
+const openStatusAt = ({ status, dueAt }: Pick<InvoiceRow, "status" | "dueAt">, now: Date): InvoiceStatusValue =>
+  isInvoiceOverdue({ status, dueAt }, now) ? "OVERDUE" : status;
+
+const assertRevisable = (existing: InvoiceRow, input: UpdateInvoiceInput, amounts: Partial<InvoiceRow>) => {
+  if (!isOpenStatus(existing.status)) {
+    throw new DomainError("INVOICE_LOCKED", "A paid or void invoice cannot be changed; use a credit note", 409);
+  }
+  if (!input.revisionReason) {
+    throw new DomainError("INVOICE_ISSUED", "An issued invoice can only be changed with a revision reason", 409);
+  }
+  const settled = existing.paid + existing.credited;
+  if (settled > 0 && (amounts.currency ?? existing.currency) !== existing.currency) {
+    throw new DomainError("INVOICE_HAS_PAYMENTS", "The currency cannot change once the invoice has payments or credit notes", 409);
+  }
+  if ((amounts.total ?? existing.total) < settled) {
+    throw new DomainError("TOTAL_BELOW_PAID", "The total cannot be lower than what was already paid or credited", 409);
+  }
+};
+
+const invalidStatusChange = (from: string, to: string) =>
+  new DomainError("INVALID_STATUS_CHANGE", `An invoice cannot change from ${from} to ${to}`, 409);
+
+/** Applies a requested status to an invoice whose lock the caller holds. */
+const changeStatus = async (tx: DbTx, actor: InvoiceActor, invoice: InvoiceRow, next: InvoiceStatusValue, now: Date): Promise<InvoiceRow> => {
+  const from = invoice.status;
+  if (next === from) return invoice;
+  if (from === "VOID" || next === "VOID" || next === "DRAFT") throw invalidStatusChange(from, next);
+
+  let current = invoice;
+  if (from === "DRAFT") {
+    current = await tx.invoice.update({ where: { id: invoice.id }, data: { status: next === "PAID" ? "SENT" : next } });
+    await recordInvoiceEvent(tx, invoice.id, "ISSUED", { actorId: actor.userId });
+  }
+  if (next === "PAID") {
+    const amount = balanceDue(current);
+    if (amount > 0) return (await insertManualPayment(tx, actor, current, { amount, paidAt: now, method: "other" }, now)).invoice;
+    await recordInvoiceEvent(tx, invoice.id, "PAID", { actorId: actor.userId });
+    return tx.invoice.update({ where: { id: invoice.id }, data: { status: "PAID", paidAt: now } });
+  }
+  if (from === "PAID") {
+    current = await removeManualPayments(tx, actor, invoice);
+    if (current.status === "PAID" && current.total > 0) throw invalidStatusChange(from, next);
+  }
+  return tx.invoice.update({ where: { id: invoice.id }, data: { status: next, paidAt: null } });
+};
+
+/**
+ * Drafts can be deleted. An issued invoice is voided instead, so its number
+ * stays accounted for; /api/v1 may still delete one that has no payments, as
+ * its first release allowed.
+ */
+export const deleteInvoice = async (db: Db, actor: InvoiceActor, id: string): Promise<void> => {
+  const existing = await db.$transaction(async (tx) => {
+    const invoice = await lockInvoiceInScope(tx, actor, id);
+    if (invoice.status !== "DRAFT" && actor.source !== "api-v1") {
+      throw new DomainError("INVOICE_NOT_DRAFT", "Only drafts can be deleted; void an issued invoice instead", 409);
+    }
+    const hasRecords = (await tx.payment.count({ where: { invoiceId: id } })) + (await tx.creditNote.count({ where: { invoiceId: id } }));
+    if (hasRecords > 0) throw new DomainError("INVOICE_HAS_PAYMENTS", "The invoice has payments or credit notes", 409);
+    await tx.invoice.delete({ where: { id } });
+    return invoice;
+  });
   void captureServerEvent("invoice_deleted", { invoiceId: id });
   void logAuditEvent({
     tenantId: actor.organizationId,
@@ -249,4 +316,24 @@ export const deleteInvoice = async (db: DbTx, actor: InvoiceActor, id: string): 
     details: auditDetails(existing, actor.source),
     ipAddress: actor.ipAddress,
   });
+};
+
+/** A new draft with the same content and payment term, dated today. */
+export const duplicateInvoice = async (db: Db, actor: InvoiceActor, id: string, now = new Date()): Promise<InvoiceRow> => {
+  const source = await db.invoice.findFirst({ where: { id, ...invoiceScope(actor) } });
+  if (!source) throw notFoundError("Invoice");
+  const dueAt = source.dueAt ? new Date(now.getTime() + Math.max(0, source.dueAt.getTime() - source.issuedAt.getTime())) : null;
+  return createInvoice(
+    db,
+    actor,
+    {
+      ...readDocumentContent(source),
+      client: source.client,
+      clientId: source.clientId,
+      notes: source.notes,
+      issuedAt: now,
+      dueAt: dueAt?.toISOString() ?? null,
+    },
+    { duplicatedFrom: source.id },
+  );
 };

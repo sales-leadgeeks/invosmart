@@ -2,7 +2,9 @@ import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
-import { InvoiceStatusEnum, type InvoiceStatusValue } from "@/lib/schemas";
+import { invoiceListWhere, invoiceOrderBy, parseInvoiceListQuery } from "@/lib/invoices/list";
+import { InvoiceStatusEnum } from "@/lib/schemas";
+import { getDocumentDefaults } from "@/lib/tax";
 import { toMajorUnits } from "@/lib/money";
 import { enforceHttps } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
@@ -55,25 +57,17 @@ const handleExport = async (request: NextRequest) => {
     return invalidRequest("Invalid format. Supported formats: csv, xlsx");
   }
 
-  const statusParam = searchParams?.get("status");
-  let statusFilter: InvoiceStatusValue | undefined;
-
-  if (statusParam && statusParam.toUpperCase() !== "ALL") {
-    const parsedStatus = InvoiceStatusEnum.safeParse(statusParam.toUpperCase());
-    if (!parsedStatus.success) {
-      return invalidRequest("Invalid status filter");
-    }
-    statusFilter = parsedStatus.data;
+  const status = searchParams.get("status");
+  if (status && status.toUpperCase() !== "ALL" && !InvoiceStatusEnum.safeParse(status.toUpperCase()).success) {
+    return invalidRequest("Invalid status filter");
   }
 
-  const where = {
-    ...scope,
-    ...(statusFilter ? { status: statusFilter } : {}),
-  };
-
+  // The same filters and order as the list the export button is on.
+  const query = parseInvoiceListQuery(Object.fromEntries(searchParams));
+  const { timeZone } = await getDocumentDefaults(db, workspace.organizationId);
   const invoices = await db.invoice.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
+    where: invoiceListWhere(scope, query, timeZone),
+    orderBy: invoiceOrderBy(query),
   });
 
   const exportData: InvoiceExportData[] = invoices.map((inv) => ({
@@ -93,7 +87,7 @@ const handleExport = async (request: NextRequest) => {
     entity: AuditEntity.INVOICE,
     details: {
       format: formatParam,
-      statusFilter: statusFilter ?? "ALL",
+      statusFilter: query.status ?? "ALL",
       count: exportData.length,
     },
     ipAddress: getClientIp(request),

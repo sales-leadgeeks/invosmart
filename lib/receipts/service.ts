@@ -4,6 +4,8 @@
 
 import type { ReceiptPosition } from '@prisma/client';
 import type { Db, DbTx } from '@/lib/db';
+import { DomainError, notFoundError } from '@/lib/errors';
+import { documentRelations } from '@/lib/invoices/issuer';
 import { nextDocumentNumber, numberingScope } from '@/lib/numbering';
 import { getDocumentDefaults } from '@/lib/tax';
 import { randomBytes, createHash } from 'crypto';
@@ -22,25 +24,13 @@ export async function createReceipt(
   db: Db,
   input: CreateReceiptInput
 ) {
-  const payment = input.organizationId
-    ? await db.payment.findFirst({
-      where: {
-        id: input.paymentId,
-        invoice: { organizationId: input.organizationId },
-      },
-      include: { invoice: true },
-    })
-    : await db.payment.findUnique({
-      where: { id: input.paymentId },
-      include: { invoice: true },
-    });
-
-  if (!payment) {
-    throw new Error('Payment not found');
-  }
-
-  if (payment.invoice.status !== 'PAID') {
-    throw new Error('Invoice must be PAID to generate receipt');
+  const payment = await db.payment.findFirst({
+    where: { id: input.paymentId, ...(input.organizationId ? { invoice: { organizationId: input.organizationId } } : {}) },
+    include: { invoice: true },
+  });
+  if (!payment) throw notFoundError('Payment');
+  if (payment.refundedAmount >= payment.paidAmount) {
+    throw new DomainError('PAYMENT_REFUNDED', 'A refunded payment cannot get a receipt', 409);
   }
 
   const verifyToken = generateVerifyToken();
@@ -83,7 +73,7 @@ export async function getReceipt(db: DbTx, id: string, organizationId?: string |
   const query = {
     include: {
       payment: {
-        include: { invoice: { include: { user: true, organization: { select: { name: true } } } } },
+        include: { invoice: { include: documentRelations } },
       },
     },
   } as const;

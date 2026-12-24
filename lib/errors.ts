@@ -8,6 +8,8 @@ export class DomainError extends Error {
     readonly code: string,
     message: string,
     readonly status: number = 400,
+    /** The input field the problem is about, so a form can point at it. */
+    readonly field?: string,
   ) {
     super(message);
     this.name = "DomainError";

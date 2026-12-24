@@ -56,6 +56,7 @@ export enum InvoiceStatus {
   PAID = "PAID",
   UNPAID = "UNPAID",
   OVERDUE = "OVERDUE",
+  VOID = "VOID",
 }
 
 export enum PolicyStatus {
@@ -108,6 +109,17 @@ export enum WorkspaceRole {
   ADMIN = "ADMIN",
   MEMBER = "MEMBER",
   VIEWER = "VIEWER",
+}
+
+class InvoiceEventDelegate {
+  create = vi.fn();
+  findMany = vi.fn();
+}
+
+class CreditNoteDelegate {
+  count = vi.fn();
+  create = vi.fn();
+  findMany = vi.fn();
 }
 
 class ClientDelegate {
@@ -183,6 +195,8 @@ export class PrismaClient {
   membership = new MembershipDelegate();
   apiKey = new ApiKeyDelegate();
   invoice = new InvoiceDelegate();
+  invoiceEvent = new InvoiceEventDelegate();
+  creditNote = new CreditNoteDelegate();
   auditLog = new AuditLogDelegate();
   client = new ClientDelegate();
   invoiceTemplate = new InvoiceTemplateDelegate();

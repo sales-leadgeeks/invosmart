@@ -1,3 +1,5 @@
+"use client";
+
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 import { formatRate, type TaxLine } from "@/lib/invoices/calculate";
@@ -10,11 +12,14 @@ export type DocumentTotals = {
   total: number;
   taxes: TaxLine[];
   taxInclusive: boolean;
+  /** Shown under the total once something was paid or credited. */
+  settlement?: { paid: number; credited: number; balance: number };
 };
 
 /** Subtotal, discount, each tax and the total, for editors and detail views. */
 export function TotalsList({ document, className }: { document: DocumentTotals; className?: string }) {
   const { t } = useTranslation();
+  const { settlement } = document;
   const money = (amount: number) => formatMoney(amount, document.currency);
   const row = (key: string, label: string, value: string, strong = false) => (
     <div key={key} className={cn("flex items-baseline justify-between gap-4", strong ? "border-t border-line pt-2 text-base font-semibold" : "text-sm")}>
@@ -34,6 +39,9 @@ export function TotalsList({ document, className }: { document: DocumentTotals; 
         ),
       )}
       {row("total", t("invoices.total"), money(document.total), true)}
+      {settlement && settlement.paid > 0 ? row("paid", t("invoices.paid"), `-${money(settlement.paid)}`) : null}
+      {settlement && settlement.credited > 0 ? row("credited", t("invoices.credited"), `-${money(settlement.credited)}`) : null}
+      {settlement && settlement.paid + settlement.credited > 0 ? row("balance", t("invoices.balanceDue"), money(settlement.balance), true) : null}
     </dl>
   );
 }

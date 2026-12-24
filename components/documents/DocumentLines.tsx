@@ -1,3 +1,5 @@
+"use client";
+
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { useTranslation } from "@/lib/i18n";
 import { calculateInvoice, formatRate, type LineInput } from "@/lib/invoices/calculate";

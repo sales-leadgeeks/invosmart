@@ -63,7 +63,10 @@ export const readOptionalJson = async <Schema extends z.ZodType>(request: Reques
 
 /** The JSON body for an expected failure, or null when `error` is a bug. */
 export const toErrorResponse = (error: unknown): NextResponse | null => {
-  if (error instanceof DomainError) return errorResponse(error.message, error.code, error.status);
+  if (error instanceof DomainError) {
+    const { message, code, status, field } = error;
+    return NextResponse.json({ error: message, code, ...(field ? { field } : {}) }, { status });
+  }
   if (error instanceof ZodError) return errorResponse("Invalid request", "INVALID_REQUEST", 400, error.flatten());
   return null;
 };

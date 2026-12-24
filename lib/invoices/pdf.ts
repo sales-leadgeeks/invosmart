@@ -1,8 +1,9 @@
-import type { Db } from "@/lib/db";
-import { createTranslator } from "@/lib/i18n/core";
+import type { CreditNoteRow, Db } from "@/lib/db";
+import { createTranslator, type Translate } from "@/lib/i18n/core";
 import { createFormatter } from "@/lib/i18n/format";
 import { readLineItems } from "@/lib/invoices/documents";
 import { documentLocale, documentRelations, documentTimeZone, issuerOf, type Issuer } from "@/lib/invoices/issuer";
+import { balanceDue } from "@/lib/invoices/ledger";
 import { safeRequest } from "@/lib/net/safe-request";
 import { renderDocumentPdf, type PdfIssuer } from "@/lib/pdf/document";
 import type { InvoiceStatusValue } from "@/lib/schemas";
@@ -51,7 +52,49 @@ export const renderInvoicePdf = async (invoice: InvoiceDocument): Promise<Uint8A
     taxes: readTaxLines(invoice),
     taxInclusive: invoice.taxInclusive,
     total: invoice.total,
+    settlement: settlementRows(invoice, t),
     notes: invoice.notes,
+  });
+};
+
+/** What was paid and credited, when anything was, and what is left. */
+export const settlementRows = (
+  invoice: Pick<InvoiceDocument, "status" | "total" | "paid" | "credited">,
+  t: Translate,
+): Array<{ label: string; amount: number; strong?: boolean }> => {
+  if (invoice.paid <= 0 && invoice.credited <= 0) return [];
+  return [
+    ...(invoice.paid > 0 ? [{ label: t("invoices.paid"), amount: -invoice.paid }] : []),
+    ...(invoice.credited > 0 ? [{ label: t("invoices.credited"), amount: -invoice.credited }] : []),
+    { label: t("invoices.balanceDue"), amount: balanceDue(invoice), strong: true },
+  ];
+};
+
+export const renderCreditNotePdf = async (invoice: InvoiceDocument, creditNote: CreditNoteRow): Promise<Uint8Array> => {
+  const locale = documentLocale(invoice);
+  const timeZone = documentTimeZone(invoice);
+  const t = createTranslator(locale);
+  const format = createFormatter(locale, timeZone);
+  const client = invoice.client_rel;
+  return renderDocumentPdf({
+    title: t("pdf.creditNote"),
+    number: creditNote.number,
+    locale,
+    timeZone,
+    issuer: await pdfIssuer(issuerOf(invoice)),
+    recipient: { name: invoice.client, company: client?.company, address: client?.address, email: client?.email, taxId: client?.taxId },
+    facts: [
+      { label: t("invoices.issueDate"), value: format.date(creditNote.issuedAt) },
+      { label: t("pdf.forInvoice"), value: invoice.number },
+    ],
+    items: [{ name: creditNote.reason, qty: 1, price: creditNote.amount }],
+    currency: creditNote.currency,
+    subtotal: creditNote.amount,
+    discount: 0,
+    // The credited amount contains the credited taxes.
+    taxes: readTaxLines({ taxes: creditNote.taxes, subtotal: creditNote.amount, tax: creditNote.tax }),
+    taxInclusive: true,
+    total: creditNote.amount,
   });
 };
 

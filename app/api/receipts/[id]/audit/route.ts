@@ -1,57 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { db } from '@/lib/db';
-import { authOptions } from '@/server/auth';
-import { ensureReceiptsEnabled } from '@/lib/receipts/guards';
-import { getReceipt } from '@/lib/receipts/service';
-import { canReadWorkspace, resolveWorkspaceContextForRequest } from '@/lib/workspaces';
+import { NextResponse } from "next/server";
 
-type RouteContext = {
-  params: Promise<{ id: string }>;
-};
+import { workspaceRoute } from "@/lib/api/workspace-route";
+import { db } from "@/lib/db";
+import { DomainError, notFoundError } from "@/lib/errors";
+import { areReceiptsEnabled } from "@/lib/receipts/guards";
 
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    ensureReceiptsEnabled();
-  } catch (error) {
-    return NextResponse.json(
-      { error: (error as Error).message },
-      { status: 403 }
-    );
-  }
-
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const workspace = await resolveWorkspaceContextForRequest(request, session);
-  if (!workspace || !canReadWorkspace(workspace)) {
-    return NextResponse.json({ error: 'Workspace access denied' }, { status: 403 });
-  }
-
-  const { id } = await context.params;
-
-  const receipt = await getReceipt(db, id, workspace.organizationId);
-  if (!receipt) {
-    return NextResponse.json({ error: 'Receipt not found' }, { status: 404 });
-  }
-
-  const ownsReceipt = workspace.organizationId
-    ? receipt.payment.invoice.organizationId === workspace.organizationId
-    : receipt.payment.invoice.userId === session.user.id;
-  if (!ownsReceipt) {
-    return NextResponse.json({ error: 'Receipt not found' }, { status: 404 });
-  }
-
-  const auditLogs = await db.receiptAuditLog.findMany({
-    where: { receiptId: id },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-
-  return NextResponse.json({ data: auditLogs });
-}
+export const GET = workspaceRoute<{ id: string }>({ permission: "read", bucket: "receipts" }, async ({ params, scope }) => {
+  if (!areReceiptsEnabled()) throw new DomainError("RECEIPTS_DISABLED", "Receipts are turned off", 403);
+  const receipt = await db.receipt.findFirst({ where: { id: params.id, payment: { invoice: scope } }, select: { id: true } });
+  if (!receipt) throw notFoundError("Receipt");
+  const data = await db.receiptAuditLog.findMany({ where: { receiptId: receipt.id }, orderBy: { createdAt: "desc" }, take: 50 });
+  return NextResponse.json({ data });
+});

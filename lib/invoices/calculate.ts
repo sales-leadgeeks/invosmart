@@ -142,5 +142,19 @@ export const calculateInvoice = ({ items, taxes, taxInclusive = false, discount 
   return { subtotal, discount: invoiceDiscount, tax, total, taxes: taxLines, lines };
 };
 
+/**
+ * The part of each invoice tax that a credit of `amount` (tax included) takes
+ * back. Rounding follows the running total, so credit notes that add up to the
+ * invoice also add up to its taxes.
+ */
+export const creditedTaxes = (
+  taxes: TaxLine[],
+  { total, credited, amount }: { total: number; credited: number; amount: number },
+): TaxLine[] => {
+  if (total <= 0) return [];
+  const share = (value: number) => mulDiv(value, credited + amount, total) - mulDiv(value, credited, total);
+  return taxes.map((tax) => ({ ...tax, base: share(tax.base), amount: share(tax.amount) }));
+};
+
 /** "11%", "0.5%": a rate for display. */
 export const formatRate = (rateBps: number): string => `${Number((rateBps / 100).toFixed(2))}%`;

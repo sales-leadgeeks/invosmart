@@ -94,7 +94,11 @@ export const InvoiceStatusEnum = z.enum([
   "PAID",
   "UNPAID",
   "OVERDUE",
+  "VOID",
 ]);
+
+/** Statuses a caller may ask for. Voiding needs a reason and has its own endpoint. */
+export const InvoiceStatusInput = InvoiceStatusEnum.exclude(["VOID"]);
 
 export type InvoiceStatusValue = z.infer<typeof InvoiceStatusEnum>;
 export const invoiceStatusValues = InvoiceStatusEnum.options;
@@ -109,7 +113,7 @@ export const isInvoiceStatusValue = (
 ): value is InvoiceStatusValue => InvoiceStatusEnum.safeParse(value).success;
 
 export const InvoiceCreateSchema = InvoiceFormSchema.extend({
-  status: InvoiceStatusEnum.default("DRAFT"),
+  status: InvoiceStatusInput.default("DRAFT"),
   issuedAt: z.string().datetime().optional(),
 });
 
@@ -117,7 +121,7 @@ export type InvoiceCreateInput = z.infer<typeof InvoiceCreateSchema>;
 
 export const InvoiceUpdateSchema = InvoiceFormSchema.extend({
   id: z.string(),
-  status: InvoiceStatusEnum.optional(),
+  status: InvoiceStatusInput.optional(),
   issuedAt: z.string().datetime(),
   /** Required to change the content of an invoice that is no longer a draft. */
   revisionReason: z.string().trim().min(1).max(300).optional(),
@@ -125,7 +129,7 @@ export const InvoiceUpdateSchema = InvoiceFormSchema.extend({
 
 export type InvoiceUpdateInput = z.infer<typeof InvoiceUpdateSchema>;
 
-export const InvoiceStatusUpdateSchema = z.object({ status: InvoiceStatusEnum }).strict();
+export const InvoiceStatusUpdateSchema = z.object({ status: InvoiceStatusInput }).strict();
 
 export const InvoiceItem = InvoiceItemSchema;
 
@@ -276,20 +280,32 @@ export const AiInvoiceInsightSchema = z.object({
 
 export type AiInvoiceInsight = z.infer<typeof AiInvoiceInsightSchema>;
 
+/** Empty text from a form or an integration means "not set". */
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((value) => (value === undefined ? undefined : value || null));
+
 export const ClientCreateSchema = z.object({
-  name: z.string().trim().min(1, "Name required").max(100),
-  email: z.string().email().optional().nullable().or(z.literal('')),
-  phone: z.string().optional().nullable().or(z.literal('')),
-  address: z.string().optional().nullable().or(z.literal('')),
-  company: z.string().optional().nullable().or(z.literal('')),
-  taxId: z.string().optional().nullable().or(z.literal('')),
+  name: z.string().trim().min(1, "Name required").max(200),
+  email: z
+    .union([z.literal(""), z.string().trim().toLowerCase().email().max(320)])
+    .nullish()
+    .transform((value) => (value === undefined ? undefined : value || null)),
+  phone: optionalText(40),
+  address: optionalText(500),
+  company: optionalText(200),
+  taxId: optionalText(40),
   currency: CurrencySchema,
-  notes: z.string().optional().nullable().or(z.literal(''))
+  /** Language of this client's documents and emails; null follows the workspace. */
+  documentLocale: z.enum(["en", "id"]).nullish(),
+  notes: optionalText(2_000),
 });
 
-export const ClientUpdateSchema = ClientCreateSchema.extend({
-  id: z.string()
-});
+export const ClientUpdateSchema = ClientCreateSchema.extend({ id: z.string() });
 
 export const SupportedLocales = ["en", "id"] as const;
 export type SupportedLocale = (typeof SupportedLocales)[number];

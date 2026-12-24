@@ -1,96 +1,38 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { z } from 'zod';
-import { db } from '@/lib/db';
-import { authOptions } from '@/server/auth';
-import { ensureReceiptsEnabled, ensurePositionPreset } from '@/lib/receipts/guards';
-import { createReceipt } from '@/lib/receipts/service';
-import { canWriteWorkspace, resolveWorkspaceContextForRequest } from '@/lib/workspaces';
+import { NextResponse } from "next/server";
+import { z } from "zod";
+
+import { readJson, workspaceRoute } from "@/lib/api/workspace-route";
+import { db } from "@/lib/db";
+import { DomainError, notFoundError } from "@/lib/errors";
+import { areReceiptsEnabled, resolvePosition } from "@/lib/receipts/guards";
+import { createReceipt } from "@/lib/receipts/service";
 
 const CreateReceiptSchema = z.object({
   paymentId: z.string().min(1),
-  positionPreset: z.enum(['bottom-left', 'bottom-right', 'center']),
-  enableCompanySeal: z.boolean().optional().default(false),
-  enablePaidStamp: z.boolean().optional().default(true),
-  enableSignature: z.boolean().optional().default(false),
+  /** Omitted: RECEIPT_DEFAULT_POSITION. */
+  positionPreset: z.enum(["bottom-left", "bottom-right", "center"]).optional(),
+  enableCompanySeal: z.boolean().default(false),
+  enablePaidStamp: z.boolean().default(true),
+  enableSignature: z.boolean().default(false),
 });
 
-export async function POST(request: NextRequest) {
-  try {
-    ensureReceiptsEnabled();
-  } catch (error) {
-    return NextResponse.json(
-      { error: (error as Error).message },
-      { status: 403 }
-    );
-  }
+export const POST = workspaceRoute({ permission: "write", bucket: "receipts" }, async ({ request, actor, scope, email }) => {
+  if (!areReceiptsEnabled()) throw new DomainError("RECEIPTS_DISABLED", "Receipts are turned off", 403);
+  const input = await readJson(request, CreateReceiptSchema);
+  const positionPreset = resolvePosition(input.positionPreset);
+  if (!positionPreset) throw new DomainError("INVALID_POSITION", "This stamp position is not allowed");
+  // The receipt service takes a payment id only, so the workspace is checked here.
+  const payment = await db.payment.findFirst({ where: { id: input.paymentId, invoice: scope }, select: { id: true } });
+  if (!payment) throw notFoundError("Payment");
 
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const workspace = await resolveWorkspaceContextForRequest(request, session);
-  if (!workspace || !canWriteWorkspace(workspace)) {
-    return NextResponse.json({ error: 'Workspace access denied' }, { status: 403 });
-  }
-
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
-  }
-
-  const parsed = CreateReceiptSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
-
-  const { paymentId, positionPreset, enableCompanySeal, enablePaidStamp, enableSignature } = parsed.data;
-
-  // The receipt service intentionally accepts a payment id only. Verify the
-  // payment belongs to the active workspace before invoking it so a caller
-  // cannot mint a receipt for another tenant's paid invoice.
-  const payment = await db.payment.findFirst({
-    where: {
-      id: paymentId,
-      invoice: workspace.organizationId
-        ? { organizationId: workspace.organizationId }
-        : { userId: session.user.id },
-    },
-    select: { id: true },
+  const { receipt, receiptNo, verifyToken } = await createReceipt(db, {
+    paymentId: payment.id,
+    organizationId: actor.organizationId ?? undefined,
+    positionPreset,
+    stampCompanySealEnabled: input.enableCompanySeal,
+    stampPaidEnabled: input.enablePaidStamp,
+    signatureEnabled: input.enableSignature,
+    actor: email ?? actor.userId,
   });
-
-  if (!payment) {
-    return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
-  }
-
-  try {
-    const position = ensurePositionPreset(positionPreset);
-    
-    const result = await createReceipt(db, {
-      paymentId,
-      organizationId: workspace.organizationId ?? undefined,
-      positionPreset: position,
-      stampCompanySealEnabled: enableCompanySeal,
-      stampPaidEnabled: enablePaidStamp,
-      signatureEnabled: enableSignature,
-      actor: session.user.email || session.user.id,
-    });
-
-    return NextResponse.json({
-      receiptId: result.receipt.id,
-      receiptNo: result.receiptNo,
-      verifyToken: result.verifyToken,
-    }, { status: 201 });
-  } catch (error) {
-    return NextResponse.json(
-      { error: (error as Error).message },
-      { status: 400 }
-    );
-  }
-}
+  return NextResponse.json({ receiptId: receipt.id, receiptNo, verifyToken }, { status: 201 });
+});

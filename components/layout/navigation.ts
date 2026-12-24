@@ -35,6 +35,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "nav.sectionWork",
     items: [
       { href: "/app/dashboard", label: "nav.dashboard", icon: Gauge },
+      { href: "/app/invoices", label: "nav.invoices", icon: FileText },
       { href: "/app/clients", label: "nav.clients", icon: UsersRound },
       { href: "/app/invoices/templates", label: "nav.templates", icon: LayoutTemplate },
       { href: "/app/receipts", label: "nav.receipts", icon: Receipt },
@@ -65,7 +66,7 @@ export const NAV_SECTIONS: NavSection[] = [
 /** Shown in the bottom bar on phones, next to the full menu. */
 export const MOBILE_TABS: NavItem[] = [
   { href: "/app/dashboard", label: "nav.dashboard", icon: Gauge },
-  { href: "/app/invoices/new", label: "nav.newInvoiceShort", icon: FileText, permission: "write" },
+  { href: "/app/invoices", label: "nav.invoices", icon: FileText },
   { href: "/app/clients", label: "nav.clients", icon: UsersRound },
 ];
 

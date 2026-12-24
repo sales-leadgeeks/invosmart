@@ -1,4 +1,5 @@
-import { db, type PaymentAttemptRow as PaymentAttempt } from '@/lib/db';
+import { db, type InvoiceRow, type PaymentAttemptRow as PaymentAttempt } from '@/lib/db';
+import { balanceDue } from '@/lib/invoices/ledger';
 import { SUPPORTED_CURRENCIES } from '@/lib/money';
 import { midtransSnap } from '@/lib/payments/midtrans';
 import { isStripeConfigured, stripe } from '@/lib/payments/stripe';
@@ -28,10 +29,14 @@ import {
 
 export type CheckoutProvider = (typeof PAYMENT_PROVIDERS)[keyof typeof PAYMENT_PROVIDERS];
 
-export type CheckoutInvoice = PayableInvoice & {
-  id: string;
-  client: string;
-};
+export type CheckoutInvoice = PayableInvoice & Pick<InvoiceRow, 'id' | 'client' | 'status' | 'paid' | 'credited'>;
+
+/**
+ * The invoice as the provider sees it: the total is what is still due. After a
+ * partial payment the items no longer add up to it, and lib/payments/line-items.ts
+ * sends one line instead.
+ */
+const chargeable = (invoice: CheckoutInvoice): PayableInvoice => ({ ...invoice, total: balanceDue(invoice) });
 
 export type FindOrCreateAttemptResult =
   /** An active attempt was reused (lookup or P2002 fallback); no provider call is needed. */
@@ -44,7 +49,7 @@ export type FindOrCreateAttemptResult =
 const defaultSource = (provider: CheckoutProvider) => `${provider}_checkout`;
 
 /**
- * Reuse an active attempt for the invoice/provider (or the attempt with the
+ * Reuse an active attempt for the balance due on the invoice (or the attempt with the
  * requested idempotency key), mark a stale one EXPIRED, otherwise create a new
  * PENDING attempt. Concurrent creates collide on the
  * (provider, idempotencyKey) / (provider, providerOrderId) unique constraints;
@@ -72,6 +77,7 @@ export async function findOrCreatePaymentAttempt({
   source?: string;
 }): Promise<FindOrCreateAttemptResult> {
   const invoiceId = invoice.id;
+  const amount = balanceDue(invoice);
   const prefixFilter = reuseKeyPrefix ? { idempotencyKey: { startsWith: reuseKeyPrefix } } : {};
 
   if (reuseKeyPrefix) {
@@ -80,6 +86,8 @@ export async function findOrCreatePaymentAttempt({
         invoiceId,
         provider,
         ...prefixFilter,
+        // An attempt made before a partial payment asks for too much.
+        amount,
         status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES },
         expiresAt: { gt: now },
       },
@@ -100,10 +108,10 @@ export async function findOrCreatePaymentAttempt({
   });
 
   if (activeAttempt) {
-    if (requestedIdempotencyKey && !ACTIVE_PAYMENT_ATTEMPT_STATUSES.includes(activeAttempt.status)) {
+    if (requestedIdempotencyKey && (activeAttempt.amount !== amount || !ACTIVE_PAYMENT_ATTEMPT_STATUSES.includes(activeAttempt.status))) {
       return { kind: 'idempotency_conflict' };
     }
-    if (isPaymentAttemptActive(activeAttempt.status, activeAttempt.expiresAt, now)) {
+    if (activeAttempt.amount === amount && isPaymentAttemptActive(activeAttempt.status, activeAttempt.expiresAt, now)) {
       return { kind: 'existing', attempt: activeAttempt };
     }
     // Expiry is persisted before a retry can create another attempt. This
@@ -126,7 +134,7 @@ export async function findOrCreatePaymentAttempt({
         provider,
         idempotencyKey,
         providerOrderId: createMidtransOrderId(attemptId),
-        amount: invoice.total,
+        amount,
         currency: invoice.currency.toUpperCase(),
         status: PAYMENT_ATTEMPT_STATUS.PENDING,
         expiresAt: getAttemptExpiry(now),
@@ -137,7 +145,7 @@ export async function findOrCreatePaymentAttempt({
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       const existing = await db.paymentAttempt.findFirst({
-        where: { invoiceId, provider, ...prefixFilter, status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES } },
+        where: { invoiceId, provider, amount, ...prefixFilter, status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES } },
         orderBy: { createdAt: 'desc' },
       });
       if (existing) return { kind: 'existing', attempt: existing };
@@ -205,9 +213,9 @@ export async function createStripeCheckout({
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'payment',
       expires_at: expiresAt,
-      // Line items sum to the invoice total exactly (items + tax + rounding
+      // Line items sum to the balance due exactly (items + tax + rounding
       // adjustment, or a single total line); see lib/payments/line-items.ts.
-      line_items: buildStripeLineItems(invoice),
+      line_items: buildStripeLineItems(chargeable(invoice)),
       client_reference_id: providerOrderId,
       success_url: successUrl,
       cancel_url: cancelUrl,
@@ -262,11 +270,11 @@ export async function createMidtransCheckout({
   const transactionDetails = {
     transaction_details: {
       order_id: providerOrderId,
-      gross_amount: invoice.total,
+      gross_amount: balanceDue(invoice),
     },
     // item_details must sum to gross_amount exactly (items + tax + any
     // rounding adjustment); see lib/payments/line-items.ts.
-    item_details: buildMidtransItemDetails(invoice),
+    item_details: buildMidtransItemDetails(chargeable(invoice)),
     customer_details: {
       first_name: invoice.client,
     },

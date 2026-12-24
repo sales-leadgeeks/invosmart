@@ -1,8 +1,11 @@
+import type { Prisma } from "@prisma/client";
+
 import { AuditAction, AuditEntity, logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Db, DbTx, InvoiceRow, InvoiceTemplateRow } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
 import { assertClientInScope, documentColumns, readDocumentContent } from "@/lib/invoices/documents";
 import { createInvoice, invoiceScope, type InvoiceActor } from "@/lib/invoices/service";
+import { pageInfo, pageWindow, parseListQuery, type ListQuery, type SearchParams } from "@/lib/lists";
 import type { InvoiceTemplateCreateInput, InvoiceTemplateUpdateInput } from "@/lib/schemas";
 import { getDocumentDefaults } from "@/lib/tax";
 
@@ -23,6 +26,24 @@ const audit = (action: string, template: InvoiceTemplateRow, actor: InvoiceActor
     },
     ipAddress: actor.ipAddress,
   });
+
+export const TEMPLATE_SORTS = ["created", "name", "client", "total", "updated"] as const;
+export type TemplateListQuery = ListQuery<(typeof TEMPLATE_SORTS)[number]>;
+
+export const parseTemplateListQuery = (params: SearchParams): TemplateListQuery =>
+  parseListQuery(params, TEMPLATE_SORTS, { sort: "created", dir: "desc" });
+
+const SORT_FIELDS = { created: "createdAt", name: "name", client: "client", total: "total", updated: "updatedAt" } as const;
+
+export const listTemplates = async (db: Pick<DbTx, "invoiceTemplate">, scope: Prisma.InvoiceTemplateWhereInput, query: TemplateListQuery) => {
+  const contains = { contains: query.q, mode: "insensitive" as const };
+  const where = query.q ? { AND: [scope, { OR: [{ name: contains }, { client: contains }] }] } : scope;
+  const [templates, total] = await Promise.all([
+    db.invoiceTemplate.findMany({ where, orderBy: [{ [SORT_FIELDS[query.sort]]: query.dir }, { id: query.dir }], ...pageWindow(query) }),
+    db.invoiceTemplate.count({ where }),
+  ]);
+  return { templates, pagination: pageInfo(query, total) };
+};
 
 export const findTemplate = async (db: DbTx, actor: InvoiceActor, id: string): Promise<InvoiceTemplateRow> => {
   const template = await db.invoiceTemplate.findFirst({ where: { id, ...invoiceScope(actor) } });

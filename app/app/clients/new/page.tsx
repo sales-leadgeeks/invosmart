@@ -1,35 +1,24 @@
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
-import { authOptions } from "@/server/auth";
-import { db } from "@/lib/db";
-import ClientFormClient from "./ClientFormClient";
-import { resolveWorkspaceContext, workspaceScope } from "@/lib/workspaces";
+import type { Metadata } from "next";
 
-export const metadata = {
-  title: "New Client | InvoSmart",
-};
+import { ClientForm } from "@/components/clients/ClientForm";
+import { Notice, PageHeader } from "@/components/ui/Card";
+import { getI18n } from "@/lib/i18n/server";
+import { loadAppPage } from "@/lib/invoices/page-data";
 
-export default async function NewClientPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
-  const session = await getServerSession(authOptions);
-  
-  if (!session?.user?.id) {
-    redirect("/auth/login");
-  }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("clients.new") };
+}
 
-  const workspace = await resolveWorkspaceContext(session.user.id);
-  if (!workspace) {
-    redirect("/app/workspaces");
-  }
-  const scope = workspaceScope(workspace);
-
-  const { edit } = await searchParams;
-  let client = null;
-
-  if (edit) {
-    client = await db.client.findUnique({
-      where: { id: edit, ...scope }
-    });
-  }
-
-  return <ClientFormClient initialData={client ?? undefined} />;
+export default async function NewClientPage() {
+  const { t, settings, can } = await loadAppPage();
+  return (
+    <>
+      <PageHeader title={t("clients.new")} />
+      {can("write") ? (
+        <ClientForm initial={{ currency: settings.defaultCurrency }} />
+      ) : (
+        <Notice tone="warning">{t("errors.WORKSPACE_ACCESS_DENIED")}</Notice>
+      )}
+    </>
+  );
 }

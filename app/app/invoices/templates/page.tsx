@@ -1,27 +1,33 @@
 import { LayoutTemplate, Plus } from "lucide-react";
 import type { Metadata } from "next";
 
+import { ListToolbar } from "@/components/lists/ListToolbar";
+import { Pagination } from "@/components/lists/Pagination";
+import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { loadAppPage } from "@/lib/invoices/page-data";
+import { listTemplates, parseTemplateListQuery } from "@/lib/invoices/templates";
+import type { SearchParams } from "@/lib/lists";
 import { formatMoney } from "@/lib/money";
 
 import { TemplateRowActions } from "./TemplateRowActions";
+
+const BASE_PATH = "/app/invoices/templates";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("templates.title") };
 }
 
-export default async function TemplatesPage() {
-  const { t, format, scope, can } = await loadAppPage();
-  const templates = await db.invoiceTemplate.findMany({
-    where: scope,
-    orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, client: true, total: true, currency: true, updatedAt: true },
-  });
+export default async function TemplatesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const [{ t, format, scope, can }, params] = await Promise.all([loadAppPage(), searchParams]);
+  const query = parseTemplateListQuery(params);
+  const { templates, pagination } = await listTemplates(db, scope, query);
+  const empty = pagination.total === 0 && !query.q;
+  const sortable = { query, basePath: BASE_PATH, params };
   const create = can("write") ? (
     <ButtonLink href="/app/invoices/templates/new" icon={<Plus className="size-4" aria-hidden />}>
       {t("templates.new")}
@@ -30,18 +36,31 @@ export default async function TemplatesPage() {
 
   return (
     <>
-      <PageHeader title={t("templates.title")} description={t("templates.description")} actions={templates.length > 0 ? create : null} />
+      <PageHeader title={t("templates.title")} description={t("templates.description")} actions={empty ? null : create} />
       <Card>
-        {templates.length === 0 ? (
+        {empty ? (
           <EmptyState icon={<LayoutTemplate aria-hidden />} title={t("templates.empty")} description={t("templates.emptyDescription")} action={create} />
         ) : (
+          <>
+          <ListToolbar searchLabel={t("templates.search")} />
+          {templates.length === 0 ? (
+            <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+          ) : (
           <Table label={t("templates.title")}>
             <thead>
               <tr>
-                <Th>{t("templates.name")}</Th>
-                <Th>{t("documents.client")}</Th>
-                <Th numeric>{t("invoices.total")}</Th>
-                <Th>{t("templates.updated")}</Th>
+                <SortableTh sort="name" {...sortable}>
+                  {t("templates.name")}
+                </SortableTh>
+                <SortableTh sort="client" className="max-sm:hidden" {...sortable}>
+                  {t("documents.client")}
+                </SortableTh>
+                <SortableTh sort="total" numeric {...sortable}>
+                  {t("invoices.total")}
+                </SortableTh>
+                <SortableTh sort="updated" className="max-md:hidden" {...sortable}>
+                  {t("templates.updated")}
+                </SortableTh>
                 {can("write") ? (
                   <Th>
                     <span className="sr-only">{t("invoices.actions.more")}</span>
@@ -53,9 +72,9 @@ export default async function TemplatesPage() {
               {templates.map((template) => (
                 <Tr key={template.id}>
                   <Td className="font-medium">{template.name}</Td>
-                  <Td>{template.client}</Td>
+                  <Td className="max-sm:hidden">{template.client}</Td>
                   <Td numeric>{formatMoney(template.total, template.currency)}</Td>
-                  <Td className="whitespace-nowrap text-muted">{format.date(template.updatedAt)}</Td>
+                  <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(template.updatedAt)}</Td>
                   {can("write") ? (
                     <Td>
                       <TemplateRowActions template={{ id: template.id, name: template.name }} />
@@ -65,6 +84,9 @@ export default async function TemplatesPage() {
               ))}
             </tbody>
           </Table>
+          )}
+          <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
+          </>
         )}
       </Card>
     </>

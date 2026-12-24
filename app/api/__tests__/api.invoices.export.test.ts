@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 
 import { GET } from "@/app/api/invoices/export/route";
@@ -20,7 +20,7 @@ describe("GET /api/invoices/export", () => {
   it("returns 401 when unauthorized", async () => {
     mockSession.mockResolvedValue(null);
 
-    const request = new Request("http://localhost/api/invoices/export?format=csv") as unknown as NextRequest;
+    const request = new NextRequest("http://localhost/api/invoices/export?format=csv");
     const response = await GET(request);
 
     expect(response.status).toBe(401);
@@ -67,7 +67,7 @@ describe("GET /api/invoices/export", () => {
 
     vi.spyOn(db.invoice, "findMany").mockResolvedValue(mockInvoices as any);
 
-    const request = new Request("http://localhost/api/invoices/export?format=csv") as unknown as NextRequest;
+    const request = new NextRequest("http://localhost/api/invoices/export?format=csv");
     const response = await GET(request);
 
     expect(response.status).toBe(200);
@@ -98,7 +98,7 @@ describe("GET /api/invoices/export", () => {
 
     const findManySpy = vi.spyOn(db.invoice, "findMany").mockResolvedValue(mockInvoices as any);
 
-    const request = new Request("http://localhost/api/invoices/export?format=xlsx&status=UNPAID") as unknown as NextRequest;
+    const request = new NextRequest("http://localhost/api/invoices/export?format=xlsx&status=UNPAID");
     const response = await GET(request);
 
     expect(response.status).toBe(200);
@@ -107,11 +107,8 @@ describe("GET /api/invoices/export", () => {
     expect(response.headers.get("content-disposition")).toMatch(/^attachment; filename="invoices-export-\d{4}-\d{2}-\d{2}\.xml"$/);
 
     expect(findManySpy).toHaveBeenCalledWith({
-      where: {
-        userId: "user-1",
-        status: "UNPAID",
-      },
-      orderBy: { createdAt: "desc" },
+      where: { AND: [{ AND: [{ userId: "user-1" }] }, { status: "UNPAID" }] },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
 
     const text = await response.text();

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ClientCreateSchema, InvoiceFormSchema, InvoiceStatusEnum } from "@/lib/schemas";
+import { ClientCreateSchema, InvoiceFormSchema, InvoiceStatusInput } from "@/lib/schemas";
 
 /** v1 amounts are major units: 10.5 is USD 10.50. Converted in lib/api-v1/invoices.ts. */
 const ApiInvoiceItemSchema = z.object({
@@ -29,14 +29,14 @@ export const ApiInvoiceCreateSchema = z.object({
   dueAt: invoiceFields.dueAt.optional(),
   clientId: invoiceFields.clientId.optional(),
   currency: apiCurrency.default("IDR"),
-  status: InvoiceStatusEnum.default("DRAFT"),
+  status: InvoiceStatusInput.default("DRAFT"),
 });
 
 export const ApiInvoicePatchSchema = z
   .object({
     ...invoiceFields,
     taxRate: z.number().finite().min(0).max(1),
-    status: InvoiceStatusEnum,
+    status: InvoiceStatusInput,
     issuedAt: z.string().datetime(),
   })
   .partial();

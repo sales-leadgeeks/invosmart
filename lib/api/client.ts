@@ -8,6 +8,8 @@ export class ApiRequestError extends Error {
     readonly code: string,
     message: string,
     readonly details?: unknown,
+    /** The input the problem is about, when the server names one. */
+    readonly field?: string,
   ) {
     super(message);
     this.name = "ApiRequestError";
@@ -34,10 +36,11 @@ export const apiRequest = async <T>(path: string, { method = "GET", body, signal
     error?: unknown;
     code?: string;
     details?: unknown;
+    field?: string;
   } | null;
   if (!response.ok) {
     const message = typeof payload?.error === "string" ? payload.error : "Request failed";
-    throw new ApiRequestError(response.status, payload?.code ?? `HTTP_${response.status}`, message, payload?.details);
+    throw new ApiRequestError(response.status, payload?.code ?? `HTTP_${response.status}`, message, payload?.details, payload?.field);
   }
   return (payload && "data" in payload ? payload.data : payload) as T;
 };

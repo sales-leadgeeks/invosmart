@@ -38,7 +38,8 @@
     "date": "Date",
     "language": "Language",
     "unexpectedError": "Something went wrong. Please try again.",
-    "networkError": "No connection to the server. Check your network and try again."
+    "networkError": "No connection to the server. Check your network and try again.",
+    "actions": "Actions"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -93,7 +94,8 @@
     "accountMenu": "Account menu",
     "quickNavigation": "Quick navigation",
     "menu": "Menu",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "invoices": "Invoices"
   },
   "settings": {
     "language": {
@@ -115,7 +117,8 @@
       "sent": "Sent",
       "paid": "Paid",
       "unpaid": "Unpaid",
-      "overdue": "Overdue"
+      "overdue": "Overdue",
+      "void": "Void"
     },
     "title": "Invoices",
     "invoiceNumber": "Invoice #",
@@ -142,8 +145,19 @@
       "templateName": "Template name",
       "templateSaved": "Template saved",
       "deleteTitle": "Delete {number}?",
-      "deleteDescription": "The invoice and its payments are removed permanently. Its number is not used again.",
-      "deleted": "Invoice deleted"
+      "deleteDescription": "The draft is removed permanently. Its number is not used again.",
+      "deleted": "Invoice deleted",
+      "recordPayment": "Record payment",
+      "duplicate": "Duplicate",
+      "duplicated": "Copied to a new draft",
+      "void": "Void invoice",
+      "voidTitle": "Void {number}?",
+      "voidDescription": "The invoice keeps its number but can no longer be paid. This cannot be undone.",
+      "voided": "Invoice voided",
+      "createCreditNote": "Create credit note",
+      "createCreditNoteDescription": "Reduces what the client owes without changing the invoice.",
+      "creditNoteCreated": "Credit note created",
+      "creditNoteHint": "Tax included."
     },
     "edit": "Edit invoice",
     "editNumber": "Edit {number}",
@@ -171,6 +185,54 @@
       "recipient": "Recipient email",
       "submit": "Send email",
       "sent": "Email sent"
+    },
+    "partiallyPaid": "Partially paid",
+    "paid": "Paid",
+    "credited": "Credited",
+    "balanceDue": "Balance due",
+    "overpaid": "Overpaid",
+    "payments": "Payments",
+    "creditNotes": "Credit notes",
+    "creditNoteNumber": "Credit note",
+    "reason": "Reason",
+    "voidNotice": "This invoice was voided and can no longer be paid.",
+    "overpaidNotice": "The client paid {amount} more than they owe. Refund it, or use it for another invoice.",
+    "timeline": {
+      "title": "History",
+      "CREATED": "Created",
+      "ISSUED": "Issued",
+      "REVISED": "Changed after issuing",
+      "EMAILED": "Sent by email",
+      "REMINDED": "Reminder sent",
+      "PAYMENT_RECORDED": "Payment received",
+      "PAYMENT_REMOVED": "Payment removed",
+      "REFUNDED": "Payment refunded",
+      "CREDITED": "Credit note created",
+      "PAID": "Fully paid",
+      "REOPENED": "Reopened",
+      "VOIDED": "Voided"
+    },
+    "number": "Number",
+    "search": "Search by number, client or email",
+    "ofClient": "Invoices of {name}",
+    "empty": "No invoices yet",
+    "emptyDescription": "Create your first invoice and send it by email or as a link.",
+    "dueAmount": "{amount} due",
+    "bulk": {
+      "selected": "{count} selected",
+      "selectAll": "Select all on this page",
+      "select": "Select {number}",
+      "markSent": "Mark as sent",
+      "markPaid": "Mark as paid",
+      "delete": "Delete drafts",
+      "markSentTitle": "Mark as sent ({count})?",
+      "markPaidTitle": "Mark as paid ({count})?",
+      "deleteTitle": "Delete drafts ({count})?",
+      "markSentDescription": "Selected drafts are issued. No email is sent.",
+      "markPaidDescription": "Records a payment of the balance due for each selected open invoice, dated today.",
+      "deleteDescription": "Selected drafts are removed permanently.",
+      "done": "{count} updated",
+      "failed": "{count} could not be changed and stay selected."
     }
   },
   "email": {
@@ -262,7 +324,28 @@
     "INVALID_INITIAL_STATUS": "A new invoice can only be a draft or issued.",
     "AI_NOT_CONFIGURED": "AI features are not set up on this server.",
     "AI_UNAVAILABLE": "The AI service did not answer. Try again in a moment.",
-    "AI_ANSWER_INVALID": "The AI answer could not be read as an invoice. Add more detail and try again."
+    "AI_ANSWER_INVALID": "The AI answer could not be read as an invoice. Add more detail and try again.",
+    "INVOICE_LOCKED": "A paid or void invoice cannot be changed. Create a credit note instead.",
+    "INVOICE_NOT_PAYABLE": "Payments can only be recorded on an issued, unpaid invoice.",
+    "PAYMENT_EXCEEDS_BALANCE": "The payment is larger than the balance due.",
+    "PAYMENT_IN_FUTURE": "The payment date is in the future.",
+    "PAYMENT_FROM_PROVIDER": "This payment was made online. Refund it at the payment provider.",
+    "PAYMENT_HAS_RECEIPT": "A receipt was issued for this payment, so it cannot be removed.",
+    "PAYMENT_NOT_FOUND": "This payment no longer exists.",
+    "INVOICE_NOT_ISSUED": "Credit notes need an issued invoice.",
+    "CREDIT_EXCEEDS_TOTAL": "The credit is larger than what is left of the invoice.",
+    "CREDIT_NOTE_NOT_FOUND": "This credit note no longer exists.",
+    "INVOICE_NOT_VOIDABLE": "Only an issued, unpaid invoice can be voided.",
+    "INVOICE_HAS_PAYMENTS": "The invoice already has payments or credit notes.",
+    "INVOICE_NOT_DRAFT": "Only drafts can be deleted. Void an issued invoice instead.",
+    "TOTAL_BELOW_PAID": "The total cannot be lower than what was already paid or credited.",
+    "INVALID_STATUS_CHANGE": "The invoice cannot change to that status.",
+    "CLIENT_HAS_INVOICES": "This client has invoices, so it cannot be deleted.",
+    "RECEIPTS_DISABLED": "Receipts are turned off on this server.",
+    "INVALID_POSITION": "This stamp position is not allowed.",
+    "PAYMENT_REFUNDED": "A refunded payment cannot get a receipt.",
+    "RECEIPT_NOT_FOUND": "This receipt no longer exists.",
+    "INVALID_STATUS_FILTER": "This status does not exist."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -313,11 +396,32 @@
     },
     "methods": {
       "stripe": "Cards, international",
-      "midtrans": "QRIS, bank transfer, e-wallets"
+      "midtrans": "QRIS, bank transfer, e-wallets",
+      "bank_transfer": "Bank transfer",
+      "cash": "Cash",
+      "card": "Card",
+      "ewallet": "E-wallet",
+      "qris": "QRIS",
+      "other": "Other"
     },
     "failed": "The payment failed or was cancelled.",
     "confirming": "The payment is being processed. The status changes when the provider confirms it.",
-    "cancelled": "The payment was cancelled."
+    "cancelled": "The payment was cancelled.",
+    "date": "Date",
+    "method": "Method",
+    "amount": "Amount",
+    "note": "Note",
+    "refunded": "{amount} refunded",
+    "recordDescription": "For money you received outside InvoSmart. Enter less than the balance for a partial payment.",
+    "recorded": "Payment recorded",
+    "removed": "Payment removed",
+    "removeTitle": "Remove this payment?",
+    "removeDescription": "The amount is owed again. Only do this for a payment that was recorded by mistake.",
+    "removeNamed": "Remove payment of {amount}",
+    "createReceipt": "Create receipt",
+    "receiptCreated": "Receipt created",
+    "amountInvalid": "Enter a valid amount",
+    "amountTooHigh": "The most you can enter is {amount}"
   },
   "ai": {
     "composerDescription": "Describe the work and get an invoice draft. You review every field before anything is saved.",
@@ -336,7 +440,21 @@
       "scanning": "Reading the receipt…",
       "hint": "JPG, PNG or WebP. You can also drop a file here.",
       "notAnImage": "This file cannot be read as an image."
-    }
+    },
+    "title": "Payments and receipts",
+    "description": "Money you received, with a receipt for each payment.",
+    "receipt": "Receipt",
+    "scanAction": "Scan a receipt",
+    "empty": "No payments yet",
+    "emptyDescription": "Payments appear here when a client pays online or you record one on an invoice.",
+    "search": "Search by invoice, client or receipt number",
+    "verifyNamed": "Verify {number}",
+    "verifyTitle": "Verify a receipt",
+    "verified": "Receipt verified",
+    "verifiedDescription": "This receipt was issued by {issuer} and matches our records.",
+    "issuedOn": "Issued on",
+    "tokenMissing": "This link is incomplete",
+    "tokenMissingDescription": "Open the full verification link printed on the receipt."
   },
   "pdf": {
     "billTo": "Bill to",
@@ -344,7 +462,15 @@
     "taxId": "Tax ID",
     "footer": "Created with InvoSmart on {date}  ·  Page {page} of {pages}",
     "invoice": "Invoice",
-    "receipt": "Payment receipt"
+    "receipt": "Payment receipt",
+    "creditNote": "Credit note",
+    "forInvoice": "For invoice",
+    "receiptNumber": "Receipt number",
+    "receivedFrom": "Received from",
+    "invoiceTotal": "Invoice total",
+    "amountReceived": "Amount received",
+    "paidStamp": "Paid",
+    "verifyAt": "Check that this receipt is genuine:"
   },
   "share": {
     "title": "Invoice",
@@ -374,6 +500,65 @@
     "deleteDescription": "Invoices already created from it are kept.",
     "empty": "No templates yet",
     "emptyDescription": "Create one here, or open an invoice and choose “Save as template”.",
-    "updated": "Updated"
+    "updated": "Updated",
+    "search": "Search by name or client"
+  },
+  "lists": {
+    "pagination": "Pages",
+    "range": "{from}–{to} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "export": "Export",
+    "clearFilters": "Clear filters",
+    "noResults": "Nothing matches",
+    "noResultsDescription": "Try another search or clear the filters.",
+    "issuedFrom": "Issued from",
+    "issuedTo": "Issued to"
+  },
+  "dashboard": {
+    "greeting": "Hello, {name}",
+    "receivedThisMonth": "Received this month",
+    "outstanding": "Outstanding",
+    "overdue": "Overdue",
+    "drafts": "Drafts",
+    "invoiceCount": "Invoices: {count}",
+    "recentInvoices": "Recent invoices",
+    "viewAll": "View all",
+    "needsAttention": "Overdue invoices",
+    "nothingOverdue": "Nothing is overdue.",
+    "dueOn": "Due {date}"
+  },
+  "clients": {
+    "description": "Who you invoice, and what they paid.",
+    "new": "New client",
+    "edit": "Edit client",
+    "empty": "No clients yet",
+    "emptyDescription": "Save the details of a client once and reuse them on every invoice.",
+    "search": "Search by name, company or email",
+    "received": "Received",
+    "allInvoices": "All invoices ({count})",
+    "noInvoices": "No invoices for this client yet",
+    "contact": "Contact",
+    "billing": "Billing",
+    "saved": "Client saved",
+    "deleted": "Client deleted",
+    "deleteTitle": "Delete {name}?",
+    "deleteDescription": "The client is removed permanently.",
+    "form": {
+      "name": "Name",
+      "company": "Company",
+      "phone": "Phone",
+      "taxId": "Tax ID (NPWP)",
+      "address": "Address",
+      "notes": "Internal notes",
+      "notesHint": "Never shown to the client.",
+      "emailHint": "Invoices and reminders go to this address.",
+      "language": "Language",
+      "languageHint": "For this client's invoices and emails.",
+      "languageDefault": "Same as the workspace",
+      "save": "Save client",
+      "nameRequired": "Enter a name",
+      "emailInvalid": "Enter a valid email address"
+    }
   }
 }

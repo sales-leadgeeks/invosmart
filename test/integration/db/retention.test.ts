@@ -104,9 +104,9 @@ async function seed() {
   };
 }
 
-// Rows with a computed field are proxies that carry a function of their own, so
-// two reads of one row are not toEqual(); plain copies are.
-const plain = <T extends object>(row: T | null): T | null => (row ? { ...row } : null);
+// Rows with a computed field are proxies with a symbol-keyed function of their
+// own, so two reads of one row are not toEqual(); plain copies are.
+const plain = <T extends object>(row: T | null) => (row ? Object.fromEntries(Object.entries(row)) : null);
 
 const snapshot = async (s: Seed) => ({
   audits: await db.auditLog.findMany({ where: { entity: s.marker }, orderBy: { createdAt: "asc" } }),

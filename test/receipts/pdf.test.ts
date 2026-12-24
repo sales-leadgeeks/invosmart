@@ -61,7 +61,7 @@ describe('receipts-pdf', () => {
 
   it('generates PDF buffer with minimum size', async () => {
     const buffer = await generateReceiptPdf(mockReceipt);
-    expect(buffer).toBeInstanceOf(Buffer);
+    expect(buffer).toBeInstanceOf(Uint8Array);
     expect(buffer.length).toBeGreaterThan(1000);
   });
 
@@ -94,7 +94,7 @@ describe('receipts-pdf', () => {
   it('handles signature enabled flag', async () => {
     const withSig = { ...mockReceipt, signatureEnabled: true };
     const buffer = await generateReceiptPdf(withSig);
-    expect(buffer).toBeInstanceOf(Buffer);
+    expect(buffer).toBeInstanceOf(Uint8Array);
     expect(buffer.length).toBeGreaterThan(1000);
   });
 });

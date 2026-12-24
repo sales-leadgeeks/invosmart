@@ -265,8 +265,8 @@ describe("versioned public API", () => {
     };
     db.client.findMany.mockResolvedValue([client] as never);
     db.invoice.groupBy.mockResolvedValue([
-      { clientId: "client-a", currency: "USD", _sum: { total: 1_050 }, _count: { _all: 1 } },
-      { clientId: "client-a", currency: "IDR", _sum: { total: 500 }, _count: { _all: 1 } },
+      { clientId: "client-a", currency: "USD", _sum: { paid: 1_050 } },
+      { clientId: "client-a", currency: "IDR", _sum: { paid: 500 } },
     ] as never);
 
     const response = await listClients(request("/api/v1/clients"));

@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 
 export type FontChoice = "sans" | "serif" | "mono";
 
@@ -136,6 +136,20 @@ export class PdfWriter {
 
   fill(x: number, y: number, width: number, height: number, color: RGB) {
     this.page.drawRectangle({ x, y, width, height, color });
+  }
+
+  /** A slightly rotated, framed word, like a rubber stamp. */
+  stamp(text: string, { x, y, color, size = 26 }: { x: number; y: number; color: RGB; size?: number }) {
+    const value = this.printable(text.toUpperCase());
+    const angle = 10;
+    const cos = Math.cos((angle * Math.PI) / 180);
+    const sin = Math.sin((angle * Math.PI) / 180);
+    const padding = 14;
+    const width = this.bold.widthOfTextAtSize(value, size) + padding * 2;
+    const rotate = degrees(angle);
+    this.page.drawRectangle({ x, y, width, height: size + 18, rotate, borderColor: color, borderWidth: 3, opacity: 0, borderOpacity: 0.85 });
+    // The baseline start, rotated with the frame around its lower left corner.
+    this.page.drawText(value, { x: x + padding * cos - 13 * sin, y: y + padding * sin + 13 * cos, size, font: this.bold, color, rotate, opacity: 0.85 });
   }
 
   /** PNG or JPEG scaled into a box; other data is skipped. */

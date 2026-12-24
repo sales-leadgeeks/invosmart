@@ -44,6 +44,8 @@ const invoice = {
   subtotal: 1_250_000,
   tax: 125_000,
   total: 1_375_000,
+  paid: 0,
+  credited: 0,
 };
 
 function post(url: string) {
@@ -85,6 +87,25 @@ describe('create routes send correct line items', () => {
     expect(payload.transaction_details.gross_amount).toBe(1_375_000);
     for (const item of items) expect(Array.from(item.name).length).toBeLessThanOrEqual(50);
     expect(items[1].name).toBe(('Hosting '.repeat(10)).trim().slice(0, 50));
+  });
+
+  it.each([
+    ['midtrans', midtransCreate],
+    ['stripe', stripeCreate],
+  ] as const)('%s: after a partial payment only the balance is charged, as one line', async (provider, create) => {
+    mocks.db.invoice.findFirst.mockResolvedValue({ ...invoice, paid: 375_000 });
+    expect((await create(post('/checkout'))).status).toBe(200);
+
+    expect(mocks.db.paymentAttempt.create.mock.calls[0][0].data.amount).toBe(1_000_000);
+    if (provider === 'midtrans') {
+      const payload = mocks.createTransaction.mock.calls[0][0];
+      expect(payload.transaction_details.gross_amount).toBe(1_000_000);
+      expect(payload.item_details).toEqual([{ id: 'invoice', price: 1_000_000, quantity: 1, name: 'Invoice INV-001' }]);
+    } else {
+      const { line_items: lines } = mocks.createSession.mock.calls[0][0];
+      expect(lines).toHaveLength(1);
+      expect(lines[0].price_data.unit_amount).toBe(100_000_000);
+    }
   });
 
   it('Stripe: line_items use name/qty/price and sum to the invoice total', async () => {

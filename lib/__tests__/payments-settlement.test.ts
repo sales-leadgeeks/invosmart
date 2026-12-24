@@ -1,97 +1,87 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  buildAttemptMetadata,
-  settleInvoiceOnce,
-  type InvoicePaymentLike,
-  type PaymentLike,
-} from '@/lib/payments/settlement';
+import type { DbTx, PaymentRow } from '@/lib/db';
+import { buildAttemptMetadata, settleInvoiceOnce } from '@/lib/payments/settlement';
 
-function fakeTx(options: {
-  claimCount: number;
-  // Sequence of results for payment.findFirst({ where: { attemptId } }).
-  ownPayments: Array<PaymentLike | null>;
-  invoicePayments?: InvoicePaymentLike[];
-}) {
-  const own = [...options.ownPayments];
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/invoices/ledger', () => ({ refreshInvoiceBalance: refresh, recordInvoiceEvent: vi.fn() }));
+
+const payment = (overrides: Partial<PaymentRow> = {}) =>
+  ({ id: 'payment-own', attemptId: 'attempt-1', gatewayProvider: 'stripe', gatewayPaymentId: 'gw-1', paidAmount: 100, refundedAmount: 0, ...overrides }) as PaymentRow;
+
+/** `payments` are the committed rows; the settling attempt is attempt-1. */
+function fakeTx(status: string, payments: PaymentRow[] = []) {
+  const order: string[] = [];
+  const step = <T,>(name: string, value: T) => vi.fn(async () => {
+    order.push(name);
+    return value;
+  });
   return {
-    $queryRaw: vi.fn(async () => []),
-    invoice: { updateMany: vi.fn(async () => ({ count: options.claimCount })) },
+    order,
+    $queryRaw: step('lock', []),
+    invoice: { findUniqueOrThrow: step('status', { status }) },
     payment: {
-      findFirst: vi.fn(async () => own.shift() ?? null),
-      findMany: vi.fn(async () => options.invoicePayments ?? []),
+      findFirst: step('own', payments.find((row) => row.attemptId === 'attempt-1') ?? null),
+      findMany: step('payments', payments),
     },
   };
 }
 
-const input = (createPayment: () => Promise<PaymentLike>) => ({
-  attemptId: 'attempt-1',
-  invoiceId: 'invoice-1',
-  gatewayPaymentId: 'gw-1',
-  paidAt: new Date('2026-10-01T10:00:00Z'),
-  createPayment,
-});
-
-const ownPayment: PaymentLike = { id: 'payment-own', attemptId: 'attempt-1', gatewayPaymentId: 'gw-1' };
+const settle = (tx: ReturnType<typeof fakeTx>, createPayment: () => Promise<PaymentRow>) =>
+  settleInvoiceOnce(tx as unknown as DbTx, { attemptId: 'attempt-1', invoiceId: 'invoice-1', gatewayPaymentId: 'gw-1', createPayment });
 
 describe('settleInvoiceOnce', () => {
-  it('claim succeeds: records the Payment without review', async () => {
-    const tx = fakeTx({ claimCount: 1, ownPayments: [null] });
-    const create = vi.fn(async () => ownPayment);
+  beforeEach(() => vi.clearAllMocks());
 
-    const outcome = await settleInvoiceOnce(tx, input(create));
+  it('records the Payment and refreshes the balance of an open invoice', async () => {
+    const tx = fakeTx('SENT');
+    const create = vi.fn(async () => payment());
 
-    expect(outcome).toEqual({ kind: 'recorded', payment: ownPayment, manualReview: false });
-    expect(tx.$queryRaw).not.toHaveBeenCalled();
+    expect(await settle(tx, create)).toEqual({ kind: 'recorded', payment: payment(), manualReview: false });
+    expect(refresh).toHaveBeenCalledWith(tx, 'invoice-1');
   });
 
-  it('backstop: a failed claim with a Payment of this same attempt and gateway id is a replay, not a duplicate', async () => {
-    // First lookup sees nothing (the sibling event had not committed), the
-    // re-check after locking the invoice sees the sibling's Payment.
-    const tx = fakeTx({ claimCount: 0, ownPayments: [null, ownPayment], invoicePayments: [{ ...ownPayment, paidAmount: 100, refundedAmount: 0 }] });
-    const create = vi.fn(async () => ownPayment);
+  it('locks the invoice before it reads anything a concurrent settlement could change', async () => {
+    const tx = fakeTx('PAID', [payment({ id: 'other', attemptId: 'attempt-2' })]);
+    await settle(tx, vi.fn());
+    expect(tx.order).toEqual(['lock', 'own', 'status', 'payments']);
+  });
 
-    const outcome = await settleInvoiceOnce(tx, input(create));
+  it('records a second payment on an invoice that is only partly paid', async () => {
+    const tx = fakeTx('SENT', [payment({ id: 'part', attemptId: null, gatewayProvider: null, paidAmount: 40 })]);
+    const create = vi.fn(async () => payment());
+    expect(await settle(tx, create)).toMatchObject({ kind: 'recorded', manualReview: false });
+  });
 
-    expect(outcome).toEqual({ kind: 'replay', payment: ownPayment });
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  it('a Payment of this same attempt and gateway id is a replay, not a duplicate', async () => {
+    const create = vi.fn();
+    expect(await settle(fakeTx('PAID', [payment()]), create)).toEqual({ kind: 'replay', payment: payment() });
     expect(create).not.toHaveBeenCalled();
   });
 
   it('a Payment of this attempt with a different gateway id is a conflict', async () => {
-    const tx = fakeTx({ claimCount: 0, ownPayments: [{ ...ownPayment, gatewayPaymentId: 'other' }] });
-
-    expect(await settleInvoiceOnce(tx, input(vi.fn()))).toEqual({ kind: 'conflict' });
+    expect(await settle(fakeTx('PAID', [payment({ gatewayPaymentId: 'other' })]), vi.fn())).toEqual({ kind: 'conflict' });
   });
 
-  it('a Payment of another attempt makes the settlement a duplicate', async () => {
-    const winner: InvoicePaymentLike = {
-      id: 'payment-winner', attemptId: 'attempt-2', gatewayPaymentId: 'gw-2', paidAmount: 100, refundedAmount: 40,
-    };
-    const tx = fakeTx({ claimCount: 0, ownPayments: [null, null], invoicePayments: [winner] });
+  it('an online Payment of another attempt makes the settlement a duplicate, also when partly refunded', async () => {
+    const winner = payment({ id: 'payment-winner', attemptId: 'attempt-2', gatewayPaymentId: 'gw-2', refundedAmount: 40 });
     const create = vi.fn();
-
-    expect(await settleInvoiceOnce(tx, input(create))).toEqual({ kind: 'duplicate', settledPaymentId: 'payment-winner' });
+    expect(await settle(fakeTx('PAID', [winner]), create)).toEqual({ kind: 'duplicate', reason: 'invoice_already_settled', settledPaymentId: 'payment-winner' });
     expect(create).not.toHaveBeenCalled();
   });
 
-  it('a fully refunded Payment does not count as settled: a new payment takes the manual-review path', async () => {
-    const refunded: InvoicePaymentLike = {
-      id: 'payment-old', attemptId: 'attempt-2', gatewayPaymentId: 'gw-2', paidAmount: 100, refundedAmount: 100,
-    };
-    const tx = fakeTx({ claimCount: 0, ownPayments: [null, null], invoicePayments: [refunded] });
-    const create = vi.fn(async () => ownPayment);
-
-    expect(await settleInvoiceOnce(tx, input(create))).toEqual({ kind: 'recorded', payment: ownPayment, manualReview: true });
+  it('money for a void invoice has to go back', async () => {
+    const create = vi.fn();
+    expect(await settle(fakeTx('VOID'), create)).toEqual({ kind: 'duplicate', reason: 'invoice_void', settledPaymentId: null });
+    expect(create).not.toHaveBeenCalled();
   });
 
-  it('PAID with no Payment row at all is recorded and flagged for manual review', async () => {
-    const tx = fakeTx({ claimCount: 0, ownPayments: [null, null], invoicePayments: [] });
-    const create = vi.fn(async () => ownPayment);
-
-    const outcome = await settleInvoiceOnce(tx, input(create));
-
-    expect(outcome).toEqual({ kind: 'recorded', payment: ownPayment, manualReview: true });
+  it.each([
+    ['marked paid by hand', payment({ id: 'manual', attemptId: null, gatewayProvider: null, gatewayPaymentId: null })],
+    ['paid by a payment that was refunded in full', payment({ id: 'old', attemptId: 'attempt-2', refundedAmount: 100 })],
+  ])('an invoice %s is recorded and flagged for manual review', async (_name, existing) => {
+    const create = vi.fn(async () => payment());
+    expect(await settle(fakeTx('PAID', [existing]), create)).toEqual({ kind: 'recorded', payment: payment(), manualReview: true });
     expect(create).toHaveBeenCalledTimes(1);
   });
 });

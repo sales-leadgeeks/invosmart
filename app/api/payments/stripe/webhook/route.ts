@@ -19,9 +19,10 @@ import {
   buildAttemptMetadata,
   getDuplicateSettlementMarker,
   getReviewRequiredMarker,
-  lockPaymentAttempt,
   settleInvoiceOnce,
 } from '@/lib/payments/settlement';
+import { lockInvoice, lockPaymentAttempt } from '@/lib/payments/locks';
+import { recordInvoiceEvent, refreshInvoiceBalance } from '@/lib/invoices/ledger';
 
 type StripePayload = Record<string, unknown>;
 
@@ -254,7 +255,6 @@ export async function POST(request: Request) {
           attemptId: txAttempt.id,
           invoiceId: txAttempt.invoiceId,
           gatewayPaymentId,
-          paidAt: settledAt,
           createPayment: () => tx.payment.create({
             data: {
               invoiceId: txAttempt.invoiceId,
@@ -279,8 +279,8 @@ export async function POST(request: Request) {
         } else if (outcome.kind === 'recorded') {
           paymentId = outcome.payment.id;
           if (outcome.manualReview) {
-            // Invoice was already PAID without any Payment row (marked paid
-            // by hand). Record the gateway payment, but flag it for review.
+            // Marked paid by hand before the money arrived. Record the gateway
+            // payment, but flag it: the client may have paid twice.
             review = {
               reason: 'gateway_payment_on_manually_paid_invoice',
               paymentId: outcome.payment.id,
@@ -290,7 +290,7 @@ export async function POST(request: Request) {
           }
         } else {
           marker = {
-            reason: 'invoice_already_settled',
+            reason: outcome.reason,
             refundRequired: true,
             settledPaymentId: outcome.settledPaymentId,
             providerEventId: event.id,
@@ -323,16 +323,12 @@ export async function POST(request: Request) {
 
       if (replayPayment) {
         paymentId = replayPayment.id;
-        // Replay of a settlement for an attempt that already owns a Payment.
-        await tx.invoice.update({
-          where: { id: txAttempt.invoiceId },
-          data: { status: 'PAID', paidAt: settledAt },
-        });
       }
 
       // A refund of a duplicate settlement has no Payment row and must not
       // touch the invoice: the invoice is still paid by the winning payment.
       if (isRefund && !previousMarker) {
+        await lockInvoice(tx, txAttempt.invoiceId);
         const payment = await tx.payment.findFirst({ where: { attemptId: txAttempt.id } });
         if (!payment) throw new PaymentLifecycleError(409, 'Refund received before settlement');
         const amountRefunded = payload.amount_refunded === undefined
@@ -344,7 +340,6 @@ export async function POST(request: Request) {
           cumulativeRefundedAmount: amountRefunded,
           fullRefund: amountRefunded !== undefined && isFullyRefunded(payment.paidAmount, amountRefunded),
         });
-        const fullyRefunded = isFullyRefunded(payment.paidAmount, refundedAmount);
         paymentId = payment.id;
         await tx.payment.update({
           where: { id: payment.id },
@@ -354,13 +349,10 @@ export async function POST(request: Request) {
             gatewayMetadata: JSON.parse(JSON.stringify(payload)),
           },
         });
-        await tx.invoice.update({
-          where: { id: txAttempt.invoiceId },
-          data: {
-            status: fullyRefunded ? 'UNPAID' : 'PAID',
-            paidAt: fullyRefunded ? null : (txAttempt.invoice.paidAt || new Date()),
-          },
-        });
+        if (refundedAmount > payment.refundedAmount) {
+            await recordInvoiceEvent(tx, txAttempt.invoiceId, 'REFUNDED', { amount: refundedAmount - payment.refundedAmount });
+          }
+        await refreshInvoiceBalance(tx, txAttempt.invoiceId);
       }
 
       return {
@@ -395,7 +387,7 @@ export async function POST(request: Request) {
     if (result.duplicateSettlement?.firstDetection) {
       const { marker } = result.duplicateSettlement;
       console.error(
-        `[payments] Duplicate settlement: Stripe payment ${paymentIntentId ?? event.id} (attempt ${attempt.id}) arrived for invoice ${result.invoiceId}, which is already settled. No Payment was created; manual refund required.`,
+        `[payments] Duplicate settlement: Stripe payment ${paymentIntentId ?? event.id} (attempt ${attempt.id}) arrived for invoice ${result.invoiceId}, which is already settled or void. No Payment was created; manual refund required.`,
       );
       void logAuditEvent({
         tenantId: result.organizationId,
@@ -417,7 +409,7 @@ export async function POST(request: Request) {
 
     if (result.manualReview) {
       console.warn(
-        `[payments] Stripe payment ${paymentIntentId ?? event.id} was recorded for invoice ${result.invoiceId}, which was already marked PAID without a Payment. Review required.`,
+        `[payments] Stripe payment ${paymentIntentId ?? event.id} was recorded for invoice ${result.invoiceId}, which had already been marked PAID by hand. Review required.`,
       );
       void logAuditEvent({
         tenantId: result.organizationId,

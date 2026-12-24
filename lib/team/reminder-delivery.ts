@@ -149,8 +149,9 @@ const asDate = (value: Date | string | null | undefined): Date | null => {
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 };
 
+/** Settled or cancelled: there is nothing left to remind anyone of. */
 const isPaidInvoice = (invoice: ReminderInvoice): boolean =>
-  String(invoice.status ?? "").toUpperCase() === "PAID" || Boolean(invoice.paidAt);
+  ["PAID", "VOID"].includes(String(invoice.status ?? "").toUpperCase()) || Boolean(invoice.paidAt);
 
 const safeErrorMessage = (error: unknown): string => {
   const message = error instanceof Error ? error.message : String(error);

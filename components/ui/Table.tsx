@@ -16,12 +16,12 @@ export const Th = ({ className, numeric, ...rest }: ComponentProps<"th"> & { num
   <th
     scope="col"
     {...rest}
-    className={cn("whitespace-nowrap border-b border-line px-3 py-2 text-xs font-medium text-muted first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5", numeric ? "text-right" : "text-left", className)}
+    className={cn("whitespace-nowrap border-b border-line px-2 py-2 text-xs sm:px-3 font-medium text-muted first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5", numeric ? "text-right" : "text-left", className)}
   />
 );
 
 export const Td = ({ className, numeric, ...rest }: ComponentProps<"td"> & { numeric?: boolean }) => (
-  <td {...rest} className={cn("px-3 py-2.5 align-middle first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5", numeric && "text-right tabular-nums", className)} />
+  <td {...rest} className={cn("px-2 py-2.5 align-middle sm:px-3 first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5", numeric && "text-right tabular-nums", className)} />
 );
 
 export const Tr = ({ className, ...rest }: ComponentProps<"tr">) => (

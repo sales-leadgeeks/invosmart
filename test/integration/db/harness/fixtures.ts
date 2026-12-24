@@ -46,6 +46,7 @@ export async function createInvoice(input: {
   client?: string;
 }) {
   const total = input.total ?? 150_000;
+  const paid = input.status === "PAID";
   return db.invoice.create({
     data: {
       number: `INT-${uid()}`,
@@ -61,6 +62,8 @@ export async function createInvoice(input: {
       userId: input.userId,
       organizationId: input.organizationId,
       clientId: input.clientId ?? null,
+      // Like an invoice marked as paid: backed by a manual payment.
+      ...(paid ? { paid: total, paidAt: new Date(), payments: { create: { paidAmount: total, paidCurrency: input.currency ?? "IDR", paidAt: new Date(), method: "other" } } } : {}),
     },
   });
 }
