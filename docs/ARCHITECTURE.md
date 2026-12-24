@@ -64,9 +64,9 @@ flowchart LR
 |---|---|---|
 | Middleware | Requires a NextAuth session for `/app/*`, enforces double-submit CSRF on mutating `/api/*` calls, and exempts signed provider webhooks and `/api/v1` bearer requests | `middleware.ts`, `lib/security/csrf.ts` |
 | Pages | Authenticated app (`app/app/*`), auth pages (`app/auth/*`), platform-admin DevTools (`app/devtools/*`), public invoice share page (`app/share/[id]`), public receipt verification (`app/receipts/[id]/verify`) | `app/` |
-| Route handlers | Browser-session JSON API (72 `route.ts` files) | `app/api/` |
+| Route handlers | Browser-session JSON API | `app/api/` |
 | Customer API | Versioned API authenticated by workspace API keys | `app/api/v1/`, `lib/api-v1/` |
-| PostgreSQL | System of record for every entity (35 Prisma models) | `prisma/schema.prisma` |
+| PostgreSQL | System of record for every entity | `prisma/schema.prisma` |
 | Upstash Redis | Optional. Used for the theme-suggestion cache, rate limiting and v1 idempotency. Each use has an in-process fallback (see §6) | `lib/redis.ts`, used by `lib/cache/`, `lib/request-counter.ts`, `lib/api-v1/idempotency.ts` |
 
 ## 2. Domains
