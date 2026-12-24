@@ -644,7 +644,6 @@
       "taxHint": "Hanya jika tertera di struk dan bisa Anda kreditkan. Dihitung sebagai pajak masukan di laporan pajak.",
       "taxInvalid": "Isi jumlah, atau kosongkan",
       "taxTooHigh": "Pajak tidak boleh lebih besar dari jumlah",
-      "clientNone": "Tanpa klien",
       "clientHint": "Jika pembelian ini untuk satu klien.",
       "save": "Simpan pengeluaran",
       "clientUnknown": "Pilih klien tersimpan dari daftar, atau kosongkan."
@@ -671,7 +670,6 @@
       "add": "Tambah kategori",
       "name": "Nama kategori",
       "expenses": "Pengeluaran",
-      "default": "Bawaan",
       "archived": "Diarsipkan",
       "archive": "Arsipkan",
       "archiveNamed": "Arsipkan {name}",

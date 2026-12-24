@@ -644,7 +644,6 @@
       "taxHint": "Only if the receipt shows it and you can claim it back. It counts as input tax in the tax report.",
       "taxInvalid": "Enter an amount, or leave it empty",
       "taxTooHigh": "The tax cannot be more than the amount",
-      "clientNone": "No client",
       "clientHint": "If you bought this for one client.",
       "save": "Save expense",
       "clientUnknown": "Pick a saved client from the list, or leave this empty."
@@ -671,7 +670,6 @@
       "add": "Add category",
       "name": "Category name",
       "expenses": "Expenses",
-      "default": "Default",
       "archived": "Archived",
       "archive": "Archive",
       "archiveNamed": "Archive {name}",
