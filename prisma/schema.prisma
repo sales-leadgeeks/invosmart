@@ -29,6 +29,7 @@ model User {
 
   invoices          Invoice[]
   recurringInvoices RecurringInvoice[]
+  quotes            Quote[]
   auditLogs         AuditLog[]
   clients           Client[]
   invoiceTemplates  InvoiceTemplate[]
@@ -69,6 +70,7 @@ model Organization {
   memberships           Membership[]
   invoices              Invoice[]
   recurringInvoices     RecurringInvoice[]
+  quotes                Quote[]
   clients               Client[]
   invoiceTemplates      InvoiceTemplate[]
   invitations           WorkspaceInvitation[]
@@ -301,6 +303,10 @@ model Invoice {
   /// Waiting to be emailed by the cron job; cleared once sent or given up.
   sendPending Boolean           @default(false)
 
+  /// The accepted quote this invoice was made from. A quote is invoiced once.
+  quoteId String? @unique
+  quote   Quote?  @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -384,6 +390,61 @@ model RecurringInvoice {
 
   @@index([status, nextOn])
   @@index([organizationId, createdAt])
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+}
+
+/// An offer the client answers through a signed link (lib/quotes). Dates are
+/// calendar dates in the workspace's time zone; a sent quote past `validUntil`
+/// is expired.
+model Quote {
+  id             String  @id @default(cuid())
+  organizationId String
+  userId         String
+  clientId       String?
+  number         String
+  client         String
+  items          Json
+  subtotal       BigInt  @map("subtotalMinor")
+  tax            BigInt  @map("taxMinor")
+  total          BigInt  @map("totalMinor")
+  taxInclusive   Boolean @default(false)
+  taxes          Json    @default("[]")
+  discountType   String?
+  discountValue  BigInt?
+  discount       BigInt  @default(0) @map("discountMinor")
+  currency       String
+  notes          String?
+
+  status        QuoteStatus @default(DRAFT)
+  issuedOn      String
+  validUntil    String?
+  /// Counts content changes, so a client can only accept what they have read.
+  revision      Int         @default(1)
+  sentAt        DateTime?
+  sentTo        String?
+  decidedAt     DateTime?
+  /// The name the client gave, or null when a member recorded the answer.
+  decidedBy     String?
+  declineReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+  client_rel   Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  invoice      Invoice?
+
+  @@unique([organizationId, number])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@index([clientId])
 }
 
 /// Reduces what is owed on an issued invoice without changing the invoice.
@@ -868,6 +929,8 @@ model Client {
   notes          String?
   /// Language of documents and emails for this client; null follows the workspace.
   documentLocale String?
+  /// Part of every portal link; raising it ends the links that exist.
+  portalVersion  Int      @default(1)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -875,6 +938,7 @@ model Client {
   organization      Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   invoices          Invoice[]
   recurringInvoices RecurringInvoice[]
+  quotes            Quote[]
   invoiceTemplates  InvoiceTemplate[]
 
   @@unique([organizationId, email], map: "client_organization_email")

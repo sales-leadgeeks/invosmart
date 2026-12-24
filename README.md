@@ -160,7 +160,8 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md) |
 | **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`, `/payments`, `/credit-notes`, `/void`, `/duplicate`), `/api/invoices/bulk`, `/api/invoices/recurring/*`, `/api/invoices/export` (CSV, or `?format=xlsx` for an Excel 2003 XML Spreadsheet served as `.xml`), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
 | **Payments** | `/api/payments`, `/api/payments/[attemptId]`, `/api/payments/{stripe,midtrans}/*` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |
-| **Public share** | `/api/share/checkout` (checkout from the invoice share link, authorised by the share token, no session) | [SECURITY.md](./SECURITY.md#public-links), [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#payments) |
+| **Quotes** | `/api/quotes`, `/api/quotes/[id]` (+ `/status`, `/decision`, `/convert`, `/send-email`, `/pdf`) | session API, workspace-scoped |
+| **Public share** | `/api/share/*`: checkout, quote answers, and invoice, quote, receipt and statement PDFs, authorised by a signed link, no session | [SECURITY.md](./SECURITY.md#public-links), [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#payments) |
 | **Workspaces & team** | `/api/workspaces/*` (settings, tax rates, members, invitations, API keys, notifications, reminder rules), `/api/workspace-invitations/[token]/accept` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md) |
 | **Customer API v1** | `/api/v1/invoices/*`, `/api/v1/clients/*`, `/api/openapi.json` | [docs/API.md](./docs/API.md) |
 | **Receipts** | `/api/receipts/*` | |

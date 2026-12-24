@@ -89,7 +89,7 @@ describe("Invoice actions", () => {
 
   it("offers viewers the PDF only", () => {
     mount({ canWrite: false });
-    expect(screen.getByRole("link", { name: "PDF" })).toHaveAttribute("href", "/api/invoices/inv-123/pdf");
+    expect(screen.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", "/api/invoices/inv-123/pdf");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 

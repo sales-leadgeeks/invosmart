@@ -14,16 +14,21 @@ export const fromBigInt = (value: bigint | number): number => {
 
 const nullableFromBigInt = (value: bigint | null): number | null => (value === null ? null : fromBigInt(value));
 
+/** The amounts every priced document has (lib/invoices/documents.ts). */
+const documentAmounts = {
+  subtotal: { needs: { subtotal: true }, compute: (row: { subtotal: bigint }) => fromBigInt(row.subtotal) },
+  tax: { needs: { tax: true }, compute: (row: { tax: bigint }) => fromBigInt(row.tax) },
+  total: { needs: { total: true }, compute: (row: { total: bigint }) => fromBigInt(row.total) },
+  discount: { needs: { discount: true }, compute: (row: { discount: bigint }) => fromBigInt(row.discount) },
+  discountValue: { needs: { discountValue: true }, compute: (row: { discountValue: bigint | null }) => nullableFromBigInt(row.discountValue) },
+} as const;
+
 export const createDb = () =>
   new PrismaClient().$extends({
     name: "money",
     result: {
       invoice: {
-        subtotal: { needs: { subtotal: true }, compute: (row) => fromBigInt(row.subtotal) },
-        tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
-        total: { needs: { total: true }, compute: (row) => fromBigInt(row.total) },
-        discount: { needs: { discount: true }, compute: (row) => fromBigInt(row.discount) },
-        discountValue: { needs: { discountValue: true }, compute: (row) => nullableFromBigInt(row.discountValue) },
+        ...documentAmounts,
         paid: { needs: { paid: true }, compute: (row) => fromBigInt(row.paid) },
         credited: { needs: { credited: true }, compute: (row) => fromBigInt(row.credited) },
       },
@@ -31,20 +36,9 @@ export const createDb = () =>
         amount: { needs: { amount: true }, compute: (row) => fromBigInt(row.amount) },
         tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
       },
-      invoiceTemplate: {
-        subtotal: { needs: { subtotal: true }, compute: (row) => fromBigInt(row.subtotal) },
-        tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
-        total: { needs: { total: true }, compute: (row) => fromBigInt(row.total) },
-        discount: { needs: { discount: true }, compute: (row) => fromBigInt(row.discount) },
-        discountValue: { needs: { discountValue: true }, compute: (row) => nullableFromBigInt(row.discountValue) },
-      },
-      recurringInvoice: {
-        subtotal: { needs: { subtotal: true }, compute: (row) => fromBigInt(row.subtotal) },
-        tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
-        total: { needs: { total: true }, compute: (row) => fromBigInt(row.total) },
-        discount: { needs: { discount: true }, compute: (row) => fromBigInt(row.discount) },
-        discountValue: { needs: { discountValue: true }, compute: (row) => nullableFromBigInt(row.discountValue) },
-      },
+      invoiceTemplate: documentAmounts,
+      recurringInvoice: documentAmounts,
+      quote: documentAmounts,
       payment: {
         paidAmount: { needs: { paidAmount: true }, compute: (row) => fromBigInt(row.paidAmount) },
         refundedAmount: { needs: { refundedAmount: true }, compute: (row) => fromBigInt(row.refundedAmount) },
@@ -67,6 +61,7 @@ type Row<Delegate> = Prisma.Result<Delegate, Record<string, never>, "findUniqueO
 export type InvoiceRow = Row<Db["invoice"]>;
 export type InvoiceTemplateRow = Row<Db["invoiceTemplate"]>;
 export type RecurringInvoiceRow = Row<Db["recurringInvoice"]>;
+export type QuoteRow = Row<Db["quote"]>;
 export type PaymentRow = Row<Db["payment"]>;
 export type CreditNoteRow = Row<Db["creditNote"]>;
 export type PaymentAttemptRow = Row<Db["paymentAttempt"]>;

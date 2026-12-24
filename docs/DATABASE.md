@@ -156,6 +156,7 @@ timestamps support the versioned customer API without exposing raw secrets.
 | `20261224120000_workspace_tax` | `TaxRate` and the workspace's business details; tax, discount and inclusive columns on invoices and templates. Existing workspaces get the 10% "Tax" they were charging as their default; existing invoices keep their amounts and get matching tax lines |
 | `20261224130000_invoice_ledger` | `CreditNote`, `InvoiceEvent`, `Invoice.paidMinor`/`creditedMinor`/`voidedAt`, the status `VOID` |
 | `20261224140000_recurring_invoices` | `RecurringInvoice` and the link from an invoice to its occurrence |
+| `20261224150000_quotes_and_portal` | `Quote`, `Invoice.quoteId`, `Client.portalVersion` |
 
 ---
 
@@ -167,7 +168,7 @@ timestamps support the versioned customer API without exposing raw secrets.
 
 | Ownership | Meaning | Models |
 |---|---|---|
-| **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey`, `TaxRate`, `RecurringInvoice` |
+| **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey`, `TaxRate`, `RecurringInvoice`, `Quote` |
 | **Workspace with legacy user fallback** | `organizationId` is **nullable** (`onDelete: SetNull`) and `userId` is required. While `WORKSPACE_AUTH_MODE=compat`, rows with no organization are scoped to their `userId` (the `LEGACY` role in `lib/workspaces.ts`). Under `enforce`, only membership grants access. | `Invoice`, `Client`, `InvoiceTemplate` |
 | **Inherited from parent** | No ownership column of their own. Access follows the parent row, and they are deleted with it (`onDelete: Cascade`). | `Payment`, `PaymentAttempt`, `PaymentEvent`, `CreditNote`, `InvoiceEvent` (via `Invoice`); `Receipt`, `ReceiptAuditLog` (via `Payment`); `InvoiceReminderDelivery` (via `InvoiceReminderOccurrence`) |
 | **Tenant-tagged, no FK** | A free-form tenant string or nullable `organizationId` without a foreign key. Readers must filter on it. | `AuditLog.tenantId`, `ContentExperiment`, `AiAutoAction`, `GlobalContentSignal`, `FederationMetrics.tenantId`, `FederationInboundEvent.tenantId` |
@@ -202,6 +203,8 @@ erDiagram
     Organization ||--o{ TaxRate : "charges"
     Organization ||--o{ RecurringInvoice : "schedules"
     RecurringInvoice |o--o{ Invoice : "creates"
+    Organization ||--o{ Quote : "offers"
+    Quote |o--o| Invoice : "becomes"
     Organization ||--o{ InvoiceReminderRule : "defines"
     InvoiceReminderRule ||--o{ InvoiceReminderOccurrence : "materializes"
     Invoice ||--o{ InvoiceReminderOccurrence : "reminded"
@@ -229,6 +232,7 @@ erDiagram
 | `CreditNote` | Reduces what is owed on an issued invoice. `number` is `CN-YYYYMM-NNN`; `taxes` is the credited part of each invoice tax. | `@@unique([organizationId, number])` | Via `Invoice` | — |
 | `InvoiceEvent` | The history shown on the invoice page, written in the transaction of the change. The audit log is separate: it is best effort and expires. | → `Invoice` (cascade) | Via `Invoice` | `type` (string, `InvoiceEventType` in `lib/invoices/ledger.ts`) |
 | `RecurringInvoice` | A schedule that creates invoices ([DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs)). Dates are calendar dates in the workspace's time zone; occurrences count from `startOn`, so a schedule on the 31st returns to the 31st. | The unique occurrence on `Invoice` makes reruns safe. | Workspace | `RecurringStatus`: `ACTIVE`, `PAUSED`, `ENDED` |
+| `Quote` | An offer the client answers through a signed link. `number` is `QUO-YYYYMM-NNN`. `revision` counts content changes: a client can only accept the revision they were shown. An accepted quote becomes one invoice (`Invoice.quoteId` is unique). | `@@unique([organizationId, number])` | Workspace | `QuoteStatus`: `DRAFT`, `SENT`, `ACCEPTED`, `DECLINED`. A sent quote past `validUntil` is shown as expired |
 | `TaxRate` | A tax of the workspace, in basis points. Archived, never deleted; documents copy the name and rate. | — | Workspace | `isDefault`, `archivedAt` |
 | `NumberSequence` | The last number handed out per workspace, kind and month. Only ever incremented. | `@@id([scope, kind, period])` | Keyed by workspace id | — |
 | `Client` | A customer record: contact details, tax ID, currency, language of its documents. | `@@unique([organizationId, email])`: one client per email in a workspace. Has invoices and templates. | Workspace + legacy `userId` | — |

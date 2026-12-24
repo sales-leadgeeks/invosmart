@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 import { SendEmailDialog } from "@/components/invoices/SendEmailDialog";
 import { CheckoutDialog, type PaymentProvider } from "@/components/payments/CheckoutDialog";
 import { SnapScript } from "@/components/payments/snap";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink, FileLink } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
 import { TextField } from "@/components/ui/Field";
@@ -109,12 +109,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
   };
 
   if (!canWrite) {
-    return (
-      <a href={pdf} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm font-medium hover:bg-raised">
-        <Download className="size-4" aria-hidden />
-        PDF
-      </a>
-    );
+    return <FileLink href={pdf}>{t("invoices.actions.downloadPdf")}</FileLink>;
   }
 
   return (
@@ -177,7 +172,8 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
       <CheckoutDialog open={dialog === "pay"} invoiceId={invoice.id} providers={providers} onClose={close} />
       <SendEmailDialog
         open={dialog === "email"}
-        invoiceId={invoice.id}
+        path={`/api/invoices/${invoice.id}/send-email`}
+        title={t("invoices.send.title")}
         defaultEmail={invoice.recipientEmail}
         onClose={close}
         onSent={() => {

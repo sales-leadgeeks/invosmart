@@ -3,20 +3,8 @@ import { createTranslator, type Locale } from "@/lib/i18n/core";
 import { calculateInvoice, formatRate, type LineInput, type TaxLine } from "@/lib/invoices/calculate";
 import { formatMoney } from "@/lib/money";
 
-import { hexColor, INK, MUTED, PAGE, PdfWriter, type FontChoice } from "./writer";
-
-export type PdfIssuer = {
-  name: string;
-  address?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  taxId?: string | null;
-  logo?: Uint8Array | null;
-  color: string;
-  font: FontChoice;
-};
-
-export type PdfRecipient = { name: string; company?: string | null; address?: string | null; email?: string | null; taxId?: string | null };
+import { writeHeader, writeRecipient, type PdfIssuer, type PdfRecipient } from "./header";
+import { hexColor, INK, MUTED, PAGE, PdfWriter } from "./writer";
 
 export type PdfDocumentInput = {
   title: string;
@@ -26,6 +14,8 @@ export type PdfDocumentInput = {
   status?: string;
   issuer: PdfIssuer;
   recipient: PdfRecipient;
+  /** Default: "Bill to". */
+  recipientLabel?: string;
   /** Dates and references under the number. */
   facts: Array<{ label: string; value: string }>;
   items: LineInput[];
@@ -43,14 +33,11 @@ export type PdfDocumentInput = {
 const RIGHT = PAGE.width - PAGE.margin;
 const LEFT = PAGE.margin;
 
-const compact = (values: Array<string | null | undefined>) => values.filter((value): value is string => Boolean(value?.trim()));
-
 /** Invoice, quote or credit note as PDF, in the recipient's language. */
 export const renderDocumentPdf = async (input: PdfDocumentInput): Promise<Uint8Array> => {
   const t = createTranslator(input.locale);
   const format = createFormatter(input.locale, input.timeZone);
   const money = (amount: number) => formatMoney(amount, input.currency);
-  const brand = hexColor(input.issuer.color);
   const { lines } = calculateInvoice({ items: input.items, taxes: [] });
   const discounted = input.items.some((item) => item.discount);
 
@@ -85,45 +72,8 @@ export const renderDocumentPdf = async (input: PdfDocumentInput): Promise<Uint8A
     },
   });
 
-  // Issuer
-  writer.fill(0, PAGE.height - 8, PAGE.width, 8, brand);
-  const top = writer.y;
-  if (input.issuer.logo) await writer.image(input.issuer.logo, { right: RIGHT, top: top + 10, width: 130, height: 60 });
-  writer.y -= 4;
-  writer.paragraph(input.issuer.name, LEFT, 330, { size: 16, bold: true });
-  for (const line of compact([
-    input.issuer.address,
-    compact([input.issuer.email, input.issuer.phone]).join("  ·  "),
-    input.issuer.taxId ? `${t("pdf.taxId")}: ${input.issuer.taxId}` : null,
-  ])) {
-    writer.paragraph(line, LEFT, 330, { size: 9, color: MUTED });
-  }
-
-  // Title, facts and recipient
-  writer.y = Math.min(writer.y, top - 62) - 18;
-  writer.text(input.title.toUpperCase(), LEFT, { size: 20, bold: true, color: brand });
-  if (input.status) writer.text(input.status.toUpperCase(), RIGHT, { size: 11, bold: true, color: brand, align: "right" });
-  writer.y -= 28;
-  const blockTop = writer.y;
-  writer.text(t("pdf.billTo"), LEFT, { size: 9, color: MUTED });
-  writer.y -= 15;
-  writer.paragraph(input.recipient.name, LEFT, 240, { size: 11, bold: true });
-  for (const line of compact([
-    input.recipient.company === input.recipient.name ? null : input.recipient.company,
-    input.recipient.address,
-    input.recipient.email,
-    input.recipient.taxId ? `${t("pdf.taxId")}: ${input.recipient.taxId}` : null,
-  ])) {
-    writer.paragraph(line, LEFT, 240, { size: 9, color: MUTED });
-  }
-  const recipientBottom = writer.y;
-  let factY = blockTop;
-  for (const { label, value } of [{ label: t("pdf.number"), value: input.number }, ...input.facts]) {
-    writer.text(label, 340, { size: 9, color: MUTED }, factY);
-    writer.text(value, RIGHT, { size: 10, bold: true, align: "right" }, factY);
-    factY -= 16;
-  }
-  writer.y = Math.min(recipientBottom, factY) - 16;
+  await writeHeader(writer, t, input.issuer, input.title, input.status);
+  writeRecipient(writer, t, input.recipient, [{ label: t("pdf.number"), value: input.number }, ...input.facts], input.recipientLabel);
 
   // Items
   tableHeader(writer);

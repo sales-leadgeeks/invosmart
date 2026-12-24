@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
@@ -75,3 +75,11 @@ export function ButtonLink({
     </Link>
   );
 }
+
+/** A generated file, opened in a new tab. A plain link: prefetching would create the file for nothing. */
+export const FileLink = ({ href, children, variant = "secondary", size = "md" }: { href: string; children: ReactNode } & Omit<SharedProps, "icon">) => (
+  <a href={href} target="_blank" rel="noreferrer" className={buttonClasses(variant, size)}>
+    <Download className="size-4" aria-hidden />
+    {children}
+  </a>
+);

@@ -43,6 +43,8 @@ export function getCsrfCookieName(): string {
  * - `/api/share/checkout` (public invoice share page) verifies the HMAC
  *   invoice share token from the request body (`verifyInvoiceShareToken` in
  *   lib/invoice-delivery.ts), which is bound to one invoice id and expires.
+ * - `/api/share/quote-decision` (public quote page) verifies the HMAC token of
+ *   the quote link from the request body (lib/quotes/share.ts) the same way.
  * - `/api/federation/events` (peer-to-peer federation ingest) checks the peer
  *   bearer (FEDERATION_TOKEN_SECRET, lib/federation/auth.ts) and verifies the
  *   event's RSA/HMAC signature before its only write (the replay log), and
@@ -57,6 +59,7 @@ const CSRF_EXEMPT_WEBHOOK_SET: ReadonlySet<string> = new Set([
   "/api/payments/midtrans/notification",
   "/api/webhooks/resend",
   "/api/share/checkout",
+  "/api/share/quote-decision",
   "/api/federation/events",
 ]);
 

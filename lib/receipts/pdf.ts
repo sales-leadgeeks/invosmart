@@ -4,10 +4,10 @@ import type { InvoiceRow, PaymentRow } from "@/lib/db";
 import { createTranslator, type MessageKey } from "@/lib/i18n/core";
 import { createFormatter } from "@/lib/i18n/format";
 import { documentLocale, documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
-import { loadLogo } from "@/lib/invoices/pdf";
-import type { InvoiceDocument } from "@/lib/invoices/pdf";
+import { pdfIssuer, type InvoiceDocument } from "@/lib/invoices/pdf";
 import { formatMoney } from "@/lib/money";
 import { paymentMethodKey } from "@/lib/payments/methods";
+import { writeHeader } from "@/lib/pdf/header";
 import { hexColor, INK, MUTED, PAGE, PdfWriter } from "@/lib/pdf/writer";
 
 export type ReceiptDocument = Receipt & {
@@ -27,23 +27,12 @@ export async function generateReceiptPdf(receipt: ReceiptDocument, verifyUrl?: s
   const locale = documentLocale(invoice);
   const t = createTranslator(locale);
   const format = createFormatter(locale, documentTimeZone(invoice));
-  const issuer = issuerOf(invoice);
-  const brand = hexColor(issuer.color);
-  const logo = await loadLogo(issuer.logoUrl);
+  const issuer = await pdfIssuer(issuerOf(invoice));
+  const { logo } = issuer;
   const writer = await PdfWriter.create({ font: issuer.font, title: `${t("pdf.receipt")} ${receipt.receiptNo}`, author: issuer.name, lang: locale });
 
-  writer.fill(0, PAGE.height - 8, PAGE.width, 8, brand);
-  const top = writer.y;
-  if (logo) await writer.image(logo, { right: RIGHT, top: top + 10, width: 130, height: 60 });
-  writer.y -= 4;
-  writer.paragraph(issuer.name, LEFT, 330, { size: 16, bold: true });
-  for (const line of [issuer.address, [issuer.email, issuer.phone].filter(Boolean).join("  ·  "), issuer.taxId ? `${t("pdf.taxId")}: ${issuer.taxId}` : null]) {
-    if (line) writer.paragraph(line, LEFT, 330, { size: 9, color: MUTED });
-  }
-
-  writer.y = Math.min(writer.y, top - 62) - 18;
-  writer.text(t("pdf.receipt").toUpperCase(), LEFT, { size: 20, bold: true, color: brand });
-  writer.y -= 34;
+  await writeHeader(writer, t, issuer, t("pdf.receipt"));
+  writer.y -= 6;
 
   const methodKey = paymentMethodKey(payment.method);
   const rows: Array<[MessageKey, string]> = [

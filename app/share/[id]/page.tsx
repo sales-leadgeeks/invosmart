@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { DocumentLines } from "@/components/documents/DocumentLines";
-import { TotalsList } from "@/components/documents/TotalsList";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
-import { Card, CardBody, Notice } from "@/components/ui/Card";
+import { SharedDocument } from "@/components/share/SharedDocument";
+import { FileLink } from "@/components/ui/Button";
+import { CardBody, Notice } from "@/components/ui/Card";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import { verifyInvoiceShareToken } from "@/lib/invoice-delivery";
-import { readLineItems } from "@/lib/invoices/documents";
 import { documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
+import { balanceDue } from "@/lib/invoices/ledger";
 import { loadInvoiceDocument } from "@/lib/invoices/pdf";
 import { availableCheckoutProviders, pickShareCheckoutProvider } from "@/lib/payments/checkout";
 import { isInvoicePayable } from "@/lib/payments/lifecycle";
-import { readTaxLines } from "@/lib/tax";
+import { areReceiptsEnabled } from "@/lib/receipts/guards";
 
 import SharePayButton from "./SharePayButton";
 
@@ -48,8 +48,12 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
   const invoice = await loadInvoiceDocument(db, { id });
   if (!invoice) notFound();
 
-  const { t, format } = await getI18n(documentTimeZone(invoice));
-  const issuer = issuerOf(invoice);
+  const [{ t, format }, receipts] = await Promise.all([
+    getI18n(documentTimeZone(invoice)),
+    areReceiptsEnabled()
+      ? db.receipt.findMany({ where: { payment: { invoiceId: id } }, select: { id: true, receiptNo: true }, orderBy: { createdAt: "asc" } })
+      : [],
+  ]);
   const providers = availableCheckoutProviders(invoice.currency);
   const stripeEnabled = providers.includes("stripe");
   const midtransEnabled = providers.includes("midtrans");
@@ -59,65 +63,48 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
   const payment = first(query.payment);
   const notice = payment && invoice.status !== "PAID" ? PAYMENT_NOTICES[payment] : undefined;
 
+  const invoiceUrl = `/api/share/invoices/${encodeURIComponent(id)}`;
+  const tokenQuery = `token=${encodeURIComponent(token)}`;
+
   return (
-    <main className="mx-auto min-h-dvh max-w-3xl px-4 py-8 sm:py-12">
-      <Card>
-        <CardBody className="flex flex-wrap items-start justify-between gap-4 border-b border-line">
-          <div className="min-w-0">
-            <p className="font-semibold">{issuer.name}</p>
-            {issuer.address ? <p className="whitespace-pre-line text-sm text-muted">{issuer.address}</p> : null}
-            <h1 className="mt-4 text-2xl">
-              {t("pdf.invoice")} {invoice.number}
-            </h1>
-          </div>
-          <StatusBadge status={invoice.status} />
+    <SharedDocument
+      t={t}
+      issuer={issuerOf(invoice)}
+      title={t("pdf.invoice")}
+      number={invoice.number}
+      recipientLabel={t("pdf.billTo")}
+      badge={<StatusBadge status={invoice.status} partiallyPaid={invoice.paid > 0} />}
+      recipient={invoice.client}
+      facts={[
+        [t("invoices.issueDate"), format.date(invoice.issuedAt)],
+        [t("invoices.dueDate"), format.date(invoice.dueAt)],
+      ]}
+      document={invoice}
+      settlement={{ paid: invoice.paid, credited: invoice.credited, balance: balanceDue(invoice) }}
+    >
+      {notice ? (
+        <CardBody className="border-t border-line">
+          <Notice tone="info">{t(notice)}</Notice>
         </CardBody>
-        <CardBody className="grid gap-4 text-sm sm:grid-cols-3">
-          <div>
-            <p className="text-muted">{t("pdf.billTo")}</p>
-            <p className="font-medium">{invoice.client}</p>
-          </div>
-          <div>
-            <p className="text-muted">{t("invoices.issueDate")}</p>
-            <p className="font-medium">{format.date(invoice.issuedAt)}</p>
-          </div>
-          <div>
-            <p className="text-muted">{t("invoices.dueDate")}</p>
-            <p className="font-medium">{format.date(invoice.dueAt)}</p>
-          </div>
-        </CardBody>
-        <DocumentLines items={readLineItems(invoice.items)} currency={invoice.currency} />
-        <CardBody className="flex justify-end border-t border-line">
-          <TotalsList
-            className="w-full max-w-xs"
-            document={{
-              currency: invoice.currency,
-              subtotal: invoice.subtotal,
-              discount: invoice.discount,
-              total: invoice.total,
-              taxes: readTaxLines(invoice),
-              taxInclusive: invoice.taxInclusive,
-            }}
-          />
-        </CardBody>
-        {invoice.notes ? <CardBody className="whitespace-pre-line border-t border-line text-sm">{invoice.notes}</CardBody> : null}
-        {notice ? (
-          <CardBody className="border-t border-line">
-            <Notice tone="info">{t(notice)}</Notice>
-          </CardBody>
-        ) : null}
-        {defaultProvider ? (
-          <SharePayButton
-            invoiceId={invoice.id}
-            token={token}
-            stripeEnabled={stripeEnabled}
-            midtransEnabled={midtransEnabled}
-            defaultProvider={defaultProvider}
-            autoStart={first(query.action) === "pay" && !payment}
-          />
-        ) : null}
-      </Card>
-      <p className="mt-4 text-center text-xs text-muted">{t("share.poweredBy")}</p>
-    </main>
+      ) : null}
+      {defaultProvider ? (
+        <SharePayButton
+          invoiceId={invoice.id}
+          token={token}
+          stripeEnabled={stripeEnabled}
+          midtransEnabled={midtransEnabled}
+          defaultProvider={defaultProvider}
+          autoStart={first(query.action) === "pay" && !payment}
+        />
+      ) : null}
+      <CardBody className="flex flex-wrap gap-2 border-t border-line">
+        <FileLink href={`${invoiceUrl}/pdf?${tokenQuery}`}>{t("invoices.actions.downloadPdf")}</FileLink>
+        {receipts.map((receipt) => (
+          <FileLink key={receipt.id} href={`${invoiceUrl}/receipts/${receipt.id}?${tokenQuery}`}>
+            {t("share.receipt", { number: receipt.receiptNo })}
+          </FileLink>
+        ))}
+      </CardBody>
+    </SharedDocument>
   );
 }

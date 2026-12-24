@@ -2,6 +2,7 @@ import {
   BarChart3,
   Building2,
   CalendarClock,
+  FileCheck2,
   FileText,
   Gauge,
   KeyRound,
@@ -37,6 +38,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/app/dashboard", label: "nav.dashboard", icon: Gauge },
       { href: "/app/invoices", label: "nav.invoices", icon: FileText },
+      { href: "/app/quotes", label: "nav.quotes", icon: FileCheck2 },
       { href: "/app/invoices/recurring", label: "nav.recurring", icon: CalendarClock },
       { href: "/app/clients", label: "nav.clients", icon: UsersRound },
       { href: "/app/invoices/templates", label: "nav.templates", icon: LayoutTemplate },

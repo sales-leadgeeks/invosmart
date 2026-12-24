@@ -18,37 +18,37 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 |---|---|---|---|
 | 1 | Migrations apply to an empty database without drift; replay check blocks PRs; e2e uses `migrate` | `done` | Two ordering faults repaired by inserted, guarded migrations; no historical file edited. Reconciliation steps: [DATABASE.md §3.4.1](./DATABASE.md#341-reconciling-an-existing-database). Client emails are now unique per workspace only |
 | 2 | Vulnerable dependencies cleared; audit step in CI | `done` | `npm audit --omit=dev`: 56 findings to 0. Next 15.5.31, Zod 4, Sentry 11, Vitest 5; the OpenAI SDK, react-email and critters are replaced by in-repo code or removed. See [SECURITY.md](../SECURITY.md#dependencies) |
-| 3 | PDFs use the invoice currency | `todo` | |
-| 4 | Totals are grouped by currency, never mixed | `todo` | |
-| 5 | Amounts hold cents (minor units), with a value-preserving migration | `todo` | |
-| 6 | Atomic per-workspace invoice numbering | `todo` | |
-| 7 | Workspace scope on the insight page; audit of every business query | `todo` | |
-| 8 | Landing page describes only what works | `todo` | |
-| 9 | Workspace tax settings (name, rates, inclusive/exclusive), PPN default | `todo` | |
+| 3 | PDFs use the invoice currency | `done` | All documents are rendered in the invoice currency by one PDF writer (`lib/pdf`) |
+| 4 | Totals are grouped by currency, never mixed | `done` | Every total is a list with one amount per currency; e2e and integration tests with mixed currencies |
+| 5 | Amounts hold cents (minor units), with a value-preserving migration | `done` | Integer minor units in `BIGINT` columns, expand step with sync triggers for the previous release ([ADR 017](./adr/017-money-in-minor-units.md)). `/api/v1` keeps major units |
+| 6 | Atomic per-workspace invoice numbering | `done` | `NumberSequence`, incremented in the inserting transaction; concurrency test |
+| 7 | Workspace scope on the insight page; audit of every business query | `in progress` | Insight page fixed; audit of every query continues with the merge of the open branches |
+| 8 | Landing page describes only what works | `in progress` | On branch |
+| 9 | Workspace tax settings (name, rates, inclusive/exclusive), PPN default | `done` | Several rates per workspace, inclusive or exclusive. New workspaces start with PPN 11%; existing ones keep the 10% "Tax" they were charging. Rates need the owner's confirmation |
 
 ### B. Security and accounts
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 10 | Email verification, password reset and change, sign-out everywhere | `todo` | |
-| 11 | TOTP two-factor authentication, recovery codes, login throttling | `todo` | |
+| 10 | Email verification, password reset and change, sign-out everywhere | `in progress` | On branch |
+| 11 | TOTP two-factor authentication, recovery codes, login throttling | `in progress` | On branch |
 | 12 | Data export, account deletion, workspace ownership transfer | `todo` | |
-| 13 | Shared rate limiting through Redis when configured | `todo` | |
-| 14 | Nonce-based script CSP and HSTS | `todo` | |
-| 15 | Privacy policy and terms pages (drafts for legal review) | `todo` | |
+| 13 | Shared rate limiting through Redis when configured | `in progress` | On branch |
+| 14 | Nonce-based script CSP and HSTS | `in progress` | On branch |
+| 15 | Privacy policy and terms pages (drafts for legal review) | `in progress` | On branch |
 
 ### C. Core invoicing
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 16 | Server-side pagination, search, sorting, filters and bulk actions | `todo` | |
-| 17 | Invoice lifecycle: discounts, per-line tax, partial payments, void, duplicate, credit notes, timeline | `todo` | |
-| 18 | Recurring invoices | `todo` | |
-| 19 | Quotes with client acceptance and one-time conversion | `todo` | |
-| 20 | Client portal through signed links | `todo` | |
-| 21 | Expenses linked to the receipt scanner, profit reporting | `todo` | |
-| 22 | Reports: aging, revenue by client, tax summary, cash-flow forecast | `todo` | |
-| 23 | Real `.xlsx` export and CSV import | `todo` | |
+| 16 | Server-side pagination, search, sorting, filters and bulk actions | `done` | `lib/lists.ts` and `components/lists`; bulk issue, mark as paid, void and delete |
+| 17 | Invoice lifecycle: discounts, per-line tax, partial payments, void, duplicate, credit notes, timeline | `done` | Payments and credit notes are the record; paid, credited and status follow from them |
+| 18 | Recurring invoices | `done` | Cron `/api/cron/recurring-invoices`; catches up after downtime |
+| 19 | Quotes with client acceptance and one-time conversion | `done` | The client answers the revision they were shown; one invoice per quote |
+| 20 | Client portal through signed links | `done` | One replaceable link per client: invoices, balance, open quotes, payment, receipts, statement PDF |
+| 21 | Expenses linked to the receipt scanner, profit reporting | `in progress` | On branch |
+| 22 | Reports: aging, revenue by client, tax summary, cash-flow forecast | `in progress` | On branch |
+| 23 | Real `.xlsx` export and CSV import | `in progress` | On branch |
 
 ### D. Platform and AI
 
@@ -70,14 +70,14 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | 32 | Onboarding and empty, loading, error and not-found states | `todo` | |
 | 33 | WCAG 2.2 AA with axe on every main page in both themes | `todo` | |
 | 34 | Consistent, polished interface on mobile and desktop | `todo` | |
-| 35 | PWA icons, offline page and update prompt | `todo` | |
-| 36 | SEO for public pages; private and signed pages not indexed | `todo` | |
+| 35 | PWA icons, offline page and update prompt | `in progress` | On branch |
+| 36 | SEO for public pages; private and signed pages not indexed | `in progress` | On branch |
 
 ### F. Operations
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 37 | Structured logs, liveness and readiness, server events from cron | `todo` | |
+| 37 | Structured logs, liveness and readiness, server events from cron | `in progress` | On branch |
 | 38 | Performance and Lighthouse targets, self-hosted fonts | `todo` | |
 | 39 | Coverage thresholds | `todo` | |
 | 40 | Demo seed, one-command setup, go-live checklist | `todo` | |

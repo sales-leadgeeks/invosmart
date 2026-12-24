@@ -39,7 +39,8 @@
     "language": "Language",
     "unexpectedError": "Something went wrong. Please try again.",
     "networkError": "No connection to the server. Check your network and try again.",
-    "actions": "Actions"
+    "actions": "Actions",
+    "copyFailed": "Your browser did not allow copying"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -96,7 +97,8 @@
     "menu": "Menu",
     "skipToContent": "Skip to content",
     "invoices": "Invoices",
-    "recurring": "Recurring"
+    "recurring": "Recurring",
+    "quotes": "Quotes"
   },
   "settings": {
     "language": {
@@ -252,6 +254,13 @@
       "amount": "Amount",
       "pay": "Pay invoice",
       "view": "View invoice"
+    },
+    "quote": {
+      "subject": "Quote #{number} from {issuer}",
+      "heading": "Quote {number}",
+      "intro": "{issuer} sent you a quote. Open it to read the details, then accept or decline.",
+      "validLabel": "The quote is valid until",
+      "view": "View and answer"
     }
   },
   "meta": {
@@ -357,7 +366,14 @@
     "AUTO_SEND_NEEDS_EMAIL": "Automatic sending needs a saved client with an email address.",
     "RECURRING_ENDED": "This schedule has ended. Edit its dates to start it again.",
     "RECURRING_INVOICE_NOT_FOUND": "This schedule no longer exists.",
-    "WORKSPACE_REQUIRED": "This needs a workspace."
+    "WORKSPACE_REQUIRED": "This needs a workspace.",
+    "QUOTE_NOT_FOUND": "The quote does not exist or the link no longer works.",
+    "QUOTE_ACCEPTED": "An accepted quote cannot be changed.",
+    "QUOTE_NOT_OPEN": "This quote is not waiting for an answer.",
+    "QUOTE_CHANGED": "The quote changed since you opened it. Reload the page and read it again.",
+    "QUOTE_EXPIRED": "This quote has expired.",
+    "QUOTE_NOT_ACCEPTED": "Only an accepted quote can become an invoice.",
+    "INVALID_PERIOD": "Choose a valid period."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -482,7 +498,9 @@
     "invoiceTotal": "Invoice total",
     "amountReceived": "Amount received",
     "paidStamp": "Paid",
-    "verifyAt": "Check that this receipt is genuine:"
+    "verifyAt": "Check that this receipt is genuine:",
+    "quote": "Quote",
+    "quoteFor": "For"
   },
   "share": {
     "title": "Invoice",
@@ -493,7 +511,20 @@
     "paymentProcessing": "Your payment was received or is being processed. This page updates once the provider confirms it.",
     "paymentPending": "Your payment is pending. This page updates once the provider confirms it.",
     "paymentCancelled": "The payment was cancelled. You can try again below.",
-    "poweredBy": "Sent with InvoSmart"
+    "poweredBy": "Sent with InvoSmart",
+    "copyLink": "Copy link",
+    "invalidTitle": "This link does not work",
+    "invalidDescription": "It may have expired or been replaced. Ask the sender for a new link.",
+    "receipt": "Receipt {number}",
+    "answer": "Your answer",
+    "yourName": "Your name",
+    "nameRequired": "Enter your name",
+    "accept": "Accept quote",
+    "decline": "Decline",
+    "confirmDecline": "Decline quote",
+    "quoteAccepted": "This quote was accepted",
+    "quoteDeclined": "This quote was declined",
+    "quoteExpired": "This quote has expired. Contact {issuer} for a new one."
   },
   "templates": {
     "title": "Invoice templates",
@@ -624,5 +655,81 @@
     "deleteDescription": "No more invoices are created. The ones that exist stay.",
     "deleted": "Schedule deleted",
     "makeRecurring": "Repeat on a schedule"
+  },
+  "portal": {
+    "title": "Client portal",
+    "description": "One link where this client sees their invoices, balance and receipts, pays online and downloads statements. Anyone with the link has access.",
+    "open": "Open",
+    "reset": "Replace link",
+    "resetTitle": "Replace the portal link?",
+    "resetDescription": "The links you shared before stop working. Send the client the new one.",
+    "resetDone": "The link was replaced",
+    "balance": "To be paid",
+    "openQuotes": "Quotes waiting for your answer",
+    "noInvoices": "No invoices yet"
+  },
+  "statement": {
+    "title": "Account statement",
+    "from": "From",
+    "to": "To",
+    "download": "Download statement",
+    "date": "Date",
+    "entry": "Entry",
+    "balance": "Balance",
+    "period": "Period",
+    "opening": "Opening balance",
+    "closing": "Closing balance",
+    "kinds": {
+      "invoice": "Invoice {reference}",
+      "payment": "Payment for {reference}",
+      "creditNote": "Credit note {reference}"
+    },
+    "for": "Account of"
+  },
+  "quotes": {
+    "title": "Quotes",
+    "description": "Offers that clients accept or decline through a link.",
+    "new": "New quote",
+    "edit": "Edit quote",
+    "editTitle": "Edit quote {number}",
+    "empty": "No quotes yet",
+    "emptyDescription": "Send an offer first. Once the client accepts, it becomes an invoice in one click.",
+    "search": "Search by number or client",
+    "number": "Number",
+    "issuedOn": "Quote date",
+    "validUntil": "Valid until",
+    "expiresBeforeIssue": "The quote expires before its date",
+    "save": "Save quote",
+    "saved": "Quote saved",
+    "editSentNotice": "The client already has the link. They will see your changes and can only accept the new version.",
+    "states": {
+      "DRAFT": "Draft",
+      "SENT": "Sent",
+      "ACCEPTED": "Accepted",
+      "DECLINED": "Declined",
+      "EXPIRED": "Expired"
+    },
+    "sentAt": "Sent on",
+    "sentTo": "Sent to",
+    "invoice": "Invoice",
+    "acceptedOn": "Accepted on {date}",
+    "declinedOn": "Declined on {date}",
+    "answeredBy": "Answered by {name} through the link.",
+    "answerRecorded": "Recorded by a team member.",
+    "expiredNotice": "The client can no longer accept this quote. Edit it to set a new date.",
+    "sendTitle": "Send quote",
+    "sent": "Quote sent",
+    "markSentDescription": "Use this when you share the link yourself. The client can then open and answer the quote.",
+    "markAccepted": "Mark as accepted",
+    "markAcceptedDescription": "Use this when the client accepted outside InvoSmart. An accepted quote can no longer be changed.",
+    "markDeclined": "Mark as declined",
+    "declineReason": "Reason",
+    "answerSaved": "Answer saved",
+    "convert": "Create invoice",
+    "converted": "Invoice created from the quote",
+    "openInvoice": "Open invoice",
+    "deleteTitle": "Delete quote {number}?",
+    "deleteDescription": "The client's link stops working. This cannot be undone.",
+    "deleted": "Quote deleted"
   }
 }

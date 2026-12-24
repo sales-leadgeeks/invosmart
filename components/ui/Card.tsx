@@ -31,12 +31,20 @@ export const PageHeader = ({ title, description, actions, className }: CardHeade
   </div>
 );
 
-type EmptyStateProps = { title: ReactNode; description?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string };
+type EmptyStateProps = {
+  title: ReactNode;
+  description?: ReactNode;
+  action?: ReactNode;
+  icon?: ReactNode;
+  className?: string;
+  /** Set when the empty state is the whole page. */
+  titleAs?: "p" | "h1";
+};
 
-export const EmptyState = ({ title, description, action, icon, className }: EmptyStateProps) => (
+export const EmptyState = ({ title, description, action, icon, className, titleAs: Title = "p" }: EmptyStateProps) => (
   <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>
     {icon ? <div className="mb-3 text-muted [&>svg]:size-8">{icon}</div> : null}
-    <p className="font-medium text-text">{title}</p>
+    <Title className={cn("text-text", Title === "h1" ? "text-xl" : "font-medium")}>{title}</Title>
     {description ? <p className="mt-1 max-w-md text-sm text-muted">{description}</p> : null}
     {action ? <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div> : null}
   </div>

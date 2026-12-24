@@ -249,7 +249,7 @@ test.describe("payments: Midtrans notification rules", () => {
     { transactionStatus: "cancel", attemptStatus: "CANCELLED" },
   ]) {
     test(
-      `PAY-05 a "${transactionStatus}" notification moves the attempt to ${attemptStatus} and the invoice stays unpaid`,
+      `PAY-05 a "${transactionStatus}" notification moves the attempt to ${attemptStatus}, the invoice stays unpaid, and a late settlement still counts`,
       { annotation: covers("/api/payments/midtrans/notification", "/api/payments/[attemptId]") },
       async ({ factory, api, payments }) => {
         const invoice = await factory.createInvoice({ status: "SENT" });
@@ -268,10 +268,11 @@ test.describe("payments: Midtrans notification rules", () => {
 
         expect(await getAttempt(api, created.attemptId)).toMatchObject({ status: attemptStatus, payments: [], invoice: { status: "SENT" } });
 
-        // Terminal: a late settlement for the same attempt is an invalid transition.
+        // Money that arrives after all, for example with another method in the same
+        // Snap window, is recorded: it was taken from the payer.
         const late = await payments.postMidtransNotification(midtransNotification({ orderId: created.orderId, grossAmount: invoice.total }));
-        expect(late.status()).toBe(409);
-        expect((await getInvoice(api, invoice.id)).status).toBe("SENT");
+        expect(late.status()).toBe(200);
+        expect(await getAttempt(api, created.attemptId)).toMatchObject({ status: "SETTLED", invoice: { status: "PAID" } });
       },
     );
   }

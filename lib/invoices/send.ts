@@ -23,9 +23,19 @@ export type SendInvoiceResult =
 
 const isEmailAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 320;
 
+/** An invoice link works at least this long, and as long after the due date. */
+const LINK_SECONDS = 30 * 24 * 60 * 60;
+
+/** For links a client follows at once, such as those on their portal. */
+export const invoiceSharePath = (invoiceId: string): string => {
+  const { pathname, search } = new URL(buildInvoiceShareUrl(appUrl("/"), invoiceId, createInvoiceShareToken(invoiceId)));
+  return `${pathname}${search}`;
+};
+
 /** The public links of an invoice: to read it, and to go straight to payment. */
-export const invoiceLinks = (invoiceId: string) => {
-  const viewUrl = buildInvoiceShareUrl(appUrl("/"), invoiceId, createInvoiceShareToken(invoiceId));
+export const invoiceLinks = ({ id, dueAt }: { id: string; dueAt: Date | null }, now = new Date()) => {
+  const untilDue = dueAt ? Math.max(0, Math.ceil((dueAt.getTime() - now.getTime()) / 1000)) : 0;
+  const viewUrl = buildInvoiceShareUrl(appUrl("/"), id, createInvoiceShareToken(id, untilDue + LINK_SECONDS));
   const paymentUrl = new URL(viewUrl);
   paymentUrl.searchParams.set("action", "pay");
   return { viewUrl, paymentUrl: paymentUrl.toString() };
@@ -50,7 +60,7 @@ export const sendInvoice = async (db: Db, actor: InvoiceActor, id: string, to?: 
   }
 
   const attempt = state.nextAttempt;
-  const email = buildInvoiceEmail({ kind: "invoice", ...invoiceEmailContent(invoice), ...invoiceLinks(invoice.id) });
+  const email = buildInvoiceEmail({ kind: "invoice", ...invoiceEmailContent(invoice), ...invoiceLinks(invoice) });
   const result = await sendEmail({
     to: recipient,
     ...email,

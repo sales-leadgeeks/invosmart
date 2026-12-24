@@ -3,11 +3,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { StatementForm } from "@/components/clients/StatementForm";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui/Card";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
+import { portalLink } from "@/lib/clients/portal";
+import { billedInvoices } from "@/lib/clients/statement";
+import { toCalendarDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { loadAppPage } from "@/lib/invoices/page-data";
@@ -15,6 +19,7 @@ import { outstandingByCurrency, receivedByCurrency } from "@/lib/invoices/revenu
 import { formatMoney } from "@/lib/money";
 
 import { DeleteClientButton } from "./DeleteClientButton";
+import { PortalCard } from "./PortalCard";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("documents.client") };
@@ -27,11 +32,13 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   if (!client) notFound();
 
   const ofClient = { clientId: id, ...scope };
-  const [received, outstanding, invoiceCount, invoices] = await Promise.all([
+  const today = toCalendarDate(new Date(), format.timeZone);
+  const [received, outstanding, invoiceCount, invoices, currencies] = await Promise.all([
     receivedByCurrency(db, ofClient),
     outstandingByCurrency(db, ofClient),
     db.invoice.count({ where: ofClient }),
     db.invoice.findMany({ where: ofClient, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 10 }),
+    db.invoice.groupBy({ by: ["currency"], where: billedInvoices(scope, id), orderBy: { currency: "asc" } }),
   ]);
   const facts: Array<[string, string | null]> = [
     [t("common.email"), client.email],
@@ -125,7 +132,18 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               </Table>
             )}
           </Card>
+          {currencies.length > 0 ? (
+            <StatementForm
+              action={`/api/clients/${client.id}/statement`}
+              currencies={currencies.map(({ currency }) => currency)}
+              currency={client.currency}
+              from={`${today.slice(0, 4)}-01-01`}
+              to={today}
+              t={t}
+            />
+          ) : null}
         </div>
+        <div className="flex min-w-0 flex-col gap-5">
         <Card>
           <CardHeader title={t("clients.contact")} />
           <CardBody>
@@ -139,6 +157,8 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             </dl>
           </CardBody>
         </Card>
+        {can("write") ? <PortalCard clientId={client.id} initialUrl={portalLink(client)} /> : null}
+        </div>
       </div>
     </>
   );

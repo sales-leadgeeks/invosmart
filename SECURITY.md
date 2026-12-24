@@ -167,10 +167,25 @@ the routes are open when it is unset.
 
 ### Public links
 
-- Invoice share links are HMAC-SHA256 tokens over the invoice id and an expiry
-  (default 7 days), keyed with `INVOICE_SHARE_SECRET`, falling back to
-  `NEXTAUTH_SECRET` (`lib/invoice-delivery.ts`). Production refuses to issue
-  links when neither is set.
+- Whoever has a link has its access, so every link names one resource and
+  expires. Tokens are HMAC-SHA256 over the payload, keyed with
+  `INVOICE_SHARE_SECRET`, falling back to `NEXTAUTH_SECRET`
+  (`lib/signed-links.ts`). Production refuses to issue links when neither is
+  set. Wrong, expired, foreign and ended tokens all answer `404`.
+
+  | Link | Opens | Lasts | Ends early |
+  |---|---|---|---|
+  | `/share/<invoice>` | One invoice, its PDF and receipts, and payment | 30 days, and 30 days past the due date, from an email; 7 days from the portal | – |
+  | `/share/quotes/<quote>` | One quote, its PDF, and the answer | 90 days; answering ends at the quote's own date | Deleting the quote |
+  | `/share/clients/<client>` | All issued invoices, the balance, open quotes and statements of one client | 365 days | "Replace link" on the client page (`Client.portalVersion` is part of the token) |
+
+- Pages behind a link are not indexed, send no referrer, and their files are
+  `private, no-store`. Drafts are never shown on the portal.
+- A client answers a quote through `POST /api/share/quote-decision`
+  (`app/api/share/quote-decision/route.ts`). The token in the body is the only
+  credential and is checked before the database is read; the answer must name
+  the revision the client was shown, and the quote row is locked while it is
+  recorded.
 - The share page can start a checkout through `POST /api/share/checkout`
   (`app/api/share/checkout/route.ts`). The token is the only credential: no
   session or cookie is read. Checks, in order: per-instance IP rate limit

@@ -32,6 +32,10 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Invoices | view, list, PDF, export | ✅ | ✅ | ✅ | ✅ | `lib/invoices/get-invoice.ts:62`, `app/api/invoices/route.ts` (GET), `app/api/invoices/[id]/pdf/route.ts`, `app/api/invoices/export/route.ts` (`canReadWorkspace`) |
 | Invoices | create, edit, issue, delete drafts, void, duplicate, bulk actions, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/**` (`workspaceRoute` with `write`) |
 | Invoices | record or remove a manual payment, create a credit note | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/[id]/payments`, `[id]/credit-notes` (`write`) |
+| Quotes | view, list, PDF | ✅ | ✅ | ✅ | ✅ | `app/api/quotes/**` (`read`) |
+| Quotes | create, edit, send, record an answer, convert, delete | ✅ | ✅ | ✅ | ❌ | same routes (`write`) |
+| Client portal | copy or replace the link | ✅ | ✅ | ✅ | ❌ | `app/api/clients/[id]/portal/route.ts` (`write`) |
+| Client statement | download | ✅ | ✅ | ✅ | ✅ | `app/api/clients/[id]/statement/route.ts` (`read`) |
 | Recurring invoices | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/recurring/**` (`read`) |
 | Recurring invoices | create, edit, pause, delete | ✅ | ✅ | ✅ | ❌ | same routes (`write`) |
 | Clients | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/clients/route.ts`, `app/api/clients/[id]/route.ts` (GET, `canReadWorkspace`) |

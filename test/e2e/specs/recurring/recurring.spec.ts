@@ -78,7 +78,7 @@ test(
     await page.getByRole("button", { name: "Repeat on a schedule" }).click();
     const form = new InvoiceFormPage(page);
     await expect(form.client).toHaveValue(invoice.client);
-    await expect(form.itemPrice()).toHaveValue("250.000");
+    await expect(form.itemPrice()).toHaveValue("250000");
     await page.getByLabel("Repeats").selectOption({ label: "Every 3 months" });
     // Automatic sending needs a saved client; this one is only a name.
     await page.getByLabel("Email each invoice automatically").check();

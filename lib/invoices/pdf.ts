@@ -5,7 +5,8 @@ import { readLineItems } from "@/lib/invoices/documents";
 import { documentLocale, documentRelations, documentTimeZone, issuerOf, type Issuer } from "@/lib/invoices/issuer";
 import { balanceDue } from "@/lib/invoices/ledger";
 import { safeRequest } from "@/lib/net/safe-request";
-import { renderDocumentPdf, type PdfIssuer } from "@/lib/pdf/document";
+import { renderDocumentPdf } from "@/lib/pdf/document";
+import type { PdfIssuer, PdfRecipient } from "@/lib/pdf/header";
 import type { InvoiceStatusValue } from "@/lib/schemas";
 import { readTaxLines } from "@/lib/tax";
 
@@ -22,6 +23,16 @@ export const loadLogo = async (logoUrl: string | null): Promise<Uint8Array | nul
 
 export const pdfIssuer = async ({ logoUrl, ...issuer }: Issuer): Promise<PdfIssuer> => ({ ...issuer, logo: await loadLogo(logoUrl) });
 
+type Recipient = { client: string; client_rel: { company: string | null; address: string | null; email: string | null; taxId: string | null } | null };
+
+export const pdfRecipient = ({ client, client_rel: details }: Recipient): PdfRecipient => ({
+  name: client,
+  company: details?.company,
+  address: details?.address,
+  email: details?.email,
+  taxId: details?.taxId,
+});
+
 export const loadInvoiceDocument = (db: Pick<Db, "invoice">, where: { id: string; organizationId?: string; userId?: string }) =>
   db.invoice.findFirst({ where, include: documentRelations });
 
@@ -32,7 +43,6 @@ export const renderInvoicePdf = async (invoice: InvoiceDocument): Promise<Uint8A
   const timeZone = documentTimeZone(invoice);
   const t = createTranslator(locale);
   const format = createFormatter(locale, timeZone);
-  const client = invoice.client_rel;
   return renderDocumentPdf({
     title: t("pdf.invoice"),
     number: invoice.number,
@@ -40,7 +50,7 @@ export const renderInvoicePdf = async (invoice: InvoiceDocument): Promise<Uint8A
     timeZone,
     status: t(`invoices.status.${invoice.status.toLowerCase() as Lowercase<InvoiceStatusValue>}`),
     issuer: await pdfIssuer(issuerOf(invoice)),
-    recipient: { name: invoice.client, company: client?.company, address: client?.address, email: client?.email, taxId: client?.taxId },
+    recipient: pdfRecipient(invoice),
     facts: [
       { label: t("invoices.issueDate"), value: format.date(invoice.issuedAt) },
       ...(invoice.dueAt ? [{ label: t("invoices.dueDate"), value: format.date(invoice.dueAt) }] : []),
@@ -75,14 +85,13 @@ export const renderCreditNotePdf = async (invoice: InvoiceDocument, creditNote: 
   const timeZone = documentTimeZone(invoice);
   const t = createTranslator(locale);
   const format = createFormatter(locale, timeZone);
-  const client = invoice.client_rel;
   return renderDocumentPdf({
     title: t("pdf.creditNote"),
     number: creditNote.number,
     locale,
     timeZone,
     issuer: await pdfIssuer(issuerOf(invoice)),
-    recipient: { name: invoice.client, company: client?.company, address: client?.address, email: client?.email, taxId: client?.taxId },
+    recipient: pdfRecipient(invoice),
     facts: [
       { label: t("invoices.issueDate"), value: format.date(creditNote.issuedAt) },
       { label: t("pdf.forInvoice"), value: invoice.number },

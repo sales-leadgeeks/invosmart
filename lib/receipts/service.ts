@@ -69,26 +69,18 @@ export async function createReceipt(
   return { receipt, receiptNo: receipt.receiptNo, verifyToken };
 }
 
+const receiptRelations = { payment: { include: { invoice: { include: documentRelations } } } } as const;
+
 export async function getReceipt(db: DbTx, id: string, organizationId?: string | null) {
-  const query = {
-    include: {
-      payment: {
-        include: { invoice: { include: documentRelations } },
-      },
-    },
-  } as const;
+  return db.receipt.findFirst({
+    where: { id, ...(organizationId ? { payment: { invoice: { organizationId } } } : {}) },
+    include: receiptRelations,
+  });
+}
 
-  if (organizationId) {
-    return db.receipt.findFirst({
-      where: {
-        id,
-        payment: { invoice: { organizationId } },
-      },
-      ...query,
-    });
-  }
-
-  return db.receipt.findUnique({ where: { id }, ...query });
+/** A receipt for whoever may see the invoice it belongs to. */
+export async function findInvoiceReceipt(db: DbTx, id: string, invoiceId: string) {
+  return db.receipt.findFirst({ where: { id, payment: { invoiceId } }, include: receiptRelations });
 }
 
 export function generateVerifyToken(): string {

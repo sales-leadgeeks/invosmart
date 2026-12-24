@@ -19,7 +19,7 @@ test(
   async ({ isolatedUser }) => {
     const { page, api, user } = isolatedUser;
     await page.goto("/app/settings/workspace");
-    await expect(page.getByText("PPN", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^PPN\s*11%$/)).toBeVisible();
 
     await page.getByLabel("Address").fill("Jl. Merdeka 1\nJakarta");
     await page.getByLabel("Time zone").selectOption("Asia/Makassar");
@@ -32,7 +32,7 @@ test(
     await page.getByLabel("Rate (%)").fill("5");
     await page.getByLabel("Default for new invoices").last().check();
     await page.getByRole("button", { name: "Add tax" }).click();
-    await expect(page.getByText("Service", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Service\s*5%$/)).toBeVisible();
 
     const form = new InvoiceFormPage(page);
     await form.goto();
@@ -42,7 +42,7 @@ test(
     await page.goto("/app/settings/workspace");
     await page.getByRole("button", { name: /Archive/ }).last().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
-    await expect(page.getByText("Service", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/^Service\s*5%$/)).toHaveCount(0);
   },
 );
 

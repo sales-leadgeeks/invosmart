@@ -214,7 +214,7 @@ export const sendReminderEmail: ReminderProvider = async ({ occurrence, delivery
     };
   }
 
-  const email = buildInvoiceEmail({ kind: "reminder", ...invoiceEmailContent(invoice), ...invoiceLinks(invoice.id) });
+  const email = buildInvoiceEmail({ kind: "reminder", ...invoiceEmailContent(invoice), ...invoiceLinks(invoice) });
   const result = await sendEmail({
     to: recipient,
     ...email,

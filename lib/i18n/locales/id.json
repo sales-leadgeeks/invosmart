@@ -39,7 +39,8 @@
     "language": "Bahasa",
     "unexpectedError": "Terjadi kesalahan. Silakan coba lagi.",
     "networkError": "Tidak terhubung ke server. Periksa jaringan Anda lalu coba lagi.",
-    "actions": "Tindakan"
+    "actions": "Tindakan",
+    "copyFailed": "Browser Anda tidak mengizinkan penyalinan"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -96,7 +97,8 @@
     "menu": "Menu",
     "skipToContent": "Langsung ke konten",
     "invoices": "Invoice",
-    "recurring": "Berulang"
+    "recurring": "Berulang",
+    "quotes": "Penawaran"
   },
   "settings": {
     "language": {
@@ -252,6 +254,13 @@
       "amount": "Jumlah",
       "pay": "Bayar invoice",
       "view": "Lihat invoice"
+    },
+    "quote": {
+      "subject": "Penawaran #{number} dari {issuer}",
+      "heading": "Penawaran {number}",
+      "intro": "{issuer} mengirim penawaran untuk Anda. Buka untuk membaca detailnya, lalu setujui atau tolak.",
+      "validLabel": "Penawaran berlaku sampai",
+      "view": "Lihat dan jawab"
     }
   },
   "meta": {
@@ -357,7 +366,14 @@
     "AUTO_SEND_NEEDS_EMAIL": "Pengiriman otomatis perlu klien tersimpan dengan alamat email.",
     "RECURRING_ENDED": "Jadwal ini sudah selesai. Ubah tanggalnya untuk memulai lagi.",
     "RECURRING_INVOICE_NOT_FOUND": "Jadwal ini sudah tidak ada.",
-    "WORKSPACE_REQUIRED": "Ini memerlukan workspace."
+    "WORKSPACE_REQUIRED": "Ini memerlukan workspace.",
+    "QUOTE_NOT_FOUND": "Penawaran tidak ada atau tautannya tidak berfungsi lagi.",
+    "QUOTE_ACCEPTED": "Penawaran yang disetujui tidak bisa diubah.",
+    "QUOTE_NOT_OPEN": "Penawaran ini tidak sedang menunggu jawaban.",
+    "QUOTE_CHANGED": "Penawaran berubah sejak Anda membukanya. Muat ulang halaman dan baca kembali.",
+    "QUOTE_EXPIRED": "Penawaran ini sudah kedaluwarsa.",
+    "QUOTE_NOT_ACCEPTED": "Hanya penawaran yang disetujui yang bisa menjadi invoice.",
+    "INVALID_PERIOD": "Pilih periode yang benar."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -482,7 +498,9 @@
     "invoiceTotal": "Total invoice",
     "amountReceived": "Jumlah diterima",
     "paidStamp": "Lunas",
-    "verifyAt": "Periksa keaslian kuitansi ini:"
+    "verifyAt": "Periksa keaslian kuitansi ini:",
+    "quote": "Penawaran",
+    "quoteFor": "Untuk"
   },
   "share": {
     "title": "Invoice",
@@ -493,7 +511,20 @@
     "paymentProcessing": "Pembayaran Anda sudah diterima atau sedang diproses. Halaman ini diperbarui setelah penyedia mengonfirmasi.",
     "paymentPending": "Pembayaran Anda masih tertunda. Halaman ini diperbarui setelah penyedia mengonfirmasi.",
     "paymentCancelled": "Pembayaran dibatalkan. Anda bisa mencoba lagi di bawah.",
-    "poweredBy": "Dikirim dengan InvoSmart"
+    "poweredBy": "Dikirim dengan InvoSmart",
+    "copyLink": "Salin tautan",
+    "invalidTitle": "Tautan ini tidak berfungsi",
+    "invalidDescription": "Tautan mungkin sudah kedaluwarsa atau diganti. Minta tautan baru kepada pengirim.",
+    "receipt": "Kuitansi {number}",
+    "answer": "Jawaban Anda",
+    "yourName": "Nama Anda",
+    "nameRequired": "Isi nama Anda",
+    "accept": "Setujui penawaran",
+    "decline": "Tolak",
+    "confirmDecline": "Tolak penawaran",
+    "quoteAccepted": "Penawaran ini sudah disetujui",
+    "quoteDeclined": "Penawaran ini ditolak",
+    "quoteExpired": "Penawaran ini sudah kedaluwarsa. Hubungi {issuer} untuk penawaran baru."
   },
   "templates": {
     "title": "Template invoice",
@@ -624,5 +655,81 @@
     "deleteDescription": "Tidak ada invoice baru yang dibuat. Yang sudah ada tetap tersimpan.",
     "deleted": "Jadwal dihapus",
     "makeRecurring": "Ulangi sesuai jadwal"
+  },
+  "portal": {
+    "title": "Portal klien",
+    "description": "Satu tautan tempat klien ini melihat invoice, sisa tagihan, dan kuitansi, membayar online, serta mengunduh rekening tagihan. Siapa pun yang memiliki tautan bisa membukanya.",
+    "open": "Buka",
+    "reset": "Ganti tautan",
+    "resetTitle": "Ganti tautan portal?",
+    "resetDescription": "Tautan yang pernah Anda bagikan tidak berfungsi lagi. Kirim tautan baru kepada klien.",
+    "resetDone": "Tautan sudah diganti",
+    "balance": "Yang harus dibayar",
+    "openQuotes": "Penawaran yang menunggu jawaban Anda",
+    "noInvoices": "Belum ada invoice"
+  },
+  "statement": {
+    "title": "Rekening tagihan",
+    "from": "Dari",
+    "to": "Sampai",
+    "download": "Unduh rekening tagihan",
+    "date": "Tanggal",
+    "entry": "Keterangan",
+    "balance": "Saldo",
+    "period": "Periode",
+    "opening": "Saldo awal",
+    "closing": "Saldo akhir",
+    "kinds": {
+      "invoice": "Invoice {reference}",
+      "payment": "Pembayaran {reference}",
+      "creditNote": "Nota kredit {reference}"
+    },
+    "for": "Rekening atas nama"
+  },
+  "quotes": {
+    "title": "Penawaran",
+    "description": "Penawaran yang disetujui atau ditolak klien lewat tautan.",
+    "new": "Penawaran baru",
+    "edit": "Ubah penawaran",
+    "editTitle": "Ubah penawaran {number}",
+    "empty": "Belum ada penawaran",
+    "emptyDescription": "Kirim penawaran lebih dulu. Setelah klien setuju, ubah menjadi invoice dengan satu klik.",
+    "search": "Cari nomor atau klien",
+    "number": "Nomor",
+    "issuedOn": "Tanggal penawaran",
+    "validUntil": "Berlaku sampai",
+    "expiresBeforeIssue": "Masa berlaku berakhir sebelum tanggal penawaran",
+    "save": "Simpan penawaran",
+    "saved": "Penawaran disimpan",
+    "editSentNotice": "Klien sudah memiliki tautannya. Mereka akan melihat perubahan Anda dan hanya bisa menyetujui versi baru.",
+    "states": {
+      "DRAFT": "Draf",
+      "SENT": "Terkirim",
+      "ACCEPTED": "Disetujui",
+      "DECLINED": "Ditolak",
+      "EXPIRED": "Kedaluwarsa"
+    },
+    "sentAt": "Dikirim pada",
+    "sentTo": "Dikirim ke",
+    "invoice": "Invoice",
+    "acceptedOn": "Disetujui pada {date}",
+    "declinedOn": "Ditolak pada {date}",
+    "answeredBy": "Dijawab oleh {name} lewat tautan.",
+    "answerRecorded": "Dicatat oleh anggota tim.",
+    "expiredNotice": "Klien tidak bisa lagi menyetujui penawaran ini. Ubah untuk menetapkan tanggal baru.",
+    "sendTitle": "Kirim penawaran",
+    "sent": "Penawaran terkirim",
+    "markSentDescription": "Gunakan jika Anda membagikan tautannya sendiri. Setelah itu klien bisa membuka dan menjawab penawaran.",
+    "markAccepted": "Tandai disetujui",
+    "markAcceptedDescription": "Gunakan jika klien menyetujui di luar InvoSmart. Penawaran yang disetujui tidak bisa diubah lagi.",
+    "markDeclined": "Tandai ditolak",
+    "declineReason": "Alasan",
+    "answerSaved": "Jawaban disimpan",
+    "convert": "Buat invoice",
+    "converted": "Invoice dibuat dari penawaran",
+    "openInvoice": "Buka invoice",
+    "deleteTitle": "Hapus penawaran {number}?",
+    "deleteDescription": "Tautan klien tidak berfungsi lagi. Tindakan ini tidak bisa dibatalkan.",
+    "deleted": "Penawaran dihapus"
   }
 }

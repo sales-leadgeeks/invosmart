@@ -16,28 +16,35 @@ export function DocumentLines({ items, currency }: { items: LineInput[]; currenc
       <thead>
         <tr>
           <Th>{t("documents.itemName")}</Th>
-          <Th numeric>{t("documents.quantity")}</Th>
-          <Th numeric>{t("documents.price")}</Th>
-          {discounted ? <Th numeric>{t("documents.discount")}</Th> : null}
-          {taxed ? <Th>{t("documents.tax")}</Th> : null}
+          <Th numeric className="max-sm:hidden">{t("documents.quantity")}</Th>
+          <Th numeric className="max-sm:hidden">{t("documents.price")}</Th>
+          {discounted ? <Th numeric className="max-sm:hidden">{t("documents.discount")}</Th> : null}
+          {taxed ? <Th className="max-sm:hidden">{t("documents.tax")}</Th> : null}
           <Th numeric>{t("documents.amount")}</Th>
         </tr>
       </thead>
       <tbody>
-        {items.map((item, index) => (
-          <Tr key={index}>
-            <Td className="min-w-40 whitespace-pre-line">{item.name}</Td>
-            <Td numeric>{item.qty}</Td>
-            <Td numeric>{formatMoney(item.price, currency)}</Td>
-            {discounted ? (
-              <Td numeric>
-                {item.discount ? (item.discount.type === "PERCENT" ? formatRate(item.discount.value) : formatMoney(item.discount.value, currency)) : "–"}
+        {items.map((item, index) => {
+          const price = formatMoney(item.price, currency);
+          const discount = item.discount ? (item.discount.type === "PERCENT" ? formatRate(item.discount.value) : formatMoney(item.discount.value, currency)) : null;
+          const taxes = item.taxes?.map((tax) => `${tax.name} ${formatRate(tax.rateBps)}`).join(", ");
+          return (
+            <Tr key={index}>
+              <Td className="whitespace-pre-line">
+                {item.name}
+                {/* On phones the columns that are hidden below fold into one line. */}
+                <span className="block text-xs text-muted sm:hidden">
+                  {[`${item.qty} × ${price}`, discount && `${t("documents.discount")} ${discount}`, taxes].filter(Boolean).join(" · ")}
+                </span>
               </Td>
-            ) : null}
-            {taxed ? <Td>{item.taxes?.map((tax) => `${tax.name} ${formatRate(tax.rateBps)}`).join(", ") || "–"}</Td> : null}
-            <Td numeric>{formatMoney(lines[index], currency)}</Td>
-          </Tr>
-        ))}
+              <Td numeric className="max-sm:hidden">{item.qty}</Td>
+              <Td numeric className="max-sm:hidden">{price}</Td>
+              {discounted ? <Td numeric className="max-sm:hidden">{discount ?? "–"}</Td> : null}
+              {taxed ? <Td className="max-sm:hidden">{taxes || "–"}</Td> : null}
+              <Td numeric className="whitespace-nowrap">{formatMoney(lines[index], currency)}</Td>
+            </Tr>
+          );
+        })}
       </tbody>
     </Table>
   );

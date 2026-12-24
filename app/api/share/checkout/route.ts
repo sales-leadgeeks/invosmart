@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { rateLimit } from '@/lib/rate-limit';
 import {
-  assertInvoiceShareSecretConfigured,
   buildInvoiceShareUrl,
   verifyInvoiceShareToken,
 } from '@/lib/invoice-delivery';
+import { assertLinkSecretConfigured } from '@/lib/signed-links';
 import { isStripeConfigured } from '@/lib/payments/stripe';
 import { PAYMENT_PROVIDERS, isInvoicePayable } from '@/lib/payments/lifecycle';
 import {
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
   const { invoiceId, token, provider } = parsed.data;
 
   try {
-    assertInvoiceShareSecretConfigured();
+    assertLinkSecretConfigured();
   } catch {
     return json({ error: 'Payment links are not available' }, 503);
   }

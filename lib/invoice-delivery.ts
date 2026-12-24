@@ -1,7 +1,6 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { readSignedPayload, signPayload } from "@/lib/signed-links";
 
 const DEFAULT_EXPIRY_SECONDS = 7 * 24 * 60 * 60;
-const LOCAL_SHARE_SECRET = "invosmart-local-invoice-share-secret";
 
 /**
  * Delivery state is intentionally kept in the legacy Json field for now. The
@@ -298,35 +297,10 @@ export const applyInvoiceDeliveryStatusUpdate = (
   return { entries, matched: true, duplicate: false };
 };
 
-const getShareSecret = () => {
-  const configured = process.env.INVOICE_SHARE_SECRET?.trim() || process.env.NEXTAUTH_SECRET?.trim();
-  if (configured) return configured;
-
-  // A development fallback keeps local previews and tests usable. Production
-  // must always provide a secret so links cannot be forged after deployment.
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("INVOICE_SHARE_SECRET or NEXTAUTH_SECRET must be configured in production");
-  }
-  return LOCAL_SHARE_SECRET;
-};
-
 /**
- * Throws when no share secret is configured in production.
- * `verifyInvoiceShareToken` swallows that error and returns null, so callers
- * that must tell "misconfigured" (503) apart from "bad token" (404) call this
- * first.
+ * Create a stateless, tamper-evident invoice access token. Its format predates
+ * lib/signed-links.ts and stays, so links that were already sent keep working.
  */
-export const assertInvoiceShareSecretConfigured = (): void => {
-  getShareSecret();
-};
-
-const encode = (value: string) => Buffer.from(value, "utf8").toString("base64url");
-const decode = (value: string) => Buffer.from(value, "base64url").toString("utf8");
-
-const sign = (payload: string) =>
-  createHmac("sha256", getShareSecret()).update(payload).digest("base64url");
-
-/** Create a stateless, tamper-evident invoice access token. */
 export const createInvoiceShareToken = (
   invoiceId: string,
   expiresInSeconds = DEFAULT_EXPIRY_SECONDS,
@@ -335,15 +309,7 @@ export const createInvoiceShareToken = (
   if (!invoiceId || !Number.isFinite(expiresInSeconds) || expiresInSeconds <= 0) {
     throw new Error("Invalid invoice share token input");
   }
-
-  const payload = encode(
-    JSON.stringify({
-      v: 1,
-      id: invoiceId,
-      exp: nowSeconds + Math.floor(expiresInSeconds),
-    }),
-  );
-  return `${payload}.${sign(payload)}`;
+  return signPayload({ v: 1, id: invoiceId, exp: nowSeconds + Math.floor(expiresInSeconds) });
 };
 
 export type VerifiedInvoiceShareToken = {
@@ -357,33 +323,18 @@ export const verifyInvoiceShareToken = (
   invoiceId: string,
   nowSeconds = Math.floor(Date.now() / 1000),
 ): VerifiedInvoiceShareToken | null => {
-  if (!token || !invoiceId) return null;
-
-  try {
-    const [payload, signature] = token.split(".");
-    if (!payload || !signature || token.split(".").length !== 2) return null;
-
-    const expected = Buffer.from(sign(payload), "base64url");
-    const received = Buffer.from(signature, "base64url");
-    if (expected.length !== received.length || !timingSafeEqual(expected, received)) {
-      return null;
-    }
-
-    const parsed = JSON.parse(decode(payload)) as { v?: unknown; id?: unknown; exp?: unknown };
-    if (
-      parsed.v !== 1 ||
-      parsed.id !== invoiceId ||
-      typeof parsed.exp !== "number" ||
-      !Number.isSafeInteger(parsed.exp) ||
-      parsed.exp <= nowSeconds
-    ) {
-      return null;
-    }
-
-    return { invoiceId, expiresAt: parsed.exp };
-  } catch {
+  if (!invoiceId) return null;
+  const payload = readSignedPayload(token);
+  if (
+    payload?.v !== 1 ||
+    payload.id !== invoiceId ||
+    typeof payload.exp !== "number" ||
+    !Number.isSafeInteger(payload.exp) ||
+    payload.exp <= nowSeconds
+  ) {
     return null;
   }
+  return { invoiceId, expiresAt: payload.exp };
 };
 
 export const buildInvoiceShareUrl = (baseUrl: string, invoiceId: string, token: string) => {
