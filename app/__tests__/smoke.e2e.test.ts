@@ -5,6 +5,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearRateLimiters } from "@/lib/rate-limit";
 
+import { actAsMember } from "@/test/helpers/member";
+
 vi.mock("@/lib/db", async () => {
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient();
@@ -74,8 +76,7 @@ describe("Smoke tests for critical routes", () => {
     } as never);
 
     db.invoice.groupBy.mockResolvedValueOnce([{ currency: "IDR", _count: { _all: 1 } }] as never);
-    db.user.findUnique.mockResolvedValue({ id: "user-1", activeOrganizationId: "org-1" } as never);
-    db.membership.findUnique.mockResolvedValue({ id: "m-1", organizationId: "org-1", userId: "user-1", role: "OWNER" } as never);
+    actAsMember(db);
     // The database adds the amounts up (test/integration/db/insight.test.ts checks them).
     db.$queryRaw.mockResolvedValue([] as never);
 
@@ -92,6 +93,7 @@ describe("Smoke tests for critical routes", () => {
       expires: new Date("2025-01-01T00:00:00.000Z").toISOString(),
     } as never);
 
+    actAsMember(db);
     db.invoice.findMany.mockResolvedValueOnce([]);
     db.invoice.groupBy.mockResolvedValue([]);
 

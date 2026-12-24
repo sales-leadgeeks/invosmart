@@ -26,9 +26,11 @@ export const isInvoiceOverdue = ({ status: value, dueAt }: InvoiceForStatus, now
 export const markOverdueInvoices = async (db: Db, scope: Prisma.InvoiceWhereInput, now: Date = new Date()): Promise<number> => {
   const where = { ...scope, dueAt: { lt: now }, status: { in: [...NOT_YET_OVERDUE] } };
   // Nearly always there is nothing to do; then no transaction is opened.
-  if (!(await db.invoice.findFirst({ where, select: { id: true } }))) return 0;
+  const due = await db.invoice.findMany({ where, select: { id: true }, orderBy: { id: "asc" }, take: MAX_OVERDUE_BATCH });
+  if (due.length === 0) return 0;
   return db.$transaction(async (tx) => {
-    const changed = await tx.invoice.updateManyAndReturn({ where, data: { status: "OVERDUE" }, limit: MAX_OVERDUE_BATCH });
+    // The status is part of the update itself, so of two runs at once only one changes a row.
+    const changed = await tx.invoice.updateManyAndReturn({ where: { id: { in: due.map(({ id }) => id) }, status: where.status }, data: { status: "OVERDUE" } });
     for (const [organizationId, invoices] of Map.groupBy(changed, (invoice) => invoice.organizationId)) {
       if (organizationId) await recordOverdue(tx, organizationId, invoices, now);
     }

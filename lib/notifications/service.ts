@@ -58,8 +58,6 @@ export const listNotifications = async (db: Pick<DbTx, "notification">, reader: 
   return { notifications: rows.slice(0, take), nextCursor: rows.length > take ? rows[take - 1].id : null };
 };
 
-export type NotificationRow = Awaited<ReturnType<typeof listNotifications>>["notifications"][number];
-
 export const countUnread = (db: Pick<DbTx, "notification">, reader: Reader): Promise<number> =>
   db.notification.count({ where: { ...reader, readAt: null } });
 

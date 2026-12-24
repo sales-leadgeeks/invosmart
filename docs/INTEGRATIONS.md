@@ -16,12 +16,12 @@ not repeated here.
 | System | Direction | Required in production | If not configured |
 |---|---|---|---|
 | Stripe | Out (checkout) + in (webhook) | If Stripe checkout is offered | Checkout and webhook return `503` |
-| Midtrans | Out (Snap) + in (notification) | If Midtrans checkout is offered | Checkout fails with `500`; notifications fail the signature check (`403`) |
+| Midtrans | Out (Snap) + in (notification) | If Midtrans checkout is offered | Checkout returns `503`; notifications fail the signature check (`403`) |
 | Resend | Out (email) + in (webhook) | Yes, for all email | Sending answers `503 EMAIL_NOT_CONFIGURED`; webhook returns `400` |
 | WhatsApp Cloud API | Out + in (webhook) | No | The channel cannot be chosen; reminders on it are skipped |
 | Customer webhooks | Out | No | The settings page says that they are not set up |
 | Google OAuth | In (sign-in) | No | Google sign-in is not offered |
-| Gemini / OpenAI | Out | For AI features | AI routes throw (no key) |
+| Gemini / OpenAI | Out | For AI features | AI routes answer `503 AI_NOT_CONFIGURED`; the pages say so |
 | Upstash Redis / Vercel KV | Out | Yes | Rate limits, idempotency, caches and the agent stream fall back to process memory |
 | Sentry | Out | Recommended | No error reporting |
 | PostHog | Out | Recommended | No analytics; no performance page, recommendations or measured results |
@@ -143,8 +143,9 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - `app/api/payments/midtrans/notification/route.ts`
   - `lib/security/csp.ts`: Snap script and frame hosts
 - **Env**: `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`,
-  `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`. A client key starting with `SB-Mid`
-  selects the sandbox hosts; anything else selects production.
+  `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`. Keys starting with `SB-Mid` select the
+  sandbox, anything else production: the server key for the API, the client key
+  for the popup. Always take both from the same environment.
 - **Webhook**: `POST /api/payments/midtrans/notification`. Set it as the
   notification URL in the Midtrans dashboard. It is exempt from CSRF.
   - Verification: SHA-512 of `order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY`
@@ -198,7 +199,7 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 
 - **Numbers**: `Client.phone` is turned into digits with a country code. A number that starts with 0 is read as Indonesian (0812… becomes 62812…).
 - **Webhook**: `GET` and `POST /api/webhooks/whatsapp`, field `messages`, with `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET`. Without it a message counts as sent even when it does not arrive.
-- **Verified against**: the message and webhook formats of Meta's published Node SDK, and the local provider stub. A real account has not been used; see the go-live checklist.
+- **Verified against**: the message and webhook formats of Meta's published Node SDK, and the local provider stub. A real account has not been used; see the [go-live checklist](DEPLOYMENT.md#go-live-checklist).
 
 ## Webhooks to customers
 

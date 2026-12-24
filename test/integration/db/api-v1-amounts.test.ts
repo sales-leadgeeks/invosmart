@@ -30,12 +30,12 @@ const connect = async () => {
   return {
     ...workspace,
     post: (body: unknown) =>
-      postInvoice(request("/api/v1/invoices", { method: "POST", body, headers: { authorization, "idempotency-key": uid() } })),
+      postInvoice(request("/api/v1/invoices", { method: "POST", body, headers: { authorization, "idempotency-key": uid() } }), routeParams({})),
     patch: (invoiceId: string, body: unknown) =>
       PATCH(request(`/api/v1/invoices/${invoiceId}`, { method: "PATCH", body, headers: { authorization } }), routeParams({ id: invoiceId })),
     get: (invoiceId: string) => GET(request(`/api/v1/invoices/${invoiceId}`, { headers: { authorization } }), routeParams({ id: invoiceId })),
-    list: () => listInvoices(request("/api/v1/invoices", { headers: { authorization } })),
-    clients: () => listClients(request("/api/v1/clients", { headers: { authorization } })),
+    list: () => listInvoices(request("/api/v1/invoices", { headers: { authorization } }), routeParams({})),
+    clients: () => listClients(request("/api/v1/clients", { headers: { authorization } }), routeParams({})),
   };
 };
 

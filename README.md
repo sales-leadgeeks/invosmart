@@ -40,18 +40,31 @@ Before you begin, ensure you have met the following requirements:
 
 ## ⚡ Quick Start
 
-Follow these steps to get the project up and running locally on dev port **1234**:
+With Node.js 24, and nothing else installed:
 
 ```bash
 git clone <repo>
 cd invosmart
 npm install
-cp .env.example .env
-# Edit .env with your specific values
-npx prisma migrate dev  # Run Prisma migrations
-npm run db:seed         # Optional: seed sample data
-npm run dev      # → http://localhost:1234
+npm run local    # → http://localhost:1234
 ```
+
+`npm run local` creates `.env` with new secrets, starts a database in
+`.local/db` (PGlite, no PostgreSQL needed), applies the migrations, fills in demo
+data and starts the app. Sign in as `demo@example.com` with the password
+`demo-invosmart`. Delete `.local` to start over.
+
+To use your own PostgreSQL instead:
+
+```bash
+cp .env.example .env    # then set DATABASE_URL and the secrets
+npx prisma migrate dev
+npm run db:seed         # Optional: the same demo data
+npm run dev
+```
+
+Going to production: the
+[go-live checklist](./docs/DEPLOYMENT.md#go-live-checklist).
 
 ---
 
@@ -68,6 +81,7 @@ npm run dev      # → http://localhost:1234
 | `test:e2e:smoke` | `npm run test:e2e:smoke` | Playwright `@smoke` subset |
 | `test:e2e:contract` | `npm run test:e2e:contract` | No-DB contract gate (app server only) |
 | `test:e2e:staging` | `npm run test:e2e:staging` | `@staging` specs against `PLAYWRIGHT_BASE_URL` |
+| `test:coverage` | `npm run test:coverage` | Unit and integration tests together, with coverage thresholds |
 | `test:integration` | `npm run test:integration` | Vitest DB integration layer |
 | `e2e:build` | `npm run e2e:build` | Production build for e2e (see below) |
 | `e2e:db` | `npm run e2e:db` | In-memory PGlite Postgres server for e2e |
@@ -76,8 +90,8 @@ npm run dev      # → http://localhost:1234
 | `e2e:report` | `npm run e2e:report` | Open the Playwright HTML report |
 | `db:push` | `npm run db:push` | Push Prisma schema to database |
 | `db:studio` | `npm run db:studio` | Open Prisma Studio GUI |
-| `db:seed` | `npm run db:seed` | Seed database |
-| `qa:lighthouse` | `npm run qa:lighthouse` | Run Lighthouse audit |
+| `local` | `npm run local` | Database, migrations, demo data and dev server in one command |
+| `db:seed` | `npm run db:seed` | Create the demo account and its data, once |
 | `release` | `npm run release` | Trigger semantic release |
 
 ---

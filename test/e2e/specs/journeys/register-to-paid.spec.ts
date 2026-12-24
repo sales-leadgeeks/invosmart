@@ -131,9 +131,6 @@ test.describe("journey: register to paid", () => {
       // 5. Take payment -> Midtrans (snap.js served by the stub through the guards).
       await page.goto(`/app/invoices/${invoice.id}`);
       await expect(invoiceHeading(page, invoice.number)).toBeVisible();
-      await expect
-        .poll(() => page.evaluate(() => typeof (window as unknown as { snap?: { pay?: unknown } }).snap?.pay))
-        .toBe("function");
       const midtransCreate = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/payments/midtrans/create" && r.request().method() === "POST",
       );

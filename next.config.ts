@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   compress: true,
+  // Next streams the description and link preview into the body for clients it
+  // does not know as crawlers. Ours are ready at once, so everyone gets them in the head.
+  htmlLimitedBots: /.*/,
   images: {
     formats: ["image/avif", "image/webp"],
   },

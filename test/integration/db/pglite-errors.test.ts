@@ -7,6 +7,8 @@
 import { Prisma } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 
+import type { DbTx } from "@/lib/db";
+
 import { db, uid } from "./harness/fixtures";
 
 describe("pglite error handling over the socket server", () => {
@@ -30,7 +32,7 @@ describe("pglite error handling over the socket server", () => {
   it.each([
     [
       "model query",
-      (tx: Prisma.TransactionClient) => tx.user.count(),
+      (tx: DbTx) => tx.user.count(),
       (error: unknown) => {
         expect(error).toBeInstanceOf(Prisma.PrismaClientUnknownRequestError);
         expect(String((error as Error).message)).toMatch(/code: "25P02"/);
@@ -38,7 +40,7 @@ describe("pglite error handling over the socket server", () => {
     ],
     [
       "raw query",
-      (tx: Prisma.TransactionClient) => tx.$queryRaw`SELECT 1`,
+      (tx: DbTx) => tx.$queryRaw`SELECT 1`,
       (error: unknown) => {
         expect(error).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
         expect(error).toMatchObject({ code: "P2010", meta: { code: "25P02" } });

@@ -222,7 +222,8 @@ Set for every path in `next.config.ts`:
   (`SIGNED_LINK_PATHS`: `/share`, `/receipts`, `/auth`,
   `/app/workspace-invitations`). Add a new kind of signed link there.
 - Pages are `noindex` unless they opt in (`app/layout.tsx`,
-  `lib/site-metadata.ts`); only the landing page, privacy policy and terms do.
+  `lib/site-metadata.ts`); only the landing page, sign-in, registration,
+  privacy policy and terms do.
   API answers carry `X-Robots-Tag: noindex, nofollow`.
 - `Strict-Transport-Security: max-age=63072000` in production. It leaves out
   `includeSubDomains` and `preload`, because the app cannot know whether every

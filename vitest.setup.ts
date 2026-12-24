@@ -4,6 +4,8 @@ import React, { type AnchorHTMLAttributes, type PropsWithChildren } from "react"
 import "@testing-library/jest-dom";
 import { vi } from "vitest";
 
+import "./test/helpers/jsdom";
+
 // Node 22+ ships an experimental global Web Storage that can shadow jsdom's
 // localStorage/sessionStorage (https://github.com/vitest-dev/vitest/issues/10867).
 // When the global is missing or throws on access, restore jsdom's implementation.
@@ -80,25 +82,6 @@ vi.mock("next/font/google", () => ({
   Plus_Jakarta_Sans: () => ({ className: "", variable: "" }),
   Geist_Mono: () => ({ className: "", variable: "" }),
 }));
-
-// jsdom has no modal dialogs (https://github.com/jsdom/jsdom/issues/3294).
-if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.showModal) {
-  HTMLDialogElement.prototype.showModal = function showModal() {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function close() {
-    this.open = false;
-    this.dispatchEvent(new Event("close"));
-  };
-}
-
-class MockResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
-global.ResizeObserver = MockResizeObserver;
 
 vi.mock("framer-motion", () => {
   const createComponent = (tag: keyof HTMLElementTagNameMap) => {

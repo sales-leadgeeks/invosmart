@@ -1,4 +1,3 @@
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -10,16 +9,16 @@ import { isPlatformAdmin } from "@/lib/devtools/access";
 import { isEmailConfigured } from "@/lib/email/send";
 import { DEFAULT_DISPLAY_TIME_ZONE } from "@/lib/i18n/format";
 import { TimeZoneProvider } from "@/lib/i18n/time-zone";
-import { resolveWorkspaceContext, workspacePermissions } from "@/lib/workspaces";
-import { authOptions } from "@/server/auth";
+import { getPageSession, getPageWorkspace } from "@/lib/page-session";
+import { workspacePermissions } from "@/lib/workspaces";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const session = await getServerSession(authOptions);
+  const session = await getPageSession();
   const userId = session?.user?.id;
   if (!userId) redirect("/auth/login");
 
   const [context, memberships] = await Promise.all([
-    resolveWorkspaceContext(userId),
+    getPageWorkspace(userId),
     db.membership.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },

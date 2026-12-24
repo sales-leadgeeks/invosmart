@@ -1,18 +1,34 @@
-import * as Sentry from "@sentry/nextjs";
+import type { captureRouterTransitionStart } from "@sentry/nextjs";
 
-import { sentryPrivacy } from "./lib/monitoring/sentry-privacy";
-import { RELEASE_TAG } from "./lib/release";
+import { isSentryOn, loadSentry } from "./lib/monitoring/sentry-browser";
 
-const enabled =
-  process.env.NEXT_PUBLIC_ENABLE_TELEMETRY !== "false" && Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN);
+type RouterTransition = Parameters<typeof captureRouterTransitionStart>;
 
-Sentry.init({
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-  enabled,
-  release: RELEASE_TAG,
-  environment: process.env.NEXT_PUBLIC_SENTRY_ENV ?? process.env.NODE_ENV,
-  tracesSampleRate: 0.1,
-  ...sentryPrivacy,
-});
+let sentry: ReturnType<typeof loadSentry>;
 
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+if (isSentryOn) {
+  // Errors from before the SDK is there are kept and reported once it is.
+  const early: unknown[] = [];
+  const onError = (event: ErrorEvent) => early.push(event.error ?? event.message);
+  const onRejection = (event: PromiseRejectionEvent) => early.push(event.reason);
+  window.addEventListener("error", onError);
+  window.addEventListener("unhandledrejection", onRejection);
+
+  const start = () => {
+    sentry = loadSentry();
+    void sentry
+      ?.then(({ captureException }) => {
+        window.removeEventListener("error", onError);
+        window.removeEventListener("unhandledrejection", onRejection);
+        for (const error of early) captureException(error);
+      })
+      // Blocked by the network or an extension; the page does not need it.
+      .catch(() => undefined);
+  };
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start, { once: true });
+}
+
+export const onRouterTransitionStart = (...transition: RouterTransition): void => {
+  void sentry?.then(({ captureRouterTransitionStart }) => captureRouterTransitionStart(...transition)).catch(() => undefined);
+};

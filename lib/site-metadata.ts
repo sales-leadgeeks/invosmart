@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n/core";
 
 /** Pages for visitors: indexed and listed in the sitemap. Everything else is private or signed. */
-export const PUBLIC_PATHS = ["/", "/privacy", "/terms"] as const;
+export const PUBLIC_PATHS = ["/", "/auth/login", "/auth/register", "/privacy", "/terms"] as const;
 
 type PreviewInput = { title: string; description: string; locale: Locale };
 

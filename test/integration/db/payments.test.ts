@@ -1,18 +1,24 @@
 // PAY-INT-01 (settlement replay), PAY-INT-02 ("competing-webhooks"), PAY-INT-03
-// (refunds, cancellations and disputes at Midtrans) and PAY-INT-04 (the invoice changed).
+// (refunds, cancellations and disputes at Midtrans), PAY-INT-04 (the invoice changed)
+// PAY-INT-05 (checkouts from before payment attempts, and what is refused) and
+// PAY-INT-06 (starting a checkout).
 // Webhooks are forged with the providers' real signature algorithms and the
 // e2e secrets, and posted to the route handlers in-process.
-// @covers: /api/payments/midtrans/notification, /api/payments/stripe/webhook (route handlers called in-process; scripts/e2e-coverage-check.mjs)
-import { describe, expect, it } from "vitest";
+// @covers: /api/payments/midtrans/notification, /api/payments/stripe/webhook, /api/payments/midtrans/create, /api/payments/stripe/create-session (route handlers called in-process; scripts/e2e-coverage-check.mjs)
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { POST as midtransNotification } from "@/app/api/payments/midtrans/notification/route";
+import { POST as midtransCheckout } from "@/app/api/payments/midtrans/create/route";
+import { POST as stripeCheckout } from "@/app/api/payments/stripe/create-session/route";
 import { POST as stripeWebhook } from "@/app/api/payments/stripe/webhook/route";
 import { recordPayment } from "@/lib/invoices/ledger";
 import { deleteInvoice } from "@/lib/invoices/service";
 import { toStripeAmount } from "@/lib/payments/money";
 import { signMidtrans, signStripe } from "../../e2e/support/webhooks";
 
-import { createInvoice, createUserWithWorkspace, db, request, uid, waitFor } from "./harness/fixtures";
+import { createInvoice, createMember, createUserWithWorkspace, db, forceStubStatus, request, resetStub, routeParams, signInAs, stubRequests, uid, waitFor } from "./harness/fixtures";
+
+vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
 
 const TOTAL = 150_000;
 
@@ -395,7 +401,7 @@ describe("PAY-INT-04 an invoice that changed while the client was paying", () =>
   it("records the money and tells the team when it is more than was still owed", async () => {
     const { user, organization, invoice } = await paymentInvoice();
     const attempt = await stripeAttempt(invoice.id);
-    await recordPayment(db, { userId: user.id, organizationId: organization.id }, invoice.id, { amount: 50_000, paidAt: new Date(), method: "cash" });
+    await recordPayment(db, { userId: user.id, organizationId: organization.id, source: "app" }, invoice.id, { amount: 50_000, paidAt: new Date(), method: "cash" });
     await postStripe(stripeEvent(attempt, { paymentIntent: `pi_${uid()}` }));
     expect((await ledger(invoice.id)).invoice).toMatchObject({ status: "PAID", paid: TOTAL + 50_000 });
     expect(await db.notification.count({ where: { userId: user.id, type: "paymentReview" } })).toBe(1);
@@ -405,5 +411,175 @@ describe("PAY-INT-04 an invoice that changed while the client was paying", () =>
     const { user, organization, invoice } = await paymentInvoice();
     await stripeAttempt(invoice.id);
     await expect(deleteInvoice(db, { userId: user.id, organizationId: organization.id, source: "api-v1" }, invoice.id)).rejects.toMatchObject({ code: "INVOICE_HAS_PAYMENTS", status: 409 });
+  });
+});
+
+describe("PAY-INT-05 checkouts from before payment attempts, and what is refused", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const answer = async (response: Response) => [response.status, (await response.json()).error];
+
+  it("Midtrans: settles an order whose number still names the invoice, once", async () => {
+    const { invoice } = await paymentInvoice();
+    const body = midtransNotificationBody(`${invoice.id}-1700000000000`, `mid-tx-${uid()}`, "settlement");
+    expect(await (await postMidtrans(body)).json()).toMatchObject({ duplicate: false, status: "SETTLED" });
+    expect(await (await postMidtrans(body)).json()).toMatchObject({ duplicate: true });
+    const { attempts, payments, invoice: paid } = await ledger(invoice.id);
+    expect(attempts).toMatchObject([{ idempotencyKey: `legacy:${body.order_id}`, amount: TOTAL, status: "SETTLED" }]);
+    expect(payments).toHaveLength(1);
+    expect(paid.status).toBe("PAID");
+  });
+
+  it("Stripe: settles a session that only names the invoice, once", async () => {
+    const { invoice } = await paymentInvoice();
+    const session = { id: "", invoiceId: invoice.id, providerSessionId: `cs_test_${uid()}`, providerOrderId: null };
+    const payload = stripeEvent(session, { paymentIntent: `pi_${uid()}` }).replace('"attemptId":"",', "");
+    expect(await (await postStripe(payload)).json()).toMatchObject({ duplicate: false, status: "SETTLED" });
+    expect(await (await postStripe(payload)).json()).toMatchObject({ duplicate: true });
+    const { attempts, payments } = await ledger(invoice.id);
+    expect(attempts).toMatchObject([{ providerSessionId: session.providerSessionId, status: "SETTLED" }]);
+    expect(payments).toHaveLength(1);
+  });
+
+  it("Midtrans: refuses what it cannot read, trust or place", async () => {
+    const { invoice } = await paymentInvoice();
+    const attempt = await midtransAttempt(invoice.id);
+    const good = midtransNotificationBody(attempt.providerOrderId!, `mid-tx-${uid()}`, "settlement");
+    const broken = midtransNotification(new Request("http://localhost/api/payments/midtrans/notification", { method: "POST", body: "{" }));
+    expect(await answer(await broken)).toEqual([400, "Invalid notification payload"]);
+    expect(await answer(await postMidtrans({ ...good, signature_key: undefined }))).toEqual([400, "Invalid notification payload"]);
+    expect(await answer(await postMidtrans({ ...good, signature_key: "0".repeat(128) }))).toEqual([403, "Invalid signature"]);
+    expect(await answer(await postMidtrans({ ...good, transaction_id: "" }))).toEqual([400, "Missing provider event id"]);
+    expect(await answer(await postMidtrans(midtransNotificationBody("unknown", "tx", "settlement")))).toEqual([404, "Payment attempt not found"]);
+    expect((await ledger(invoice.id)).events).toHaveLength(0);
+  });
+
+  it("Midtrans: refuses a refund before the payment, and a second transaction for one order", async () => {
+    const { invoice } = await paymentInvoice();
+    const attempt = await midtransAttempt(invoice.id);
+    const transactionId = `mid-tx-${uid()}`;
+    const settlement = midtransNotificationBody(attempt.providerOrderId!, transactionId, "settlement");
+    // A payment that settled, but whose row is missing: nothing to refund from.
+    await db.paymentAttempt.update({ where: { id: attempt.id }, data: { status: "SETTLED", providerPaymentId: transactionId } });
+    expect(await answer(await postMidtrans({ ...settlement, transaction_status: "refund", refund_amount: `${TOTAL}.00` }))).toEqual([409, "Refund received before settlement"]);
+
+    await db.paymentAttempt.update({ where: { id: attempt.id }, data: { status: "PENDING" } });
+    expect((await postMidtrans(settlement)).status).toBe(200);
+    expect(await answer(await postMidtrans(midtransNotificationBody(attempt.providerOrderId!, "another-tx", "settlement")))).toEqual([409, "Payment attempt is linked to another provider payment"]);
+    const { payments, invoice: paid } = await ledger(invoice.id);
+    expect([payments.length, paid.status]).toEqual([1, "PAID"]);
+  });
+
+  it("Stripe: refuses a wrong signature, an unknown payment and another invoice", async () => {
+    const { invoice } = await paymentInvoice();
+    const other = await paymentInvoice();
+    const attempt = await stripeAttempt(invoice.id);
+    const payload = stripeEvent(attempt, { paymentIntent: `pi_${uid()}` });
+    const unsigned = (headers: Record<string, string>) => stripeWebhook(request("/api/payments/stripe/webhook", { method: "POST", body: payload, headers }));
+    expect((await unsigned({})).status).toBe(400);
+    expect((await unsigned({ "stripe-signature": "t=1,v1=00" })).status).toBe(400);
+    expect(await answer(await postStripe(payload.replaceAll(invoice.id, "missing").replaceAll(attempt.id, "missing").replace(attempt.providerSessionId!, "cs_other")))).toEqual([404, "Invoice not found"]);
+    expect(await answer(await postStripe(payload.replaceAll(invoice.id, other.invoice.id)))).toEqual([403, "Payment ownership mismatch"]);
+    const refund = JSON.stringify({ ...JSON.parse(payload), id: `evt_${uid()}`, type: "charge.refunded", data: { object: { id: "ch_1", object: "charge", payment_intent: "pi_unknown", amount: 1, amount_refunded: 1, currency: "idr", metadata: {} } } });
+    expect(await answer(await postStripe(refund))).toEqual([404, "Payment attempt not found"]);
+    const dispute = JSON.stringify({ ...JSON.parse(payload), id: `evt_${uid()}`, type: "charge.dispute.created", data: { object: { id: "dp_1", object: "dispute", payment_intent: "pi_unknown", amount: 1, currency: "idr" } } });
+    expect((await postStripe(dispute)).status).toBe(200);
+    expect((await ledger(invoice.id)).events).toHaveLength(0);
+  });
+
+  it("Stripe: follows a session that is paid later, fails or expires", async () => {
+    const run = async (...types: string[]) => {
+      const { invoice } = await paymentInvoice();
+      const attempt = await stripeAttempt(invoice.id);
+      const paymentIntent = `pi_${uid()}`;
+      for (const type of types) {
+        const payload = stripeEvent(attempt, { paymentIntent, type });
+        expect((await postStripe(type.endsWith("completed") ? payload.replace('"payment_status":"paid"', '"payment_status":"unpaid"') : payload)).status, type).toBe(200);
+      }
+      const { attempts, invoice: after } = await ledger(invoice.id);
+      return [attempts[0].status, after.status];
+    };
+    expect(await run("checkout.session.completed", "checkout.session.async_payment_succeeded")).toEqual(["SETTLED", "PAID"]);
+    expect(await run("checkout.session.completed", "checkout.session.async_payment_failed")).toEqual(["FAILED", "SENT"]);
+    expect(await run("checkout.session.expired")).toEqual(["EXPIRED", "SENT"]);
+  });
+
+  it("asks the provider to send it again when the database fails", async () => {
+    const { invoice } = await paymentInvoice();
+    const mid = await midtransAttempt(invoice.id);
+    const str = await stripeAttempt(invoice.id);
+    const failing = vi.spyOn(db, "$transaction").mockRejectedValue(new Error("connection lost"));
+    expect((await postMidtrans(midtransNotificationBody(mid.providerOrderId!, "tx", "settlement"))).status).toBe(500);
+    expect((await postStripe(stripeEvent(str, { paymentIntent: "pi_x" }))).status).toBe(500);
+    failing.mockRestore();
+    expect((await ledger(invoice.id)).payments).toHaveLength(0);
+  });
+});
+
+describe("PAY-INT-06 starting a checkout", () => {
+  const start = async (handler: typeof stripeCheckout, invoiceId: string, key?: string) => {
+    const response = await handler(request("/api/payments/checkout", { method: "POST", body: { invoiceId }, headers: key ? { "idempotency-key": key } : {} }), routeParams({}));
+    return { status: response.status, body: (await response.json()) as { attemptId: string; code?: string } };
+  };
+  const ownInvoice = async () => {
+    const workspace = await paymentInvoice();
+    signInAs(workspace.user);
+    await resetStub();
+    return workspace;
+  };
+
+  it.each([
+    ["stripe", stripeCheckout, "/v1/checkout/sessions"],
+    ["midtrans", midtransCheckout, "/snap-sandbox/v1/transactions"],
+  ])("%s: a second click opens the same payment page", async (_provider, handler, path) => {
+    const { invoice } = await ownInvoice();
+    const first = await start(handler, invoice.id);
+    expect(first.status).toBe(200);
+    expect(await start(handler, invoice.id)).toMatchObject({ status: 200, body: { attemptId: first.body.attemptId } });
+    expect((await stubRequests()).filter((entry) => entry.path === path)).toHaveLength(1);
+  });
+
+  it("starts a new one when the old expired or the balance changed, and closes the old", async () => {
+    const { user, organization, invoice } = await ownInvoice();
+    const first = await start(stripeCheckout, invoice.id);
+    await db.paymentAttempt.update({ where: { id: first.body.attemptId }, data: { expiresAt: new Date(Date.now() - 1) } });
+    const second = await start(stripeCheckout, invoice.id);
+    await recordPayment(db, { userId: user.id, organizationId: organization.id, source: "app" }, invoice.id, { amount: 50_000, paidAt: new Date(), method: "cash" });
+    const third = await start(stripeCheckout, invoice.id);
+    const { attempts } = await ledger(invoice.id);
+    expect(attempts.map(({ id, status, amount }) => [id, status, amount])).toEqual([
+      [first.body.attemptId, "EXPIRED", TOTAL],
+      [second.body.attemptId, "EXPIRED", TOTAL],
+      [third.body.attemptId, "PENDING", TOTAL - 50_000],
+    ]);
+  });
+
+  it("does not reuse an idempotency key for another amount", async () => {
+    const { user, organization, invoice } = await ownInvoice();
+    const key = uid();
+    const first = await start(stripeCheckout, invoice.id, key);
+    expect(await start(stripeCheckout, invoice.id, key)).toMatchObject({ status: 200, body: { attemptId: first.body.attemptId } });
+    await recordPayment(db, { userId: user.id, organizationId: organization.id, source: "app" }, invoice.id, { amount: 1, paidAt: new Date(), method: "cash" });
+    expect(await start(stripeCheckout, invoice.id, key)).toMatchObject({ status: 409, body: { code: "IDEMPOTENCY_CONFLICT" } });
+  });
+
+  it.each([
+    ["stripe", stripeCheckout, "/v1/checkout/sessions"],
+    ["midtrans", midtransCheckout, "/snap-sandbox/v1/transactions"],
+  ])("%s: says so when the provider refuses, and lets the next click try again", async (_provider, handler, path) => {
+    const { invoice } = await ownInvoice();
+    await forceStubStatus(path, 400);
+    expect(await start(handler, invoice.id)).toMatchObject({ status: 502, body: { code: "PAYMENT_PROVIDER_FAILED" } });
+    expect((await ledger(invoice.id)).attempts).toMatchObject([{ status: "FAILED" }]);
+    expect((await start(handler, invoice.id)).status).toBe(200);
+  });
+
+  it("is for members who may write, and for their own invoices", async () => {
+    const { organization, invoice } = await ownInvoice();
+    signInAs(await createMember(organization.id, "VIEWER"));
+    expect((await start(stripeCheckout, invoice.id)).status).toBe(403);
+    signInAs((await createUserWithWorkspace()).user);
+    expect((await start(stripeCheckout, invoice.id)).status).toBe(404);
+    expect((await ledger(invoice.id)).attempts).toHaveLength(0);
   });
 });

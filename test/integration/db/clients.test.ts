@@ -15,7 +15,7 @@ const put = (organizationId: string, id: string, body: Record<string, unknown>) 
   updateClient(request(`/api/clients/${id}?organizationId=${organizationId}`, { method: "PUT", body }), routeParams({ id }));
 
 const post = (organizationId: string, body: Record<string, unknown>) =>
-  createClient(request(`/api/clients?organizationId=${organizationId}`, { method: "POST", body }));
+  createClient(request(`/api/clients?organizationId=${organizationId}`, { method: "POST", body }), routeParams({}));
 
 describe("CLI-INT-01 client email uniqueness", () => {
   it("accepts a client email the user already has in another workspace, on create and on update", async () => {

@@ -73,3 +73,6 @@ csrf.json
 test/e2e/.auth/
 QA-report/
 .next/e2e-build.json
+
+# Local database of `npm run local`
+/.local/

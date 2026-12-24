@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildCacheKey, setCachedThemeSuggestion } from "@/lib/cache/theme-suggestions";
+import { db } from "@/lib/db";
+import { actAsMember } from "@/test/helpers/member";
 
 const getServerSessionMock = vi.fn();
 const createMock = vi.fn();
@@ -31,6 +33,7 @@ describe("POST /api/ai/theme-suggest", () => {
   beforeEach(() => {
     getServerSessionMock.mockReset();
     createMock.mockReset();
+    actAsMember(db);
     redisGetMock.mockReset();
     redisSetMock.mockReset();
     redisGetMock.mockResolvedValue(null);

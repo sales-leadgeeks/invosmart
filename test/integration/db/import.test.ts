@@ -178,7 +178,7 @@ describe("IMP-INT-02 invoices", () => {
     const { user, organization } = await workspace();
     const actor = { organizationId: organization.id, userId: user.id, source: "app" };
     const { headers, mapping } = await preview("invoices", INVOICES);
-    const options = { headers, mapping, numbers: "point", dates: "dmy", taxInclusive: false } as const;
+    const options = { headers, mapping: mapping as Record<string, number>, numbers: "point", dates: "dmy", taxInclusive: false } as const;
     const table = parseCsv(new TextEncoder().encode(INVOICES));
     expect(await importInvoices(db, actor, table, options, "hash", -1)).toMatchObject({ created: 0, remaining: 3 });
     expect(await importInvoices(db, actor, table, options, "hash")).toMatchObject({ created: 3, remaining: 0 });

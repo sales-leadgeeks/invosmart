@@ -8,13 +8,16 @@ const { sessionMock, findFirstMock } = vi.hoisted(() => ({
 
 vi.mock("next-auth", () => ({ getServerSession: sessionMock }));
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
-vi.mock("@/lib/db", () => ({ db: { paymentAttempt: { findFirst: findFirstMock } } }));
+vi.mock("@/lib/db", () => ({ db: { paymentAttempt: { findFirst: findFirstMock }, user: { findUnique: vi.fn() }, membership: { findUnique: vi.fn() } } }));
 
 import { GET } from "@/app/api/payments/[attemptId]/route";
+import { db } from "@/lib/db";
+import { actAsMember } from "@/test/helpers/member";
 
 describe("GET /api/payments/[attemptId]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    actAsMember(db);
     sessionMock.mockResolvedValue({ user: { id: "user-1" } });
   });
 
@@ -33,7 +36,7 @@ describe("GET /api/payments/[attemptId]", () => {
     });
     expect(response.status).toBe(404);
     expect(findFirstMock).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "a", invoice: { userId: "user-1" } },
+      where: { id: "a", invoice: { organizationId: "org-1" } },
     }));
   });
 

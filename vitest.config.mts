@@ -21,6 +21,7 @@ export default defineConfig({
     ],
   },
   test: {
+    name: "unit",
     // Component tests (.tsx) run in jsdom; a .ts test that needs a DOM says so
     // with a `@vitest-environment jsdom` comment.
     environment: "node",
@@ -34,16 +35,12 @@ export default defineConfig({
       // node:test suites for the doc checks (npm run test:doc-checks).
       "scripts/docs-*.test.mjs",
       // [INT] layer: real Prisma against its own pglite-server, run by vitest.integration.config.mts.
-      "test/integration/db/**",
+      "test/integration/{db,pages}/**",
       "**/node_modules/**",
       "**/dist/**",
     ],
     sequence: {
       concurrent: false,
-    },
-    coverage: {
-      reporter: ["text", "html"],
-      reportsDirectory: "coverage",
     },
   },
 });

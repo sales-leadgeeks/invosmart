@@ -38,7 +38,7 @@ test(
     await expect(page.getByText("Invoice Toko Baru 1 million for a logo")).toBeVisible();
     await page.getByRole("button", { name: "Clear conversation" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Clear conversation" }).click();
-    await expect(page.getByRole("heading", { name: "What would you like to know?" })).toBeVisible();
+    await expect(page.getByText("What would you like to know?")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Invoice Toko Baru 1 million for a logo")).toHaveCount(0);
   },

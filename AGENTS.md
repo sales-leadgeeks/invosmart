@@ -44,8 +44,10 @@ Jalankan gate yang sama dengan CI (`build-and-test` di `.github/workflows/releas
 ```bash
 npm run lint              # ESLint
 npm run typecheck         # tsc --noEmit (aplikasi)
+npm run typecheck:tests   # tsc untuk test/integration/db
 npm run typecheck:e2e     # tsc untuk test/e2e dan playwright.config.ts
 npm run test              # Unit tests (Vitest)
+npm run test:coverage     # Unit + integration tests dengan ambang cakupan (vitest.coverage.config.mts)
 npm run docs:env-check    # setiap process.env yang dibaca kode tercantum di .env.example
 npm run docs:route-check  # setiap prefiks app/api/<nama> tercantum di indeks rute (README.md, docs/README.md, docs/API.md)
 npm run docs:link-check   # setiap tautan relatif di berkas Markdown mengarah ke berkas yang ada

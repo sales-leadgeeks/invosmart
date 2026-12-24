@@ -11,7 +11,6 @@ import { openPortal, portalLink } from "@/lib/clients/portal";
 import { loadStatement } from "@/lib/clients/statement";
 import { balanceDue, refreshInvoiceBalance } from "@/lib/invoices/ledger";
 import { createInvoiceShareToken } from "@/lib/invoice-delivery";
-import { refreshInvoiceBalance } from "@/lib/invoices/ledger";
 import { clearRateLimiters } from "@/lib/rate-limit";
 import { createReceipt } from "@/lib/receipts/service";
 import { createLinkToken } from "@/lib/signed-links";
