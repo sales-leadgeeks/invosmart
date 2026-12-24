@@ -28,10 +28,10 @@ export default async function LanguageSettingsPage() {
   return (
     <main className="relative mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 pb-24 pt-10">
       <header className="space-y-4">
-        <p className="text-xs uppercase tracking-[0.42em] text-text/50">Pengaturan / Settings</p>
+        <p className="text-xs uppercase tracking-[0.42em] text-muted">Pengaturan / Settings</p>
         <div className="max-w-3xl space-y-3">
           <h1 className="text-4xl font-semibold text-text">Pengaturan Bahasa ({userName})</h1>
-          <p className="text-base text-text/65">
+          <p className="text-base text-muted">
             Pilih dan kelola bahasa antarmuka aplikasi. Setiap perubahan disimpan ke profil Anda dan berlaku di seluruh aplikasi.
           </p>
         </div>

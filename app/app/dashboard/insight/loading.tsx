@@ -9,7 +9,7 @@ export default function RevenueInsightLoading() {
         <SkeletonText lines={2} />
       </div>
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="glass-surface h-80 rounded-[28px] border border-white/10 bg-white/[0.04] p-6">
+        <div className="glass-surface h-80 rounded-[28px] border border-overlay/10 bg-overlay/[0.04] p-6">
           <Skeleton className="mb-4 h-6 w-48" />
           <Skeleton className="mb-6 h-4 w-72" />
           <div className="space-y-4">
@@ -18,7 +18,7 @@ export default function RevenueInsightLoading() {
             ))}
           </div>
         </div>
-        <div className="glass-surface h-80 rounded-[28px] border border-white/10 bg-white/[0.04] p-6">
+        <div className="glass-surface h-80 rounded-[28px] border border-overlay/10 bg-overlay/[0.04] p-6">
           <Skeleton className="mb-4 h-6 w-56" />
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, index) => (
@@ -26,7 +26,7 @@ export default function RevenueInsightLoading() {
             ))}
           </div>
         </div>
-        <div className="glass-surface h-80 rounded-[28px] border border-white/10 bg-white/[0.04] p-6">
+        <div className="glass-surface h-80 rounded-[28px] border border-overlay/10 bg-overlay/[0.04] p-6">
           <Skeleton className="mb-4 h-6 w-52" />
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, index) => (

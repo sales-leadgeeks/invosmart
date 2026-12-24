@@ -56,7 +56,7 @@ const LearningCurveChart = dynamic(
   () => import("./AiLearningTrendChart").then((mod) => mod.AiLearningTrendChart),
   {
     ssr: false,
-    loading: () => <div className="h-64 rounded-3xl border border-white/10 bg-white/[0.04]" />,
+    loading: () => <div className="h-64 rounded-3xl border border-overlay/10 bg-overlay/[0.04]" />,
   },
 );
 
@@ -65,7 +65,7 @@ const ConfidenceHistoryChart = dynamic(
     import("./AiLearningConfidenceHistory").then((mod) => mod.AiLearningConfidenceHistory),
   {
     ssr: false,
-    loading: () => <div className="h-64 rounded-3xl border border-white/10 bg-white/[0.04]" />,
+    loading: () => <div className="h-64 rounded-3xl border border-overlay/10 bg-overlay/[0.04]" />,
   },
 );
 
@@ -73,9 +73,9 @@ const formatPercent = (value: number) => `${Math.round(value * 100)}%`;
 const formatSignedPercent = (value: number) => `${value >= 0 ? "+" : ""}${Math.round(value * 100)}%`;
 
 const trustBadge = (score: number) => {
-  if (score >= 85) return "bg-emerald-500/10 text-emerald-200 border border-emerald-500/30";
-  if (score >= 70) return "bg-amber-500/10 text-amber-200 border border-amber-500/30";
-  return "bg-rose-500/10 text-rose-200 border border-rose-500/30";
+  if (score >= 85) return "bg-success/10 text-success border border-success/30";
+  if (score >= 70) return "bg-warning/10 text-warning border border-warning/30";
+  return "bg-danger/10 text-danger border border-danger/30";
 };
 
 export default function AiLearningClient({ profiles, logs, evaluations, insight, trustScore, latestExplanation }: AiLearningClientProps) {
@@ -144,41 +144,41 @@ export default function AiLearningClient({ profiles, logs, evaluations, insight,
   return (
     <section className="space-y-8">
       <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.32em] text-text/50">AI governance</p>
+              <p className="text-xs uppercase tracking-[0.32em] text-muted">AI governance</p>
               <h2 className="text-2xl font-semibold text-text">Trust score {trustScore}</h2>
             </div>
             <span className={`rounded-full px-4 py-2 text-sm font-semibold ${trustBadge(trustScore)}`}>
               {trustScore >= 85 ? "Stabil" : trustScore >= 70 ? "Perlu pemantauan" : "Butuh investigasi"}
             </span>
           </div>
-          <p className="mt-3 text-sm text-text/65">
+          <p className="mt-3 text-sm text-muted">
             Monitoring ini memperhitungkan keberhasilan deploy, rollback otomatis, dan jumlah pelanggaran kebijakan.
           </p>
           {latestExplanation ? (
-            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-xs text-text/75">
+            <div className="mt-4 rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-4 text-xs text-muted">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-text">Why {latestExplanation.route}</p>
-                <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-1">
+                <span className="rounded-full border border-overlay/10 bg-overlay/[0.05] px-2 py-1">
                   Confidence {Math.round(latestExplanation.confidence * 100)}%
                 </span>
               </div>
               <p className="mt-2 text-sm text-text/80">{latestExplanation.why}</p>
-              {latestExplanation.context && <p className="mt-2 text-[11px] text-text/60">{latestExplanation.context}</p>}
+              {latestExplanation.context && <p className="mt-2 text-[11px] text-muted">{latestExplanation.context}</p>}
             </div>
           ) : (
-            <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-4 text-xs text-text/60">
+            <div className="mt-4 rounded-2xl border border-dashed border-overlay/10 bg-overlay/[0.02] p-4 text-xs text-muted">
               Belum ada explanation log. Jalankan audit atau panggil endpoint /api/ai/explain untuk menghasilkan catatan.
             </div>
           )}
         </div>
 
-        <div className="space-y-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="space-y-4 rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.32em] text-text/50">Learning Loop</p>
+              <p className="text-xs uppercase tracking-[0.32em] text-muted">Learning Loop</p>
               <h2 className="text-2xl font-semibold text-text">Learning curve & impact</h2>
             </div>
             <Button onClick={handleManualTrigger} disabled={isPending}>
@@ -187,7 +187,7 @@ export default function AiLearningClient({ profiles, logs, evaluations, insight,
           </header>
 
           {learningCurveData.length === 0 ? (
-            <div className="flex h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] text-sm text-text/60">
+            <div className="flex h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-overlay/15 bg-overlay/[0.02] text-sm text-muted">
               Belum ada data pembelajaran yang terekam.
             </div>
           ) : (
@@ -195,52 +195,52 @@ export default function AiLearningClient({ profiles, logs, evaluations, insight,
           )}
 
           {latestInsight ? (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-sm text-text/80">
-              <p className="text-xs uppercase tracking-[0.3em] text-text/45">Meta insight</p>
+            <div className="rounded-2xl border border-overlay/10 bg-overlay/[0.02] p-4 text-sm text-text/80">
+              <p className="text-xs uppercase tracking-[0.3em] text-muted">Meta insight</p>
               <p className="mt-2 whitespace-pre-line leading-relaxed">{latestInsight}</p>
             </div>
           ) : (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-sm text-text/70">
+            <div className="rounded-2xl border border-overlay/10 bg-overlay/[0.02] p-4 text-sm text-muted">
               Insight AI belum tersedia — jalankan evaluasi manual untuk menghasilkan ringkasan terbaru.
             </div>
           )}
         </div>
 
-        <div className="space-y-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="space-y-4 rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           <header className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.32em] text-text/50">Confidence trend</p>
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Confidence trend</p>
             <h2 className="text-xl font-semibold text-text">Evaluasi terakhir</h2>
           </header>
 
           {confidenceHistory.length === 0 ? (
-            <div className="flex h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] text-sm text-text/60">
+            <div className="flex h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-overlay/15 bg-overlay/[0.02] text-sm text-muted">
               Belum ada histori confidence.
             </div>
           ) : (
             <ConfidenceHistoryChart data={confidenceHistory} />
           )}
 
-          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-            <p className="text-xs uppercase tracking-[0.28em] text-text/45">Evaluations</p>
-            <ul className="mt-3 space-y-2 text-sm text-text/75">
+          <div className="rounded-2xl border border-overlay/10 bg-overlay/[0.02] p-4">
+            <p className="text-xs uppercase tracking-[0.28em] text-muted">Evaluations</p>
+            <ul className="mt-3 space-y-2 text-sm text-muted">
               {evaluations.map((evaluation, index) => (
                 <li
                   key={`${evaluation.route}-${index}`}
-                  className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 rounded-xl border border-overlay/10 bg-overlay/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <span className="block font-medium text-text">{evaluation.route}</span>
-                    <span className="text-xs text-text/60">
+                    <span className="text-xs text-muted">
                       Impact: {formatPercent(evaluation.compositeImpact)} · ΔConf: {formatSignedPercent(evaluation.confidenceShift)}
                     </span>
                   </div>
-                  <div className="text-xs text-text/65">
+                  <div className="text-xs text-muted">
                     Confidence → {formatPercent(evaluation.newConfidence)} · Review {evaluation.recommendationsEvaluated.length} rekomendasi
                   </div>
                 </li>
               ))}
               {evaluations.length === 0 && (
-                <li className="text-text/55">Belum ada evaluasi aktif untuk interval ini.</li>
+                <li className="text-muted">Belum ada evaluasi aktif untuk interval ini.</li>
               )}
             </ul>
           </div>
@@ -248,54 +248,54 @@ export default function AiLearningClient({ profiles, logs, evaluations, insight,
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="space-y-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="space-y-4 rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           <header className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.32em] text-text/50">Rollback log</p>
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Rollback log</p>
             <h2 className="text-xl font-semibold text-text">Riwayat auto-rollback</h2>
           </header>
 
           {rollbackLogs.length === 0 ? (
-            <div className="flex h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] text-sm text-text/60">
+            <div className="flex h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-overlay/15 bg-overlay/[0.02] text-sm text-muted">
               Belum ada rollback otomatis.
             </div>
           ) : (
             <ul className="space-y-3">
               {rollbackLogs.map((log) => (
-                <li key={log.id} className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-50">
+                <li key={log.id} className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm text-warning">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold">{log.route}</span>
                     <span className="text-xs">{log.createdAt.toLocaleString()}</span>
                   </div>
-                  <p className="mt-1 text-xs text-amber-100/90">{log.change}</p>
-                  <p className="mt-1 text-xs text-amber-100/90">Delta impact: {formatPercent(log.deltaImpact ?? 0)}</p>
-                  <p className="mt-2 text-xs text-amber-100/80">{log.notes ?? "Rollback otomatis"}</p>
+                  <p className="mt-1 text-xs text-warning">{log.change}</p>
+                  <p className="mt-1 text-xs text-warning">Delta impact: {formatPercent(log.deltaImpact ?? 0)}</p>
+                  <p className="mt-2 text-xs text-warning">{log.notes ?? "Rollback otomatis"}</p>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        <div className="space-y-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="space-y-4 rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           <header className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.32em] text-text/50">Route insight</p>
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Route insight</p>
             <h2 className="text-xl font-semibold text-text">Snapshot profil</h2>
           </header>
 
           {profiles.length === 0 ? (
             <Skeleton className="h-48 w-full" />
           ) : (
-            <ul className="space-y-3 text-sm text-text/75">
+            <ul className="space-y-3 text-sm text-muted">
               {profiles.slice(0, 8).map((profile) => (
-                <li key={profile.route} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                <li key={profile.route} className="rounded-2xl border border-overlay/10 bg-overlay/[0.02] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-text">{profile.route}</span>
-                    <span className="text-xs text-text/55">
+                    <span className="text-xs text-muted">
                       Evaluasi: {profile.totalEvaluations} · Confidence: {formatPercent(profile.confidenceWeight)}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-text/60">Success rate: {formatPercent(profile.successRate)}</p>
-                  <p className="mt-1 text-xs text-text/60">Avg impact: {formatPercent(profile.avgImpact)}</p>
-                  <p className="mt-1 text-xs text-text/50">
+                  <p className="mt-1 text-xs text-muted">Success rate: {formatPercent(profile.successRate)}</p>
+                  <p className="mt-1 text-xs text-muted">Avg impact: {formatPercent(profile.avgImpact)}</p>
+                  <p className="mt-1 text-xs text-muted">
                     Terakhir evaluasi: {profile.lastEval ? new Date(profile.lastEval).toLocaleString() : "Belum pernah"}
                   </p>
                 </li>

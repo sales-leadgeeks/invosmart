@@ -1,15 +1,11 @@
 "use client";
 
 import { motion } from "framer-motion";
+import type { ReactNode } from "react";
+
+import { MoneyTotals } from "@/components/ui/MoneyTotals";
 
 import type { InvoiceDashboardStats } from "./types";
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(value);
 
 type DashboardStatsProps = {
   stats: InvoiceDashboardStats;
@@ -17,11 +13,11 @@ type DashboardStatsProps = {
 
 const cards = (
   stats: InvoiceDashboardStats,
-): Array<{ id: string; label: string; value: string; helper: string }> => [
+): Array<{ id: string; label: string; value: ReactNode; helper: string }> => [
   {
     id: "revenue",
     label: "Total pendapatan",
-    value: formatCurrency(stats.revenue),
+    value: <MoneyTotals totals={stats.revenue} />,
     helper: "Akumulasi invoice berhasil dibayar",
   },
   {
@@ -69,9 +65,9 @@ export const DashboardStats = ({ stats }: DashboardStatsProps) => {
                 className="pointer-events-none absolute -bottom-10 left-6 h-24 w-24 rounded-full bg-accent/10 blur-[90px]"
               />
               <div className="relative flex flex-col gap-4">
-                <p className="text-xs uppercase tracking-[0.32em] text-text/55">{card.label}</p>
-                <p className="text-3xl font-semibold text-text">{card.value}</p>
-                <p className="text-sm text-text/65">{card.helper}</p>
+                <p className="text-xs uppercase tracking-[0.32em] text-muted">{card.label}</p>
+                <div className="text-3xl font-semibold text-text">{card.value}</div>
+                <p className="text-sm text-muted">{card.helper}</p>
               </div>
             </div>
           </div>

@@ -1,25 +1,28 @@
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
-import { authOptions } from "@/server/auth";
-import { ReceiptScannerWrapper } from "./ReceiptScannerWrapper";
+import type { Metadata } from "next";
+
+import { Notice, PageHeader } from "@/components/ui/Card";
+import { isAiConfigured } from "@/lib/ai/invoice-draft";
+import { getI18n } from "@/lib/i18n/server";
+import { loadAppPage } from "@/lib/invoices/page-data";
+
+import { ReceiptScan } from "./ReceiptScan";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("receipts.scan.title") };
+}
 
 export default async function ScanReceiptPage() {
-  const session = await getServerSession(authOptions);
-
-  if (!session) {
-    redirect("/auth/login");
-  }
-
+  const { t, settings, can } = await loadAppPage();
   return (
-    <div className="space-y-8 pb-12 p-6 max-w-5xl mx-auto">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold text-text">Pindai Struk dengan AI</h1>
-        <p className="text-sm text-text/65">
-          Unggah gambar atau gunakan kamera perangkat Anda untuk mengambil struk. AI kami akan mengekstrak informasi dan membuat draft invoice untuk Anda.
-        </p>
-      </div>
-
-      <ReceiptScannerWrapper />
-    </div>
+    <>
+      <PageHeader title={t("receipts.scan.title")} description={t("receipts.scan.description")} />
+      {!can("write") ? (
+        <Notice tone="warning">{t("errors.WORKSPACE_ACCESS_DENIED")}</Notice>
+      ) : isAiConfigured() ? (
+        <ReceiptScan defaults={settings} />
+      ) : (
+        <Notice tone="warning">{t("errors.AI_NOT_CONFIGURED")}</Notice>
+      )}
+    </>
   );
 }

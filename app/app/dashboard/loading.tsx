@@ -13,7 +13,7 @@ export default function DashboardLoading() {
           {Array.from({ length: 3 }).map((_, index) => (
             <div
               key={index}
-              className="glass-surface rounded-2xl border border-white/10 bg-white/[0.04] p-6"
+              className="glass-surface rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-6"
             >
               <Skeleton className="mb-4 h-4 w-24" />
               <Skeleton className="h-8 w-32" />
@@ -25,7 +25,7 @@ export default function DashboardLoading() {
             <Skeleton className="h-6 w-40" />
             <Skeleton className="h-9 w-28" />
           </div>
-          <div className="glass-surface rounded-2xl border border-white/10 bg-white/[0.04] p-6">
+          <div className="glass-surface rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-6">
             <div className="space-y-3">
               {Array.from({ length: 6 }).map((_, index) => (
                 <div key={index} className="flex items-center gap-4">

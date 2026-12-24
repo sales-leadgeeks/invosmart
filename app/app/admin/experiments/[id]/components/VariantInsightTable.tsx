@@ -55,13 +55,13 @@ type VariantInsightTableProps = {
 
 export function VariantInsightTable({ experiment }: VariantInsightTableProps) {
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/5">
-      <header className="border-b border-white/10 px-6 py-4">
+    <section className="rounded-2xl border border-overlay/10 bg-overlay/5">
+      <header className="border-b border-overlay/10 px-6 py-4">
         <h2 className="text-lg font-semibold text-white">Varian &amp; Metrik</h2>
       </header>
       <div className="overflow-x-auto">
-        <table className="min-w-full text-left text-sm text-white/80">
-          <thead className="bg-white/10 text-xs uppercase text-white/60">
+        <table className="min-w-full text-left text-sm text-text/80">
+          <thead className="bg-overlay/10 text-xs uppercase text-muted">
             <tr>
               <th className="px-6 py-3">Varian</th>
               <th className="px-6 py-3">Penjelasan</th>
@@ -78,15 +78,15 @@ export function VariantInsightTable({ experiment }: VariantInsightTableProps) {
             {experiment.variants.map((variant) => (
               <tr
                 key={variant.id}
-                className={`border-t border-white/10 ${variant.isWinner ? "bg-emerald-500/10" : ""}`}
+                className={`border-t border-overlay/10 ${variant.isWinner ? "bg-success/10" : ""}`}
               >
                 <td className="px-6 py-3 align-top">
                   <div className="flex flex-col">
                     <span className="font-medium text-white">{variantTitle(variant)}</span>
-                    <span className="text-xs text-white/50">Key: {variant.variantKey}</span>
+                    <span className="text-xs text-muted">Key: {variant.variantKey}</span>
                   </div>
                 </td>
-                <td className="px-6 py-3 align-top max-w-[260px] text-xs text-white/60">
+                <td className="px-6 py-3 align-top max-w-[260px] text-xs text-muted">
                   {variant.aiExplanation ?? "—"}
                 </td>
                 <td className="px-6 py-3 align-top">{variant.confidence ? formatPercent(variant.confidence) : "–"}</td>

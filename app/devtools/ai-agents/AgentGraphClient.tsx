@@ -9,13 +9,13 @@ import type { AgentRegistration, MapEvent } from "@/lib/ai/protocol";
 
 const computeStatus = (latest: MapEvent | undefined) => {
   if (!latest) {
-    return { label: "Idle", tone: "bg-white/5 text-text/60" } as const;
+    return { label: "Idle", tone: "bg-overlay/5 text-muted" } as const;
   }
   const age = Date.now() - new Date(latest.timestamp).getTime();
   const isFresh = age < 15 * 60 * 1000;
   const tone = isFresh
-    ? "bg-emerald-500/10 text-emerald-200 border border-emerald-500/30"
-    : "bg-amber-500/10 text-amber-200 border border-amber-500/30";
+    ? "bg-success/10 text-success border border-success/30"
+    : "bg-warning/10 text-warning border border-warning/30";
   return {
     label: `${latest.type} • ${isFresh ? "aktif" : "menunggu"}`,
     tone,
@@ -109,21 +109,21 @@ export default function AgentGraphClient({ enabled, agents, events, conflicts }:
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+      <section className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.32em] text-text/50">Agent graph</p>
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Agent graph</p>
             <h2 className="text-2xl font-semibold text-text">Multi-agent orchestration</h2>
-            <p className="mt-1 text-sm text-text/60">
+            <p className="mt-1 text-sm text-muted">
               {enabled
                 ? "Visualisasi hubungan antar agen dan aktivitas event stream AI."
                 : "AI orchestration belum diaktifkan — set ENABLE_AI_ORCHESTRATION=true untuk mengaktifkan graf."}
             </p>
           </div>
-          <label className="flex items-center gap-2 text-xs text-text/70">
+          <label className="flex items-center gap-2 text-xs text-muted">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border border-white/30 bg-white/5"
+              className="h-4 w-4 rounded border border-overlay/30 bg-overlay/5"
               checked={showOnlyConflicts}
               onChange={(event) => setShowOnlyConflicts(event.target.checked)}
             />
@@ -131,77 +131,77 @@ export default function AgentGraphClient({ enabled, agents, events, conflicts }:
           </label>
         </header>
 
-        <div className="mt-6 h-[420px] w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40">
+        <div className="mt-6 h-[420px] w-full overflow-hidden rounded-2xl border border-overlay/10 bg-surface">
           <ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.2 }}>
-            <MiniMap pannable zoomable className="!bg-slate-900/70" />
-            <Controls className="!bg-slate-900/80 !text-slate-100" />
+            <MiniMap pannable zoomable className="!bg-surface" />
+            <Controls className="!bg-surface !text-text" />
             <Background gap={18} size={1} color="rgba(255,255,255,0.08)" />
           </ReactFlow>
         </div>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           <header className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.32em] text-text/45">Event stream</p>
+              <p className="text-xs uppercase tracking-[0.32em] text-muted">Event stream</p>
               <h3 className="text-lg font-semibold text-text">Log terbaru ({filteredEvents.length})</h3>
             </div>
           </header>
-          <ul className="space-y-3 text-sm text-text/75">
+          <ul className="space-y-3 text-sm text-muted">
             {filteredEvents.map((event) => (
-              <li key={`${event.traceId}-${event.timestamp}`} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text/55">
+              <li key={`${event.traceId}-${event.timestamp}`} className="rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                   <span>{new Date(event.timestamp).toLocaleString()}</span>
-                  <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-1 text-[11px] uppercase tracking-[0.2em]">
+                  <span className="rounded-full border border-overlay/10 bg-overlay/[0.05] px-2 py-1 text-[11px] uppercase tracking-[0.2em]">
                     {event.type}
                   </span>
                 </div>
                 <p className="mt-2 font-medium text-text">
                   {event.source} → {event.target ?? "broadcast"}
                 </p>
-                <p className="mt-1 text-xs text-text/65">{event.payload.summary}</p>
+                <p className="mt-1 text-xs text-muted">{event.payload.summary}</p>
                 {event.payload.context ? (
-                  <pre className="mt-2 overflow-x-auto rounded-lg bg-black/30 p-2 text-[11px] text-text/60">
+                  <pre className="mt-2 overflow-x-auto rounded-lg bg-black/30 p-2 text-[11px] text-muted">
                     {JSON.stringify(event.payload.context, null, 2)}
                   </pre>
                 ) : null}
               </li>
             ))}
             {filteredEvents.length === 0 && (
-              <li className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-6 text-sm text-text/55">
+              <li className="rounded-2xl border border-dashed border-overlay/10 bg-overlay/[0.02] p-6 text-sm text-muted">
                 Belum ada event yang terekam untuk filter saat ini.
               </li>
             )}
           </ul>
         </div>
 
-        <div className="space-y-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="space-y-4 rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           <header>
-            <p className="text-xs uppercase tracking-[0.32em] text-text/45">Conflict resolution</p>
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Conflict resolution</p>
             <h3 className="text-lg font-semibold text-text">Trace audit</h3>
-            <p className="mt-1 text-xs text-text/65">
+            <p className="mt-1 text-xs text-muted">
               Konflik ditangani deterministik dengan prioritas governance → optimizer → learning → insight.
             </p>
           </header>
-          <ul className="space-y-3 text-sm text-text/75">
+          <ul className="space-y-3 text-sm text-muted">
             {conflicts.map((conflict) => (
-              <li key={conflict.traceId} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+              <li key={conflict.traceId} className="rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-text">Trace {conflict.traceId}</span>
-                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-xs text-emerald-200">
+                  <span className="rounded-full border border-success/30 bg-success/10 px-2 py-1 text-xs text-success">
                     {conflict.winningEvent?.source ?? "unknown"}
                   </span>
                 </div>
                 {conflict.winningEvent ? (
-                  <p className="mt-2 text-xs text-text/65">{formatEventLabel(conflict.winningEvent)}</p>
+                  <p className="mt-2 text-xs text-muted">{formatEventLabel(conflict.winningEvent)}</p>
                 ) : (
-                  <p className="mt-2 text-xs text-text/55">Tidak ada event yang menang.</p>
+                  <p className="mt-2 text-xs text-muted">Tidak ada event yang menang.</p>
                 )}
               </li>
             ))}
             {conflicts.length === 0 && (
-              <li className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-6 text-sm text-text/55">
+              <li className="rounded-2xl border border-dashed border-overlay/10 bg-overlay/[0.02] p-6 text-sm text-muted">
                 Tidak ada konflik aktif dalam window event ini.
               </li>
             )}

@@ -88,7 +88,7 @@ export default function RegisterPage() {
       subtitle={
         <span>
           Sudah memiliki akun? {" "}
-          <Link href="/auth/login" className="text-primary underline-offset-4 hover:underline">
+          <Link href="/auth/login" className="text-primary-ink underline-offset-4 hover:underline">
             Masuk di sini
           </Link>
           .
@@ -99,7 +99,7 @@ export default function RegisterPage() {
 
       <form className="space-y-6" onSubmit={handleSubmit} noValidate>
         <div className="space-y-2">
-          <label htmlFor="name" className="text-sm font-medium text-foreground">
+          <label htmlFor="name" className="text-sm font-medium text-text">
             Nama lengkap
           </label>
           <input
@@ -107,20 +107,20 @@ export default function RegisterPage() {
             name="name"
             type="text"
             autoComplete="name"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full rounded-md border border-line bg-bg px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
             aria-invalid={Boolean(fieldErrors.name)}
             aria-describedby={fieldErrors.name ? "name-error" : undefined}
             disabled={isSubmitting}
           />
           {fieldErrors.name ? (
-            <p id="name-error" className="text-xs text-destructive">
+            <p id="name-error" className="text-xs text-danger">
               {fieldErrors.name}
             </p>
           ) : null}
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="email" className="text-sm font-medium text-foreground">
+          <label htmlFor="email" className="text-sm font-medium text-text">
             Email
           </label>
           <input
@@ -128,20 +128,20 @@ export default function RegisterPage() {
             name="email"
             type="email"
             autoComplete="email"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full rounded-md border border-line bg-bg px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? "email-error" : undefined}
             disabled={isSubmitting}
           />
           {fieldErrors.email ? (
-            <p id="email-error" className="text-xs text-destructive">
+            <p id="email-error" className="text-xs text-danger">
               {fieldErrors.email}
             </p>
           ) : null}
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="password" className="text-sm font-medium text-foreground">
+          <label htmlFor="password" className="text-sm font-medium text-text">
             Password
           </label>
           <input
@@ -149,13 +149,13 @@ export default function RegisterPage() {
             name="password"
             type="password"
             autoComplete="new-password"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full rounded-md border border-line bg-bg px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
             aria-invalid={Boolean(fieldErrors.password)}
             aria-describedby={fieldErrors.password ? "password-error" : undefined}
             disabled={isSubmitting}
           />
           {fieldErrors.password ? (
-            <p id="password-error" className="text-xs text-destructive">
+            <p id="password-error" className="text-xs text-danger">
               {fieldErrors.password}
             </p>
           ) : null}
@@ -163,7 +163,7 @@ export default function RegisterPage() {
 
         <button
           type="submit"
-          className="flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-80"
+          className="flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-on-primary shadow-sm transition-colors hover:bg-primary-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-80"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
         >

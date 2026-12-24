@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
 import ClientDetailClient from "./ClientDetailClient";
+import { sumInvoicesByCurrency } from "@/lib/invoices/revenue";
 import { resolveWorkspaceContext, workspaceScope } from "@/lib/workspaces";
 
 export const metadata = {
@@ -39,27 +40,13 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
     notFound();
   }
 
-  const paidAgg = await db.invoice.aggregate({
-    where: { clientId: id, ...scope, status: 'PAID' },
-    _sum: { total: true },
-    _count: true
-  });
-
-  const outstandingAgg = await db.invoice.aggregate({
-    where: { clientId: id, ...scope, status: { in: ['UNPAID', 'OVERDUE', 'SENT'] } },
-    _sum: { total: true },
-    _count: true
-  });
-
-  const stats = {
-    totalRevenue: paidAgg._sum.total || 0,
-    paidCount: paidAgg._count || 0,
-    unpaidRevenue: outstandingAgg._sum.total || 0,
-    invoiceCount: client.invoices.length, // total history count from DB, let's just use what we have or count all
-  };
-
-  const totalInvoices = await db.invoice.count({ where: { clientId: id, ...scope }});
-  stats.invoiceCount = totalInvoices;
+  const invoicesOfClient = { clientId: id, ...scope };
+  const [totalRevenue, outstanding, invoiceCount] = await Promise.all([
+    sumInvoicesByCurrency(db, { ...invoicesOfClient, status: "PAID" }),
+    sumInvoicesByCurrency(db, { ...invoicesOfClient, status: { in: ["UNPAID", "OVERDUE", "SENT"] } }),
+    db.invoice.count({ where: invoicesOfClient }),
+  ]);
+  const stats = { totalRevenue, outstanding, invoiceCount };
 
   return <ClientDetailClient client={client} stats={stats} />;
 }

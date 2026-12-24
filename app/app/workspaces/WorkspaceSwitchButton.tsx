@@ -23,7 +23,7 @@ export function WorkspaceSwitchButton({ organizationId, active }: { organization
   };
 
   return (
-    <button type="button" onClick={switchWorkspace} disabled={busy} className="mt-4 rounded-full border border-indigo-300/30 px-4 py-2 text-sm text-indigo-200 hover:border-indigo-200/70 disabled:opacity-50">
+    <button type="button" onClick={switchWorkspace} disabled={busy} className="mt-4 rounded-full border border-primary/30 px-4 py-2 text-sm text-primary-ink-ink hover:border-primary/70 disabled:opacity-50">
       {busy ? "Switching…" : "Switch workspace"}
     </button>
   );

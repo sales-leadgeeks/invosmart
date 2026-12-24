@@ -30,18 +30,18 @@ export default function ReceiptSettingsPage() {
     <div className="mx-auto max-w-2xl space-y-8 p-6">
       <div>
         <h1 className="text-2xl font-bold text-text">Receipt Settings</h1>
-        <p className="mt-2 text-sm text-text/70">
+        <p className="mt-2 text-sm text-muted">
           Konfigurasi default untuk bukti pembayaran (receipt)
         </p>
       </div>
 
-      <div className="space-y-6 rounded-xl border border-white/10 bg-white/5 p-6">
+      <div className="space-y-6 rounded-xl border border-overlay/10 bg-overlay/5 p-6">
         {/* Position Preset */}
         <div>
           <label className="block text-sm font-medium text-text">
             Posisi Stempel
           </label>
-          <p className="mt-1 text-xs text-text/60">
+          <p className="mt-1 text-xs text-muted">
             Tentukan di mana stempel akan ditempatkan pada receipt PDF
           </p>
           <select
@@ -52,7 +52,7 @@ export default function ReceiptSettingsPage() {
                 positionPreset: e.target.value as ReceiptSettings['positionPreset'],
               })
             }
-            className="mt-2 w-full rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-text"
+            className="mt-2 w-full rounded-lg border border-overlay/20 bg-overlay/10 px-4 py-2 text-text"
           >
             <option value="bottom-left">Kiri Bawah</option>
             <option value="bottom-right">Kanan Bawah</option>
@@ -66,7 +66,7 @@ export default function ReceiptSettingsPage() {
             <label className="block text-sm font-medium text-text">
               Stempel Perusahaan
             </label>
-            <p className="mt-1 text-xs text-text/60">
+            <p className="mt-1 text-xs text-muted">
               Tampilkan logo/stempel perusahaan
             </p>
           </div>
@@ -86,7 +86,7 @@ export default function ReceiptSettingsPage() {
             <label className="block text-sm font-medium text-text">
               Stempel LUNAS
             </label>
-            <p className="mt-1 text-xs text-text/60">
+            <p className="mt-1 text-xs text-muted">
               Tampilkan stempel &quot;LUNAS&quot; pada receipt
             </p>
           </div>
@@ -106,7 +106,7 @@ export default function ReceiptSettingsPage() {
             <label className="block text-sm font-medium text-text">
               Tanda Tangan Digital
             </label>
-            <p className="mt-1 text-xs text-text/60">
+            <p className="mt-1 text-xs text-muted">
               Tambahkan blok tanda tangan digital
             </p>
           </div>
@@ -124,12 +124,12 @@ export default function ReceiptSettingsPage() {
       <div className="flex items-center justify-between">
         <button
           onClick={handleSave}
-          className="rounded-lg bg-primary px-6 py-2 text-sm font-medium text-white transition hover:bg-primary/90"
+          className="rounded-lg bg-primary px-6 py-2 text-sm font-medium text-white transition hover:bg-primary-fill"
         >
           Simpan Pengaturan
         </button>
         {saved && (
-          <span className="text-sm text-green-500">✓ Tersimpan</span>
+          <span className="text-sm text-success">✓ Tersimpan</span>
         )}
       </div>
 

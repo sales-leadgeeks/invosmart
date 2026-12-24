@@ -42,10 +42,10 @@ export default async function ApiSettingsPage() {
   return (
     <main className="relative mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-24 pt-10">
       <header className="space-y-4">
-        <p className="text-xs uppercase tracking-[0.42em] text-text/50">Pengaturan / API</p>
+        <p className="text-xs uppercase tracking-[0.42em] text-muted">Pengaturan / API</p>
         <div className="max-w-3xl space-y-3">
           <h1 className="text-4xl font-semibold text-text">Dokumentasi API</h1>
-          <p className="text-base text-text/65">
+          <p className="text-base text-muted">
             Hubungkan workflow Anda ke InvoSmart dengan API v1. Semua resource dibatasi ke workspace yang memiliki API key.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
@@ -59,7 +59,7 @@ export default async function ApiSettingsPage() {
             </a>
             <Link
               href="/app/help"
-              className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm text-text/80 transition hover:border-white/20 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              className="inline-flex items-center justify-center rounded-xl border border-overlay/10 bg-overlay/[0.04] px-4 py-2 text-sm text-text/80 transition hover:border-overlay/20 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
             >
               Pusat Bantuan
             </Link>
@@ -68,40 +68,40 @@ export default async function ApiSettingsPage() {
       </header>
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <article className="glass-surface space-y-4 rounded-[24px] border border-white/10 bg-white/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
+        <article className="glass-surface space-y-4 rounded-[24px] border border-overlay/10 bg-overlay/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-text/45">Base URL</p>
-            <code className="mt-2 block rounded-xl bg-black/20 px-4 py-3 text-sm text-accent">/api/v1</code>
+            <p className="text-xs uppercase tracking-[0.3em] text-muted">Base URL</p>
+            <code className="mt-2 block rounded-xl bg-black/20 px-4 py-3 text-sm text-accent-ink">/api/v1</code>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-text/45">Authentication</p>
-            <p className="mt-2 text-sm leading-relaxed text-text/70">
+            <p className="text-xs uppercase tracking-[0.3em] text-muted">Authentication</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
               Kirim API key sebagai bearer token pada setiap request:
             </p>
             <code className="mt-3 block overflow-x-auto rounded-xl bg-black/20 px-4 py-3 text-xs text-text/85">
               Authorization: Bearer inv_live_...
             </code>
           </div>
-          <p className="text-xs leading-relaxed text-text/50">
+          <p className="text-xs leading-relaxed text-muted">
             Secret API key hanya ditampilkan sekali saat dibuat. Jangan commit key ke source control atau mengirimkannya ke
             browser.
           </p>
         </article>
 
-        <article className="glass-surface space-y-4 rounded-[24px] border border-white/10 bg-white/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
+        <article className="glass-surface space-y-4 rounded-[24px] border border-overlay/10 bg-overlay/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-text/45">Safe retries</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-muted">Safe retries</p>
             <h2 className="mt-2 text-xl font-semibold text-text">Idempotency untuk create</h2>
-            <p className="mt-2 text-sm leading-relaxed text-text/70">
-              Sertakan header <code className="text-accent">Idempotency-Key</code> pada create invoice dan client. Retry dengan
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Sertakan header <code className="text-accent-ink">Idempotency-Key</code> pada create invoice dan client. Retry dengan
               key dan payload yang sama mengembalikan hasil awal; payload berbeda menghasilkan <code>409</code>.
             </p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-text/45">Pagination</p>
-            <p className="mt-2 text-sm leading-relaxed text-text/70">
-              Gunakan <code className="text-accent">limit</code> (maksimal 100) dan <code className="text-accent">cursor</code>{" "}
-              dari <code className="text-accent">meta.nextCursor</code> untuk mengambil halaman berikutnya.
+            <p className="text-xs uppercase tracking-[0.3em] text-muted">Pagination</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Gunakan <code className="text-accent-ink">limit</code> (maksimal 100) dan <code className="text-accent-ink">cursor</code>{" "}
+              dari <code className="text-accent-ink">meta.nextCursor</code> untuk mengambil halaman berikutnya.
             </p>
           </div>
         </article>
@@ -109,15 +109,15 @@ export default async function ApiSettingsPage() {
 
       <section className="space-y-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-text/45">Permissions</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-muted">Permissions</p>
           <h2 className="mt-2 text-2xl font-semibold text-text">Scopes API</h2>
         </div>
-        <div className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.04]">
-          <div className="divide-y divide-white/10">
+        <div className="overflow-hidden rounded-[24px] border border-overlay/10 bg-overlay/[0.04]">
+          <div className="divide-y divide-overlay/10">
             {scopes.map((scope) => (
               <div key={scope.name} className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-center">
-                <code className="text-sm text-accent">{scope.name}</code>
-                <p className="text-sm text-text/65">{scope.description}</p>
+                <code className="text-sm text-accent-ink">{scope.name}</code>
+                <p className="text-sm text-muted">{scope.description}</p>
               </div>
             ))}
           </div>
@@ -129,9 +129,9 @@ export default async function ApiSettingsPage() {
         canManage={Boolean(workspace && hasWorkspacePermission(workspace.role, "manage_workspace"))}
       />
 
-      <section className="glass-surface space-y-3 rounded-[24px] border border-white/10 bg-white/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
-        <p className="text-xs uppercase tracking-[0.3em] text-text/45">Available resources</p>
-        <div className="grid gap-3 text-sm text-text/75 sm:grid-cols-2">
+      <section className="glass-surface space-y-3 rounded-[24px] border border-overlay/10 bg-overlay/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
+        <p className="text-xs uppercase tracking-[0.3em] text-muted">Available resources</p>
+        <div className="grid gap-3 text-sm text-muted sm:grid-cols-2">
           <code className="rounded-xl bg-black/20 px-4 py-3">GET /invoices</code>
           <code className="rounded-xl bg-black/20 px-4 py-3">POST /invoices</code>
           <code className="rounded-xl bg-black/20 px-4 py-3">GET/PATCH/DELETE /invoices/:id</code>
@@ -141,9 +141,9 @@ export default async function ApiSettingsPage() {
         </div>
       </section>
 
-      <section className="glass-surface space-y-4 rounded-[24px] border border-white/10 bg-white/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
+      <section className="glass-surface space-y-4 rounded-[24px] border border-overlay/10 bg-overlay/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-text/45">Quick start</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-muted">Quick start</p>
           <h2 className="mt-2 text-2xl font-semibold text-text">List invoices with cURL</h2>
         </div>
         <pre className="overflow-x-auto rounded-xl bg-black/20 p-4 text-xs leading-relaxed text-text/80">
@@ -151,8 +151,8 @@ export default async function ApiSettingsPage() {
   -H "Authorization: Bearer inv_live_..." \\
   -H "Accept: application/json"`}</code>
         </pre>
-        <p className="text-sm leading-relaxed text-text/60">
-          Baca <a className="text-accent underline" href="/api/openapi.json">OpenAPI JSON</a> untuk schema lengkap, status error,
+        <p className="text-sm leading-relaxed text-muted">
+          Baca <a className="text-accent-ink underline" href="/api/openapi.json">OpenAPI JSON</a> untuk schema lengkap, status error,
           dan contoh parameter request.
         </p>
       </section>

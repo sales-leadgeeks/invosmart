@@ -50,7 +50,7 @@ const toNode = (snapshot: FederationSnapshot, localTenant: string): Node => ({
   },
   type: "default",
   style: {
-    border: snapshot.tenantId === localTenant ? "2px solid var(--primary)" : "1px solid var(--border)",
+    border: snapshot.tenantId === localTenant ? "2px solid rgb(var(--color-primary-fill))" : "1px solid rgb(var(--color-line))",
     padding: 12,
     borderRadius: 12,
     background: "var(--surface)",
@@ -116,8 +116,8 @@ const PriorityList = ({ priorities }: { priorities: FederationSnapshot["prioriti
   <ul className="space-y-1">
     {priorities.map((priority) => (
       <li key={`${priority.agent}-${priority.rationale}`} className="flex items-center justify-between text-xs">
-        <span className="font-medium uppercase tracking-wide text-text/70">{priority.agent}</span>
-        <span className="text-text/70">
+        <span className="font-medium uppercase tracking-wide text-muted">{priority.agent}</span>
+        <span className="text-muted">
           {(priority.weight * 100).toFixed(1)}% · c={priority.confidence.toFixed(2)}
         </span>
       </li>
@@ -127,15 +127,15 @@ const PriorityList = ({ priorities }: { priorities: FederationSnapshot["prioriti
 
 const StatusBadge = ({ healthy }: { healthy: boolean }) => (
   <span
-    className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${healthy ? "bg-emerald-500/10 text-emerald-500" : "bg-rose-500/10 text-rose-500"}`}
+    className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${healthy ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}
   >
-    <span className={`h-2 w-2 rounded-full ${healthy ? "bg-emerald-500" : "bg-rose-500"}`} />
+    <span className={`h-2 w-2 rounded-full ${healthy ? "bg-success" : "bg-danger"}`} />
     {healthy ? "Healthy" : "Degraded"}
   </span>
 );
 
 const EmptyState = ({ children }: { children: ReactNode }) => (
-  <div className="flex h-48 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 text-sm text-text/60">
+  <div className="flex h-48 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line/80 text-sm text-muted">
     {children}
   </div>
 );
@@ -253,32 +253,32 @@ const AiFederationClient = ({ initialState }: { initialState: FederationDashboar
           type="button"
           onClick={() => void refresh("POST")}
           disabled={loading || !state.enabled}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-text transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-text transition hover:border-primary/40 hover:text-primary-ink disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? "Syncing..." : "Manual Re-sync"}
         </button>
         <select
           value={filter}
           onChange={(event) => setFilter(event.target.value as FilterValue)}
-          className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text shadow-sm focus:border-primary focus:outline-none"
+          className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-text shadow-sm focus:border-primary focus:outline-none"
         >
           <option value="all">Semua Instance</option>
           <option value="healthy">Terhubung</option>
           <option value="degraded">Trust 50-74</option>
           <option value="critical">Trust &lt; 50</option>
         </select>
-        <span className="text-xs text-text/50">Tenant aktif: {state.snapshots.length}</span>
+        <span className="text-xs text-muted">Tenant aktif: {state.snapshots.length}</span>
       </div>
 
-      {error ? <p className="text-sm text-rose-500">{error}</p> : null}
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 rounded-2xl border border-border bg-surface/60 p-4">
+        <div className="lg:col-span-2 rounded-2xl border border-line bg-surface/60 p-4">
           <h2 className="text-lg font-semibold text-text">Peta Jaringan Federasi</h2>
-          <p className="mt-1 text-sm text-text/60">
+          <p className="mt-1 text-sm text-muted">
             Node menunjukkan setiap tenant beserta skor trust terkini. Garis hijau menandakan koneksi sinkron.
           </p>
-          <div className="mt-4 h-[360px] rounded-xl border border-border/60">
+          <div className="mt-4 h-[360px] rounded-xl border border-line/60">
             {nodes.length ? (
               <ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.2 }}>
                 <Background gap={16} size={1} color="rgba(148, 163, 184, 0.1)" />
@@ -291,15 +291,15 @@ const AiFederationClient = ({ initialState }: { initialState: FederationDashboar
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface/60 p-4">
+        <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/60 p-4">
           <h2 className="text-lg font-semibold text-text">Detail Tenant</h2>
           <div className="space-y-3 overflow-y-auto">
             {filteredSnapshots.length ? (
               filteredSnapshots.map((snapshot) => (
-                <article key={snapshot.tenantId} className="rounded-xl border border-border/60 bg-surface/80 p-4">
+                <article key={snapshot.tenantId} className="rounded-xl border border-line/60 bg-surface/80 p-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-text">{snapshot.tenantId}</h3>
-                    <span className="text-xs font-medium text-text/60">Trust {snapshot.trustScore.toFixed(1)}</span>
+                    <span className="text-xs font-medium text-muted">Trust {snapshot.trustScore.toFixed(1)}</span>
                   </div>
                   <PriorityList priorities={snapshot.priorities} />
                 </article>
@@ -312,7 +312,7 @@ const AiFederationClient = ({ initialState }: { initialState: FederationDashboar
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-surface/60 p-4">
+        <div className="rounded-2xl border border-line bg-surface/60 p-4">
           <h2 className="text-lg font-semibold text-text">Rangkaian Trust Global</h2>
           <div className="mt-4 h-64">
             {trustSeries.length ? (
@@ -330,7 +330,7 @@ const AiFederationClient = ({ initialState }: { initialState: FederationDashboar
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface/60 p-4">
+        <div className="rounded-2xl border border-line bg-surface/60 p-4">
           <h2 className="text-lg font-semibold text-text">Sinkronisasi Model</h2>
           <div className="mt-4 h-64">
             {modelSeries.length ? (
@@ -355,17 +355,17 @@ const AiFederationClient = ({ initialState }: { initialState: FederationDashboar
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface/60 p-4">
+      <div className="rounded-2xl border border-line bg-surface/60 p-4">
         <h2 className="text-lg font-semibold text-text">Event Terbaru</h2>
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           {state.recentEvents.slice(0, 8).map((event) => (
-            <div key={event.id} className="rounded-xl border border-border/60 bg-surface/80 p-4 text-sm">
-              <div className="flex items-center justify-between text-xs text-text/50">
+            <div key={event.id} className="rounded-xl border border-line/60 bg-surface/80 p-4 text-sm">
+              <div className="flex items-center justify-between text-xs text-muted">
                 <span>{new Date(event.timestamp).toLocaleTimeString()}</span>
-                <span className="font-medium uppercase tracking-wide text-text/60">{event.type}</span>
+                <span className="font-medium uppercase tracking-wide text-muted">{event.type}</span>
               </div>
               <p className="mt-2 text-text/80">{describeFederationEvent(event)}</p>
-              <p className="mt-1 text-xs text-text/50">{event.tenantId}</p>
+              <p className="mt-1 text-xs text-muted">{event.tenantId}</p>
             </div>
           ))}
           {!state.recentEvents.length ? <EmptyState>Tidak ada event federasi terbaru.</EmptyState> : null}

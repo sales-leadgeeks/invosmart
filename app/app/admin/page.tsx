@@ -30,11 +30,11 @@ export default function AdminHomePage() {
         <Link
           key={section.href}
           href={section.href}
-          className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:border-white/30 hover:bg-white/10"
+          className="flex flex-col gap-2 rounded-2xl border border-overlay/10 bg-overlay/5 p-6 transition hover:border-overlay/30 hover:bg-overlay/10"
         >
           <h2 className="text-xl font-semibold text-white">{section.title}</h2>
-          <p className="text-sm text-white/70">{section.description}</p>
-          <span className="text-sm font-medium text-indigo-300">Buka dashboard →</span>
+          <p className="text-sm text-muted">{section.description}</p>
+          <span className="text-sm font-medium text-primary-ink-ink">Buka dashboard →</span>
         </Link>
       ))}
     </div>

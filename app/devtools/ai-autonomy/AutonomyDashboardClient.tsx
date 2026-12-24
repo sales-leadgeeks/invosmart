@@ -41,12 +41,12 @@ const formatInterval = (intervalMs: number) => {
 
 const statusBadge = (enabled: boolean) => {
   return enabled ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-400">
-      <span className="h-2 w-2 rounded-full bg-emerald-400" /> Active
+    <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-xs font-medium text-success">
+      <span className="h-2 w-2 rounded-full bg-success" /> Active
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-1 text-xs font-medium text-rose-400">
-      <span className="h-2 w-2 rounded-full bg-rose-400" /> Paused
+    <span className="inline-flex items-center gap-1 rounded-full bg-danger/10 px-2 py-1 text-xs font-medium text-danger">
+      <span className="h-2 w-2 rounded-full bg-danger" /> Paused
     </span>
   );
 };
@@ -93,21 +93,21 @@ const AutonomyDashboardClient = ({ initialState }: { initialState: DashboardStat
 
   return (
     <section className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/5 p-6 backdrop-blur-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-overlay/5 bg-overlay/5 p-6 backdrop-blur-sm">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-white/90">Autonomy Loop Status</h2>
+            <h2 className="text-lg font-semibold text-text/90">Autonomy Loop Status</h2>
             {statusBadge(state.enabled)}
           </div>
-          <p className="mt-1 text-sm text-white/60">
-            Interval adaptif: <span className="font-medium text-white/80">{formatInterval(state.intervalMs)}</span> · Concurrency:{" "}
-            <span className="font-medium text-white/80">{state.concurrency}</span>
+          <p className="mt-1 text-sm text-muted">
+            Interval adaptif: <span className="font-medium text-text/80">{formatInterval(state.intervalMs)}</span> · Concurrency:{" "}
+            <span className="font-medium text-text/80">{state.concurrency}</span>
           </p>
         </div>
         <div className="flex items-center gap-3">
           <button
             type="button"
-            className="rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white/80 transition hover:border-white/30 hover:text-white"
+            className="rounded-md border border-overlay/10 px-4 py-2 text-sm font-medium text-text/80 transition hover:border-overlay/30 hover:text-white"
             onClick={() => toggleLoop("pause")}
             disabled={!state.enabled || isPending}
           >
@@ -115,7 +115,7 @@ const AutonomyDashboardClient = ({ initialState }: { initialState: DashboardStat
           </button>
           <button
             type="button"
-            className="rounded-md bg-emerald-500/90 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-400"
+            className="rounded-md bg-success/90 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-success"
             onClick={() => toggleLoop("resume")}
             disabled={state.enabled || isPending}
           >
@@ -125,8 +125,8 @@ const AutonomyDashboardClient = ({ initialState }: { initialState: DashboardStat
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border border-white/5 bg-white/5 p-4 backdrop-blur">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-white/60">Loop Telemetry</h3>
+        <div className="rounded-xl border border-overlay/5 bg-overlay/5 p-4 backdrop-blur">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Loop Telemetry</h3>
           <div className="mt-4 h-60 w-full">
             <ResponsiveContainer>
               <AreaChart data={chartData}>
@@ -154,35 +154,35 @@ const AutonomyDashboardClient = ({ initialState }: { initialState: DashboardStat
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/5 bg-white/5 p-4 backdrop-blur lg:col-span-1">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-white/60">Prioritas Agen</h3>
+        <div className="rounded-xl border border-overlay/5 bg-overlay/5 p-4 backdrop-blur lg:col-span-1">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Prioritas Agen</h3>
           <ul className="mt-4 space-y-3">
             {state.recentPriorities.slice(0, 5).map((priority) => (
-              <li key={priority.id} className="rounded-lg border border-white/5 bg-black/20 p-3">
-                <div className="flex items-center justify-between text-sm text-white/70">
-                  <span className="font-semibold uppercase tracking-wide text-white/80">{priority.agent}</span>
+              <li key={priority.id} className="rounded-lg border border-overlay/5 bg-black/20 p-3">
+                <div className="flex items-center justify-between text-sm text-muted">
+                  <span className="font-semibold uppercase tracking-wide text-text/80">{priority.agent}</span>
                   <span>{(priority.weight * 100).toFixed(1)}%</span>
                 </div>
-                <p className="mt-1 text-xs text-white/60">Confidence {(priority.confidence * 100).toFixed(0)}%</p>
+                <p className="mt-1 text-xs text-muted">Confidence {(priority.confidence * 100).toFixed(0)}%</p>
               </li>
             ))}
-            {state.recentPriorities.length === 0 && <p className="text-sm text-white/60">Belum ada prioritas tersimpan.</p>}
+            {state.recentPriorities.length === 0 && <p className="text-sm text-muted">Belum ada prioritas tersimpan.</p>}
           </ul>
         </div>
 
-        <div className="rounded-xl border border-white/5 bg-white/5 p-4 backdrop-blur lg:col-span-1">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-white/60">Recovery Log</h3>
+        <div className="rounded-xl border border-overlay/5 bg-overlay/5 p-4 backdrop-blur lg:col-span-1">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Recovery Log</h3>
           <ul className="mt-4 space-y-3">
             {state.recoveryLog.slice(0, 5).map((entry) => (
-              <li key={entry.id} className="rounded-lg border border-white/5 bg-black/20 p-3 text-sm text-white/70">
+              <li key={entry.id} className="rounded-lg border border-overlay/5 bg-black/20 p-3 text-sm text-muted">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold uppercase tracking-wide text-white/80">{entry.agent}</span>
-                  <span className="text-xs uppercase text-white/60">{entry.action}</span>
+                  <span className="font-semibold uppercase tracking-wide text-text/80">{entry.agent}</span>
+                  <span className="text-xs uppercase text-muted">{entry.action}</span>
                 </div>
-                <p className="mt-1 text-xs text-white/60">{entry.reason}</p>
+                <p className="mt-1 text-xs text-muted">{entry.reason}</p>
               </li>
             ))}
-            {state.recoveryLog.length === 0 && <p className="text-sm text-white/60">Belum ada tindakan recovery.</p>}
+            {state.recoveryLog.length === 0 && <p className="text-sm text-muted">Belum ada tindakan recovery.</p>}
           </ul>
         </div>
       </div>

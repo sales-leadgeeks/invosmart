@@ -4,14 +4,18 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { trackEvent } from "@/lib/telemetry";
 import { csrfFetch } from "@/lib/security/csrf-client";
+import {
+  DEFAULT_THEME,
+  MODE_BACKGROUND,
+  normalizeHex,
+  serializeTheme,
+  THEME_COOKIE,
+  themeVariables,
+  type ThemeMode,
+  type ThemeShape,
+} from "@/lib/theme/colors";
 
-type ThemeMode = "light" | "dark";
-
-type ThemeShape = {
-  primary: string;
-  accent: string;
-  mode: ThemeMode;
-};
+export { DEFAULT_THEME };
 
 export interface ThemeContextValue extends ThemeShape {
   updateTheme: (next: Partial<ThemeShape>, options?: { persist?: boolean }) => Promise<void> | void;
@@ -27,96 +31,20 @@ export interface ThemeContextValue extends ThemeShape {
 
 const STORAGE_KEY = "invosmart.theme";
 
-export const DEFAULT_THEME: ThemeShape = {
-  primary: "#6366f1",
-  accent: "#22d3ee",
-  mode: "dark",
-};
-
-const MODE_TOKEN = {
-  dark: {
-    bg: "14 16 22",
-    text: "243 244 246",
-    themeColor: "#0e1016",
-  },
-  light: {
-    bg: "255 255 255",
-    text: "15 23 42",
-    themeColor: "#ffffff",
-  },
-} satisfies Record<ThemeMode, { bg: string; text: string; themeColor: string }>;
-
 export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const isHexColor = (value: string) => /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value);
-
-const expandHex = (value: string) => {
-  if (value.length === 4) {
-    return `#${value
-      .slice(1)
-      .split("")
-      .map((char) => `${char}${char}`)
-      .join("")}`;
-  }
-
-  return value;
-};
-
-const normalizeHex = (value: string | undefined, fallback: string) => {
-  if (!value) {
-    return fallback;
-  }
-
-  let normalized = value.trim();
-  if (!normalized.startsWith("#")) {
-    normalized = `#${normalized}`;
-  }
-
-  if (!isHexColor(normalized)) {
-    return fallback;
-  }
-
-  return expandHex(normalized.toLowerCase());
-};
-
-const normalizeMode = (mode: string | undefined): ThemeMode => (mode === "light" ? "light" : "dark");
-
-const hexToRgb = (hex: string): [number, number, number] => {
-  const expanded = expandHex(hex.toLowerCase());
-  const value = expanded.replace("#", "");
-  const r = parseInt(value.slice(0, 2), 16);
-  const g = parseInt(value.slice(2, 4), 16);
-  const b = parseInt(value.slice(4, 6), 16);
-  return [r, g, b];
-};
+const normalizeMode = (mode: string | null | undefined): ThemeMode => (mode === "light" ? "light" : "dark");
 
 const applyThemeToDocument = (theme: ThemeShape) => {
-  if (typeof document === "undefined") {
-    return;
-  }
-
   const root = document.documentElement;
-  const [pr, pg, pb] = hexToRgb(theme.primary);
-  const [ar, ag, ab] = hexToRgb(theme.accent);
-
-  root.style.setProperty("--color-primary", `${pr} ${pg} ${pb}`);
-  root.style.setProperty("--color-accent", `${ar} ${ag} ${ab}`);
-
-  const modeTokens = MODE_TOKEN[theme.mode];
-  root.style.setProperty("--color-bg", modeTokens.bg);
-  root.style.setProperty("--color-text", modeTokens.text);
-  root.style.setProperty("color-scheme", theme.mode);
+  for (const [name, value] of Object.entries(themeVariables(theme))) root.style.setProperty(name, value);
   root.dataset.theme = theme.mode;
-
-  const meta =
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]') ??
-    (() => {
-      const element = document.createElement("meta");
-      element.setAttribute("name", "theme-color");
-      document.head.appendChild(element);
-      return element;
-    })();
-  meta.setAttribute("content", modeTokens.themeColor);
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute("content", MODE_BACKGROUND[theme.mode]);
+  });
+  // The server renders the next page with this theme, so there is no flash.
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${THEME_COOKIE}=${serializeTheme(theme)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 };
 
 const loadStoredTheme = (): ThemeShape | null => {
@@ -153,11 +81,17 @@ const persistTheme = (theme: ThemeShape) => {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(theme));
 };
 
-export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  const [theme, setTheme] = useState<ThemeShape>(DEFAULT_THEME);
+export const ThemeProvider = ({
+  children,
+  initialTheme = DEFAULT_THEME,
+}: {
+  children: React.ReactNode;
+  initialTheme?: ThemeShape;
+}) => {
+  const [theme, setTheme] = useState<ThemeShape>(initialTheme);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const stateRef = useRef<ThemeShape>(DEFAULT_THEME);
+  const stateRef = useRef<ThemeShape>(initialTheme);
   const isMountedRef = useRef(false);
 
   const setAndApplyTheme = useCallback((next: ThemeShape) => {

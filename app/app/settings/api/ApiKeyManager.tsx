@@ -97,62 +97,62 @@ export function ApiKeyManager({
   };
 
   if (!organizationId) {
-    return <p className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-4 text-sm text-amber-100">Pilih workspace aktif sebelum membuat API key.</p>;
+    return <p className="rounded-xl border border-warning/20 bg-warning/10 p-4 text-sm text-warning">Pilih workspace aktif sebelum membuat API key.</p>;
   }
 
   if (!canManage) {
-    return <p className="rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm text-text/65">Hanya OWNER atau ADMIN yang dapat mengelola API key workspace.</p>;
+    return <p className="rounded-xl border border-overlay/10 bg-overlay/[0.04] p-4 text-sm text-muted">Hanya OWNER atau ADMIN yang dapat mengelola API key workspace.</p>;
   }
 
   return (
     <section className="space-y-5">
       <div>
-        <p className="text-xs uppercase tracking-[0.3em] text-text/45">Workspace credentials</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-muted">Workspace credentials</p>
         <h2 className="mt-2 text-2xl font-semibold text-text">Kelola API key</h2>
-        <p className="mt-2 text-sm text-text/65">Secret ditampilkan satu kali. Simpan di secret manager dan jangan kirim ke browser.</p>
+        <p className="mt-2 text-sm text-muted">Secret ditampilkan satu kali. Simpan di secret manager dan jangan kirim ke browser.</p>
       </div>
 
-      <form onSubmit={createKey} className="glass-surface space-y-4 rounded-[24px] border border-white/10 bg-white/[0.04] p-6">
-        <label className="block text-sm text-text/75">
+      <form onSubmit={createKey} className="glass-surface space-y-4 rounded-[24px] border border-overlay/10 bg-overlay/[0.04] p-6">
+        <label className="block text-sm text-muted">
           Nama key
-          <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-text outline-none focus:border-primary" placeholder="Billing automation" />
+          <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} className="mt-2 w-full rounded-xl border border-overlay/10 bg-black/20 px-3 py-2 text-text outline-none focus:border-primary" placeholder="Billing automation" />
         </label>
         <fieldset className="space-y-2">
-          <legend className="text-sm text-text/75">Scopes</legend>
+          <legend className="text-sm text-muted">Scopes</legend>
           {scopes.map(([scope, description]) => (
-            <label key={scope} className="flex items-start gap-3 text-sm text-text/70">
+            <label key={scope} className="flex items-start gap-3 text-sm text-muted">
               <input type="checkbox" checked={selectedScopes.includes(scope)} onChange={() => toggleScope(scope)} className="mt-1" />
-              <span><code className="text-accent">{scope}</code><span className="ml-2 text-text/50">{description}</span></span>
+              <span><code className="text-accent-ink">{scope}</code><span className="ml-2 text-muted">{description}</span></span>
             </label>
           ))}
         </fieldset>
-        <label className="block text-sm text-text/75">
+        <label className="block text-sm text-muted">
           Expiry (optional)
-          <input type="date" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} className="mt-2 block rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-text" />
+          <input type="date" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} className="mt-2 block rounded-xl border border-overlay/10 bg-black/20 px-3 py-2 text-text" />
         </label>
         <button disabled={busy || !name.trim() || selectedScopes.length === 0} className="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-bg disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Membuat…" : "Buat API key"}</button>
       </form>
 
       {token ? (
-        <div className="rounded-xl border border-emerald-300/25 bg-emerald-300/10 p-4 text-sm text-emerald-100">
+        <div className="rounded-xl border border-success/25 bg-success/10 p-4 text-sm text-success">
           <p className="font-medium">Salin secret ini sekarang — tidak akan ditampilkan lagi.</p>
           <code className="mt-3 block break-all rounded-lg bg-black/20 p-3 text-xs">{token}</code>
         </div>
       ) : null}
-      {message ? <p className="text-sm text-rose-200">{message}</p> : null}
+      {message ? <p className="text-sm text-danger">{message}</p> : null}
 
       <div className="space-y-3">
         {keys.map((key) => (
-          <article key={key.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+          <article key={key.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-overlay/10 bg-overlay/[0.03] p-4">
             <div>
               <p className="font-medium text-text">{key.name}</p>
-              <p className="mt-1 text-xs text-text/50"><code>{key.prefix}_…</code> · {key.scopes.join(", ")}</p>
-              <p className="mt-1 text-xs text-text/45">{key.revokedAt ? "Revoked" : key.expiresAt ? `Expires ${new Date(key.expiresAt).toLocaleDateString()}` : "No expiry"}</p>
+              <p className="mt-1 text-xs text-muted"><code>{key.prefix}_…</code> · {key.scopes.join(", ")}</p>
+              <p className="mt-1 text-xs text-muted">{key.revokedAt ? "Revoked" : key.expiresAt ? `Expires ${new Date(key.expiresAt).toLocaleDateString()}` : "No expiry"}</p>
             </div>
-            {!key.revokedAt ? <button type="button" disabled={busy} onClick={() => void revokeKey(key.id)} className="rounded-lg border border-rose-300/25 px-3 py-2 text-xs text-rose-200 hover:border-rose-300/50 disabled:opacity-50">Revoke</button> : <span className="text-xs text-text/45">Revoked</span>}
+            {!key.revokedAt ? <button type="button" disabled={busy} onClick={() => void revokeKey(key.id)} className="rounded-lg border border-danger/25 px-3 py-2 text-xs text-danger hover:border-danger/50 disabled:opacity-50">Revoke</button> : <span className="text-xs text-muted">Revoked</span>}
           </article>
         ))}
-        {keys.length === 0 ? <p className="text-sm text-text/50">Belum ada API key untuk workspace ini.</p> : null}
+        {keys.length === 0 ? <p className="text-sm text-muted">Belum ada API key untuk workspace ini.</p> : null}
       </div>
     </section>
   );

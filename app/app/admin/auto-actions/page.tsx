@@ -49,16 +49,16 @@ export default async function AutoActionsPage({ searchParams }: AutoActionPagePr
   const serialized = actions.map((action) => serializeAutoAction(action));
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/5">
-      <header className="flex flex-col gap-2 border-b border-white/10 px-6 py-4">
+    <section className="rounded-2xl border border-overlay/10 bg-overlay/5">
+      <header className="flex flex-col gap-2 border-b border-overlay/10 px-6 py-4">
         <h1 className="text-lg font-semibold text-white">AUTO Actions Log</h1>
-        <p className="text-xs text-white/60">
+        <p className="text-xs text-muted">
           Menampilkan 50 tindakan otomatis terbaru. Gunakan query string ?organizationId=&lt;uuid&gt; untuk filter per organisasi.
         </p>
       </header>
       <div className="overflow-x-auto">
-        <table className="min-w-full text-left text-sm text-white/80">
-          <thead className="bg-white/10 text-xs uppercase text-white/60">
+        <table className="min-w-full text-left text-sm text-text/80">
+          <thead className="bg-overlay/10 text-xs uppercase text-muted">
             <tr>
               <th className="px-6 py-3">Waktu</th>
               <th className="px-6 py-3">Organisasi</th>
@@ -73,7 +73,7 @@ export default async function AutoActionsPage({ searchParams }: AutoActionPagePr
           </thead>
           <tbody>
             {serialized.map((action) => (
-              <tr key={action.id} className="border-t border-white/10">
+              <tr key={action.id} className="border-t border-overlay/10">
                 <td className="px-6 py-3">{formatDateTime(action.createdAt)}</td>
                 <td className="px-6 py-3">{action.organizationId ?? "Global"}</td>
                 <td className="px-6 py-3">{actionLabel[action.actionType]}</td>
@@ -82,7 +82,7 @@ export default async function AutoActionsPage({ searchParams }: AutoActionPagePr
                 <td className="px-6 py-3">{action.variantId ?? "–"}</td>
                 <td className="px-6 py-3">{action.confidence ? `${(action.confidence * 100).toFixed(1)}%` : "–"}</td>
                 <td className="px-6 py-3">{action.status}</td>
-                <td className="px-6 py-3 max-w-[320px] text-xs text-white/60">{action.reason ?? "–"}</td>
+                <td className="px-6 py-3 max-w-[320px] text-xs text-muted">{action.reason ?? "–"}</td>
               </tr>
             ))}
           </tbody>

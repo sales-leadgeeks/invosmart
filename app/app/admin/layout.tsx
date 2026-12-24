@@ -17,10 +17,10 @@ type AdminLayoutProps = {
 export default function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
-      <header className="flex flex-col gap-3 border-b border-white/10 pb-6">
+      <header className="flex flex-col gap-3 border-b border-overlay/10 pb-6">
         <div>
           <h1 className="text-3xl font-semibold text-white">AI Optimizer Control Center</h1>
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-muted">
             Monitor eksperimen konten, rekomendasi jadwal, dan tindakan otomatis AI.
           </p>
         </div>
@@ -29,7 +29,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full border border-white/10 px-4 py-2 text-white/80 transition hover:border-white/40 hover:text-white"
+              className="rounded-full border border-overlay/10 px-4 py-2 text-text/80 transition hover:border-overlay/40 hover:text-white"
             >
               {item.label}
             </Link>

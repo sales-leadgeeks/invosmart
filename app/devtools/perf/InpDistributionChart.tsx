@@ -36,14 +36,14 @@ export function InpDistributionChart({ data }: InpDistributionChartProps) {
   }, []);
 
   if (!data.length) {
-    return <p className="text-sm text-text/60">Belum ada distribusi INP untuk rentang waktu ini.</p>;
+    return <p className="text-sm text-muted">Belum ada distribusi INP untuk rentang waktu ini.</p>;
   }
 
   return (
     <div className="space-y-3">
       <div>
         <h2 className="text-lg font-semibold text-text">Distribusi INP</h2>
-        <p className="text-xs text-text/60">Amati persebaran latensi interaksi pengguna untuk mendeteksi outlier.</p>
+        <p className="text-xs text-muted">Amati persebaran latensi interaksi pengguna untuk mendeteksi outlier.</p>
       </div>
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">

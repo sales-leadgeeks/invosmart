@@ -59,10 +59,10 @@ export default async function ExperimentDetailPage({ params }: ExperimentDetailP
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-6">
+      <section className="rounded-2xl border border-overlay/10 bg-overlay/5 p-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold text-white">Eksperimen #{summary.experiment.id}</h1>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-muted">
             Konten #{summary.experiment.contentId} • Axis {summary.experiment.axis} • Status {summary.experiment.status}
           </p>
         </div>

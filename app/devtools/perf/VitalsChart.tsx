@@ -81,7 +81,7 @@ export function VitalsChart({ data, metric }: VitalsChartProps) {
   const routes = useMemo(() => Array.from(new Set(data.map((point) => point.route))), [data]);
 
   if (!chartData.length) {
-    return <p className="text-sm text-text/60">Belum ada data untuk rentang waktu terpilih.</p>;
+    return <p className="text-sm text-muted">Belum ada data untuk rentang waktu terpilih.</p>;
   }
 
   const tooltipFormatter: TooltipProps<number, string>["formatter"] = (rawValue, name, item) => {
@@ -109,7 +109,7 @@ export function VitalsChart({ data, metric }: VitalsChartProps) {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-text">{metric} trend</h2>
-          <p className="text-xs text-text/60">
+          <p className="text-xs text-muted">
             Garis menunjukkan p95 untuk setiap rute. Tooltip menampilkan p50 sebagai referensi.
           </p>
         </div>

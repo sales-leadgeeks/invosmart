@@ -11,14 +11,14 @@ export default function PerfToolsLoading() {
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {[0, 1, 2].map((index) => (
-            <div key={index} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+            <div key={index} className="rounded-3xl border border-overlay/10 bg-overlay/[0.04] p-6">
               <Skeleton className="mb-3 h-3 w-16" />
               <Skeleton className="h-8 w-2/3" />
               <Skeleton className="mt-2 h-3 w-1/2" />
             </div>
           ))}
         </div>
-        <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+        <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.04] p-6">
           <Skeleton className="mb-4 h-4 w-24" />
           <Skeleton className="h-64 w-full rounded-2xl" />
         </div>

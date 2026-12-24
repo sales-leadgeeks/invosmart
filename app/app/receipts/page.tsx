@@ -11,7 +11,7 @@ function ReceiptsTabs() {
   const [selected] = useSelectedPayment();
   const [opts] = useReceiptOptions();
   return (
-    <div className="mt-6 rounded-xl border border-white/10 bg-white/5 p-4" data-testid="receipts-tabs-shell">
+    <div className="mt-6 rounded-xl border border-overlay/10 bg-overlay/5 p-4" data-testid="receipts-tabs-shell">
       <div role="tablist" aria-label="Receipt Flow" className="flex gap-2">
         {(['select','create'] as const).map((key) => (
           <button
@@ -19,20 +19,20 @@ function ReceiptsTabs() {
             role="tab"
             aria-selected={active === key}
             onClick={() => setActive(key)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${active === key ? 'bg-primary text-white' : 'bg-white/10 text-text/70 hover:text-text'}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${active === key ? 'bg-primary text-white' : 'bg-overlay/10 text-muted hover:text-text'}`}
           >
             {key === 'select' ? RECEIPTS_COPY.tabs.select : RECEIPTS_COPY.tabs.create}
           </button>
         ))}
       </div>
       <div className="mt-4">
-        <div className="mb-4 text-[10px] text-text/50">Tabs: Pilih Payment lalu atur opsi & preview.</div>
+        <div className="mb-4 text-[10px] text-muted">Tabs: Pilih Payment lalu atur opsi & preview.</div>
         {active === 'select' ? (
-          <div data-testid="paid-payments-table-placeholder" className="text-xs text-text/70">
+          <div data-testid="paid-payments-table-placeholder" className="text-xs text-muted">
             Placeholder daftar pembayaran (PAID) – akan diisi komponen T2.
           </div>
         ) : (
-          <div data-testid="receipt-options-placeholder" className="space-y-2 text-xs text-text/70">
+          <div data-testid="receipt-options-placeholder" className="space-y-2 text-xs text-muted">
             <p>Selected Payment: {selected ?? 'None'}</p>
             <p>Preset: {opts.positionPreset}</p>
             <p>Stamps: Seal {opts.enableCompanySeal ? 'ON' : 'OFF'} | Paid {opts.enablePaidStamp ? 'ON' : 'OFF'} | Signature {opts.enableSignature ? 'ON' : 'OFF'}</p>
@@ -96,21 +96,21 @@ export default function Page() {
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <div className="mx-auto max-w-4xl">
         <h1 className="text-xl font-semibold text-text">{RECEIPTS_COPY.title}</h1>
-        <p className="mt-1 text-sm text-text/60">{RECEIPTS_COPY.subtitle}</p>
+        <p className="mt-1 text-sm text-muted">{RECEIPTS_COPY.subtitle}</p>
       </div>
       <ReceiptsTabs />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Link
           href="/app-settings/receipts"
-          className="rounded-xl border border-white/10 bg-white/5 p-6 transition hover:bg-white/10"
+          className="rounded-xl border border-overlay/10 bg-overlay/5 p-6 transition hover:bg-overlay/10"
         >
           <h3 className="font-semibold text-text">⚙️ Settings</h3>
-          <p className="mt-2 text-sm text-text/60">Konfigurasi default</p>
+          <p className="mt-2 text-sm text-muted">Konfigurasi default</p>
         </Link>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-white/5 p-6">
+      <div className="rounded-xl border border-overlay/10 bg-overlay/5 p-6">
         <h2 className="text-xl font-semibold text-text">Create Receipt</h2>
         
         <div className="mt-6 space-y-4">
@@ -121,41 +121,41 @@ export default function Page() {
               value={paymentId}
               onChange={(e) => setPaymentId(e.target.value)}
               placeholder="Enter payment ID"
-              className="mt-2 w-full rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-text"
+              className="mt-2 w-full rounded-lg border border-overlay/20 bg-overlay/10 px-4 py-2 text-text"
             />
           </div>
 
           <button
             onClick={handleCreate}
             disabled={loading}
-            className="rounded-lg bg-primary px-6 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+            className="rounded-lg bg-primary px-6 py-2 text-sm font-medium text-white transition hover:bg-primary-fill disabled:opacity-50"
           >
             {loading ? 'Creating...' : 'Create Receipt'}
           </button>
 
           {error && (
-            <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4">
-              <p className="text-sm text-red-400">❌ {error}</p>
+            <div className="rounded-lg border border-danger/20 bg-danger/10 p-4">
+              <p className="text-sm text-danger">❌ {error}</p>
             </div>
           )}
 
           {result && (
-            <div className="space-y-4 rounded-lg border border-green-500/20 bg-green-500/10 p-6">
-              <h3 className="text-lg font-semibold text-green-400">✅ Receipt Created!</h3>
+            <div className="space-y-4 rounded-lg border border-success/20 bg-success/10 p-6">
+              <h3 className="text-lg font-semibold text-success">✅ Receipt Created!</h3>
               <div className="space-y-2">
-                <p className="text-sm text-green-300">Receipt: {result.receiptNo}</p>
-                <p className="text-xs text-green-300/70">ID: {result.receiptId}</p>
+                <p className="text-sm text-success">Receipt: {result.receiptNo}</p>
+                <p className="text-xs text-success">ID: {result.receiptId}</p>
               </div>
               <div className="flex gap-2">
                 <a
                   href={`/api/receipts/${result.receiptId}/pdf`}
-                  className="rounded-lg bg-green-600 px-4 py-2 text-sm text-white"
+                  className="rounded-lg bg-success px-4 py-2 text-sm text-white"
                 >
                   Download PDF
                 </a>
                 <a
                   href={`/receipts/${result.receiptId}/verify?token=${result.verifyToken}`}
-                  className="rounded-lg border border-green-500/30 px-4 py-2 text-sm text-green-300"
+                  className="rounded-lg border border-success/30 px-4 py-2 text-sm text-success"
                 >
                   Verify
                 </a>

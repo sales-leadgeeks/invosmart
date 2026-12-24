@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { csrfFetch } from "@/lib/security/csrf-client";
 
 const DEFAULT_STATS: InvoiceDashboardStats = {
-  revenue: 0,
+  revenue: [],
   unpaid: 0,
   overdue: 0,
 };
@@ -124,31 +124,14 @@ export const DashboardContent = () => {
 
   const handleUpdateStatus = useCallback(
     async (invoiceId: string, status: InvoiceStatusValue) => {
-      const target = invoices.find((invoice) => invoice.id === invoiceId);
-      if (!target) {
-        return;
-      }
-
       setPendingId(invoiceId);
       setError(null);
 
       try {
         const response = await csrfFetch(`/api/invoices/${invoiceId}`, {
-          method: "PUT",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id: invoiceId,
-            client: target.client,
-            items: target.items,
-            subtotal: target.subtotal,
-            tax: target.tax,
-            total: target.total,
-            status,
-            issuedAt: target.issuedAt,
-            dueAt: target.dueAt,
-            notes: target.notes,
-            taxRate: 0.1,
-          }),
+          body: JSON.stringify({ status }),
         });
 
         if (!response.ok) {
@@ -164,7 +147,7 @@ export const DashboardContent = () => {
         setPendingId(null);
       }
     },
-    [fetchInvoices, invoices, filter],
+    [fetchInvoices, filter],
   );
 
   const handleDelete = useCallback(
@@ -215,18 +198,18 @@ export const DashboardContent = () => {
         className="space-y-4"
       >
         <div className="space-y-3">
-          <p className="text-xs uppercase tracking-[0.42em] text-text/50">Ringkasan operasional</p>
+          <p className="text-xs uppercase tracking-[0.42em] text-muted">Ringkasan operasional</p>
           <h1 className="text-4xl font-semibold text-text">Dashboard invoice</h1>
-          <p className="max-w-2xl text-base text-text/65">{subtitle}</p>
+          <p className="max-w-2xl text-base text-muted">{subtitle}</p>
         </div>
         {error ? (
           <div
             role="alert"
-            className="glass-surface flex flex-col items-start gap-4 rounded-2xl border border-red-400/20 bg-red-500/10 px-5 py-5 text-sm text-red-50 shadow-[0_18px_45px_rgba(239,68,68,0.12)] md:flex-row md:items-center md:justify-between"
+            className="glass-surface flex flex-col items-start gap-4 rounded-2xl border border-danger/20 bg-danger/10 px-5 py-5 text-sm text-danger shadow-[0_18px_45px_rgba(239,68,68,0.12)] md:flex-row md:items-center md:justify-between"
           >
             <div className="space-y-1">
-              <p className="text-base font-semibold text-red-100">Ups, dashboard kami lagi bermasalah</p>
-              <p className="text-sm text-red-50/80">{error}</p>
+              <p className="text-base font-semibold text-danger">Ups, dashboard kami lagi bermasalah</p>
+              <p className="text-sm text-danger">{error}</p>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button

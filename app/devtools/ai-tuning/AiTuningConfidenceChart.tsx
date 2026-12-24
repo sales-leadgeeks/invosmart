@@ -33,14 +33,14 @@ export function AiTuningConfidenceChart({ history }: AiTuningConfidenceChartProp
 
   if (!data.length) {
     return (
-      <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-white/10 bg-white/[0.02] text-sm text-text/60">
+      <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-overlay/10 bg-overlay/[0.02] text-sm text-muted">
         Belum ada histori optimasi.
       </div>
     );
   }
 
   return (
-    <div className="h-64 w-full rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+    <div className="h-64 w-full rounded-2xl border border-overlay/10 bg-overlay/[0.02] p-4">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />

@@ -54,9 +54,9 @@ export const InvoiceTable = ({
   };
 
   return (
-    <div className="glass-surface overflow-hidden rounded-[28px] border border-white/8 bg-white/[0.03] shadow-[0_24px_70px_rgba(8,10,16,0.55)]">
-      <table className="min-w-full divide-y divide-white/5 block sm:table">
-        <thead className="bg-white/[0.04] text-left text-[0.68rem] uppercase tracking-[0.32em] text-text/45 hidden sm:table-header-group">
+    <div className="glass-surface overflow-hidden rounded-[28px] border border-overlay/8 bg-overlay/[0.03] shadow-[0_24px_70px_rgba(8,10,16,0.55)]">
+      <table className="min-w-full divide-y divide-overlay/5 block sm:table">
+        <thead className="bg-overlay/[0.04] text-left text-[0.68rem] uppercase tracking-[0.32em] text-muted hidden sm:table-header-group">
           <tr>
             <th scope="col" className="px-6 py-3 font-medium">Invoice</th>
             <th scope="col" className="px-6 py-3 font-medium">Nilai</th>
@@ -65,7 +65,7 @@ export const InvoiceTable = ({
             <th scope="col" className="px-6 py-3 font-medium">Aksi</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5 bg-transparent text-sm text-text/85 block sm:table-row-group">
+        <tbody className="divide-y divide-overlay/5 bg-transparent text-sm text-text/85 block sm:table-row-group">
           {loading
             ? Array.from({ length: 4 }).map((_, index) => (
                 <tr key={`skeleton-${index}`}>
@@ -90,12 +90,12 @@ export const InvoiceTable = ({
                   <tr>
                     <td className="px-6 py-14" colSpan={5}>
                       <div className="mx-auto flex max-w-xl flex-col items-center gap-5 text-center">
-                        <span className="flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <span className="flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary-ink">
                           <Inbox className="size-7" aria-hidden />
                         </span>
                         <div className="space-y-2">
                           <h3 className="text-lg font-semibold text-text">{filterLabel[filter].title}</h3>
-                          <p className="text-sm text-text/70">{filterLabel[filter].subtitle}</p>
+                          <p className="text-sm text-muted">{filterLabel[filter].subtitle}</p>
                         </div>
                         <Button onClick={onCreateInvoice} className="gap-2">
                           <Plus className="size-4" aria-hidden />

@@ -1,72 +1,114 @@
 @import "tailwindcss";
+@config "../tailwind.config.ts";
 
+/*
+ * Color tokens are space-separated RGB channels: rgb(var(--color-text) / 0.8).
+ * The brand variables are rendered on <html> from the reader's theme
+ * (lib/theme/colors.ts); the values here are the defaults.
+ */
 :root {
   color-scheme: dark;
   --color-primary: 99 102 241;
   --color-accent: 34 211 238;
+  --color-primary-fill: 91 94 224;
+  --color-on-primary: 255 255 255;
+  --color-primary-ink: 146 148 246;
+  --color-accent-ink: 34 211 238;
   --color-bg: 14 16 22;
+  --color-surface: 24 27 34;
+  --color-raised: 31 35 45;
   --color-text: 243 244 246;
-  --surface-base: 24 27 34;
-  --surface-elevated: 31 35 45;
-  --surface-border: 255 255 255;
+  --color-muted: 164 171 184;
+  --color-line: 52 58 71;
+  --color-overlay: 255 255 255;
+  --color-success: 74 222 128;
+  --color-warning: 251 191 36;
+  --color-danger: 251 140 150;
+  --color-info: 125 178 255;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --color-bg: 255 255 255;
+  --color-primary-ink: 79 81 193;
+  --color-accent-ink: 14 116 144;
+  --color-bg: 248 250 252;
+  --color-surface: 255 255 255;
+  --color-raised: 241 245 249;
   --color-text: 15 23 42;
-  --surface-base: 255 255 255;
-  --surface-elevated: 241 245 249;
-  --surface-border: 148 163 184;
+  --color-muted: 71 85 105;
+  --color-line: 214 221 230;
+  --color-overlay: 15 23 42;
+  --color-success: 21 110 58;
+  --color-warning: 146 84 4;
+  --color-danger: 185 28 50;
+  --color-info: 29 86 190;
 }
 
-body {
-  background:
-    radial-gradient(circle at 20% 20%, rgba(var(--color-primary) / 0.18), transparent 55%),
-    radial-gradient(circle at 80% 0%, rgba(var(--color-accent) / 0.15), transparent 45%),
-    rgb(var(--color-bg));
-  color: rgb(var(--color-text));
-  font-family: var(--font-geist-sans), "Inter", system-ui, sans-serif;
-  margin: 0;
-  min-height: 100vh;
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: rgb(var(--color-bg));
+    color: rgb(var(--color-text));
+    font-family: var(--font-sans), "Inter", system-ui, sans-serif;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: rgb(var(--color-line));
+  }
+
+  /* One visible focus style for everything that does not define its own. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-primary-ink));
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 16px keeps iOS from zooming into a focused field. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background-image:
-    linear-gradient(120deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(300deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 120px 120px;
-  background-position: 0 0, 60px 60px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-* {
-  letter-spacing: -0.015em;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-weight: 700;
-}
-
-p,
-label,
-span,
-input,
-textarea,
-select,
-button {
-  font-weight: 400;
-  line-height: 1.4;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 ::selection {
@@ -75,8 +117,8 @@ button {
 }
 
 .glass-surface {
-  background: rgba(var(--surface-base) / 0.8);
-  border: 1px solid rgba(var(--surface-border) / 0.12);
+  background: rgba(var(--color-surface) / 0.8);
+  border: 1px solid rgba(var(--color-overlay) / 0.12);
   backdrop-filter: blur(18px);
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
 }
@@ -98,7 +140,7 @@ button {
 .gradient-border {
   position: relative;
   border-radius: 20px;
-  background: rgba(var(--surface-base) / 0.92);
+  background: rgba(var(--color-surface) / 0.92);
 }
 
 .gradient-border::before {
@@ -142,8 +184,8 @@ button {
 .glow-border-inner {
   position: relative;
   border-radius: inherit;
-  background: rgba(var(--surface-base) / 0.82);
-  border: 1px solid rgba(var(--surface-border) / 0.08);
+  background: rgba(var(--color-surface) / 0.82);
+  border: 1px solid rgba(var(--color-overlay) / 0.08);
   backdrop-filter: blur(18px);
 }
 
@@ -161,7 +203,7 @@ a[data-tooltip]::after {
   font-size: 12px;
   color: rgb(var(--color-text) / 0.9);
   background: rgba(12, 15, 24, 0.65);
-  border: 1px solid rgba(var(--surface-border) / 0.16);
+  border: 1px solid rgba(var(--color-overlay) / 0.16);
   padding: 4px 10px;
   border-radius: 10px;
   opacity: 0;
@@ -192,7 +234,7 @@ a[data-tooltip]:focus-visible::after {
 .skeleton {
   position: relative;
   overflow: hidden;
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: rgb(var(--color-overlay) / 0.06);
 }
 
 .skeleton::after {
@@ -202,9 +244,9 @@ a[data-tooltip]:focus-visible::after {
   transform: translateX(-100%);
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.18) 50%,
-    rgba(255, 255, 255, 0) 100%
+    rgb(var(--color-overlay) / 0) 0%,
+    rgb(var(--color-overlay) / 0.12) 50%,
+    rgb(var(--color-overlay) / 0) 100%
   );
   animation: shimmer 2.4s infinite;
 }
@@ -224,29 +266,5 @@ a[data-tooltip]:focus-visible::after {
 
   .ring-accent {
     --tw-ring-color: rgba(var(--color-accent) / 0.7);
-  }
-}
-
-/* Touch-friendly Improvements */
-a, button, input, select, textarea, [role="button"] {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (max-width: 768px) {
-  a, button, [role="button"], input, select {
-    min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
-  /* Reset display for block links so they don't break layout */
-  a.block {
-    display: block;
-  }
-  a.flex {
-    display: flex;
   }
 }

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
 import ClientsClient from "./ClientsClient";
+import { paidRevenueByClient } from "@/lib/invoices/revenue";
 import { resolveWorkspaceContext, workspaceScope } from "@/lib/workspaces";
 
 export const metadata = {
@@ -31,16 +32,11 @@ export default async function ClientsPage() {
     }
   });
 
-  const clientsWithRevenue = await Promise.all(initialClients.map(async (client) => {
-    const agg = await db.invoice.aggregate({
-      where: { clientId: client.id, ...scope, status: 'PAID' },
-      _sum: { total: true }
-    });
-    return {
-      ...client,
-      revenue: agg._sum.total || 0,
-      invoiceCount: client._count.invoices
-    };
+  const revenue = await paidRevenueByClient(db, scope, initialClients.map((client) => client.id));
+  const clientsWithRevenue = initialClients.map((client) => ({
+    ...client,
+    revenue: revenue.get(client.id) ?? [],
+    invoiceCount: client._count.invoices,
   }));
 
   return <ClientsClient initialClients={clientsWithRevenue} />;

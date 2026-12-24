@@ -1,15 +1,20 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { DocumentLines } from "@/components/documents/DocumentLines";
+import { TotalsList } from "@/components/documents/TotalsList";
+import { StatusBadge } from "@/components/invoices/StatusBadge";
+import { Card, CardBody, Notice } from "@/components/ui/Card";
 import { db } from "@/lib/db";
-import { formatCurrency } from "@/lib/currency";
+import type { MessageKey } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { verifyInvoiceShareToken } from "@/lib/invoice-delivery";
-import {
-  checkoutCurrencyError,
-  isMidtransCheckoutConfigured,
-  pickShareCheckoutProvider,
-} from "@/lib/payments/checkout";
+import { readLineItems } from "@/lib/invoices/documents";
+import { documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
+import { loadInvoiceDocument } from "@/lib/invoices/pdf";
+import { availableCheckoutProviders, pickShareCheckoutProvider } from "@/lib/payments/checkout";
 import { isInvoicePayable } from "@/lib/payments/lifecycle";
-import { isStripeConfigured } from "@/lib/payments/stripe";
+import { readTaxLines } from "@/lib/tax";
 
 import SharePayButton from "./SharePayButton";
 
@@ -20,99 +25,87 @@ type SharePageProps = {
   searchParams: Promise<{ token?: SearchValue; action?: SearchValue; payment?: SearchValue }>;
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("share.title"), robots: { index: false, follow: false }, referrer: "no-referrer" };
+}
+
 const first = (value: SearchValue) => (Array.isArray(value) ? value[0] : value);
 
 // Display-only notices for the provider return URL. They never change state:
-// the status pill comes from invoice.status, which only the signed provider
-// webhooks move to PAID.
-const PAYMENT_NOTICES: Record<string, string> = {
-  success: "Payment received or processing; this page updates once the provider confirms.",
-  pending: "Payment pending; this page updates once the provider confirms.",
-  cancelled: "Payment cancelled. You can try again below.",
+// the status comes from invoice.status, which only signed provider webhooks
+// move to PAID.
+const PAYMENT_NOTICES: Record<string, MessageKey> = {
+  success: "share.paymentProcessing",
+  pending: "share.paymentPending",
+  cancelled: "share.paymentCancelled",
 };
 
 export default async function SharedInvoicePage({ params, searchParams }: SharePageProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const token = first(query.token);
-  const verified = verifyInvoiceShareToken(token, id);
-  if (!verified || !token) notFound();
+  if (!token || !verifyInvoiceShareToken(token, id)) notFound();
 
-  const invoice = await db.invoice.findUnique({
-    where: { id },
-    include: { client_rel: true, user: true },
-  });
+  const invoice = await loadInvoiceDocument(db, { id });
   if (!invoice) notFound();
 
-  // A provider is offered only when it is configured and can charge the
-  // invoice currency (Midtrans: IDR only).
-  const stripeEnabled = isStripeConfigured && !checkoutCurrencyError("stripe", invoice.currency);
-  const midtransEnabled = isMidtransCheckoutConfigured() && !checkoutCurrencyError("midtrans", invoice.currency);
+  const { t, format } = await getI18n(documentTimeZone(invoice));
+  const issuer = issuerOf(invoice);
+  const providers = availableCheckoutProviders(invoice.currency);
+  const stripeEnabled = providers.includes("stripe");
+  const midtransEnabled = providers.includes("midtrans");
   const defaultProvider = isInvoicePayable(invoice.status)
     ? pickShareCheckoutProvider({ currency: invoice.currency, stripeEnabled, midtransEnabled })
     : null;
   const payment = first(query.payment);
-  const paymentNotice = payment && invoice.status !== "PAID" ? PAYMENT_NOTICES[payment] : undefined;
-
-  const items = Array.isArray(invoice.items) ? invoice.items as Array<{
-    name?: string;
-    description?: string;
-    qty?: number;
-    quantity?: number;
-    price?: number;
-    amount?: number;
-  }> : [];
+  const notice = payment && invoice.status !== "PAID" ? PAYMENT_NOTICES[payment] : undefined;
 
   return (
-    <main className="mx-auto min-h-screen max-w-3xl bg-background px-6 py-12 text-foreground">
-      <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
+    <main className="mx-auto min-h-dvh max-w-3xl px-4 py-8 sm:py-12">
+      <Card>
+        <CardBody className="flex flex-wrap items-start justify-between gap-4 border-b border-line">
+          <div className="min-w-0">
+            <p className="font-semibold">{issuer.name}</p>
+            {issuer.address ? <p className="whitespace-pre-line text-sm text-muted">{issuer.address}</p> : null}
+            <h1 className="mt-4 text-2xl">
+              {t("pdf.invoice")} {invoice.number}
+            </h1>
+          </div>
+          <StatusBadge status={invoice.status} />
+        </CardBody>
+        <CardBody className="grid gap-4 text-sm sm:grid-cols-3">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-primary">InvoSmart</p>
-            <h1 className="mt-2 text-3xl font-bold">Invoice {invoice.number}</h1>
-            <p className="mt-1 text-muted-foreground">From {invoice.user.name || "Your Company"}</p>
+            <p className="text-muted">{t("pdf.billTo")}</p>
+            <p className="font-medium">{invoice.client}</p>
           </div>
-          <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium">{invoice.status}</span>
-        </div>
-
-        <div className="grid gap-6 border-b border-border py-6 sm:grid-cols-2">
           <div>
-            <p className="text-sm text-muted-foreground">Bill to</p>
-            <p className="font-semibold">{invoice.client_rel?.name || invoice.client}</p>
-            {invoice.client_rel?.email ? <p className="text-sm text-muted-foreground">{invoice.client_rel.email}</p> : null}
+            <p className="text-muted">{t("invoices.issueDate")}</p>
+            <p className="font-medium">{format.date(invoice.issuedAt)}</p>
           </div>
-          <div className="sm:text-right">
-            <p className="text-sm text-muted-foreground">Due date</p>
-            <p className="font-semibold">{invoice.dueAt ? new Date(invoice.dueAt).toLocaleDateString("id-ID") : "—"}</p>
+          <div>
+            <p className="text-muted">{t("invoices.dueDate")}</p>
+            <p className="font-medium">{format.date(invoice.dueAt)}</p>
           </div>
-        </div>
-
-        <div className="overflow-x-auto py-6">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border text-left text-muted-foreground">
-              <tr><th className="pb-3">Item</th><th className="pb-3 text-right">Qty</th><th className="pb-3 text-right">Amount</th></tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {items.map((item, index) => {
-                const qty = Number(item.qty ?? item.quantity ?? 1);
-                const amount = Number(item.amount ?? qty * Number(item.price ?? 0));
-                return <tr key={index}><td className="py-3">{item.name || item.description || "Item"}</td><td className="py-3 text-right">{qty}</td><td className="py-3 text-right">{formatCurrency(amount, invoice.currency)}</td></tr>;
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        <dl className="ml-auto max-w-xs space-y-2 border-t border-border pt-4 text-sm">
-          <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatCurrency(invoice.subtotal, invoice.currency)}</dd></div>
-          <div className="flex justify-between"><dt>Tax</dt><dd>{formatCurrency(invoice.tax, invoice.currency)}</dd></div>
-          <div className="flex justify-between text-lg font-bold"><dt>Total</dt><dd>{formatCurrency(invoice.total, invoice.currency)}</dd></div>
-        </dl>
-
-        {invoice.notes ? <p className="mt-6 rounded-xl bg-muted p-4 text-sm">{invoice.notes}</p> : null}
-
-        {paymentNotice ? (
-          <p role="status" className="mt-6 rounded-xl border border-border bg-muted p-4 text-sm">{paymentNotice}</p>
+        </CardBody>
+        <DocumentLines items={readLineItems(invoice.items)} currency={invoice.currency} />
+        <CardBody className="flex justify-end border-t border-line">
+          <TotalsList
+            className="w-full max-w-xs"
+            document={{
+              currency: invoice.currency,
+              subtotal: invoice.subtotal,
+              discount: invoice.discount,
+              total: invoice.total,
+              taxes: readTaxLines(invoice),
+              taxInclusive: invoice.taxInclusive,
+            }}
+          />
+        </CardBody>
+        {invoice.notes ? <CardBody className="whitespace-pre-line border-t border-line text-sm">{invoice.notes}</CardBody> : null}
+        {notice ? (
+          <CardBody className="border-t border-line">
+            <Notice tone="info">{t(notice)}</Notice>
+          </CardBody>
         ) : null}
-
         {defaultProvider ? (
           <SharePayButton
             invoiceId={invoice.id}
@@ -123,7 +116,8 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
             autoStart={first(query.action) === "pay" && !payment}
           />
         ) : null}
-      </div>
+      </Card>
+      <p className="mt-4 text-center text-xs text-muted">{t("share.poweredBy")}</p>
     </main>
   );
 }

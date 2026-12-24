@@ -197,7 +197,7 @@ export default function FeatureFlagsPage() {
   };
 
   const formatScopeList = (scope: unknown) => {
-    if (!scope) return <span className="text-white/40 italic">Global</span>;
+    if (!scope) return <span className="text-muted italic">Global</span>;
     let list: string[] = [];
     if (Array.isArray(scope)) {
       list = scope;
@@ -209,14 +209,14 @@ export default function FeatureFlagsPage() {
       }
     }
 
-    if (list.length === 0) return <span className="text-white/40 italic">Global</span>;
+    if (list.length === 0) return <span className="text-muted italic">Global</span>;
 
     return (
       <div className="flex flex-wrap gap-1">
         {list.map((item, idx) => (
           <span
             key={idx}
-            className="rounded bg-white/10 px-2 py-0.5 text-[11px] font-mono text-indigo-300 border border-white/10"
+            className="rounded bg-overlay/10 px-2 py-0.5 text-[11px] font-mono text-primary-ink-ink border border-overlay/10"
           >
             {item}
           </span>
@@ -230,7 +230,7 @@ export default function FeatureFlagsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-sm text-indigo-300">
+          <div className="flex items-center gap-2 text-sm text-primary-ink-ink">
             <Link href="/app/admin" className="hover:underline">
               Admin
             </Link>
@@ -238,10 +238,10 @@ export default function FeatureFlagsPage() {
             <span>Feature Flags</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2 mt-1">
-            <Flag className="h-7 w-7 text-indigo-400" />
+            <Flag className="h-7 w-7 text-primary-ink-ink" />
             Runtime Feature Flags
           </h1>
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-muted">
             Kelola toggle fitur runtime tanpa redeploy, mendukung kontrol scope per-tenant dan per-user.
           </p>
         </div>
@@ -250,14 +250,14 @@ export default function FeatureFlagsPage() {
           <button
             onClick={fetchFlags}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-overlay/10 bg-overlay/5 px-4 py-2 text-sm font-medium text-white transition hover:bg-overlay/10 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </button>
           <button
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-medium text-white shadow-lg transition hover:bg-indigo-500"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-medium text-white shadow-lg transition hover:bg-primary"
           >
             <Plus className="h-4 w-4" />
             Tambah Flag Baru
@@ -267,24 +267,24 @@ export default function FeatureFlagsPage() {
 
       {/* Notifications */}
       {errorMessage && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300 flex items-center gap-3">
-          <AlertTriangle className="h-5 w-5 text-rose-400 shrink-0" />
+        <div className="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger flex items-center gap-3">
+          <AlertTriangle className="h-5 w-5 text-danger shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300 flex items-center gap-3">
-          <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+        <div className="rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-success flex items-center gap-3">
+          <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
 
       {/* Table */}
-      <section className="rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md overflow-hidden">
+      <section className="rounded-2xl border border-overlay/10 bg-overlay/5 shadow-xl backdrop-blur-md overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm text-white/80">
-            <thead className="bg-white/10 text-xs uppercase text-white/60">
+          <table className="min-w-full text-left text-sm text-text/80">
+            <thead className="bg-overlay/10 text-xs uppercase text-muted">
               <tr>
                 <th className="px-6 py-3">Flag Key & Name</th>
                 <th className="px-6 py-3">Status</th>
@@ -296,33 +296,33 @@ export default function FeatureFlagsPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-white/50">
+                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-muted">
                     Memuat feature flags...
                   </td>
                 </tr>
               ) : flags.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-white/50">
+                  <td colSpan={5} className="px-6 py-8 text-center text-sm text-muted">
                     Belum ada feature flag terdaftar.
                   </td>
                 </tr>
               ) : (
                 flags.map((flag) => (
-                  <tr key={flag.id} className="border-t border-white/10 hover:bg-white/5 transition">
+                  <tr key={flag.id} className="border-t border-overlay/10 hover:bg-overlay/5 transition">
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
                         <span className="font-semibold text-white">{flag.name}</span>
-                        <span className="font-mono text-xs text-indigo-300">{flag.key}</span>
+                        <span className="font-mono text-xs text-primary-ink-ink">{flag.key}</span>
                         {flag.description && (
-                          <span className="text-xs text-white/60 mt-1 max-w-md">{flag.description}</span>
+                          <span className="text-xs text-muted mt-1 max-w-md">{flag.description}</span>
                         )}
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <button
                         onClick={() => handleToggle(flag)}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-gray-900 ${
-                          flag.enabled ? "bg-emerald-500" : "bg-gray-600"
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-gray-900 ${
+                          flag.enabled ? "bg-success" : "bg-raised"
                         }`}
                         title={flag.enabled ? "Nonaktifkan Flag" : "Aktifkan Flag"}
                       >
@@ -335,13 +335,13 @@ export default function FeatureFlagsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1.5">
-                        <Building className="h-3.5 w-3.5 text-white/40 shrink-0" />
+                        <Building className="h-3.5 w-3.5 text-muted shrink-0" />
                         {formatScopeList(flag.targetTenants)}
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1.5">
-                        <UserCheck className="h-3.5 w-3.5 text-white/40 shrink-0" />
+                        <UserCheck className="h-3.5 w-3.5 text-muted shrink-0" />
                         {formatScopeList(flag.targetUsers)}
                       </div>
                     </td>
@@ -349,13 +349,13 @@ export default function FeatureFlagsPage() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openEditModal(flag)}
-                          className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-white hover:bg-white/10 transition"
+                          className="rounded-lg border border-overlay/10 bg-overlay/5 px-3 py-1 text-xs font-medium text-white hover:bg-overlay/10 transition"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => handleDelete(flag)}
-                          className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition"
+                          className="rounded-lg border border-danger/20 bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger hover:bg-danger/20 transition"
                           title="Hapus Flag"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -373,14 +373,14 @@ export default function FeatureFlagsPage() {
       {/* Modal Form */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-gray-900 p-6 shadow-2xl">
+          <div className="w-full max-w-lg rounded-2xl border border-overlay/10 bg-surface p-6 shadow-2xl">
             <h2 className="text-xl font-bold text-white mb-4">
               {editingId ? "Edit Feature Flag" : "Tambah Feature Flag Baru"}
             </h2>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1">
+                <label className="block text-xs font-medium text-muted mb-1">
                   Flag Key (Unique ID)*
                 </label>
                 <input
@@ -389,12 +389,12 @@ export default function FeatureFlagsPage() {
                   placeholder="e.g. bayesian_ab_overlay"
                   value={keyInput}
                   onChange={(e) => setKeyInput(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white font-mono placeholder:text-white/30 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-overlay/10 bg-overlay/5 px-3 py-2 text-sm text-white font-mono placeholder:text-text/30 focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1">
+                <label className="block text-xs font-medium text-muted mb-1">
                   Nama Flag*
                 </label>
                 <input
@@ -403,12 +403,12 @@ export default function FeatureFlagsPage() {
                   placeholder="e.g. Bayesian A/B Overlay"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-overlay/10 bg-overlay/5 px-3 py-2 text-sm text-white placeholder:text-text/30 focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1">
+                <label className="block text-xs font-medium text-muted mb-1">
                   Deskripsi
                 </label>
                 <textarea
@@ -416,7 +416,7 @@ export default function FeatureFlagsPage() {
                   placeholder="Penjelasan fungsi flag..."
                   value={descriptionInput}
                   onChange={(e) => setDescriptionInput(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-overlay/10 bg-overlay/5 px-3 py-2 text-sm text-white placeholder:text-text/30 focus:border-primary focus:outline-none"
                 />
               </div>
 
@@ -426,7 +426,7 @@ export default function FeatureFlagsPage() {
                   id="flagEnabled"
                   checked={enabledInput}
                   onChange={(e) => setEnabledInput(e.target.checked)}
-                  className="h-4 w-4 rounded border-white/10 bg-white/5 text-indigo-600 focus:ring-indigo-500"
+                  className="h-4 w-4 rounded border-overlay/10 bg-overlay/5 text-primary-ink-ink focus:ring-primary"
                 />
                 <label htmlFor="flagEnabled" className="text-sm font-medium text-white">
                   Aktifkan Secara Global (Enabled)
@@ -434,7 +434,7 @@ export default function FeatureFlagsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1">
+                <label className="block text-xs font-medium text-muted mb-1">
                   Target Tenants (Opsional - Pisahkan koma)
                 </label>
                 <input
@@ -442,15 +442,15 @@ export default function FeatureFlagsPage() {
                   placeholder="e.g. tenant-1, tenant-2"
                   value={targetTenantsInput}
                   onChange={(e) => setTargetTenantsInput(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white font-mono placeholder:text-white/30 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-overlay/10 bg-overlay/5 px-3 py-2 text-sm text-white font-mono placeholder:text-text/30 focus:border-primary focus:outline-none"
                 />
-                <p className="text-[11px] text-white/40 mt-1">
+                <p className="text-[11px] text-muted mt-1">
                   Jika diisi, flag akan aktif untuk tenant terdaftar meskipun status global disabled.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1">
+                <label className="block text-xs font-medium text-muted mb-1">
                   Target Users (Opsional - Pisahkan koma)
                 </label>
                 <input
@@ -458,9 +458,9 @@ export default function FeatureFlagsPage() {
                   placeholder="e.g. user-101, user-102"
                   value={targetUsersInput}
                   onChange={(e) => setTargetUsersInput(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white font-mono placeholder:text-white/30 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-overlay/10 bg-overlay/5 px-3 py-2 text-sm text-white font-mono placeholder:text-text/30 focus:border-primary focus:outline-none"
                 />
-                <p className="text-[11px] text-white/40 mt-1">
+                <p className="text-[11px] text-muted mt-1">
                   Jika diisi, flag akan aktif untuk user terdaftar meskipun status global disabled.
                 </p>
               </div>
@@ -469,14 +469,14 @@ export default function FeatureFlagsPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white hover:bg-white/10 transition"
+                  className="rounded-xl border border-overlay/10 bg-overlay/5 px-4 py-2 text-sm font-medium text-white hover:bg-overlay/10 transition"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition disabled:opacity-50"
+                  className="rounded-xl bg-primary px-5 py-2 text-sm font-medium text-white hover:bg-primary transition disabled:opacity-50"
                 >
                   {isSubmitting ? "Saving..." : "Simpan Flag"}
                 </button>

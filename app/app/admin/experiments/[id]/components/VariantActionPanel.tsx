@@ -185,30 +185,30 @@ export function VariantActionPanel({
   };
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/5 p-6">
+    <section className="rounded-2xl border border-overlay/10 bg-overlay/5 p-6">
       <div className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold text-white">Tindakan Eksperimen</h2>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/40 p-4">
+          <div className="flex flex-col gap-3 rounded-xl border border-overlay/10 bg-black/40 p-4">
             <h3 className="text-sm font-semibold text-white">Generate Variant AI</h3>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted">
               Sistem akan membuat varian baru berbasis pola global dan baseline konten.
             </p>
             <button
               onClick={handleGenerateVariant}
               disabled={loading}
-              className="self-start rounded-full bg-indigo-500 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-400"
+              className="self-start rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary"
             >
               {loading ? "Memproses..." : "Generate Variant"}
             </button>
           </div>
 
-          <form className="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/40 p-4" onSubmit={handleRecordMetrics}>
+          <form className="flex flex-col gap-3 rounded-xl border border-overlay/10 bg-black/40 p-4" onSubmit={handleRecordMetrics}>
             <h3 className="text-sm font-semibold text-white">Catat Metrik Varian</h3>
-            <label className="text-xs text-white/60">
+            <label className="text-xs text-muted">
               Varian
               <select
-                className="mt-1 w-full rounded-lg border border-white/10 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-overlay/10 bg-black/60 px-3 py-2 text-white"
                 value={selectedVariant}
                 onChange={(event) => setSelectedVariant(Number.parseInt(event.target.value, 10))}
               >
@@ -219,7 +219,7 @@ export function VariantActionPanel({
                 ))}
               </select>
             </label>
-            <div className="grid grid-cols-2 gap-2 text-xs text-white/60">
+            <div className="grid grid-cols-2 gap-2 text-xs text-muted">
               <label>
                 Impressions
                 <input
@@ -227,7 +227,7 @@ export function VariantActionPanel({
                   min={0}
                   value={metricsState.impressions}
                   onChange={(event) => setMetricsState((prev) => ({ ...prev, impressions: event.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-black/60 px-2 py-1 text-white"
+                  className="mt-1 w-full rounded-lg border border-overlay/10 bg-black/60 px-2 py-1 text-white"
                 />
               </label>
               <label>
@@ -237,7 +237,7 @@ export function VariantActionPanel({
                   min={0}
                   value={metricsState.clicks}
                   onChange={(event) => setMetricsState((prev) => ({ ...prev, clicks: event.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-black/60 px-2 py-1 text-white"
+                  className="mt-1 w-full rounded-lg border border-overlay/10 bg-black/60 px-2 py-1 text-white"
                 />
               </label>
               <label>
@@ -247,7 +247,7 @@ export function VariantActionPanel({
                   min={0}
                   value={metricsState.conversions}
                   onChange={(event) => setMetricsState((prev) => ({ ...prev, conversions: event.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-black/60 px-2 py-1 text-white"
+                  className="mt-1 w-full rounded-lg border border-overlay/10 bg-black/60 px-2 py-1 text-white"
                 />
               </label>
               <label>
@@ -257,27 +257,27 @@ export function VariantActionPanel({
                   min={0}
                   value={metricsState.dwellMs}
                   onChange={(event) => setMetricsState((prev) => ({ ...prev, dwellMs: event.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-black/60 px-2 py-1 text-white"
+                  className="mt-1 w-full rounded-lg border border-overlay/10 bg-black/60 px-2 py-1 text-white"
                 />
               </label>
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="self-start rounded-full bg-white/20 px-4 py-2 text-xs font-semibold text-white hover:bg-white/30"
+              className="self-start rounded-full bg-overlay/20 px-4 py-2 text-xs font-semibold text-white hover:bg-overlay/30"
             >
               {loading ? "Memproses..." : "Simpan Metrik"}
             </button>
           </form>
         </div>
 
-        <form className="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/40 p-4" onSubmit={handleChooseWinner}>
+        <form className="flex flex-col gap-3 rounded-xl border border-overlay/10 bg-black/40 p-4" onSubmit={handleChooseWinner}>
           <h3 className="text-sm font-semibold text-white">Tetapkan Pemenang</h3>
-          <p className="text-xs text-white/60">Pemenang akan menutup eksperimen dan siap diterapkan permanen.</p>
-          <label className="text-xs text-white/60">
+          <p className="text-xs text-muted">Pemenang akan menutup eksperimen dan siap diterapkan permanen.</p>
+          <label className="text-xs text-muted">
             Varian Pemenang
             <select
-              className="mt-1 w-full rounded-lg border border-white/10 bg-black/60 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-overlay/10 bg-black/60 px-3 py-2 text-white"
               value={winnerCandidate}
               onChange={(event) => setWinnerCandidate(Number.parseInt(event.target.value, 10))}
             >
@@ -291,28 +291,28 @@ export function VariantActionPanel({
           <button
             type="submit"
             disabled={loading}
-            className="self-start rounded-full bg-emerald-500 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-400"
+            className="self-start rounded-full bg-success px-4 py-2 text-xs font-semibold text-white hover:bg-success"
           >
             {loading ? "Memproses..." : "Set Pemenang"}
           </button>
         </form>
 
         {scheduleRecommendation && (
-          <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/40 p-4">
+          <div className="flex flex-col gap-3 rounded-xl border border-overlay/10 bg-black/40 p-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-white">Rekomendasi Jadwal</h3>
-                <p className="text-xs text-white/60">
+                <p className="text-xs text-muted">
                   {scheduleRecommendation.reason} • {formatDateTime(scheduleRecommendation.recommendedAt)}
                 </p>
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-muted">
                   Confidence {Math.round(scheduleRecommendation.confidence * 100)}% • Quota sisa {scheduleRecommendation.quotaRemaining}/{scheduleRecommendation.limit}
                 </p>
               </div>
               <button
                 onClick={handleApplySchedule}
                 disabled={loading || !scheduleRecommendation.autoEligible}
-                className="rounded-full bg-indigo-500 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-white/10"
+                className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary disabled:cursor-not-allowed disabled:bg-overlay/10"
               >
                 {scheduleRecommendation.autoEligible ? "Auto Apply" : "Butuh Approval"}
               </button>
@@ -320,8 +320,8 @@ export function VariantActionPanel({
           </div>
         )}
 
-        {feedback && <p className="text-sm text-emerald-300">{feedback}</p>}
-        {error && <p className="text-sm text-red-300">{error}</p>}
+        {feedback && <p className="text-sm text-success">{feedback}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
       </div>
     </section>
   );

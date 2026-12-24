@@ -30,13 +30,7 @@ import {
 } from "recharts";
 
 import type { RevenueInsight } from "@/lib/analytics";
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(value);
+import { formatMoney } from "@/lib/money";
 
 const getChartData = (insight: RevenueInsight) =>
   insight.months.map((month, index) => ({
@@ -77,12 +71,12 @@ export const RevenueInsightView = ({ insight }: RevenueInsightViewProps) => {
           initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={transition}
-          className="glass-surface relative overflow-hidden rounded-[28px] border border-white/6 bg-white/[0.04] p-6 shadow-[0_24px_70px_rgba(8,10,16,0.55)] lg:col-span-2"
+          className="glass-surface relative overflow-hidden rounded-[28px] border border-overlay/6 bg-overlay/[0.04] p-6 shadow-[0_24px_70px_rgba(8,10,16,0.55)] lg:col-span-2"
         >
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(var(--color-primary)_/_0.18),_transparent_55%)]" />
           <header className="relative mb-6 space-y-2">
             <h2 className="text-xl font-semibold text-text">Monthly Revenue (Last 6 Months)</h2>
-            <p className="text-sm text-text/60">
+            <p className="text-sm text-muted">
               Tren revenue 6 bulan terakhir dan perbandingan status pembayaran untuk pengambilan keputusan lebih cepat.
             </p>
           </header>
@@ -94,12 +88,12 @@ export const RevenueInsightView = ({ insight }: RevenueInsightViewProps) => {
                 <YAxis
                   stroke="rgba(var(--color-text) / 0.45)"
                   fontSize={12}
-                  tickFormatter={(value) => formatCurrency(value as number)}
+                  tickFormatter={(value) => formatMoney(value as number, insight.currency)}
                   tickLine={false}
                   axisLine={false}
                 />
                 <Tooltip
-                  formatter={(value: number) => formatCurrency(value)}
+                  formatter={(value: number) => formatMoney(value, insight.currency)}
                   labelFormatter={(label) => `Periode: ${label}`}
                   contentStyle={{
                     background: "rgba(24,27,34,0.88)",
@@ -123,12 +117,12 @@ export const RevenueInsightView = ({ insight }: RevenueInsightViewProps) => {
           initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...transition, delay: shouldReduceMotion ? 0 : 0.08 }}
-          className="glass-surface relative overflow-hidden rounded-[28px] border border-white/6 bg-white/[0.04] p-6 shadow-[0_24px_70px_rgba(8,10,16,0.55)]"
+          className="glass-surface relative overflow-hidden rounded-[28px] border border-overlay/6 bg-overlay/[0.04] p-6 shadow-[0_24px_70px_rgba(8,10,16,0.55)]"
         >
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(var(--color-accent)_/_0.16),_transparent_60%)]" />
           <header className="relative mb-6">
             <h2 className="text-xl font-semibold text-text">Paid vs Overdue invoices</h2>
-            <p className="text-sm text-text/60">Jumlah invoice yang dibayar dibandingkan dengan yang terlambat.</p>
+            <p className="text-sm text-muted">Jumlah invoice yang dibayar dibandingkan dengan yang terlambat.</p>
           </header>
           <div className="relative h-80" role="img" aria-label="Bar chart comparing paid and overdue invoices">
             <ResponsiveContainer width="100%" height="100%">
@@ -171,16 +165,16 @@ export const RevenueInsightView = ({ insight }: RevenueInsightViewProps) => {
           initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...transition, delay: shouldReduceMotion ? 0 : 0.12 }}
-          className="glass-surface rounded-[26px] border border-white/6 bg-white/[0.04] p-6 shadow-[0_24px_60px_rgba(8,10,16,0.45)]"
+          className="glass-surface rounded-[26px] border border-overlay/6 bg-overlay/[0.04] p-6 shadow-[0_24px_60px_rgba(8,10,16,0.45)]"
         >
           <h3 className="text-lg font-semibold text-text">🏆 Klien paling cepat membayar</h3>
           {insight.topClient ? (
-            <p className="mt-4 text-sm text-text/70">
+            <p className="mt-4 text-sm text-muted">
               <span className="font-semibold text-text">{insight.topClient.client}</span> menyelesaikan pembayaran dalam
               rata-rata <span className="text-text">{insight.topClient.averageDays} hari</span> setelah invoice diterbitkan.
             </p>
           ) : (
-            <p className="mt-4 text-sm text-text/60">
+            <p className="mt-4 text-sm text-muted">
               Belum ada data pembayaran untuk menentukan klien tercepat.
             </p>
           )}
@@ -190,23 +184,23 @@ export const RevenueInsightView = ({ insight }: RevenueInsightViewProps) => {
           initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...transition, delay: shouldReduceMotion ? 0 : 0.16 }}
-          className="glass-surface rounded-[26px] border border-white/6 bg-white/[0.04] p-6 shadow-[0_24px_60px_rgba(8,10,16,0.45)]"
+          className="glass-surface rounded-[26px] border border-overlay/6 bg-overlay/[0.04] p-6 shadow-[0_24px_60px_rgba(8,10,16,0.45)]"
         >
           <h3 className="text-lg font-semibold text-text">⚠️ Klien dengan invoice overdue</h3>
           {insight.overdueClients.length ? (
-            <ul className="mt-4 space-y-2 text-sm text-text/70">
+            <ul className="mt-4 space-y-2 text-sm text-muted">
               {insight.overdueClients.map((client) => (
                 <li
                   key={client}
-                  className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2"
+                  className="flex items-center justify-between rounded-2xl border border-overlay/10 bg-overlay/[0.04] px-3 py-2"
                 >
                   <span>{client}</span>
-                  <span className="text-xs uppercase tracking-[0.3em] text-text/40">Overdue</span>
+                  <span className="text-xs uppercase tracking-[0.3em] text-muted">Overdue</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-4 text-sm text-text/60">Tidak ada klien yang terlambat membayar saat ini.</p>
+            <p className="mt-4 text-sm text-muted">Tidak ada klien yang terlambat membayar saat ini.</p>
           )}
         </motion.article>
       </section>

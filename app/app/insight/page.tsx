@@ -2,7 +2,8 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { InsightClient } from "./InsightClient";
-import { getRevenueInsight } from "@/lib/analytics";
+import { CurrencyTabs } from "@/components/ui/CurrencyTabs";
+import { getRevenueInsight, type InvoiceScope } from "@/lib/analytics";
 import { db } from "@/lib/db";
 import {
   InvoiceStatusEnum,
@@ -10,7 +11,7 @@ import {
   type InvoiceInsightSummary,
 } from "@/lib/schemas";
 import { authOptions } from "@/server/auth";
-import { resolveWorkspaceContext } from "@/lib/workspaces";
+import { resolveWorkspaceContext, workspaceScope } from "@/lib/workspaces";
 
 type SummaryTotals = {
   revenue: number;
@@ -27,19 +28,17 @@ type InvoiceSummaryRecord = {
   issuedAt: Date;
 };
 
-const buildSummary = async (userId: string, organizationId?: string | null) => {
-  const [revenueInsight, invoices] = await Promise.all([
-    getRevenueInsight(userId),
-    db.invoice.findMany({
-      where: organizationId ? { organizationId } : { userId },
+const buildSummary = async (scope: InvoiceScope, requestedCurrency?: string) => {
+  const revenueInsight = await getRevenueInsight(scope, requestedCurrency);
+  const invoices = await db.invoice.findMany({
+      where: { ...scope, currency: revenueInsight.currency },
       select: {
         total: true,
         status: true,
         client: true,
         issuedAt: true,
       },
-    }),
-  ]);
+    });
 
   const invoiceRecords = invoices as InvoiceSummaryRecord[];
 
@@ -72,7 +71,7 @@ const buildSummary = async (userId: string, organizationId?: string | null) => {
     } as SummaryTotals,
   );
 
-  totals.averageInvoice = invoices.length ? Math.round(totals.revenue / invoices.length) : 0;
+  totals.averageInvoice = totals.paidInvoices ? Math.round(totals.revenue / totals.paidInvoices) : 0;
 
   const clientMap = new Map<string, { revenue: number; paidInvoices: number; overdueInvoices: number }>();
 
@@ -130,7 +129,7 @@ const buildSummary = async (userId: string, organizationId?: string | null) => {
         revenueInsight.months[revenueInsight.months.length - 1] ?? ""
       }`,
       months: revenueInsight.months,
-      currency: "IDR",
+      currency: revenueInsight.currency,
     },
     trend: {
       lastMonth,
@@ -145,7 +144,11 @@ export const metadata = {
   title: "AI Invoice Insights",
 };
 
-export default async function InvoiceInsightPage() {
+export default async function InvoiceInsightPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ currency?: string }>;
+}) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {
@@ -157,11 +160,17 @@ export default async function InvoiceInsightPage() {
     redirect("/app/workspaces");
   }
 
-  const data = await buildSummary(session.user.id, workspace.organizationId);
+  const { currency } = await searchParams;
+  const data = await buildSummary(workspaceScope(workspace), currency);
 
   return (
     <main className="relative mx-auto w-full max-w-6xl px-4 pb-24 pt-10">
-      <InsightClient summary={data.summary} revenueInsight={data.revenueInsight} />
+      <CurrencyTabs
+        basePath="/app/insight"
+        currencies={data.revenueInsight.currencies}
+        current={data.revenueInsight.currency}
+      />
+      <InsightClient key={data.revenueInsight.currency} summary={data.summary} revenueInsight={data.revenueInsight} />
     </main>
   );
 }

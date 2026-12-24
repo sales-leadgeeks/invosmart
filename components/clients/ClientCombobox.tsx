@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+
+import { controlClass } from "@/components/ui/Field";
+import { apiRequest } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
+import { useTranslation } from "@/lib/i18n";
+
+export type ClientOption = { id: string; name: string; email: string | null; currency: string };
+
+type ClientComboboxProps = {
+  value: string;
+  clientId: string | null;
+  error?: string | null;
+  /** `client` is null while the text does not name a saved client. */
+  onChange: (name: string, client: ClientOption | null) => void;
+};
+
+/** Text field with suggestions from the client directory. Free text is allowed. */
+export function ClientCombobox({ value, clientId, error, onChange }: ClientComboboxProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [options, setOptions] = useState<ClientOption[]>([]);
+  const [active, setActive] = useState(-1);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      apiRequest<{ items: ClientOption[] }>(`/api/clients?limit=8&q=${encodeURIComponent(clientId ? "" : value.trim())}`, {
+        signal: controller.signal,
+      })
+        .then(({ items }) => {
+          setOptions(items);
+          setActive(-1);
+        })
+        .catch(() => undefined);
+    }, 150);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, value, clientId]);
+
+  const select = (option: ClientOption) => {
+    onChange(option.name, option);
+    setOpen(false);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setOpen(true);
+      if (options.length > 0) {
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        setActive((current) => (current + step + options.length) % options.length);
+      }
+    } else if (event.key === "Enter" && open && options[active]) {
+      event.preventDefault();
+      select(options[active]);
+    } else if (event.key === "Escape" && open) {
+      event.stopPropagation();
+      setOpen(false);
+    }
+  };
+
+  const expanded = open && options.length > 0;
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {t("documents.client")}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          role="combobox"
+          autoComplete="off"
+          aria-expanded={expanded}
+          aria-controls={`${id}-list`}
+          aria-autocomplete="list"
+          aria-activedescendant={expanded && active >= 0 ? `${id}-option-${active}` : undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
+          maxLength={200}
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value, null);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={onKeyDown}
+          className={controlClass}
+        />
+        {expanded ? (
+          <ul
+            ref={listRef}
+            id={`${id}-list`}
+            role="listbox"
+            aria-label={t("documents.client")}
+            className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-line bg-raised p-1 shadow-xl"
+          >
+            {options.map((option, index) => (
+              <li
+                key={option.id}
+                id={`${id}-option-${index}`}
+                role="option"
+                aria-selected={option.id === clientId}
+                // Runs before the input's blur, which would close the list.
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  select(option);
+                }}
+                onMouseEnter={() => setActive(index)}
+                className={cn("cursor-pointer rounded-md px-2.5 py-1.5 text-sm", index === active && "bg-overlay/10")}
+              >
+                <span className="block truncate font-medium">{option.name}</span>
+                {option.email ? <span className="block truncate text-xs text-muted">{option.email}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <p id={`${id}-hint`} className="text-xs text-muted">
+        {clientId ? t("documents.clientLinked") : t("documents.clientHint")}
+      </p>
+      {error ? (
+        <p id={`${id}-error`} className="text-xs font-medium text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

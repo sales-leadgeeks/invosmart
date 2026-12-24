@@ -67,10 +67,10 @@ type BrandingFormProps = {
   initialBranding: BrandingFormState;
 };
 
-const labelClass = "text-[0.7rem] font-medium uppercase tracking-[0.32em] text-text/55";
+const labelClass = "text-[0.7rem] font-medium uppercase tracking-[0.32em] text-muted";
 const inputClass =
-  "w-full rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm text-text shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
-const subtleText = "text-xs text-text/55";
+  "w-full rounded-2xl border border-overlay/10 bg-overlay/[0.05] px-4 py-3 text-sm text-text shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+const subtleText = "text-xs text-muted";
 
 export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
   const { primary: themePrimary } = useTheme();
@@ -178,7 +178,7 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
-        className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-[0_0_24px_rgba(0,0,0,0.25)] backdrop-blur-md"
+        className="rounded-2xl border border-overlay/10 bg-overlay/5 p-6 shadow-[0_0_24px_rgba(0,0,0,0.25)] backdrop-blur-md"
       >
         <div className="space-y-6">
           <div className="space-y-3">
@@ -218,8 +218,8 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
               }
               className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm transition ${
                 state.syncWithTheme
-                  ? "border-primary/50 bg-primary/10 text-primary"
-                  : "border-white/10 bg-white/0 text-text"
+                  ? "border-primary/50 bg-primary/10 text-primary-ink"
+                  : "border-overlay/10 bg-overlay/0 text-text"
               } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}
             >
               <span className="max-w-[80%] font-medium">
@@ -227,7 +227,7 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
               </span>
               <span
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-                  state.syncWithTheme ? "bg-primary/80" : "bg-white/20"
+                  state.syncWithTheme ? "bg-primary/80" : "bg-overlay/20"
                 }`}
                 aria-hidden
               >
@@ -257,14 +257,14 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
               }
               className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm transition ${
                 state.useThemeForPdf
-                  ? "border-accent/60 bg-accent/15 text-slate-900"
-                  : "border-white/10 bg-white/0 text-text"
+                  ? "border-accent/60 bg-accent/15 text-text"
+                  : "border-overlay/10 bg-overlay/0 text-text"
               } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}
             >
               <span className="max-w-[80%] font-medium">Gunakan warna tema pada PDF Invoice</span>
               <span
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-                  state.useThemeForPdf ? "bg-accent/80" : "bg-white/20"
+                  state.useThemeForPdf ? "bg-accent/80" : "bg-overlay/20"
                 }`}
                 aria-hidden
               >
@@ -292,7 +292,7 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
                 onChange={(event) =>
                   setState((previous) => ({ ...previous, primaryColor: event.target.value }))
                 }
-                className="h-12 w-16 cursor-pointer rounded-2xl border border-white/10 bg-transparent shadow-[0_8px_30px_rgba(8,10,16,0.4)]"
+                className="h-12 w-16 cursor-pointer rounded-2xl border border-overlay/10 bg-transparent shadow-[0_8px_30px_rgba(8,10,16,0.4)]"
                 aria-label="Pilih warna utama"
                 disabled={state.syncWithTheme}
               />
@@ -339,12 +339,12 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
 
           <div className="space-y-3">
             {error ? (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-100">
+              <div className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
                 {error}
               </div>
             ) : null}
             {success ? (
-              <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100">
+              <div className="rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-sm text-success">
                 {success}
               </div>
             ) : null}
@@ -375,7 +375,7 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
       </form>
 
       <aside
-        className={`rounded-2xl border border-white/10 bg-white/5 p-6 shadow-[0_0_24px_rgba(0,0,0,0.18)] backdrop-blur-md ${
+        className={`rounded-2xl border border-overlay/10 bg-overlay/5 p-6 shadow-[0_0_24px_rgba(0,0,0,0.18)] backdrop-blur-md ${
           previewAnimating ? "scale-[1.01] transition-transform duration-300" : ""
         }`}
         style={{ fontFamily }}
@@ -389,15 +389,15 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
               {state.logoUrl ? "BR" : "IV"}
             </div>
             <div>
-              <p className="text-xs uppercase tracking-[0.32em] text-text/55">Invoice Preview</p>
+              <p className="text-xs uppercase tracking-[0.32em] text-muted">Invoice Preview</p>
               <p className="text-base font-semibold" style={{ color: headingColor }}>
                 {state.logoUrl ? "Brand Anda" : "InvoSmart"}
               </p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-white/0 p-4">
-            <p className="text-xs uppercase tracking-[0.32em] text-text/45">Primary Color</p>
+          <div className="rounded-2xl border border-overlay/10 bg-overlay/0 p-4">
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Primary Color</p>
             <div className="mt-2 flex items-center gap-3">
               <span
                 className="inline-flex size-10 items-center justify-center rounded-xl text-sm font-semibold"
@@ -406,8 +406,8 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
                 {formatHexLabel(accentColor)}
               </span>
               <div>
-                <p className="text-sm text-text/70">Digunakan untuk heading dan tombol utama.</p>
-                <p className="text-xs text-text/55">
+                <p className="text-sm text-muted">Digunakan untuk heading dan tombol utama.</p>
+                <p className="text-xs text-muted">
                   {state.syncWithTheme
                     ? "Mengikuti tema aplikasi untuk konsistensi visual."
                     : "Dapat diubah sesuai warna brand Anda."}
@@ -416,15 +416,15 @@ export const BrandingForm = ({ initialBranding }: BrandingFormProps) => {
             </div>
           </div>
 
-          <div className="space-y-2 rounded-2xl border border-white/10 bg-white/0 p-4">
-            <p className="text-xs uppercase tracking-[0.32em] text-text/45">Tipografi</p>
+          <div className="space-y-2 rounded-2xl border border-overlay/10 bg-overlay/0 p-4">
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Tipografi</p>
             <p className="text-base font-semibold" style={{ color: headingColor }}>
               {FONT_LABELS[state.fontFamily]}
             </p>
-            <p className="text-sm text-text/60">
+            <p className="text-sm text-muted">
               Menyentuh tone {state.fontFamily === "serif" ? "elegan" : state.fontFamily === "mono" ? "teknologi" : "modern"}.
             </p>
-            <p className="text-xs text-text/55" style={{ color: statusTextColor }}>
+            <p className="text-xs text-muted" style={{ color: statusTextColor }}>
               {state.syncWithTheme
                 ? "Mode sinkronisasi aktif — branding mengikuti warna tema."
                 : "Anda dapat menyesuaikan warna dan font secara manual."}

@@ -33,32 +33,32 @@ export default async function WorkspaceDetailPage({ params }: WorkspaceDetailPag
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/app/workspaces" className="text-sm text-indigo-300 hover:text-indigo-200">← All workspaces</Link>
+          <Link href="/app/workspaces" className="text-sm text-primary-ink-ink hover:text-primary-ink-ink">← All workspaces</Link>
           <h1 className="mt-3 text-3xl font-semibold text-white">{organization.name}</h1>
-          <p className="mt-2 text-sm text-white/70">Your role: {context.role}</p>
+          <p className="mt-2 text-sm text-muted">Your role: {context.role}</p>
         </div>
-        <span className="rounded-full border border-white/15 px-3 py-1 text-xs uppercase tracking-wide text-white/70">
+        <span className="rounded-full border border-overlay/15 px-3 py-1 text-xs uppercase tracking-wide text-muted">
           {context.role}
         </span>
       </header>
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-6">
+      <section className="rounded-2xl border border-overlay/10 bg-overlay/5 p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-medium text-white">Members</h2>
-            <p className="mt-1 text-sm text-white/60">Membership is checked server-side for every workspace request.</p>
+            <p className="mt-1 text-sm text-muted">Membership is checked server-side for every workspace request.</p>
           </div>
           {hasWorkspacePermission(context.role, "manage_members") ? (
-            <span className="rounded-full bg-indigo-400/15 px-3 py-1 text-xs text-indigo-200">Member management enabled</span>
+            <span className="rounded-full bg-primary/15 px-3 py-1 text-xs text-primary-ink-ink">Member management enabled</span>
           ) : null}
         </div>
-        <ul className="mt-5 divide-y divide-white/10">
+        <ul className="mt-5 divide-y divide-overlay/10">
           {members.map((member) => (
             <li key={member.id} className="flex items-center justify-between gap-4 py-3">
               <div>
                 <p className="text-sm font-medium text-white">{member.user.name || member.user.email}</p>
-                <p className="text-xs text-white/50">{member.user.email}</p>
+                <p className="text-xs text-muted">{member.user.email}</p>
               </div>
-              <span className="text-xs text-white/60">{member.role}</span>
+              <span className="text-xs text-muted">{member.role}</span>
             </li>
           ))}
         </ul>

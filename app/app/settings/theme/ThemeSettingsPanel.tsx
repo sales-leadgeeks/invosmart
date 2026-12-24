@@ -33,8 +33,8 @@ const formatHexLabel = (value: string) => value.toUpperCase();
 
 const cardClassNames = (mode: ThemeMode) =>
   mode === "dark"
-    ? "glass-surface relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-slate-950/60 to-slate-900/40 p-6 shadow-[0_0_30px_rgba(8,10,26,0.55)]"
-    : "relative overflow-hidden rounded-2xl border border-accent/30 bg-white/90 p-6 shadow-[0_20px_45px_rgba(148,163,184,0.32)] backdrop-blur-xl";
+    ? "glass-surface relative overflow-hidden rounded-2xl border border-overlay/10 bg-gradient-to-br from-slate-950/60 to-slate-900/40 p-6 shadow-[0_0_30px_rgba(8,10,26,0.55)]"
+    : "relative overflow-hidden rounded-2xl border border-accent/30 bg-overlay/90 p-6 shadow-[0_20px_45px_rgba(148,163,184,0.32)] backdrop-blur-xl";
 
 export const PreviewCard = ({ primary, accent, mode }: { primary: string; accent: string; mode: ThemeMode }) => {
   const cardKey = useMemo(() => `${primary}-${accent}-${mode}`, [accent, mode, primary]);
@@ -58,9 +58,9 @@ export const PreviewCard = ({ primary, accent, mode }: { primary: string; accent
       <div className="relative flex flex-col gap-6">
         <header className="flex items-start justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.38em] text-text/45">Live preview</p>
+            <p className="text-xs uppercase tracking-[0.38em] text-muted">Live preview</p>
             <h3 className="mt-2 text-lg font-semibold text-text">Dashboard personal</h3>
-            <p className="mt-1 text-sm text-text/60">
+            <p className="mt-1 text-sm text-muted">
               Semua komponen menggunakan palet warna terbaru secara otomatis.
             </p>
           </div>
@@ -72,18 +72,18 @@ export const PreviewCard = ({ primary, accent, mode }: { primary: string; accent
         <section
           className={
             mode === "dark"
-              ? "space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4 shadow-[0_18px_48px_rgba(8,10,16,0.45)]"
-              : "space-y-3 rounded-2xl border border-primary/20 bg-white/60 p-4 shadow-[0_12px_35px_rgba(148,163,184,0.28)]"
+              ? "space-y-3 rounded-2xl border border-overlay/10 bg-overlay/5 p-4 shadow-[0_18px_48px_rgba(8,10,16,0.45)]"
+              : "space-y-3 rounded-2xl border border-primary/20 bg-overlay/60 p-4 shadow-[0_12px_35px_rgba(148,163,184,0.28)]"
           }
         >
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.32em] text-text/45">Revenue</p>
+              <p className="text-xs uppercase tracking-[0.32em] text-muted">Revenue</p>
               <p className="text-base font-semibold text-text">Rp24.400.000</p>
             </div>
-            <span className="rounded-full bg-primary/20 px-3 py-1 text-xs font-medium text-primary">+18%</span>
+            <span className="rounded-full bg-primary/20 px-3 py-1 text-xs font-medium text-primary-ink">+18%</span>
           </div>
-          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/15">
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-overlay/15">
             <motion.div
               key={`revenue-${cardKey}`}
               initial={{ width: "45%" }}
@@ -97,21 +97,21 @@ export const PreviewCard = ({ primary, accent, mode }: { primary: string; accent
         <section
           className={
             mode === "dark"
-              ? "grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 shadow-[0_14px_38px_rgba(8,10,16,0.38)] md:grid-cols-2"
-              : "grid gap-3 rounded-2xl border border-primary/20 bg-white/70 p-4 shadow-[0_16px_40px_rgba(148,163,184,0.25)] md:grid-cols-2"
+              ? "grid gap-3 rounded-2xl border border-overlay/10 bg-overlay/5 p-4 shadow-[0_14px_38px_rgba(8,10,16,0.38)] md:grid-cols-2"
+              : "grid gap-3 rounded-2xl border border-primary/20 bg-overlay/70 p-4 shadow-[0_16px_40px_rgba(148,163,184,0.25)] md:grid-cols-2"
           }
         >
           <div>
-            <p className="text-xs uppercase tracking-[0.32em] text-text/45">Paid invoices</p>
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Paid invoices</p>
             <p className="mt-1 text-lg font-semibold text-text">32 dokumen</p>
-            <p className="text-xs text-text/60">Tepat waktu 92%</p>
+            <p className="text-xs text-muted">Tepat waktu 92%</p>
           </div>
-          <div className="flex flex-col items-start gap-2 rounded-xl border border-white/10 bg-white/5 p-3">
-            <p className="text-xs uppercase tracking-[0.32em] text-text/45">Quick actions</p>
+          <div className="flex flex-col items-start gap-2 rounded-xl border border-overlay/10 bg-overlay/5 p-3">
+            <p className="text-xs uppercase tracking-[0.32em] text-muted">Quick actions</p>
             <button className="gradient-button inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium text-text shadow-primary-glow">
               Buat invoice
             </button>
-            <button className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/0 px-3 py-1.5 text-xs font-medium text-text/80 transition hover:border-white/20 hover:text-text">
+            <button className="inline-flex items-center gap-2 rounded-xl border border-overlay/10 bg-overlay/0 px-3 py-1.5 text-xs font-medium text-text/80 transition hover:border-overlay/20 hover:text-text">
               Kirim pengingat
             </button>
           </div>
@@ -274,29 +274,29 @@ export const ThemeSettingsPanel = ({ initialBrandingSync, brandName, brandLogoUr
   if (isLoading) {
     return (
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-6">
-          <div className="h-6 w-32 animate-pulse rounded bg-white/10" />
-          <div className="h-24 animate-pulse rounded-2xl bg-white/5" />
-          <div className="h-6 w-24 animate-pulse rounded bg-white/10" />
+        <div className="space-y-4 rounded-2xl border border-overlay/10 bg-overlay/5 p-6">
+          <div className="h-6 w-32 animate-pulse rounded bg-overlay/10" />
+          <div className="h-24 animate-pulse rounded-2xl bg-overlay/5" />
+          <div className="h-6 w-24 animate-pulse rounded bg-overlay/10" />
         </div>
-        <div className="h-[360px] animate-pulse rounded-2xl border border-white/10 bg-white/5" />
+        <div className="h-[360px] animate-pulse rounded-2xl border border-overlay/10 bg-overlay/5" />
       </div>
     );
   }
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <section className="space-y-6 rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-md">
+      <section className="space-y-6 rounded-2xl border border-overlay/10 bg-overlay/5 p-6 backdrop-blur-md">
         <header>
           <h2 className="text-lg font-semibold text-text">Theme Settings</h2>
-          <p className="mt-2 text-sm text-text/65">
+          <p className="mt-2 text-sm text-muted">
             Pilih warna utama & aksen, lalu tentukan mode tampilan sesuai preferensi Anda. Perubahan langsung diterapkan pada UI.
           </p>
         </header>
 
         <div className="space-y-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.32em] text-text/45">Preset cepat</p>
+            <p className="text-xs font-medium uppercase tracking-[0.32em] text-muted">Preset cepat</p>
             <div className="grid grid-cols-2 gap-3 pt-3 sm:grid-cols-4">
               {PRESET_THEMES.map((preset) => (
                 <button
@@ -315,12 +315,12 @@ export const ThemeSettingsPanel = ({ initialBrandingSync, brandName, brandLogoUr
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-medium uppercase tracking-[0.32em] text-text/45">AI Suggested</p>
+              <p className="text-xs font-medium uppercase tracking-[0.32em] text-muted">AI Suggested</p>
               <Button
                 onClick={async () => {
                   await handleAiSuggestion();
                 }}
-                variant="accent"
+                variant="secondary"
               >
                 <Sparkles className="size-4" aria-hidden />
                 Dapatkan Saran AI
@@ -335,7 +335,7 @@ export const ThemeSettingsPanel = ({ initialBrandingSync, brandName, brandLogoUr
                   style={{
                     background: `linear-gradient(60deg, ${preset.primary}, ${preset.accent})`,
                   }}
-                  className="h-12 rounded-xl border border-white/10 shadow-[0_0_16px_rgba(0,0,0,0.32)] transition-transform duration-200 ease-out hover:scale-[1.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:ring-accent/60"
+                  className="h-12 rounded-xl border border-overlay/10 shadow-[0_0_16px_rgba(0,0,0,0.32)] transition-transform duration-200 ease-out hover:scale-[1.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:ring-accent/60"
                   aria-label={`Apply ${preset.name} theme`}
                 />
               ))}
@@ -343,7 +343,7 @@ export const ThemeSettingsPanel = ({ initialBrandingSync, brandName, brandLogoUr
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text/70" htmlFor="theme-primary">
+            <label className="block text-sm font-medium text-muted" htmlFor="theme-primary">
               Primary color
             </label>
             <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -352,15 +352,15 @@ export const ThemeSettingsPanel = ({ initialBrandingSync, brandName, brandLogoUr
                 type="color"
                 value={primary}
                 onChange={(event) => handlePrimaryChange(event.target.value)}
-                className="h-12 w-16 cursor-pointer rounded-2xl border border-white/10 bg-transparent shadow-[0_8px_30px_rgba(var(--color-primary)_/_0.32)]"
+                className="h-12 w-16 cursor-pointer rounded-2xl border border-overlay/10 bg-transparent shadow-[0_8px_30px_rgba(var(--color-primary)_/_0.32)]"
                 aria-label="Pilih warna utama"
               />
-              <span className="text-sm font-mono text-text/70">{formatHexLabel(primary)}</span>
+              <span className="text-sm font-mono text-muted">{formatHexLabel(primary)}</span>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text/70" htmlFor="theme-accent">
+            <label className="block text-sm font-medium text-muted" htmlFor="theme-accent">
               Accent color
             </label>
             <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -369,22 +369,22 @@ export const ThemeSettingsPanel = ({ initialBrandingSync, brandName, brandLogoUr
                 type="color"
                 value={accent}
                 onChange={(event) => handleAccentChange(event.target.value)}
-                className="h-12 w-16 cursor-pointer rounded-2xl border border-white/10 bg-transparent shadow-[0_8px_30px_rgba(var(--color-accent)_/_0.32)]"
+                className="h-12 w-16 cursor-pointer rounded-2xl border border-overlay/10 bg-transparent shadow-[0_8px_30px_rgba(var(--color-accent)_/_0.32)]"
                 aria-label="Pilih warna aksen"
               />
-              <span className="text-sm font-mono text-text/70">{formatHexLabel(accent)}</span>
+              <span className="text-sm font-mono text-muted">{formatHexLabel(accent)}</span>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text/70" htmlFor="theme-mode">
+            <label className="block text-sm font-medium text-muted" htmlFor="theme-mode">
               Mode tampilan
             </label>
             <select
               id="theme-mode"
               value={mode}
               onChange={(event) => handleModeChange(event.target.value as ThemeMode)}
-              className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              className="mt-2 w-full rounded-2xl border border-overlay/10 bg-overlay/[0.06] px-3 py-2 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
             >
               <option value="dark">Dark</option>
               <option value="light">Light</option>
@@ -393,9 +393,9 @@ export const ThemeSettingsPanel = ({ initialBrandingSync, brandName, brandLogoUr
         </div>
 
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-text/60">Perubahan otomatis disimpan di perangkat. Klik simpan untuk menyinkronkan ke akun.</p>
-          {status ? <p className="text-xs font-medium text-emerald-300">{status}</p> : null}
-          {error ? <p className="text-xs font-medium text-rose-300">{error}</p> : null}
+          <p className="text-sm text-muted">Perubahan otomatis disimpan di perangkat. Klik simpan untuk menyinkronkan ke akun.</p>
+          {status ? <p className="text-xs font-medium text-success">{status}</p> : null}
+          {error ? <p className="text-xs font-medium text-danger">{error}</p> : null}
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={handleSave} disabled={isSaving || !hasPendingChanges}>
               Simpan Tema
@@ -407,11 +407,11 @@ export const ThemeSettingsPanel = ({ initialBrandingSync, brandName, brandLogoUr
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-md">
+      <section className="rounded-2xl border border-overlay/10 bg-overlay/5 p-6 backdrop-blur-md">
         <PreviewCard primary={primary} accent={accent} mode={mode} />
         {aiDescription ? (
           <div className="mt-6 space-y-1 rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-text">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-accent/80">
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-accent-ink/80">
               {aiLabel ?? "AI Recommendation"}
             </p>
             <p>{aiDescription}</p>

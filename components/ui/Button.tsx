@@ -1,110 +1,77 @@
-"use client";
+import Link from "next/link";
+import { Loader2 } from "lucide-react";
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 
-import { type MouseEventHandler, useEffect, useMemo, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { cn } from "@/lib/cn";
 
-type ButtonState = "idle" | "loading" | "success";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonSize = "sm" | "md";
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost" | "accent";
-  successLabel?: string;
+const VARIANTS: Record<ButtonVariant, string> = {
+  primary: "bg-primary-fill text-on-primary hover:brightness-110 active:brightness-95",
+  secondary: "border border-line bg-surface text-text hover:bg-raised",
+  ghost: "text-text hover:bg-overlay/8",
+  danger: "border border-danger/50 bg-danger/10 text-danger hover:bg-danger/20",
 };
 
-const cn = (...values: Array<string | false | null | undefined>) =>
-  values.filter(Boolean).join(" ");
+const SIZES: Record<ButtonSize, string> = {
+  sm: "min-h-8 gap-1.5 rounded-lg px-3 text-sm",
+  md: "min-h-10 gap-2 rounded-lg px-4 text-sm",
+};
+
+const buttonClasses = (variant: ButtonVariant, size: ButtonSize, className?: string) =>
+  cn(
+    "inline-flex items-center justify-center whitespace-nowrap font-medium transition-[background-color,filter] duration-150",
+    "aria-disabled:pointer-events-none aria-disabled:opacity-60 disabled:cursor-not-allowed disabled:opacity-60",
+    VARIANTS[variant],
+    SIZES[size],
+    className,
+  );
+
+type SharedProps = { variant?: ButtonVariant; size?: ButtonSize; icon?: ReactNode };
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & SharedProps & {
+  /** Shows a spinner and blocks clicks; the label stays, so the width does not jump. */
+  loading?: boolean;
+};
 
 export function Button({
   children,
   className,
   variant = "primary",
-  successLabel = "Tersimpan",
+  size = "md",
+  loading = false,
+  icon,
   disabled,
-  onClick,
+  type = "button",
   ...rest
 }: ButtonProps) {
-  const [state, setState] = useState<ButtonState>("idle");
-  const [successTimer, setSuccessTimer] = useState<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (successTimer) {
-        window.clearTimeout(successTimer);
-      }
-    };
-  }, [successTimer]);
-
-  const isDisabled = useMemo(() => disabled || state === "loading", [disabled, state]);
-
-  const handleClick: MouseEventHandler<HTMLButtonElement> | undefined = onClick
-    ? async (event) => {
-        if (state === "loading") {
-          event.preventDefault();
-          return;
-        }
-
-        try {
-          setState("loading");
-          // Persist synthetic events for async handlers
-          if ("persist" in event && typeof event.persist === "function") {
-            event.persist();
-          }
-          await onClick(event);
-          setState("success");
-          const timer = window.setTimeout(() => {
-            setState("idle");
-          }, 500);
-          if (successTimer) {
-            window.clearTimeout(successTimer);
-          }
-          setSuccessTimer(timer);
-        } catch (error) {
-          setState("idle");
-          throw error;
-        }
-      }
-    : undefined;
-
-  const baseClasses =
-    "relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
-
-  const variantClasses = (() => {
-    if (variant === "primary") {
-      return "bg-primary/90 text-text hover:bg-primary";
-    }
-
-    if (variant === "secondary") {
-      return "bg-white/10 text-text hover:bg-white/20";
-    }
-
-    if (variant === "accent") {
-      return "bg-accent/90 text-slate-900 hover:bg-accent";
-    }
-
-    return "border border-white/15 bg-transparent text-text hover:border-white/25 hover:bg-white/5";
-  })();
-
   return (
     <button
       {...rest}
-      type={rest.type ?? "button"}
-      disabled={isDisabled}
-      onClick={handleClick}
-      data-state={state}
-      className={cn(
-        baseClasses,
-        "hover:-translate-y-px hover:shadow-[0_0_12px_rgba(var(--color-primary)_/_0.45)]",
-        state === "loading" ? "cursor-progress" : "",
-        state === "success" ? "shadow-[0_0_18px_rgba(var(--color-primary)_/_0.45)]" : "",
-        variantClasses,
-        className,
-      )}
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={buttonClasses(variant, size, className)}
     >
-      <span className="absolute inset-0 -z-10 rounded-xl bg-[radial-gradient(circle_at_top,_rgba(var(--color-primary)_/_0.4),_transparent_60%),radial-gradient(circle_at_bottom,_rgba(var(--color-accent)_/_0.35),_transparent_55%)] opacity-0 blur-lg transition-opacity duration-300 ease-out hover:opacity-40" />
-      {state === "loading" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-      {state === "success" ? <Check className="size-4" aria-hidden /> : null}
-      <span className="transition-transform duration-200" aria-live="polite">
-        {state === "success" ? successLabel : children}
-      </span>
+      {loading ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden /> : icon}
+      {children}
     </button>
+  );
+}
+
+export function ButtonLink({
+  children,
+  className,
+  variant = "primary",
+  size = "md",
+  icon,
+  ...rest
+}: ComponentProps<typeof Link> & SharedProps) {
+  return (
+    <Link {...rest} className={buttonClasses(variant, size, className)}>
+      {icon}
+      {children}
+    </Link>
   );
 }

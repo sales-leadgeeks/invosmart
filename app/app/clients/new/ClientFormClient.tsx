@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { SUPPORTED_CURRENCIES } from "@/lib/currency";
+import { SUPPORTED_CURRENCIES } from "@/lib/money";
 import { csrfFetch } from "@/lib/security/csrf-client";
 
 type InitialClientData = {
@@ -69,95 +69,95 @@ export default function ClientFormClient({ initialData }: { initialData?: Initia
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
-        <Link href="/app/clients" className="hover:text-[var(--foreground)]">Clients</Link>
+      <div className="flex items-center gap-2 text-sm text-[rgb(var(--color-muted))]">
+        <Link href="/app/clients" className="hover:text-[rgb(var(--color-text))]">Clients</Link>
         <span>/</span>
-        <span className="text-[var(--foreground)] font-medium">{initialData ? "Edit Client" : "New Client"}</span>
+        <span className="text-[rgb(var(--color-text))] font-medium">{initialData ? "Edit Client" : "New Client"}</span>
       </div>
 
-      <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)]">
+      <h1 className="text-2xl font-bold tracking-tight text-[rgb(var(--color-text))]">
         {initialData ? "Edit Client" : "Create New Client"}
       </h1>
 
       {error && (
-        <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200">
+        <div className="p-3 text-sm text-danger bg-danger rounded-md border border-danger">
           {typeof error === "object" ? JSON.stringify(error) : error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-[var(--border)] bg-[var(--card)] p-6 shadow-sm">
+      <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-[rgb(var(--color-line))] bg-[rgb(var(--color-surface))] p-6 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <label className="text-sm font-medium text-[var(--foreground)]">Client Name *</label>
+            <label className="text-sm font-medium text-[rgb(var(--color-text))]">Client Name *</label>
             <input
               required
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full rounded-md border border-[rgb(var(--color-line))] bg-[rgb(var(--color-bg))] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-primary-fill))]"
               placeholder="e.g. Acme Corp or John Doe"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[var(--foreground)]">Company</label>
+            <label className="text-sm font-medium text-[rgb(var(--color-text))]">Company</label>
             <input
               name="company"
               value={formData.company}
               onChange={handleChange}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full rounded-md border border-[rgb(var(--color-line))] bg-[rgb(var(--color-bg))] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-primary-fill))]"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[var(--foreground)]">Email</label>
+            <label className="text-sm font-medium text-[rgb(var(--color-text))]">Email</label>
             <input
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full rounded-md border border-[rgb(var(--color-line))] bg-[rgb(var(--color-bg))] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-primary-fill))]"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[var(--foreground)]">Phone</label>
+            <label className="text-sm font-medium text-[rgb(var(--color-text))]">Phone</label>
             <input
               name="phone"
               value={formData.phone}
               onChange={handleChange}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full rounded-md border border-[rgb(var(--color-line))] bg-[rgb(var(--color-bg))] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-primary-fill))]"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[var(--foreground)]">Tax ID</label>
+            <label className="text-sm font-medium text-[rgb(var(--color-text))]">Tax ID</label>
             <input
               name="taxId"
               value={formData.taxId}
               onChange={handleChange}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full rounded-md border border-[rgb(var(--color-line))] bg-[rgb(var(--color-bg))] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-primary-fill))]"
             />
           </div>
 
           <div className="space-y-2 sm:col-span-2">
-            <label className="text-sm font-medium text-[var(--foreground)]">Address</label>
+            <label className="text-sm font-medium text-[rgb(var(--color-text))]">Address</label>
             <textarea
               name="address"
               value={formData.address}
               onChange={handleChange}
               rows={3}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full rounded-md border border-[rgb(var(--color-line))] bg-[rgb(var(--color-bg))] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-primary-fill))]"
             />
           </div>
 
           <div className="space-y-2 sm:col-span-2">
-            <label className="text-sm font-medium text-[var(--foreground)]">Preferred Currency</label>
+            <label className="text-sm font-medium text-[rgb(var(--color-text))]">Preferred Currency</label>
             <select
               name="currency"
               value={formData.currency}
               onChange={handleChange}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full rounded-md border border-[rgb(var(--color-line))] bg-[rgb(var(--color-bg))] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-primary-fill))]"
             >
               {SUPPORTED_CURRENCIES.map(c => (
                 <option key={c.code} value={c.code}>{c.code} - {c.name}</option>
@@ -166,28 +166,28 @@ export default function ClientFormClient({ initialData }: { initialData?: Initia
           </div>
 
           <div className="space-y-2 sm:col-span-2">
-            <label className="text-sm font-medium text-[var(--foreground)]">Notes</label>
+            <label className="text-sm font-medium text-[rgb(var(--color-text))]">Notes</label>
             <textarea
               name="notes"
               value={formData.notes}
               onChange={handleChange}
               rows={2}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full rounded-md border border-[rgb(var(--color-line))] bg-[rgb(var(--color-bg))] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-primary-fill))]"
             />
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border)]">
+        <div className="flex justify-end gap-3 pt-4 border-t border-[rgb(var(--color-line))]">
           <Link
             href="/app/clients"
-            className="px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--muted)] rounded-md transition-colors"
+            className="px-4 py-2 text-sm font-medium text-[rgb(var(--color-text))] hover:bg-[rgb(var(--color-raised))] rounded-md transition-colors"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-4 py-2 text-sm font-medium text-white bg-[var(--primary)] hover:opacity-90 rounded-md transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-white bg-[rgb(var(--color-primary-fill))] hover:opacity-90 rounded-md transition-colors disabled:opacity-50"
           >
             {isSubmitting ? "Saving..." : "Save Client"}
           </button>

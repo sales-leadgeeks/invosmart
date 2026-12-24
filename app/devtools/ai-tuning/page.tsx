@@ -41,9 +41,9 @@ export default async function AiTuningPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pb-20 pt-12">
       <header className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.42em] text-text/50">DevTools</p>
+        <p className="text-xs uppercase tracking-[0.42em] text-muted">DevTools</p>
         <h1 className="text-3xl font-semibold text-text">AI Tuning &amp; Guardrails</h1>
-        <p className="text-sm text-text/65">
+        <p className="text-sm text-muted">
           Pantau rekomendasi optimizer, terapkan otomatis, dan catat semua perubahan untuk audit. Hanya tersedia untuk admin
           internal.
         </p>

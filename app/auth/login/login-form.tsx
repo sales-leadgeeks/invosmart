@@ -136,7 +136,7 @@ export default function LoginForm() {
       subtitle={
         <span>
           Belum punya akun? {" "}
-          <Link href="/auth/register" className="text-primary underline-offset-4 hover:underline">
+          <Link href="/auth/register" className="text-primary-ink underline-offset-4 hover:underline">
             Daftar sekarang
           </Link>
           .
@@ -150,7 +150,7 @@ export default function LoginForm() {
 
       <form className="space-y-6" onSubmit={handleSubmit} noValidate>
         <div className="space-y-2">
-          <label htmlFor="email" className="text-sm font-medium text-foreground">
+          <label htmlFor="email" className="text-sm font-medium text-text">
             Email
           </label>
           <input
@@ -158,20 +158,20 @@ export default function LoginForm() {
             name="email"
             type="email"
             autoComplete="email"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full rounded-md border border-line bg-bg px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? "email-error" : undefined}
             disabled={isSubmitting || isOAuthLoading}
           />
           {fieldErrors.email ? (
-            <p id="email-error" className="text-xs text-destructive">
+            <p id="email-error" className="text-xs text-danger">
               {fieldErrors.email}
             </p>
           ) : null}
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="password" className="text-sm font-medium text-foreground">
+          <label htmlFor="password" className="text-sm font-medium text-text">
             Password
           </label>
           <input
@@ -179,13 +179,13 @@ export default function LoginForm() {
             name="password"
             type="password"
             autoComplete="current-password"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full rounded-md border border-line bg-bg px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
             aria-invalid={Boolean(fieldErrors.password)}
             aria-describedby={fieldErrors.password ? "password-error" : undefined}
             disabled={isSubmitting || isOAuthLoading}
           />
           {fieldErrors.password ? (
-            <p id="password-error" className="text-xs text-destructive">
+            <p id="password-error" className="text-xs text-danger">
               {fieldErrors.password}
             </p>
           ) : null}
@@ -193,7 +193,7 @@ export default function LoginForm() {
 
         <button
           type="submit"
-          className="flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-80"
+          className="flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-on-primary shadow-sm transition-colors hover:bg-primary-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-80"
           disabled={isSubmitting || isOAuthLoading}
           aria-busy={isSubmitting}
         >
@@ -204,17 +204,17 @@ export default function LoginForm() {
       <div className="space-y-4">
         <div className="relative">
           <div className="absolute inset-0 flex items-center" aria-hidden="true">
-            <span className="w-full border-t border-border" />
+            <span className="w-full border-t border-line" />
           </div>
-          <div className="relative flex justify-center text-xs uppercase text-muted-foreground">
-            <span className="bg-background px-2">atau</span>
+          <div className="relative flex justify-center text-xs uppercase text-muted">
+            <span className="bg-bg px-2">atau</span>
           </div>
         </div>
 
         <button
           type="button"
           onClick={handleGoogleSignIn}
-          className="flex w-full items-center justify-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium shadow-sm transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-80"
+          className="flex w-full items-center justify-center gap-2 rounded-md border border-line bg-bg px-4 py-2 text-sm font-medium shadow-sm transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-80"
           disabled={isSubmitting || isOAuthLoading}
           aria-busy={isOAuthLoading}
         >

@@ -21,21 +21,15 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { useToast } from "@/context/ToastContext";
 import { trackEvent } from "@/lib/telemetry";
+import { formatMoney } from "@/lib/money";
 import type { RevenueInsight } from "@/lib/analytics";
 import type { AiInvoiceInsight, InvoiceInsightSummary } from "@/lib/schemas";
 import { csrfFetch } from "@/lib/security/csrf-client";
 
-const formatCurrency = (value: number, currency: string) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    maximumFractionDigits: 0,
-  }).format(value);
-
 const buildLocalFallback = (summary: InvoiceInsightSummary): AiInvoiceInsight => {
   const { currency } = summary.period;
   const topClient = summary.topClients[0]?.client ?? "Klien utama";
-  const totalRevenue = formatCurrency(summary.totals.revenue, currency);
+  const totalRevenue = formatMoney(summary.totals.revenue, currency);
   const lastMonth = summary.trend?.lastMonth ?? summary.totals.revenue;
   const previousMonth = summary.trend?.previousMonth ?? 0;
   const growth = previousMonth > 0 ? ((lastMonth - previousMonth) / previousMonth) * 100 : 0;
@@ -149,11 +143,11 @@ export function InsightClient({ summary, revenueInsight }: InsightClientProps) {
       className="space-y-10"
     >
       <header className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.42em] text-text/50">AI powered insight</p>
+        <p className="text-xs uppercase tracking-[0.42em] text-muted">AI powered insight</p>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
             <h1 className="text-4xl font-semibold text-text">AI Invoice Insights</h1>
-            <p className="max-w-2xl text-base text-text/70">
+            <p className="max-w-2xl text-base text-muted">
               Dapatkan ringkasan performa keuangan dan rekomendasi strategis berbasis AI dari data invoice Anda.
             </p>
           </div>
@@ -168,7 +162,7 @@ export function InsightClient({ summary, revenueInsight }: InsightClientProps) {
           </Button>
         </div>
         {isFallback ? (
-          <p className="rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm text-amber-100">
+          <p className="rounded-2xl border border-warning/40 bg-warning/10 px-4 py-2 text-sm text-warning">
             Insight menampilkan data fallback untuk menjaga pengalaman Anda tetap lancar.
           </p>
         ) : null}
@@ -189,27 +183,27 @@ export function InsightClient({ summary, revenueInsight }: InsightClientProps) {
           <Skeleton className="h-[260px] w-full rounded-[28px]" />
         )}
 
-        <div className="glass-surface relative overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
+        <div className="glass-surface relative overflow-hidden rounded-[28px] border border-overlay/10 bg-overlay/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(var(--color-accent)_/_0.16),_transparent_60%)]" />
           <div className="relative space-y-3">
             <div className="flex items-center gap-3">
-              <span className="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/10 text-text">
+              <span className="flex size-12 items-center justify-center rounded-2xl border border-overlay/10 bg-overlay/10 text-text">
                 <Users className="size-5" aria-hidden />
               </span>
               <div>
                 <h2 className="text-lg font-semibold text-text">Top Clients</h2>
-                <p className="text-sm text-text/65">Enam klien dengan kontribusi revenue terbesar.</p>
+                <p className="text-sm text-muted">Enam klien dengan kontribusi revenue terbesar.</p>
               </div>
             </div>
             {summary.topClients.length ? (
-              <ul className="space-y-2 text-sm text-text/70">
+              <ul className="space-y-2 text-sm text-muted">
                 {summary.topClients.slice(0, 6).map((client) => (
                   <li
                     key={client.client}
-                    className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-3 py-2"
+                    className="flex items-center justify-between rounded-2xl border border-overlay/10 bg-overlay/5 px-3 py-2"
                   >
                     <span className="font-medium text-text">{client.client}</span>
-                    <span className="text-xs uppercase tracking-[0.3em] text-text/50">
+                    <span className="text-xs uppercase tracking-[0.3em] text-muted">
                       {client.paidInvoices} paid · {client.overdueInvoices} overdue
                     </span>
                   </li>
@@ -227,11 +221,11 @@ export function InsightClient({ summary, revenueInsight }: InsightClientProps) {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          className="glass-surface relative overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]"
+          className="glass-surface relative overflow-hidden rounded-[28px] border border-overlay/10 bg-overlay/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]"
         >
           <header className="relative mb-4 space-y-1">
             <h2 className="text-lg font-semibold text-text">Tren Revenue 6 Bulan</h2>
-            <p className="text-sm text-text/60">
+            <p className="text-sm text-muted">
               Visualisasi pendapatan bulanan, invoice paid, dan overdue untuk memantau momentum bisnis.
             </p>
           </header>
@@ -246,12 +240,12 @@ export function InsightClient({ summary, revenueInsight }: InsightClientProps) {
                   <YAxis
                     stroke="rgba(var(--color-text) / 0.45)"
                     fontSize={12}
-                    tickFormatter={(value) => formatCurrency(Number(value), summary.period.currency)}
+                    tickFormatter={(value) => formatMoney(Number(value), summary.period.currency)}
                     tickLine={false}
                     axisLine={false}
                   />
                   <Tooltip
-                    formatter={(value: number) => formatCurrency(value, summary.period.currency)}
+                    formatter={(value: number) => formatMoney(value, summary.period.currency)}
                     labelFormatter={(label) => `Periode: ${label}`}
                     contentStyle={{
                       background: "rgba(12,15,24,0.92)",
@@ -274,11 +268,11 @@ export function InsightClient({ summary, revenueInsight }: InsightClientProps) {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: "easeOut", delay: 0.05 }}
-          className="glass-surface relative overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]"
+          className="glass-surface relative overflow-hidden rounded-[28px] border border-overlay/10 bg-overlay/[0.04] p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]"
         >
           <header className="relative mb-4 space-y-1">
             <h2 className="text-lg font-semibold text-text">Kontribusi Revenue per Klien</h2>
-            <p className="text-sm text-text/60">Distribusi revenue dari klien dengan performa terbaik.</p>
+            <p className="text-sm text-muted">Distribusi revenue dari klien dengan performa terbaik.</p>
           </header>
           <div className="relative h-72" role="img" aria-label="Grafik batang kontribusi revenue per klien">
             {loading ? (
@@ -291,12 +285,12 @@ export function InsightClient({ summary, revenueInsight }: InsightClientProps) {
                   <YAxis
                     stroke="rgba(var(--color-text) / 0.45)"
                     fontSize={12}
-                    tickFormatter={(value) => formatCurrency(Number(value), summary.period.currency)}
+                    tickFormatter={(value) => formatMoney(Number(value), summary.period.currency)}
                     tickLine={false}
                     axisLine={false}
                   />
                   <Tooltip
-                    formatter={(value: number) => formatCurrency(value, summary.period.currency)}
+                    formatter={(value: number) => formatMoney(value, summary.period.currency)}
                     contentStyle={{
                       background: "rgba(12,15,24,0.92)",
                       borderRadius: 16,

@@ -117,7 +117,7 @@ export default function UptimeMonitoringPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-sm text-indigo-300">
+          <div className="flex items-center gap-2 text-sm text-primary-ink-ink">
             <Link href="/app/admin" className="hover:underline">
               Admin
             </Link>
@@ -125,10 +125,10 @@ export default function UptimeMonitoringPage() {
             <span>Uptime Monitoring</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2 mt-1">
-            <Activity className="h-7 w-7 text-indigo-400" />
+            <Activity className="h-7 w-7 text-primary-ink-ink" />
             Uptime & System Health Monitoring
           </h1>
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-muted">
             Pantau status kesehatan endpoint internal, latensi 24 jam, dan riwayat ping otomatis.
           </p>
         </div>
@@ -136,7 +136,7 @@ export default function UptimeMonitoringPage() {
         <button
           onClick={handleManualPing}
           disabled={isPinging || loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-lg transition hover:bg-indigo-500 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-white shadow-lg transition hover:bg-primary disabled:opacity-50"
         >
           <RefreshCw className={`h-4 w-4 ${isPinging ? "animate-spin" : ""}`} />
           {isPinging ? "Mengecek Endpoint..." : "Trigger Manual Ping"}
@@ -145,15 +145,15 @@ export default function UptimeMonitoringPage() {
 
       {/* Notifications */}
       {errorMessage && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300 flex items-center gap-3">
-          <AlertTriangle className="h-5 w-5 text-rose-400 shrink-0" />
+        <div className="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger flex items-center gap-3">
+          <AlertTriangle className="h-5 w-5 text-danger shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300 flex items-center gap-3">
-          <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+        <div className="rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-success flex items-center gap-3">
+          <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
@@ -161,7 +161,7 @@ export default function UptimeMonitoringPage() {
       {/* Endpoint Status Badges & 24h Summary Cards */}
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-          <Server className="h-5 w-5 text-indigo-400" />
+          <Server className="h-5 w-5 text-primary-ink-ink" />
           Status Endpoint (24 Jam Terakhir)
         </h2>
 
@@ -170,12 +170,12 @@ export default function UptimeMonitoringPage() {
             {[1, 2].map((i) => (
               <div
                 key={i}
-                className="h-40 rounded-2xl border border-white/10 bg-white/5 p-6 animate-pulse"
+                className="h-40 rounded-2xl border border-overlay/10 bg-overlay/5 p-6 animate-pulse"
               />
             ))}
           </div>
         ) : stats.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-sm text-white/50">
+          <div className="rounded-2xl border border-overlay/10 bg-overlay/5 p-8 text-center text-sm text-muted">
             Belum ada data status endpoint. Klik &quot;Trigger Manual Ping&quot; untuk memulai.
           </div>
         ) : (
@@ -187,37 +187,37 @@ export default function UptimeMonitoringPage() {
               return (
                 <div
                   key={stat.url}
-                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl backdrop-blur-md transition hover:border-white/20"
+                  className="flex flex-col justify-between rounded-2xl border border-overlay/10 bg-overlay/5 p-6 shadow-xl backdrop-blur-md transition hover:border-overlay/20"
                 >
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="font-semibold text-white text-base">{stat.name}</h3>
-                      <p className="text-xs font-mono text-white/60 mt-0.5">{stat.url}</p>
+                      <p className="text-xs font-mono text-muted mt-0.5">{stat.url}</p>
                     </div>
 
                     {/* Status Badge */}
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border ${
                         isUp
-                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                          ? "bg-success/20 text-success border-success/30"
                           : isDown
-                          ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
-                          : "bg-gray-500/20 text-gray-300 border-gray-500/30"
+                          ? "bg-danger/20 text-danger border-danger/30"
+                          : "bg-gray-500/20 text-muted border-line"
                       }`}
                     >
                       {isUp ? (
                         <>
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                           ONLINE (UP)
                         </>
                       ) : isDown ? (
                         <>
-                          <XCircle className="h-3.5 w-3.5 text-rose-400" />
+                          <XCircle className="h-3.5 w-3.5 text-danger" />
                           OFFLINE (DOWN)
                         </>
                       ) : (
                         <>
-                          <Clock className="h-3.5 w-3.5 text-gray-400" />
+                          <Clock className="h-3.5 w-3.5 text-muted" />
                           UNKNOWN
                         </>
                       )}
@@ -225,16 +225,16 @@ export default function UptimeMonitoringPage() {
                   </div>
 
                   {/* 24h Metrics */}
-                  <div className="grid grid-cols-3 gap-2 mt-6 pt-4 border-t border-white/10 text-center">
+                  <div className="grid grid-cols-3 gap-2 mt-6 pt-4 border-t border-overlay/10 text-center">
                     <div>
-                      <span className="text-xs text-white/60 block">Uptime 24h</span>
+                      <span className="text-xs text-muted block">Uptime 24h</span>
                       <span
                         className={`text-lg font-bold ${
                           stat.uptimePercentage >= 99
-                            ? "text-emerald-400"
+                            ? "text-success"
                             : stat.uptimePercentage >= 90
-                            ? "text-amber-400"
-                            : "text-rose-400"
+                            ? "text-warning"
+                            : "text-danger"
                         }`}
                       >
                         {stat.uptimePercentage}%
@@ -242,14 +242,14 @@ export default function UptimeMonitoringPage() {
                     </div>
 
                     <div>
-                      <span className="text-xs text-white/60 block">Rata-rata Latensi</span>
-                      <span className="text-lg font-bold text-indigo-300">
+                      <span className="text-xs text-muted block">Rata-rata Latensi</span>
+                      <span className="text-lg font-bold text-primary-ink-ink">
                         {stat.avgLatencyMs} ms
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-xs text-white/60 block">Status Terakhir</span>
+                      <span className="text-xs text-muted block">Status Terakhir</span>
                       <span className="text-lg font-bold text-white">
                         {stat.latestStatusCode ? `HTTP ${stat.latestStatusCode}` : "–"}
                       </span>
@@ -257,7 +257,7 @@ export default function UptimeMonitoringPage() {
                   </div>
 
                   {/* Latest Ping Timestamp */}
-                  <div className="mt-4 text-xs text-white/50 flex items-center justify-between">
+                  <div className="mt-4 text-xs text-muted flex items-center justify-between">
                     <span>Terakhir diperiksa: {formatDateTime(stat.latestCheckAt)}</span>
                     <span>Total Ping 24h: {stat.totalChecks}</span>
                   </div>
@@ -269,22 +269,22 @@ export default function UptimeMonitoringPage() {
       </section>
 
       {/* History Table */}
-      <section className="rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md overflow-hidden">
-        <header className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+      <section className="rounded-2xl border border-overlay/10 bg-overlay/5 shadow-xl backdrop-blur-md overflow-hidden">
+        <header className="flex items-center justify-between border-b border-overlay/10 px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-              <Clock className="h-5 w-5 text-indigo-400" />
+              <Clock className="h-5 w-5 text-primary-ink-ink" />
               Riwayat Ping Endpoint (50 Terakhir)
             </h2>
-            <p className="text-xs text-white/60 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Log pemeriksaan status kesehatan sistem secara real-time.
             </p>
           </div>
         </header>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm text-white/80">
-            <thead className="bg-white/10 text-xs uppercase text-white/60">
+          <table className="min-w-full text-left text-sm text-text/80">
+            <thead className="bg-overlay/10 text-xs uppercase text-muted">
               <tr>
                 <th className="px-6 py-3">Waktu</th>
                 <th className="px-6 py-3">Endpoint URL</th>
@@ -297,13 +297,13 @@ export default function UptimeMonitoringPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-sm text-white/50">
+                  <td colSpan={6} className="px-6 py-8 text-center text-sm text-muted">
                     Memuat riwayat uptime...
                   </td>
                 </tr>
               ) : history.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-sm text-white/50">
+                  <td colSpan={6} className="px-6 py-8 text-center text-sm text-muted">
                     Belum ada riwayat pings yang tercatat.
                   </td>
                 </tr>
@@ -311,35 +311,35 @@ export default function UptimeMonitoringPage() {
                 history.map((record) => {
                   const isUp = record.status === "UP";
                   return (
-                    <tr key={record.id || record.createdAt} className="border-t border-white/10 hover:bg-white/5">
-                      <td className="px-6 py-3 whitespace-nowrap text-xs text-white/70">
+                    <tr key={record.id || record.createdAt} className="border-t border-overlay/10 hover:bg-overlay/5">
+                      <td className="px-6 py-3 whitespace-nowrap text-xs text-muted">
                         {formatDateTime(record.createdAt)}
                       </td>
-                      <td className="px-6 py-3 font-mono text-xs text-indigo-300">
+                      <td className="px-6 py-3 font-mono text-xs text-primary-ink-ink">
                         {record.url}
                       </td>
                       <td className="px-6 py-3">
                         <span
                           className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium border ${
                             isUp
-                              ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-                              : "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                              ? "bg-success/20 text-success border-success/30"
+                              : "bg-danger/20 text-danger border-danger/30"
                           }`}
                         >
                           {isUp ? "UP" : "DOWN"}
                         </span>
                       </td>
-                      <td className="px-6 py-3 font-mono text-xs text-white/80">
+                      <td className="px-6 py-3 font-mono text-xs text-text/80">
                         {record.statusCode > 0 ? record.statusCode : "ERR"}
                       </td>
-                      <td className="px-6 py-3 font-mono text-xs text-white/80">
+                      <td className="px-6 py-3 font-mono text-xs text-text/80">
                         {record.latencyMs} ms
                       </td>
-                      <td className="px-6 py-3 text-xs text-white/60">
+                      <td className="px-6 py-3 text-xs text-muted">
                         {record.error ? (
-                          <span className="text-rose-400 font-mono">{record.error}</span>
+                          <span className="text-danger font-mono">{record.error}</span>
                         ) : (
-                          <span className="text-emerald-400/80">Normal (OK)</span>
+                          <span className="text-success">Normal (OK)</span>
                         )}
                       </td>
                     </tr>

@@ -21,9 +21,9 @@ export default async function WorkspacesPage() {
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10">
       <header>
-        <p className="text-sm uppercase tracking-[0.2em] text-indigo-300">Workspace</p>
+        <p className="text-sm uppercase tracking-[0.2em] text-primary-ink-ink">Workspace</p>
         <h1 className="mt-2 text-3xl font-semibold text-white">Your workspaces</h1>
-        <p className="mt-2 text-sm text-white/70">
+        <p className="mt-2 text-sm text-muted">
           Choose the workspace whose invoices, clients, and team activity you want to manage.
         </p>
       </header>
@@ -31,20 +31,20 @@ export default async function WorkspacesPage() {
         {memberships.map((membership) => (
           <article
             key={membership.id}
-            className={`rounded-2xl border p-5 ${membership.organizationId === user?.activeOrganizationId ? "border-indigo-400/60 bg-indigo-500/10" : "border-white/10 bg-white/5"}`}
+            className={`rounded-2xl border p-5 ${membership.organizationId === user?.activeOrganizationId ? "border-primary/60 bg-primary/10" : "border-overlay/10 bg-overlay/5"}`}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-medium text-white">{membership.organization.name}</h2>
-                <p className="mt-1 text-sm text-white/60">Role: {membership.role}</p>
+                <p className="mt-1 text-sm text-muted">Role: {membership.role}</p>
               </div>
               {membership.organizationId === user?.activeOrganizationId ? (
-                <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs text-emerald-200">Active</span>
+                <span className="rounded-full bg-success/15 px-3 py-1 text-xs text-success">Active</span>
               ) : null}
             </div>
             <Link
               href={`/app/workspaces/${membership.organizationId}`}
-              className="mt-4 inline-flex rounded-full border border-white/15 px-4 py-2 text-sm text-white/80 hover:border-white/40 hover:text-white"
+              className="mt-4 inline-flex rounded-full border border-overlay/15 px-4 py-2 text-sm text-text/80 hover:border-overlay/40 hover:text-white"
             >
               Manage workspace
             </Link>
@@ -53,7 +53,7 @@ export default async function WorkspacesPage() {
         ))}
       </div>
       {memberships.length === 0 ? (
-        <p className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-4 text-sm text-amber-100">
+        <p className="rounded-xl border border-warning/20 bg-warning/10 p-4 text-sm text-warning">
           Your personal workspace is being provisioned. Refresh this page once the migration has completed.
         </p>
       ) : null}

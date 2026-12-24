@@ -45,14 +45,14 @@ export default async function ThemeSettingsPage() {
   return (
     <main className="relative mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 pb-24 pt-10">
       <header className="space-y-4">
-        <p className="text-xs uppercase tracking-[0.42em] text-text/50">Pengaturan tampilan</p>
+        <p className="text-xs uppercase tracking-[0.42em] text-muted">Pengaturan tampilan</p>
         <div className="max-w-3xl space-y-3">
           <h1 className="text-4xl font-semibold text-text">Tema personal {headline}</h1>
-          <p className="text-base text-text/65">
+          <p className="text-base text-muted">
             Personalisasi warna utama, aksen, dan mode tampilan aplikasi. Setiap perubahan langsung diterapkan dan dapat disimpan
             ke akun Anda untuk konsistensi di semua perangkat.
           </p>
-          <p className="text-sm text-text/55">
+          <p className="text-sm text-muted">
             Tema aktif: <span className="font-mono text-text">{formatHex(theme.primary)}</span> /{' '}
             <span className="font-mono text-text">{formatHex(theme.accent)}</span> — mode {theme.mode}.
           </p>

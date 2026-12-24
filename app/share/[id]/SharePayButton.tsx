@@ -1,10 +1,12 @@
 "use client";
 
-import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getSnapScriptUrl } from "@/lib/security/csp";
+import { openSnap, SnapScript } from "@/components/payments/snap";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Card";
+import { useTranslation } from "@/lib/i18n";
 
 type Provider = "stripe" | "midtrans";
 
@@ -19,42 +21,17 @@ type SharePayButtonProps = {
   autoStart: boolean;
 };
 
-type SnapCallbacks = {
-  onSuccess?: () => void;
-  onPending?: () => void;
-  onError?: () => void;
-  onClose?: () => void;
-};
-type SnapGlobal = { pay: (token: string, callbacks: SnapCallbacks) => void };
-
 type CheckoutResponse =
   | { provider: "stripe"; url: string }
   | { provider: "midtrans"; token: string; redirectUrl: string | null }
   | { error?: string; retry?: boolean };
 
-const PROVIDER_LABEL: Record<Provider, string> = { stripe: "Stripe", midtrans: "Midtrans" };
 // At most 4 requests per click, well inside the route's share-checkout rate
 // limit (20/min per IP, app/api/share/checkout/route.ts).
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 1_500;
-const SNAP_WAIT_MS = 10_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function getSnap(): SnapGlobal | null {
-  const snap = (window as unknown as { snap?: SnapGlobal }).snap;
-  return snap && typeof snap.pay === "function" ? snap : null;
-}
-
-async function waitForSnap(): Promise<SnapGlobal> {
-  const deadline = Date.now() + SNAP_WAIT_MS;
-  for (;;) {
-    const snap = getSnap();
-    if (snap) return snap;
-    if (Date.now() > deadline) throw new Error("The payment window could not be loaded. Please try again.");
-    await sleep(200);
-  }
-}
 
 /**
  * Drop `action=pay` from the address bar so that coming back from the
@@ -84,7 +61,7 @@ async function requestCheckout(body: { invoiceId: string; token: string; provide
       await sleep(RETRY_DELAY_MS);
       continue;
     }
-    throw new Error(("error" in data && data.error) || "Could not start the payment. Please try again.");
+    throw new Error("checkout_failed");
   }
 }
 
@@ -96,6 +73,7 @@ export default function SharePayButton({
   defaultProvider,
   autoStart,
 }: SharePayButtonProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const [loading, setLoading] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -121,25 +99,24 @@ export default function SharePayButton({
           return;
         }
         if ("token" in data && data.token) {
-          const snap = await waitForSnap();
-          snap.pay(data.token, {
+          await openSnap(data.token, {
             onSuccess: () => returnTo("success"),
             onPending: () => returnTo("pending"),
             onError: () => {
-              setError("Payment failed or was cancelled.");
+              setError(t("payments.failed"));
               setLoading(null);
             },
             onClose: () => setLoading(null),
           });
           return;
         }
-        throw new Error("Could not start the payment. Please try again.");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not start the payment. Please try again.");
+        throw new Error("checkout_failed");
+      } catch {
+        setError(t("share.startFailed"));
         setLoading(null);
       }
     },
-    [invoiceId, returnTo, token],
+    [invoiceId, returnTo, t, token],
   );
 
   // Back from the provider can restore this page from the back/forward cache
@@ -162,40 +139,22 @@ export default function SharePayButton({
     defaultProvider === "stripe" ? (midtransEnabled ? "midtrans" : null) : stripeEnabled ? "stripe" : null;
 
   return (
-    <section aria-label="Payment" className="mt-6 border-t border-border pt-6">
-      {midtransEnabled ? (
-        <Script
-          src={getSnapScriptUrl(process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY)}
-          data-client-key={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY}
-          strategy="afterInteractive"
-        />
-      ) : null}
+    <section aria-label={t("share.payment")} className="border-t border-line p-4 sm:p-5">
+      {midtransEnabled ? <SnapScript /> : null}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {secondary ? (
-          <button
-            type="button"
-            onClick={() => void start(secondary)}
-            disabled={loading !== null}
-            aria-busy={loading === secondary}
-            className="rounded-md border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading === secondary ? "Starting payment…" : `Pay with ${PROVIDER_LABEL[secondary]}`}
-          </button>
+          <Button variant="secondary" loading={loading === secondary} disabled={loading !== null} onClick={() => void start(secondary)}>
+            {t("share.payWith", { provider: t(`payments.providers.${secondary}`) })}
+          </Button>
         ) : null}
-        <button
-          type="button"
-          onClick={() => void start(defaultProvider)}
-          disabled={loading !== null}
-          aria-busy={loading === defaultProvider}
-          className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading === defaultProvider ? "Starting payment…" : "Pay now"}
-        </button>
+        <Button loading={loading === defaultProvider} disabled={loading !== null} onClick={() => void start(defaultProvider)}>
+          {t("share.payNow")}
+        </Button>
       </div>
       {error ? (
-        <p role="alert" className="mt-3 text-right text-sm text-red-600">
+        <Notice tone="danger" className="mt-3">
           {error}
-        </p>
+        </Notice>
       ) : null}
     </section>
   );

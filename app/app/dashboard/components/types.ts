@@ -1,3 +1,4 @@
+import type { MoneyTotal } from "@/lib/money";
 import type { InvoiceStatusValue } from "@/lib/schemas";
 import type { InvoiceItemInput } from "@/lib/invoices";
 
@@ -20,7 +21,7 @@ export type DashboardInvoice = {
 };
 
 export type InvoiceDashboardStats = {
-  revenue: number;
+  revenue: MoneyTotal[];
   unpaid: number;
   overdue: number;
 };

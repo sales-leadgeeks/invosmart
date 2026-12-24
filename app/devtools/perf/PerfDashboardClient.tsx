@@ -51,8 +51,8 @@ const ranges = [
 
 function ChartPlaceholder({ title }: { title: string }) {
   return (
-    <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-      <p className="text-sm text-text/60">{title}</p>
+    <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.04] p-6">
+      <p className="text-sm text-muted">{title}</p>
     </div>
   );
 }
@@ -214,25 +214,25 @@ export default function PerfDashboardClient({ defaultSampleRate }: PerfDashboard
 
   return (
     <div className="space-y-8">
-      <section className="grid gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:grid-cols-3">
+      <section className="grid gap-4 rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6 md:grid-cols-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.32em] text-text/45">p95 LCP</p>
+          <p className="text-xs uppercase tracking-[0.32em] text-muted">p95 LCP</p>
           <p className="mt-2 text-2xl font-semibold text-text">{round(latestMetrics.lcp?.p95)}</p>
-          <p className="text-xs text-text/50">Rute: {selectedRoute === "all" ? "Semua" : selectedRoute}</p>
+          <p className="text-xs text-muted">Rute: {selectedRoute === "all" ? "Semua" : selectedRoute}</p>
         </div>
         <div>
-          <p className="text-xs uppercase tracking-[0.32em] text-text/45">p95 INP</p>
+          <p className="text-xs uppercase tracking-[0.32em] text-muted">p95 INP</p>
           <p className="mt-2 text-2xl font-semibold text-text">{round(latestMetrics.inp?.p95)}</p>
-          <p className="text-xs text-text/50">Rute: {selectedRoute === "all" ? "Semua" : selectedRoute}</p>
+          <p className="text-xs text-muted">Rute: {selectedRoute === "all" ? "Semua" : selectedRoute}</p>
         </div>
         <div>
-          <p className="text-xs uppercase tracking-[0.32em] text-text/45">Sampling RUM</p>
+          <p className="text-xs uppercase tracking-[0.32em] text-muted">Sampling RUM</p>
           <p className="mt-2 text-2xl font-semibold text-text">{Math.round(sampleRate * 100)}%</p>
-          <p className="text-xs text-text/50">Default: {Math.round(defaultSampleRate * 100)}%</p>
+          <p className="text-xs text-muted">Default: {Math.round(defaultSampleRate * 100)}%</p>
         </div>
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+      <section className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-3">
             {ranges.map((item) => (
@@ -243,7 +243,7 @@ export default function PerfDashboardClient({ defaultSampleRate }: PerfDashboard
                 className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                   range === item.value
                     ? "bg-primary/80 text-white"
-                    : "bg-white/[0.04] text-text/70 hover:bg-white/[0.08]"
+                    : "bg-overlay/[0.04] text-muted hover:bg-overlay/[0.08]"
                 }`}
               >
                 {item.label}
@@ -251,12 +251,12 @@ export default function PerfDashboardClient({ defaultSampleRate }: PerfDashboard
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="text-xs uppercase tracking-[0.25em] text-text/45" htmlFor="route-filter">
+            <label className="text-xs uppercase tracking-[0.25em] text-muted" htmlFor="route-filter">
               Rute
             </label>
             <select
               id="route-filter"
-              className="min-w-[160px] rounded-full border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-text/80"
+              className="min-w-[160px] rounded-full border border-overlay/10 bg-overlay/[0.05] px-3 py-2 text-sm text-text/80"
               value={selectedRoute}
               onChange={(event) => setSelectedRoute(event.target.value)}
             >
@@ -272,7 +272,7 @@ export default function PerfDashboardClient({ defaultSampleRate }: PerfDashboard
 
         <div className="mt-6 space-y-6">
           {error ? (
-            <p className="rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</p>
+            <p className="rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>
           ) : null}
           {loading && !summary ? (
             <ChartPlaceholder title="Mengambil data performa..." />
@@ -283,39 +283,39 @@ export default function PerfDashboardClient({ defaultSampleRate }: PerfDashboard
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,0.6fr)_minmax(0,0.4fr)]">
-        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           {summary ? <InpDistributionChart data={summary.inpDistribution} /> : <ChartPlaceholder title="Memuat distribusi INP" />}
         </div>
-        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
           <h2 className="text-lg font-semibold text-text">Rute outlier</h2>
-          <p className="text-xs text-text/60">Pantau rute dengan degradasi signifikan.</p>
+          <p className="text-xs text-muted">Pantau rute dengan degradasi signifikan.</p>
           <ul className="mt-4 space-y-3">
             {summary?.routeOutliers.map((item) => (
-              <li key={`${item.route}-${item.metric}`} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+              <li key={`${item.route}-${item.metric}`} className="rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-4">
                 <p className="text-sm font-semibold text-text">{item.route}</p>
-                <p className="text-xs text-text/55">
+                <p className="text-xs text-muted">
                   {item.metric} p95: {Math.round(item.p95)} ms · Δ {item.change}% · sampel {item.samples}
                 </p>
               </li>
-            )) ?? <p className="text-sm text-text/60">Tidak ada outlier.</p>}
+            )) ?? <p className="text-sm text-muted">Tidak ada outlier.</p>}
           </ul>
         </div>
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+      <section className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-text">Top API lambat (p95)</h2>
-            <p className="text-xs text-text/60">Data dihitung dari ringkasan PostHog/Sentry internal.</p>
+            <p className="text-xs text-muted">Data dihitung dari ringkasan PostHog/Sentry internal.</p>
           </div>
-          <Button onClick={handleExportCsv} variant="secondary" successLabel="Diekspor">
+          <Button onClick={handleExportCsv} variant="secondary">
             Export CSV
           </Button>
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-sm text-text/80">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-[0.24em] text-text/45">
+              <tr className="text-left text-xs uppercase tracking-[0.24em] text-muted">
                 <th className="pb-2 pr-4">Endpoint</th>
                 <th className="pb-2 pr-4">p50</th>
                 <th className="pb-2 pr-4">p95</th>
@@ -324,9 +324,9 @@ export default function PerfDashboardClient({ defaultSampleRate }: PerfDashboard
             </thead>
             <tbody>
               {summary?.slowApis.map((api) => (
-                <tr key={`${api.method}-${api.endpoint}`} className="border-t border-white/5">
+                <tr key={`${api.method}-${api.endpoint}`} className="border-t border-overlay/5">
                   <td className="py-3 pr-4 font-medium text-text">
-                    <span className="mr-2 rounded-full bg-white/[0.08] px-2 py-1 text-xs uppercase tracking-wide text-text/70">
+                    <span className="mr-2 rounded-full bg-overlay/[0.08] px-2 py-1 text-xs uppercase tracking-wide text-muted">
                       {api.method}
                     </span>
                     {api.endpoint}
@@ -341,9 +341,9 @@ export default function PerfDashboardClient({ defaultSampleRate }: PerfDashboard
         </div>
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+      <section className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
         <h2 className="text-lg font-semibold text-text">Sampling override</h2>
-        <p className="text-xs text-text/60">
+        <p className="text-xs text-muted">
           Atur sampling lokal untuk sesi ini. Simpanan berlaku di browser ini saja dan dapat dinonaktifkan kapan pun.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -355,14 +355,14 @@ export default function PerfDashboardClient({ defaultSampleRate }: PerfDashboard
             step="0.05"
             value={sampleRate}
             onChange={(event) => handleSampleRateChange(Number(event.target.value))}
-            className="h-2 w-60 cursor-pointer appearance-none rounded-full bg-white/10"
+            className="h-2 w-60 cursor-pointer appearance-none rounded-full bg-overlay/10"
           />
-          <span className="text-sm text-text/70">{Math.round(sampleRate * 100)}%</span>
-          <Button onClick={resetSampleRate} variant="ghost" successLabel="Reset">
+          <span className="text-sm text-muted">{Math.round(sampleRate * 100)}%</span>
+          <Button onClick={resetSampleRate} variant="ghost">
             Reset
           </Button>
         </div>
-        <p className="mt-2 text-xs text-text/55">
+        <p className="mt-2 text-xs text-muted">
           Perubahan sampling membutuhkan muat ulang halaman untuk diterapkan sepenuhnya pada sesi baru.
         </p>
       </section>

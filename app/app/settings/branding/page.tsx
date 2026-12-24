@@ -13,19 +13,19 @@ const BrandingForm = dynamic(() => import("./BrandingForm").then((mod) => mod.Br
 function BrandingFormSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
-      <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-6">
+      <div className="rounded-2xl border border-overlay/10 bg-overlay/[0.05] p-6">
         <div className="space-y-4">
-          <div className="h-4 w-32 animate-pulse rounded-full bg-white/10" aria-hidden />
+          <div className="h-4 w-32 animate-pulse rounded-full bg-overlay/10" aria-hidden />
           <div className="space-y-3">
             {[...Array(5)].map((_, index) => (
-              <div key={index} className="h-10 w-full animate-pulse rounded-xl bg-white/10" aria-hidden />
+              <div key={index} className="h-10 w-full animate-pulse rounded-xl bg-overlay/10" aria-hidden />
             ))}
           </div>
         </div>
       </div>
-      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-        <div className="h-6 w-40 animate-pulse rounded-full bg-white/10" aria-hidden />
-        <div className="mt-4 h-56 w-full animate-pulse rounded-2xl bg-white/10" aria-hidden />
+      <div className="rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-6">
+        <div className="h-6 w-40 animate-pulse rounded-full bg-overlay/10" aria-hidden />
+        <div className="mt-4 h-56 w-full animate-pulse rounded-2xl bg-overlay/10" aria-hidden />
       </div>
     </div>
   );
@@ -57,10 +57,10 @@ export default async function BrandingSettingsPage() {
   return (
     <main className="relative mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-24 pt-10">
       <header className="space-y-4">
-        <p className="text-xs uppercase tracking-[0.42em] text-text/50">Pengaturan brand</p>
+        <p className="text-xs uppercase tracking-[0.42em] text-muted">Pengaturan brand</p>
         <div className="max-w-2xl">
           <h1 className="text-4xl font-semibold text-text">Branding dokumen PDF</h1>
-          <p className="mt-3 text-base text-text/70">
+          <p className="mt-3 text-base text-muted">
             Bangun pengalaman profesional dengan mengatur logo, warna utama, dan tipografi invoice. Setiap perubahan
             diterapkan secara real-time pada preview dan unduhan PDF Anda.
           </p>

@@ -9,7 +9,7 @@ import {
   invoiceStatusValues,
   type InvoiceStatusValue,
 } from "@/lib/schemas";
-import { formatCurrency } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
 import { useTranslation } from "@/lib/i18n/context";
 
 type InvoiceRowProps = {
@@ -21,15 +21,15 @@ type InvoiceRowProps = {
 
 const statusStyles: Record<InvoiceStatusValue, string> = {
   [InvoiceStatusEnum.enum.DRAFT]:
-    "border border-white/10 bg-white/[0.05] text-text/60",
+    "border border-overlay/10 bg-overlay/[0.05] text-muted",
   [InvoiceStatusEnum.enum.SENT]:
-    "border border-primary/40 bg-primary/15 text-primary/80",
+    "border border-primary/40 bg-primary/15 text-primary-ink/80",
   [InvoiceStatusEnum.enum.PAID]:
-    "border border-emerald-400/40 bg-emerald-500/10 text-emerald-200",
+    "border border-success/40 bg-success/10 text-success",
   [InvoiceStatusEnum.enum.UNPAID]:
-    "border border-amber-400/40 bg-amber-500/10 text-amber-200",
+    "border border-warning/40 bg-warning/10 text-warning",
   [InvoiceStatusEnum.enum.OVERDUE]:
-    "border border-rose-500/40 bg-rose-500/15 text-rose-200",
+    "border border-danger/40 bg-danger/15 text-danger",
 };
 
 const formatDate = (value: string | null) => {
@@ -62,18 +62,18 @@ export const InvoiceRow = ({ invoice, disabled, onUpdateStatus, onDelete }: Invo
   );
 
   return (
-    <tr className="transition hover:bg-white/[0.02] flex flex-col sm:table-row border-b border-white/5 sm:border-0 p-4 sm:p-0 gap-3 sm:gap-0">
+    <tr className="transition hover:bg-overlay/[0.02] flex flex-col sm:table-row border-b border-overlay/5 sm:border-0 p-4 sm:p-0 gap-3 sm:gap-0">
       <td className="px-2 py-1 sm:px-6 sm:py-5 align-top flex justify-between sm:table-cell w-full">
         <div className="space-y-1 w-1/2 sm:w-auto">
           <Link
             href={`/app/invoices/${invoice.id}`}
-            className="text-sm font-semibold text-text hover:text-primary transition-colors duration-150"
+            className="text-sm font-semibold text-text hover:text-primary-ink transition-colors duration-150"
           >
             {invoice.number}
           </Link>
           <Link
             href={`/app/invoices/${invoice.id}`}
-            className="text-xs text-text/55 hover:text-primary transition-colors duration-150 block truncate"
+            className="text-xs text-muted hover:text-primary-ink transition-colors duration-150 block truncate"
           >
             {invoice.client}
           </Link>
@@ -88,11 +88,11 @@ export const InvoiceRow = ({ invoice, disabled, onUpdateStatus, onDelete }: Invo
       </td>
       <td className="px-2 py-1 sm:px-6 sm:py-5 align-top block sm:table-cell">
         <div className="space-y-1 flex justify-between sm:block items-center">
-          <p className="text-sm font-semibold text-text">{formatCurrency(invoice.total, invoice.currency)}</p>
-          <p className="text-xs text-text/45 hidden sm:block">
-            Subtotal {formatCurrency(invoice.subtotal, invoice.currency)} · Pajak {formatCurrency(invoice.tax, invoice.currency)}
+          <p className="text-sm font-semibold text-text">{formatMoney(invoice.total, invoice.currency)}</p>
+          <p className="text-xs text-muted hidden sm:block">
+            Subtotal {formatMoney(invoice.subtotal, invoice.currency)} · Pajak {formatMoney(invoice.tax, invoice.currency)}
           </p>
-          <p className="text-xs text-text/70 sm:hidden">Due: {formatDate(invoice.dueAt)}</p>
+          <p className="text-xs text-muted sm:hidden">Due: {formatDate(invoice.dueAt)}</p>
         </div>
       </td>
       <td className="px-6 py-5 align-top hidden sm:table-cell">
@@ -103,9 +103,9 @@ export const InvoiceRow = ({ invoice, disabled, onUpdateStatus, onDelete }: Invo
         </span>
       </td>
       <td className="px-6 py-5 align-top hidden sm:table-cell">
-        <div className="space-y-1 text-xs text-text/60">
-          <p className="uppercase tracking-[0.24em] text-text/40">Due</p>
-          <p className="text-sm text-text/70">{formatDate(invoice.dueAt)}</p>
+        <div className="space-y-1 text-xs text-muted">
+          <p className="uppercase tracking-[0.24em] text-muted">Due</p>
+          <p className="text-sm text-muted">{formatDate(invoice.dueAt)}</p>
         </div>
       </td>
       <td className="px-2 py-2 sm:px-6 sm:py-5 align-top block sm:table-cell mt-2 sm:mt-0">
@@ -120,7 +120,7 @@ export const InvoiceRow = ({ invoice, disabled, onUpdateStatus, onDelete }: Invo
             onChange={(event) =>
               setSelectedStatus(event.target.value as InvoiceStatusValue)
             }
-            className="w-full sm:w-auto rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+            className="w-full sm:w-auto rounded-2xl border border-overlay/10 bg-overlay/[0.05] px-3 py-2 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
           >
             {invoiceStatusValues.map((status) => (
               <option key={status} value={status}>
@@ -142,7 +142,7 @@ export const InvoiceRow = ({ invoice, disabled, onUpdateStatus, onDelete }: Invo
               type="button"
               onClick={() => onDelete(invoice.id)}
               disabled={disabled}
-              className="flex-1 sm:w-auto rounded-2xl border border-white/10 px-3 py-2 text-sm font-semibold text-rose-300 transition hover:border-rose-300/40 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex-1 sm:w-auto rounded-2xl border border-overlay/10 px-3 py-2 text-sm font-semibold text-danger transition hover:border-danger/40 hover:text-danger disabled:cursor-not-allowed disabled:opacity-60"
             >
               Delete
             </button>

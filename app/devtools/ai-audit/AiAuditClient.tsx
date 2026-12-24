@@ -46,15 +46,15 @@ const policyLabel: Record<AuditEntry["policyStatus"], string> = {
 };
 
 const badgeClass = {
-  PENDING: "bg-amber-500/10 text-amber-100 border border-amber-500/30",
-  APPLIED: "bg-emerald-500/10 text-emerald-200 border border-emerald-500/30",
-  REJECTED: "bg-rose-500/10 text-rose-200 border border-rose-500/30",
+  PENDING: "bg-warning/10 text-warning border border-warning/30",
+  APPLIED: "bg-success/10 text-success border border-success/30",
+  REJECTED: "bg-danger/10 text-danger border border-danger/30",
 } as const;
 
 const policyBadgeClass = {
-  ALLOWED: "bg-emerald-500/10 text-emerald-200 border border-emerald-500/30",
-  REVIEW: "bg-amber-500/10 text-amber-200 border border-amber-500/30",
-  BLOCKED: "bg-rose-500/10 text-rose-200 border border-rose-500/30",
+  ALLOWED: "bg-success/10 text-success border border-success/30",
+  REVIEW: "bg-warning/10 text-warning border border-warning/30",
+  BLOCKED: "bg-danger/10 text-danger border border-danger/30",
 } as const;
 
 const initialFilters: Filters = {
@@ -216,24 +216,24 @@ export function AiAuditClient({ entries }: AiAuditClientProps) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+      <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
         <h2 className="text-xl font-semibold text-text">Filter audit trail</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-text/50">
+          <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-muted">
             Kata kunci
             <input
               value={filters.search}
               onChange={(event) => setFilters((prev) => ({ ...prev, search: event.target.value }))}
               placeholder="route atau tindakan"
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-text focus:border-white/20 focus:outline-none"
+              className="w-full rounded-xl border border-overlay/10 bg-overlay/[0.04] px-3 py-2 text-sm text-text focus:border-overlay/20 focus:outline-none"
             />
           </label>
-          <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-text/50">
+          <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-muted">
             Status rekomendasi
             <select
               value={filters.status}
               onChange={(event) => setFilters((prev) => ({ ...prev, status: event.target.value as Filters["status"] }))}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-text focus:border-white/20 focus:outline-none"
+              className="w-full rounded-xl border border-overlay/10 bg-overlay/[0.04] px-3 py-2 text-sm text-text focus:border-overlay/20 focus:outline-none"
             >
               <option value="ALL">Semua</option>
               <option value="PENDING">Pending</option>
@@ -241,14 +241,14 @@ export function AiAuditClient({ entries }: AiAuditClientProps) {
               <option value="REJECTED">Rejected</option>
             </select>
           </label>
-          <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-text/50">
+          <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-muted">
             Status kebijakan
             <select
               value={filters.policyStatus}
               onChange={(event) =>
                 setFilters((prev) => ({ ...prev, policyStatus: event.target.value as Filters["policyStatus"] }))
               }
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-text focus:border-white/20 focus:outline-none"
+              className="w-full rounded-xl border border-overlay/10 bg-overlay/[0.04] px-3 py-2 text-sm text-text focus:border-overlay/20 focus:outline-none"
             >
               <option value="ALL">Semua</option>
               <option value="ALLOWED">Allowed</option>
@@ -257,22 +257,22 @@ export function AiAuditClient({ entries }: AiAuditClientProps) {
             </select>
           </label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-text/50">
+            <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-muted">
               Dari
               <input
                 type="date"
                 value={filters.startDate}
                 onChange={(event) => setFilters((prev) => ({ ...prev, startDate: event.target.value }))}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-text focus:border-white/20 focus:outline-none"
+                className="w-full rounded-xl border border-overlay/10 bg-overlay/[0.04] px-3 py-2 text-sm text-text focus:border-overlay/20 focus:outline-none"
               />
             </label>
-            <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-text/50">
+            <label className="space-y-2 text-xs uppercase tracking-[0.24em] text-muted">
               Sampai
               <input
                 type="date"
                 value={filters.endDate}
                 onChange={(event) => setFilters((prev) => ({ ...prev, endDate: event.target.value }))}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-text focus:border-white/20 focus:outline-none"
+                className="w-full rounded-xl border border-overlay/10 bg-overlay/[0.04] px-3 py-2 text-sm text-text focus:border-overlay/20 focus:outline-none"
               />
             </label>
           </div>
@@ -286,21 +286,21 @@ export function AiAuditClient({ entries }: AiAuditClientProps) {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+      <div className="space-y-4 rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-semibold text-text">Audit trail</h3>
-            <p className="text-xs text-text/60">{filtered.length} dari {entries.length} entri ditampilkan.</p>
+            <p className="text-xs text-muted">{filtered.length} dari {entries.length} entri ditampilkan.</p>
           </div>
         </header>
 
         <div className="space-y-3">
           {filtered.map((entry) => (
-            <article key={entry.id} className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+            <article key={entry.id} className="space-y-2 rounded-2xl border border-overlay/10 bg-overlay/[0.02] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-text">{entry.route}</p>
-                  <p className="text-xs text-text/60">{new Date(entry.createdAt).toLocaleString()}</p>
+                  <p className="text-xs text-muted">{new Date(entry.createdAt).toLocaleString()}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badgeClass[entry.status]}`}>
@@ -312,19 +312,19 @@ export function AiAuditClient({ entries }: AiAuditClientProps) {
                 </div>
               </div>
               <p className="text-sm text-text/80">{entry.suggestion}</p>
-              <p className="text-xs text-text/60">Impact: {entry.impact}</p>
+              <p className="text-xs text-muted">Impact: {entry.impact}</p>
               {entry.policyReason && (
-                <p className="text-xs text-amber-200">Policy note: {entry.policyReason}</p>
+                <p className="text-xs text-warning">Policy note: {entry.policyReason}</p>
               )}
               {entry.explanation && (
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs text-text/75">
+                <div className="rounded-2xl border border-overlay/10 bg-overlay/[0.03] p-3 text-xs text-muted">
                   <p className="font-semibold text-text">Why</p>
                   <p className="mt-1 text-sm text-text/80">{entry.explanation}</p>
-                  {entry.explanationContext && <p className="mt-1 text-[11px] text-text/60">{entry.explanationContext}</p>}
+                  {entry.explanationContext && <p className="mt-1 text-[11px] text-muted">{entry.explanationContext}</p>}
                   {entry.dataBasis.length > 0 && (
                     <ul className="mt-2 flex flex-wrap gap-2">
                       {entry.dataBasis.map((item, index) => (
-                        <li key={index} className="rounded border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px]">
+                        <li key={index} className="rounded border border-overlay/10 bg-overlay/[0.04] px-2 py-1 text-[11px]">
                           {item}
                         </li>
                       ))}
@@ -332,7 +332,7 @@ export function AiAuditClient({ entries }: AiAuditClientProps) {
                   )}
                 </div>
               )}
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-text/50">
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
                 <span>Confidence {Math.round(entry.confidence * 100)}%</span>
                 {entry.trustScore != null && <span>Trust score {entry.trustScore}</span>}
                 {entry.explanationCreatedAt && <span>Explained {new Date(entry.explanationCreatedAt).toLocaleString()}</span>}
@@ -341,7 +341,7 @@ export function AiAuditClient({ entries }: AiAuditClientProps) {
           ))}
 
           {filtered.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center text-sm text-text/60">
+            <div className="rounded-2xl border border-dashed border-overlay/15 bg-overlay/[0.02] p-8 text-center text-sm text-muted">
               Tidak ada entri yang cocok dengan filter saat ini.
             </div>
           )}

@@ -15,7 +15,7 @@ function PerfDashboardSkeleton() {
         {[0, 1, 2].map((key) => (
           <div
             key={key}
-            className="rounded-3xl border border-white/10 bg-white/[0.03] p-6"
+            className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6"
           >
             <Skeleton className="mb-4 h-4 w-24" />
             <Skeleton className="h-8 w-3/4" />
@@ -23,11 +23,11 @@ function PerfDashboardSkeleton() {
           </div>
         ))}
       </div>
-      <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+      <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
         <Skeleton className="mb-6 h-5 w-36" />
         <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
-      <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+      <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
         <Skeleton className="mb-6 h-5 w-48" />
         <SkeletonText lines={5} />
       </div>
@@ -47,9 +47,9 @@ export default async function PerfToolsPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pb-20 pt-12">
       <header className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.42em] text-text/50">DevTools</p>
+        <p className="text-xs uppercase tracking-[0.42em] text-muted">DevTools</p>
         <h1 className="text-3xl font-semibold text-text">Performance observability</h1>
-        <p className="text-sm text-text/65">
+        <p className="text-sm text-muted">
           Monitor Web Vitals, user input responsiveness, dan endpoint API kritikal secara real-time. Data hanya tersedia untuk
           admin internal.
         </p>
