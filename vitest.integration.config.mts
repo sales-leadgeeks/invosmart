@@ -6,10 +6,12 @@
 // to the tests with provide/inject; nothing is read from the repo .env. Files
 // run one after another, so the running file's process is the only database
 // client (pglite-server runs with -m 1).
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import path from "node:path";
 
 export default defineConfig({
+  plugins: [react()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "."),
@@ -18,7 +20,7 @@ export default defineConfig({
   test: {
     name: "integration",
     environment: "node",
-    include: ["test/integration/db/**/*.test.ts"],
+    include: ["test/integration/{db,pages}/**/*.test.{ts,tsx}"],
     globalSetup: ["./test/integration/db/harness/global-setup.ts"],
     setupFiles: ["./test/integration/db/harness/setup.ts"],
     fileParallelism: false,
