@@ -25,7 +25,7 @@ import { withdrawHarmful } from "@/lib/ai/recoveryAgent";
 import { clearRateLimiters } from "@/lib/rate-limit";
 
 import { clearAgentData, createExperiment, createRecommendation } from "./harness/agents";
-import { createUser, createUserWithWorkspace, db, request, routeParams, signInAs, signOut, uid, type TestUser } from "./harness/fixtures";
+import { createUser, createUserWithWorkspace, db, request, resetStub, routeParams, signInAs, signOut, uid, type TestUser } from "./harness/fixtures";
 
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
 
@@ -39,7 +39,7 @@ let admin: TestUser;
 
 beforeEach(async () => {
   clearRateLimiters();
-  await clearAgentData();
+  await Promise.all([clearAgentData(), resetStub()]);
   admin = await createUser();
   vi.stubEnv("ADMIN_USER_IDS", admin.id);
   signInAs(admin);
