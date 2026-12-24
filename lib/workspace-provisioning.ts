@@ -3,6 +3,7 @@
 // (seed, backfill) as well as by the Next.js app via `lib/workspaces.ts`.
 import type { WorkspaceRole } from "@prisma/client";
 
+import type { Locale } from "./i18n/core";
 import { initialTaxRates } from "./tax-defaults";
 
 export type WorkspaceMembership = {
@@ -212,6 +213,8 @@ export type NewUserData = {
   email: string;
   password: string | null;
   emailVerifiedAt?: Date;
+  /** Language they signed up in; the app uses it on their next device. */
+  locale?: Locale;
 };
 
 /**

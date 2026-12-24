@@ -50,7 +50,7 @@ export default async function DashboardPage() {
   const money = (totals: MoneyTotal[]) => <MoneyTotals totals={totals} emptyCurrency={currency} />;
   const tiles = [
     { label: t("dashboard.receivedThisMonth"), href: "/app/receipts", value: money(received) },
-    { label: t("dashboard.outstanding"), href: "/app/invoices?status=SENT", value: money(outstanding) },
+    { label: t("dashboard.outstanding"), href: "/app/reports", value: money(outstanding) },
     { label: t("dashboard.overdue"), href: "/app/invoices?status=OVERDUE", value: money(overdue), note: t("dashboard.invoiceCount", { count: counts.OVERDUE }) },
     { label: t("dashboard.drafts"), href: "/app/invoices?status=DRAFT", value: format.number(counts.DRAFT) },
   ];

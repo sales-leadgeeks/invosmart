@@ -73,6 +73,15 @@ afterEach(() => vi.unstubAllEnvs());
 describe("ACC-INT-01 registration", () => {
   const signUp = (body: Record<string, unknown>, headers?: Record<string, string>) => register(send("/api/auth/register", "POST", body, headers));
 
+  it("remembers the language someone signed up in", async () => {
+    const [first, second] = [newEmail(), newEmail()];
+    await signUp({ name: "Rani", email: first, password: PASSWORD }, { "accept-language": "id-ID,id;q=0.9,en;q=0.8" });
+    // The language chosen on the page wins over the browser's.
+    await signUp({ name: "Ann", email: second, password: PASSWORD }, { "accept-language": "id-ID", cookie: "invosmart.locale=en" });
+    const languages = await Promise.all([first, second].map(async (email) => (await db.user.findUniqueOrThrow({ where: { email } })).locale));
+    expect(languages).toEqual(["id", "en"]);
+  });
+
   it("answers a new and a taken address the same, and tells only the inbox apart", async () => {
     const email = newEmail();
     const first = await signUp({ name: "Rani", email, password: PASSWORD });

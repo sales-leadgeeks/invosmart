@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { type NextAuthOptions, type Profile } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -8,6 +8,8 @@ import { signInWithPassword } from "@/lib/auth/sign-in";
 import { db } from "@/lib/db";
 import { createUserWithPersonalWorkspace, isUniqueConstraintError } from "@/lib/workspaces";
 import { getClientIp, logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
+import { LOCALE_COOKIE, type Locale } from "@/lib/i18n/core";
+import { chooseLocale } from "@/lib/i18n/negotiate";
 import { logger } from "@/lib/logger";
 
 /** next-auth does not hand its events the request; null outside of one. */
@@ -16,6 +18,15 @@ const currentIpAddress = async (): Promise<string | null> => {
     return getClientIp({ headers: await headers() } as Request);
   } catch {
     return null;
+  }
+};
+
+/** The language of the page they came from; undefined outside of a request. */
+const currentLocale = async (): Promise<Locale | undefined> => {
+  try {
+    return chooseLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get("accept-language"));
+  } catch {
+    return undefined;
   }
 };
 
@@ -99,6 +110,7 @@ const upsertGoogleUser = async (email: string, name: string): Promise<GoogleUser
       name,
       password: null,
       emailVerifiedAt: new Date(),
+      locale: await currentLocale(),
     });
     return { status: "ok", user };
   } catch (error) {
