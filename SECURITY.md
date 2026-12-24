@@ -279,7 +279,7 @@ Over the limit the answer is `429` with `Retry-After`.
 
 | Limiter | Counts per | Limit per minute |
 |---|---|---|
-| `rateLimit(request, bucket, { userId })` in `lib/rate-limit.ts`, applied by `workspaceRoute` and the other session routes | Signed-in user and bucket | 240 for everyday reads and writes; 60 for PDFs and receipts; 30 for CSV import and workspace administration; 30 for sending an invoice by email; 20 for exports and AI calls |
+| `rateLimit(request, bucket, { userId })` in `lib/rate-limit.ts`, applied by `workspaceRoute` and the other session routes | Signed-in user and bucket | 240 for everyday reads and writes; 60 for PDFs and receipts; 30 for CSV import and workspace administration; 30 for sending an invoice by email; 20 for exports and AI calls; 10 for starting a measurement or a search for slow pages |
 | `rateLimit(request, bucket)` without a user | Client IP address and bucket (an IPv6 /64 counts as one address) | 10 for registration, `GET /api/health?db=1` and federation ingest; 20 for the share-link checkout, 30 for the other pages behind a signed link |
 | `consumeApiRateLimit` in `lib/api-v1/rate-limit.ts` | API key, or address when the key is missing or invalid; checked before the key | 120, with rate-limit headers |
 
@@ -370,29 +370,29 @@ the routes are open when it is unset.
 
 ### Federation
 
-`lib/federation/bus.ts` and `lib/federation/protocol.ts`:
+`lib/federation/bus.ts` and `lib/federation/protocol.ts`; off unless
+`ENABLE_AI_FEDERATION=true`:
 
-- Outbound events are signed with RSA-SHA256 when `FEDERATION_PRIVATE_KEY`
-  is set, otherwise with HMAC-SHA256 using `FEDERATION_HMAC_SECRET`. The HMAC
-  key is separate from the bearer token `FEDERATION_TOKEN_SECRET`, which every
-  peer receives on each delivery and therefore must not be able to sign
-  events. Publishing fails when neither signing key is set.
-- Ingest verifies with the sender's registered public key or the HMAC key and
-  rejects events it cannot verify. A tenant with a registered public key must
-  sign with RSA. Only `hmac-sha256` and `rsa-sha256` are accepted.
-- Inbound events arrive on `POST /api/federation/events`: peer bearer
-  (`lib/federation/auth.ts`, fail closed), rate limit, 64 KB body cap,
-  signature, then a 5-minute freshness window on the event timestamp. Every
-  event that passes is recorded in `FederationInboundEvent`, whose unique
-  signature hash rejects replays (also when the unsigned event `id` is
-  changed). Contract: [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#federation-peers).
-- Payloads can be encrypted for a recipient: AES-256-GCM with a random key,
-  wrapped with the recipient's RSA public key (OAEP, SHA-256).
-  `generateFederationKeyPair()` produces RSA-2048 PEM keys.
-- `/api/federation/status` accepts a peer bearer token equal to
-  `FEDERATION_TOKEN_SECRET` or a platform-admin session; `/api/federation/events`
-  accepts the peer bearer only.
-- `ENABLE_AI_FEDERATION=false` (or `0`) disables the bus.
+- A report is signed with RSA-SHA256 when `FEDERATION_PRIVATE_KEY` is set,
+  otherwise with HMAC-SHA256 using `FEDERATION_HMAC_SECRET`. The bearer token
+  `FEDERATION_TOKEN_SECRET` reaches every peer on each delivery and therefore
+  never signs. With `FEDERATION_PUBLIC_KEY` set, only events signed with that
+  peer's key are accepted.
+- Inbound events pass the peer bearer (`lib/federation/auth.ts`, fail closed),
+  a rate limit, a 16 KB cap, a strict schema, the signature and a 5-minute
+  window before anything is written. The unique hash of the signature rejects
+  replays, also when the unsigned event `id` is changed. Contract:
+  [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#federation-peers).
+- A peer that asks for `/api/federation/status` learns whether federation works
+  and nothing about other peers. Sharing a report needs a platform administrator.
+
+### AI agents
+
+The agents reach the database only through `lib/ai/agent-db.ts`, which refuses
+every table but their own and raw SQL, so neither a prompt nor a bug can make
+them read or change customer data. What they change by themselves is recorded
+with the state before and after, audited, and can be reverted
+([docs/ai/governance.md](./docs/ai/governance.md)).
 
 ## Secrets
 
@@ -410,8 +410,8 @@ values in the Vercel project settings and staging values in the GitHub
 | `MIDTRANS_SERVER_KEY` | Snap API and webhook signatures | Same as above, in the Midtrans dashboard |
 | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` | Email sending, webhook verification | Same as above, in Resend |
 | `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING` | AES-256-GCM encryption of workspace Slack webhook URLs and two-factor secrets (`lib/team/secrets.ts`) | Keep the old key in the keyring and re-encrypt; see [Notification key rotation](#notification-key-rotation) |
-| `FEDERATION_TOKEN_SECRET`, `FEDERATION_PRIVATE_KEY` | Federation signatures and peer auth | Coordinate with every peer |
-| `GOOGLE_CLIENT_SECRET`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `SENTRY_AUTH_TOKEN`, `POSTHOG_API_KEY`, `UPSTASH_REDIS_REST_TOKEN` | Third-party access | Rotate at the provider |
+| `FEDERATION_TOKEN_SECRET`, `FEDERATION_HMAC_SECRET`, `FEDERATION_PRIVATE_KEY` | Federation signatures and peer auth | Coordinate with every peer |
+| `GOOGLE_CLIENT_SECRET`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `POSTHOG_API_KEY`, `UPSTASH_REDIS_REST_TOKEN` | Third-party access | Rotate at the provider |
 
 `INVOSMART_E2E_PROVIDER_BASE_URL` is test-only. The app refuses to start with
 it on Vercel or with live provider keys, and `release:certify` rejects it.
@@ -510,12 +510,10 @@ section changes.
 - **Workspace Slack endpoints**: reminder notifications to the URL each
   workspace configures (stored encrypted).
 - **Platform Slack and Discord webhooks** (`SLACK_WEBHOOK_URL`,
-  `DISCORD_WEBHOOK_URL`): AI auto-action and uptime alerts
-  (`lib/ai/webhooks.ts`). These carry operational data, not customer records.
-- **Federation peers**: aggregated metrics. `sanitizeMetadata`
-  (`lib/federation/protocol.ts`) removes the keys `rawEvents`, `pii`,
-  `secrets`, `authToken`, `accessToken` and `session` at any depth. It is a
-  key denylist, so PII stored under any other key name is not removed.
+  `DISCORD_WEBHOOK_URL`): automated actions, trust score and uptime alerts
+  (`lib/monitoring/operator-alerts.ts`). These carry operational data, not customer records.
+- **Federation peers**: the name of the deployment and five numbers about its
+  agents (`lib/federation/protocol.ts`). The schema has no other field.
 - **Sentry**: error events (`instrumentation.ts`, `sentry.server.config.ts`, `instrumentation-client.ts`).
   `lib/monitoring/sentry-privacy.ts` turns off user info, cookies, headers,
   bodies, query strings, SQL parameters and local variables, and cleans
@@ -556,8 +554,9 @@ that fails part-way answers `500` with the counts of the batches it already
 committed and still writes the audit row, with `failed: true` and the failing
 step (never the error message).
 
-Not covered: AI and agent logs, `UptimeCheck`, `FederationInboundEvent` and
-`FederationMetrics` are kept indefinitely.
+Not covered: AI and agent logs (trust reports are deleted after 30 days),
+`UptimeCheck`, `FederationInboundEvent` and `FederationMetrics` are kept
+indefinitely.
 
 **What a person can do themselves** (`lib/workspace-closing.ts`,
 `lib/workspace-export.ts`, `lib/auth/account-export.ts`):
@@ -615,7 +614,9 @@ overdue; client create, update and delete; register, login success, login
 failure and logout; password change, reset request and reset, address
 confirmation and change, name change, two-factor on, off and new recovery
 codes, and signing out everywhere (these belong
-to the person, not to a workspace, so `tenantId` is empty); AI auto-actions, auto-reverts and recovery rollbacks;
+to the person, not to a workspace, so `tenantId` is empty); automated actions of the agents, reverting and re-applying them,
+decisions on recommendations, experiments and the autonomy loop switch; feature
+flag changes with the old and new value;
 invoice email accepted, delivered, delayed, failed, bounced, complained and
 suppressed. Payment webhooks log received, refunded,
 duplicate-payment-refund-required and manual-review events as
@@ -624,7 +625,7 @@ duplicate-payment-refund-required and manual-review events as
 Receipt verification has its own trail in `ReceiptAuditLog`
 (`lib/receipts/service.ts`).
 
-**Who can read it**: `GET /api/admin/audit-logs` (alias `/api/admin/audit-log`)
+**Who can read it**: `GET /api/admin/audit-logs`
 returns the rows of the caller's current workspace. It requires
 `canManageWorkspace` (the `manage_workspace` permission), so only `OWNER` and
 `ADMIN` can read the workspace's audit log, which includes other members'

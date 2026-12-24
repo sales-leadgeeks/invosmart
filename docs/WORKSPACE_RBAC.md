@@ -71,8 +71,7 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | API keys | list, view, create, revoke | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/api-keys/route.ts`, `api-keys/[keyId]/route.ts` (`manage_workspace`) |
 | Slack / notification settings | view, create, edit, delete | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/notifications/route.ts`, `notifications/[endpointId]/route.ts` (`manage_workspace`) |
 | Audit log | Read workspace audit log (own workspace only) | ✅ | ✅ | ❌ | ❌ | `app/api/admin/audit-logs/route.ts:16` (`canManageWorkspace`, i.e. `manage_workspace`; denied → `403`; query scoped to the workspace at `:39-41`) |
-| Reports, AI insight, optimizer views | view, export reports | ✅ | ✅ | ✅ | ✅ | `app/app/reports/page.tsx`, `app/api/reports/[report]/export`, `app/api/insight/revenue`, `app/api/ai/invoice-insight` (`read`); `app/api/opt/experiments`, `opt/auto/logs` (`canReadWorkspace`) |
-| Optimizer actions | start, record metrics, choose winner, apply schedule, revert | ✅ | ✅ | ✅ | ❌ | `app/api/opt/*` POST routes (`canWriteWorkspace`) |
+| Reports, AI insight | view, export reports | ✅ | ✅ | ✅ | ✅ | `app/app/reports/page.tsx`, `app/api/reports/[report]/export`, `app/api/insight/revenue`, `app/api/ai/invoice-insight` (`read`) |
 
 ¹ Owner memberships cannot be changed or removed by anyone, and `OWNER` cannot be assigned (see "Ownership rules").
 ² An `ADMIN` can invite `MEMBER` or `VIEWER` only.
@@ -91,7 +90,7 @@ These are enforced in `lib/team/members.ts`:
 
 ## Platform administrators
 
-Platform admin is decided by `isPlatformAdmin(session)` in `lib/devtools/access.ts`: `session.user.id` (the NextAuth JWT `sub`, i.e. `"User"."id"`) must appear in `ADMIN_USER_IDS` (comma-separated). Pages and layouts use `requirePlatformAdminPage()` and server actions use `assertPlatformAdminAction()` from `lib/devtools/require-platform-admin.ts`; API routes call `isPlatformAdmin` directly. Only `next dev` (`NODE_ENV=development`) bypasses the allowlist.
+Platform admin is decided by `isPlatformAdmin(session)` in `lib/devtools/access.ts`: `session.user.id` (the NextAuth JWT `sub`, i.e. `"User"."id"`) must appear in `ADMIN_USER_IDS` (comma-separated). Everything under `/app/admin` and `/devtools` starts with `loadOperatorPage()` (`lib/devtools/operator-page.ts`, which calls `requirePlatformAdminPage()`); every route under `/api/devtools`, `/api/opt`, `/api/admin/feature-flags`, `/api/admin/uptime`, `/api/ai/explain` and sharing a federation report uses `platformAdminRoute` (`lib/api/platform-route.ts`): HTTPS, session, rate limit, allowlist. A workspace role gives no access to any of them; `test/integration/db/operator-routes.test.ts` checks each route. Only `next dev` (`NODE_ENV=development`) bypasses the allowlist.
 
 Email is not an identity: credentials registration does not verify email ownership, so `ADMIN_EMAILS` / `NEXT_PUBLIC_ADMIN_EMAILS` are deprecated, ignored, and produce a startup warning when set.
 

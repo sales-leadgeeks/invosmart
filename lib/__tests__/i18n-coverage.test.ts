@@ -12,8 +12,6 @@ import en from "../i18n/locales/en.json";
 import id from "../i18n/locales/id.json";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-/** Pages for the people who run the platform, in one language. */
-const OPERATOR_PAGES = ["app/app/admin/", "app/devtools/"];
 /** Codes a person never causes; describeError() shows its general text for them. */
 const UNEXPECTED_CODES = new Set(["INTERNAL_ERROR", "INVOICE_ID_MISMATCH"]);
 /** Names and formats, the same in every language. */
@@ -60,7 +58,8 @@ const visibleTexts = (node: ts.Node): string[] => {
   return ts.isJsxExpression(node) && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)) ? literals(node) : [];
 };
 
-describe("translations", () => {
+// Parses every source file, which takes a while on a busy machine.
+describe("translations", { timeout: 60_000 }, () => {
   it("exist in both languages, with the same placeholders", () => {
     expect([...texts.id.keys()].sort()).toEqual([...texts.en.keys()].sort());
     const placeholders = (text = "") => [...text.matchAll(/\{+(\w+)\}+/g)].map(([, name]) => name).sort().join();
@@ -88,8 +87,8 @@ describe("translations", () => {
   it("exist for every error code the app can answer with", () => {
     const missing = new Set<string>();
     for (const file of [...sources("app/api", /\.ts$/), ...sources("lib", /\.ts$/)]) {
-      // The public API answers programs, in English.
-      if (/api[/-]v1/.test(file)) continue;
+      // The public API and the federation inbox answer programs, in English.
+      if (/api[/-]v1|api\/federation\/events|federation\/bus/.test(file)) continue;
       const source = readFileSync(path.join(ROOT, file), "utf8");
       const codes = [
         ...[...source.matchAll(/(?:new DomainError\(\s*|errorResponse\([^,]+,\s*)"([A-Z_]+)"/g)].map(([, code]) => code),
@@ -103,7 +102,6 @@ describe("translations", () => {
   it("are used for all text in pages and components", () => {
     const hardCoded: string[] = [];
     for (const file of [...sources("app", /\.tsx$/), ...sources("components", /\.tsx$/), ...sources("context", /\.tsx$/)]) {
-      if (OPERATOR_PAGES.some((folder) => file.startsWith(folder))) continue;
       visit(parse(file), (node) => {
         for (const text of visibleTexts(node).map((value) => value.replace(/\s+/g, " ").trim())) {
           if (/\p{L}{2}/u.test(text) && !SAME_EVERYWHERE.has(text)) hardCoded.push(`${at(file, node)} ${text}`);

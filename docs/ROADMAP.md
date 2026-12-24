@@ -60,7 +60,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | 27 | `/api/v1` for payments, templates, quotes, recurring schedules and reminders | `done` | Seven resources with a read and a write scope each; a test compares the OpenAPI document with the routes |
 | 28 | WhatsApp reminder channel | `done` | Off unless configured. Formats checked against Meta's Node SDK; a real account is needed to confirm (go-live checklist) |
 | 29 | AI assistant for the active workspace | `done` | Eight read-only tools inside the workspace of the session; four kinds of change as proposals that run once after confirmation; daily limit; tested against a scripted model. Real answers need a provider key |
-| 30 | AI agents: no financial side effects, audited, reversible, restart-safe | `todo` | |
+| 30 | AI agents: no financial side effects, audited, reversible, restart-safe | `done` | The agents have a database client that knows only their own tables; every automated action is stored with its previous state, audited and reversible; state and lease are in the database; every switch is off until it is set ([governance.md](./ai/governance.md), ADR 018) |
 
 ### E. Experience
 
@@ -79,7 +79,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 |---|---|---|---|
 | 37 | Structured logs, liveness and readiness, server events from cron | `done` | JSON logs with request ids and redaction, `/api/health/live` and `/ready`, server events that work from cron jobs |
 | 38 | Performance and Lighthouse targets, self-hosted fonts | `done` | 92 to 100 on a simulated phone with 5,000 invoices and an empty cache, 100 on a desktop; numbers in [ARCHITECTURE.md](./ARCHITECTURE.md#6-cross-cutting-concerns) |
-| 39 | Coverage thresholds | `done` | 81% of all lines, at least 95% for money, numbering, invoices, payments and authorization; `npm run test:coverage` enforces 80 and 95 in CI. Every page is rendered, and its forms used, against the real database |
+| 39 | Coverage thresholds | `done` | 89% of all lines, at least 95% for money, numbering, invoices, payments and authorization; `npm run test:coverage` enforces 80 and 95 in CI. Every page is rendered, and its forms used, against the real database |
 | 40 | Demo seed, one-command setup, go-live checklist | `done` | `npm run local` starts everything after `npm install`; `npm run db:seed` makes a demo workspace through the app's services; checklist in [DEPLOYMENT.md](./DEPLOYMENT.md#go-live-checklist) |
 
 ---

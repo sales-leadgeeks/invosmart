@@ -1,48 +1,24 @@
-# InvoSmart AI Learning Loop
+# Learning and recovery
 
-## Overview
+Learning measures what a finished recommendation did to its page. Recovery withdraws the harmful ones.
 
-InvoSmart v1.2 introduces a continuous learning layer that closes the feedback loop between
-observability metrics, optimizer recommendations, and admin oversight. The system evaluates
-all applied/rejected optimizations, recalibrates confidence scores, and executes safe rollbacks
-whenever a regression is detected.
+## Measuring
 
-## Pipeline
+[`lib/ai/learning.ts`](../../lib/ai/learning.ts), run by the [autonomy loop](./autonomy.md) or by **Measure now** on `/devtools/ai-learning` (`POST /api/devtools/learning`):
 
-1. **Metric ingestion** – PostHog and Sentry metrics are collected by `fetchMetrics` and processed by
-   `runLearningCycle` to calculate delta LCP, INP, API latency, and error rate.
-2. **Evaluation** – Each optimization log updated after the previous evaluation window is assessed.
-   The aggregated percent change feeds the success rate, average impact, and confidence weight of
-   the related `LearningProfile` record.
-3. **Confidence recalibration** – The AI optimizer reuses the stored `confidenceWeight` via
-   `applyConfidenceRecalibration`, capping per-iteration shifts to ±10% to preserve stability.
-4. **Auto rollback** – When the composite impact drops below the configured threshold (default −5%),
-   `processAutoRollback` marks the affected optimizations as rejected, persists rollback metadata,
-   and emits a Sentry info log for auditability.
-5. **Admin insight** – `/devtools/ai-learning` visualizes success rate trends, confidence history,
-   rollback events, and exposes a manual “Re-evaluate” action that forces a new learning cycle.
+- A recommendation is measured once, when it has been live for at least 24 hours (`appliedAt`).
+- `compareRoute()` reads p95 LCP and INP of the route from PostHog for the same time before and after that moment, at most 7 days on each side.
+- `deltaImpact` is the mean improvement of the two: `0.1` means 10% faster, `-0.1` 10% slower. It needs 50 page loads on both sides. A change that still lacks them after 8 days stays unmeasured, and the page says so.
+- The result is stored on the recommendation (`deltaImpact`, `evaluatedAt`) together with an `evaluation` event.
 
-## Data Model
+What earlier changes achieved per route is computed from these rows when it is needed (`listRouteResults`, `measuredImpactByRoute`), so there is no second copy that could be lost or go stale.
 
-`LearningProfile` stores aggregated learning context per route:
+## Withdrawing
 
-| Field | Description |
-| --- | --- |
-| `route` | Route identifier (primary key). |
-| `successRate` | Rolling ratio of successful optimizations. |
-| `avgImpact` | Average composite performance delta. |
-| `confidenceWeight` | Current confidence adjustment applied to new recommendations. |
-| `totalEvaluations` | Number of recorded evaluations. |
-| `last*` metrics | Snapshot of the most recent LCP, INP, API latency, and error rate. |
-| `lastEval` | Timestamp of the latest evaluation run. |
+[`lib/ai/recoveryAgent.ts`](../../lib/ai/recoveryAgent.ts) marks a change that made its page 5% slower or worse as withdrawn. This is an [automated action](./governance.md#tindakan-otomatis): recorded, reversible, and not repeated after an operator reverts it. The code change itself has to be undone by a developer.
 
-`OptimizationLog` now persists `rollback`, `deltaImpact`, and `evalConfidence` so the dashboard can
-render an auditable learning trail.
+It also warns the operators when the trust score falls by a tenth or more between two runs.
 
-## Feature Flags
+## Summary in words
 
-- `ENABLE_AI_OPTIMIZER` – Enables recommendation generation.
-- `ENABLE_AI_LEARNING` – Enables the learning cycle, auto rollback, and dashboard visualizations.
-
-Flags can be toggled independently; when learning is disabled, evaluations and confidence
-recalibration automatically no-op while the optimizer remains available.
+When an operator starts the measurement and an AI key is set, [`lib/ai/insightAgent.ts`](../../lib/ai/insightAgent.ts) summarises the new results in the operator's language. The loop does not call the model.

@@ -1,88 +1,35 @@
-# InvoSmart Autonomous Optimization Loop
+# Loop otonom
 
-InvoSmart v1.5 memperkenalkan *autonomous optimization loop* yang memadukan lima agen (Optimizer, Learning, Governance, Insight, dan Recovery) dalam satu siklus adaptif. Dokumen ini merangkum arsitektur, alur keputusan, dan kontrol adaptif yang memastikan sistem tetap resilien tanpa intervensi manual.
+Cron `/api/cron/autonomy` memanggil `runScheduledTick()` di [`lib/ai/loop.ts`](../../lib/ai/loop.ts) setiap lima menit. Satu putaran:
 
-## Arsitektur Tingkat Tinggi
+1. **Learning** mengukur perubahan yang sudah tayang minimal sehari ([learning.md](./learning.md)).
+2. **Recovery** menarik perubahan yang memperlambat halamannya 5% atau lebih.
+3. **Optimizer** menyelesaikan eksperimen yang pemenangnya jelas, paling banyak `AI_SA_MAX_AUTOPUBLISH_PER_DAY` per hari UTC ([experiments.md](./experiments.md)).
+4. **Governance** menghitung skor kepercayaan dan mencatatnya. Jika skor turun sepersepuluh atau lebih sejak putaran sebelumnya, Recovery memperingatkan operator (Discord/Slack jika diatur).
 
-```
-┌──────────────┐   telemetry    ┌──────────────────┐
-│ Observability│ ─────────────▶ │ Adaptive Scheduler│
-└─────┬────────┘                └────────┬─────────┘
-      │                                     │
-      │ loop metrics                        │ interval & concurrency
-      ▼                                     ▼
-┌──────────────┐     priorities     ┌────────────────┐
-│ Priority Core│ ◀────────────────▶ │ Orchestrator   │
-└─────┬────────┘                    └────────┬───────┘
-      │ recovery actions                      │ events
-      ▼                                       ▼
-┌──────────────┐   rollback / re-eval ┌──────────────┐
-│ RecoveryAgent│ ───────────────────▶ │ AI Agents    │
-└──────────────┘                      └──────────────┘
-```
+Langkah 2 dan 3 adalah [tindakan otomatis](./governance.md#tindakan-otomatis): dicatat, dapat dibatalkan, dan terjadi satu kali walaupun dua cron tumpang tindih. Jika PostHog tidak menjawab, langkah 1 dilewati dan sisanya tetap berjalan.
 
-1. **Adaptive Scheduler** mengatur frekuensi loop dengan fungsi `adaptiveInterval` dan modul `lib/ai/scaler.ts`.
-2. **Priority Core** menghitung bobot dinamis (`lib/ai/priority.ts`) dan mencatatnya ke tabel Prisma `AgentPriority`.
-3. **RecoveryAgent** memonitor regresi performa serta skor kepercayaan (`lib/ai/recoveryAgent.ts`). Semua tindakan dicatat di tabel `RecoveryLog`.
-4. **Orchestrator** menerima insight loop dan menyebarkan ke agen melalui Redis Stream.
-5. **Autonomy Dashboard** (`/app/devtools/ai-autonomy`) memberikan visibilitas real-time, termasuk kontrol manual override.
+## Mengaktifkan
 
-## Siklus Loop
+1. Isi `ENABLE_AI_AUTONOMY=true` dan sakelar agen yang diinginkan.
+2. Tekan **Lanjutkan** di `/devtools/ai-autonomy`. Loop selalu dimulai dalam keadaan dijeda, jadi deploy tidak pernah memulai apa pun.
 
-Setiap iterasi `runLoop()` melakukan langkah berikut:
+**Jeda** berlaku untuk semua instance. **Jalankan sekarang** memakai jalan yang sama dengan cron. API-nya `POST /api/devtools/autonomy` dengan `{ "action": "pause" | "resume" | "run" }`, khusus administrator platform; jeda dan lanjutkan tercatat di log audit.
 
-1. **Sampling Telemetri** – Mengambil snapshot orchestrator dan skor kepercayaan (`getTrustScore`).
-2. **Prioritization** – `updateAgentPriorities` menghitung bobot baru berdasarkan load, keberhasilan loop, dan error rate.
-3. **Scaling** – `evaluateScaling` menilai backlog & latency untuk menentukan concurrency dan interval baru.
-4. **Recovery Sweep** – `runRecoverySweep` mendeteksi regresi >10% dan mengeksekusi rollback atau re-evaluasi otomatis.
-5. **Event Dispatch** – Insight loop direkam ke stream orchestrator dan dapat dianalisis di dashboard.
+## Status dan tumpang tindih
 
-## Kontrol Adaptif
+Semua yang perlu diketahui putaran berikutnya ada di satu baris `AutonomyLoopState`: `paused`, `lastRunAt`, `nextRunAt`, skor kepercayaan terakhir (`lastTelemetry`), dan hasil terakhir (`lastResult`). Sebelum berjalan, sebuah putaran mengklaim baris itu (`claimedUntil`, 4 menit) dengan satu `UPDATE` bersyarat yang memeriksa lagi jeda dan waktu berikutnya.
 
-- **Flag Enablement** – `ENABLE_AI_AUTONOMY=true` mengaktifkan loop. Bila false, modul berhenti dan menjaga state terakhir.
-- **Adaptive Interval** – Interval dihitung ulang setiap iterasi menggunakan kombinasi load, trust score, keberhasilan, dan error rate.
-- **Auto Scaling** – Kombinasi backlog dan latency menentukan status `scale_up`, `steady`, atau `scale_down`.
-- **Manual Override** – Dashboard menyediakan tombol pause/resume. Keduanya menyimpan flag `paused` di tabel `AutonomyLoopState`; itulah satu-satunya saklar. Di build produksi resume hanya menyimpan flag, dan panggilan cron `/api/cron/autonomy` berikutnya menjalankan tick di bawah lease (tidak ada timer in-process). Di pengembangan lokal resume juga memanggil `startAutonomyLoop` (timer in-process); timer itu menolak mulai selama flag `paused` aktif dan memeriksa flag sebelum setiap tick, sehingga pause dari instance mana pun menghentikannya.
+| Jawaban cron | Arti |
+|---|---|
+| `{"skipped":"disabled"}` | `ENABLE_AI_AUTONOMY` bukan `true` |
+| `{"skipped":"paused"}` | Belum dilanjutkan di DevTools |
+| `{"skipped":"not_due"}` | Sudah berjalan kurang dari lima menit lalu; `?force=1` melewati pemeriksaan ini |
+| `{"skipped":"locked"}` | Putaran lain sedang berjalan |
+| `{"ran":true, ...}` | Jumlah yang diukur, ditarik, dan diselesaikan |
 
-## Penjadwalan (cron)
+Pada pengembangan lokal tidak ada cron: pakai tombol **Jalankan sekarang** atau panggil rutenya dengan `CRON_SECRET`.
 
-Di produksi (Vercel serverless) tidak ada proses yang hidup cukup lama untuk `setTimeout`, jadi loop dijalankan oleh cron `/api/cron/autonomy` setiap 5 menit ([ADR 016](../adr/016-autonomy-loop-cron-scheduling.md)):
+## Pengujian
 
-- `runScheduledTick()` (`lib/ai/loop-scheduler.ts`) membaca baris tunggal `AutonomyLoopState` (dibuat dengan `paused = true`).
-- Lewati dengan `skipped:"disabled"` bila `ENABLE_AI_AUTONOMY=false`, `skipped:"paused"` bila loop dijeda, `skipped:"not_due"` bila `nextRunAt` masih lebih dari 30 detik lagi (toleransi jitter cron), dan `skipped:"locked"` bila tick lain memegang lease `claimedUntil` (4 menit).
-- Satu tick memanggil `runLoop()` dengan state yang tersimpan (`lastIntervalMs`, `lastConcurrency`, `lastTelemetry` sebagai `previousTelemetry`), lalu menyimpan `nextRunAt = now + max(interval adaptif, 5 menit)`. **Interval minimum efektif di produksi adalah 5 menit**, meskipun scaler menghitung 1–15 menit.
-- `?force=1` menjalankan tick yang belum jatuh tempo (tetap tunduk pada `paused` dan lease).
-- **Loop dikirim dalam keadaan dijeda.** Setelah deploy pertama, platform admin harus menekan **Resume** di `/devtools/ai-autonomy`; langkahnya ada di [DEPLOYMENT.md](../DEPLOYMENT.md#enabling-the-autonomy-loop).
-
-## Telemetry & Audit
-
-- **AgentPriority**: menyimpan bobot agent, confidence, dan alasan penyesuaian.
-- **RecoveryLog**: mendokumentasikan rollback, re-evaluasi, dan alasan pemulihan.
-- **Autonomy Dashboard**: menampilkan grafik load/trust serta riwayat tindakan recovery.
-
-## Validasi
-
-Gunakan env berikut untuk menjalankan pipeline:
-
-```bash
-ENABLE_AI_AUTONOMY=true \
-ENABLE_AI_OPTIMIZER=true \
-ENABLE_AI_LEARNING=true \
-ENABLE_AI_GOVERNANCE=true \
-ENABLE_AI_ORCHESTRATION=true \
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/invosmart?schema=public" \
-REDIS_URL="redis://localhost:6379" \
-npm run lint && npm run test && CI=1 npm run build
-```
-
-Tes baru meliputi:
-
-- `lib/__tests__/loop.test.ts`
-- `lib/__tests__/loop-scheduler.test.ts`
-- `test/integration/db/autonomy-cron.test.ts`
-- `lib/__tests__/priority.test.ts`
-- `lib/__tests__/recovery-agent.test.ts`
-- `lib/__tests__/scaler.test.ts`
-- `app/devtools/__tests__/autonomy-dashboard.test.tsx`
-
-Hasil loop dan prioritas terbaru tersedia di tabel Prisma untuk audit maupun debugging mendalam.
+`test/integration/db/autonomy-cron.test.ts`, `test/integration/db/agents.test.ts`, dan `test/e2e/specs/devtools/devtools.spec.ts`.

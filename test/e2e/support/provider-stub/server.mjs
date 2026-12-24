@@ -6,6 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { answerQuery } from "./posthog.mjs";
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = path.join(HERE, "fixtures");
 const HOST = "127.0.0.1";
@@ -51,14 +53,24 @@ const lastUserText = (body) => {
   return { text: "", hasImage: false };
 };
 
+/** Prompts that carry only data in the user message are told apart by their instructions. */
+const FIXTURE_BY_INSTRUCTION = [
+  ["You review how fast the pages", "optimizer"],
+  ["You explain a page speed suggestion", "explain"],
+  ["You summarise measured page speed", "insight-report"],
+  ["You write one alternative", "variant"],
+];
+
 const pickFixtureName = (body) => {
   const { text, hasImage } = lastUserText(body);
+  const instructions = String(body?.messages?.find((message) => message?.role === "system")?.content ?? "");
+  const known = FIXTURE_BY_INSTRUCTION.find(([start]) => instructions.startsWith(start));
+  if (known) return known[1];
   if (hasImage) return "receipt-scan";
   const t = text.toLowerCase();
   if (t.includes("malformed")) return "completion-malformed";
   if (t.includes("suggest a brand color")) return "theme-suggest";
   if (t.includes("financial summary")) return "insight";
-  if (t.includes("governance explainer")) return "explain";
   return "invoice-draft";
 };
 
@@ -220,6 +232,11 @@ export function createStub({ port = 0 } = {}) {
       return send(res, 200, completion(fixture.content));
     }
 
+    if (method === "POST" && /^\/posthog\/api\/projects\/[^/]+\/query\/$/.test(pathname)) {
+      if (!/^Bearer .+/.test(req.headers.authorization ?? "")) return send(res, 401, { type: "authentication_error" });
+      const answer = answerQuery(json);
+      return answer ? send(res, rule?.status ?? 200, answer) : send(res, 400, { type: "validation_error", detail: "unknown query" });
+    }
     if (method === "POST" && pathname.startsWith("/posthog/")) return send(res, 200, {});
 
     return send(res, 404, { error: "not found", path: pathname });

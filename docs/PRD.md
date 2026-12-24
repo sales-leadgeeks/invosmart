@@ -22,7 +22,7 @@ To be the definitive "Smart AI Invoice & Insight Platform" for Indonesian freela
 |---------|-------------|---------------------|
 | **User Authentication** | Secure sign-up/sign-in via NextAuth.js. | Supports credentials and optional Google OAuth. Passwords hashed with bcrypt, cost 10 (`lib/hash.ts`). Google sign-in is rejected unless Google asserts `email_verified: true` (`server/auth.ts:173`). Signup also provisions a personal workspace in the same transaction. |
 | **Invoice Management (CRUD)** | Create, Read, Update, Delete invoices. | Statuses: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` (`prisma/schema.prisma`, `InvoiceStatus`). Numbers are `INV-YYYYMM-NNN`, unique per workspace (`generateInvoiceNumber`, `lib/schemas.ts`). Tax rate defaults to 10% and can be overridden per invoice (`taxRate`, `lib/schemas.ts:46`). Line items stored as JSON. A `SENT`/`UNPAID` invoice past its due date becomes `OVERDUE` when read. |
-| **Dashboard & Cashflow Board** | Centralized view of financial health. | Live cashflow metrics, Recharts visualizations for revenue (paid/overdue), and status filters. |
+| **Dashboard & Cashflow Board** | Centralized view of financial health. | Live cashflow metrics, a chart of revenue (paid/overdue), and status filters. |
 | **PDF Export** | Pure JS generation of invoices via pdf-lib. | Custom branding (logo, colors, fonts) and status badges (e.g., PAID, OVERDUE). |
 | **Settings & Branding** | Business details, document branding and personal preferences. | Per person: language, dark or light mode, main color. Per workspace: logo, color and font of every document. |
 
@@ -52,15 +52,14 @@ To be the definitive "Smart AI Invoice & Insight Platform" for Indonesian freela
 |---------|-------------|---------------------|
 | **AI Invoice Composer** | Generate invoices from natural language prompts. | Page at `/app/ai-invoice`, backed by `POST /api/invoices/ai`. Uses Gemini when `GEMINI_API_KEY` is set, otherwise OpenAI (`lib/ai.ts`), to produce structured invoice data. |
 | **Receipt Management** | Multi-modal receipt scanning and digital generation. | Base64 image to parsed data. Generates receipts with SHA-256 verification tokens, company seals, paid stamps, and signatures. Includes Audit Trail. |
-| **AI Optimization Engine** | A/B testing and content optimization. | Local per-content testing (Hook, Caption, CTA, Schedule). Global cross-content learning (7d/30d windows). Variant scoring with a LinUCB contextual bandit (`lib/ai/content-local-optimizer.ts`) and Bayesian A/B statistics (`lib/ai/bayesian-ab.ts`). Semi-autonomous auto-publish with approval gates. |
-| **Multi-Agent AI System** | 6 specialized agents communicating via MAP protocol. | Agents (Optimizer, Learning, Governance, Recovery, Insight, Federation) operate autonomously with adaptive scaling. |
-| **Admin Panel & DevTools** | Monitor and control AI operations. | 7 DevTools pages for AI monitoring, audit, autonomy, federation, learning, tuning, and performance. Admin can view experiment dashboards and manual revert capabilities. |
+| **Content experiments** | Operators compare versions of the platform's own texts and publishing times. | Hook, caption, call to action or schedule, with Bayesian statistics (`lib/ai/experiments.ts`, `lib/ai/bayesian-ab.ts`). The optimizer may complete a clearly decided one, within a daily limit; reversible. |
+| **AI agents for operators** | Six optional agents (Optimizer, Learning, Governance, Recovery, Insight, Federation). | Off by default. No access to customer data. Every automated change is recorded with the state before and after and can be reverted. |
+| **Administration pages** | Run the deployment. | `/app/admin` and `/devtools`: overview, audit log, uptime, performance, feature flags, recommendations, results, experiments, automated actions, autonomy loop, federation. Platform administrators only. |
 
 ### P2 - Advanced Observability & Enhancements
 | Feature | Description | Acceptance Criteria |
 |---------|-------------|---------------------|
 | **System Observability** | Monitoring and analytics integrations. | Sentry (error tracking, tracing) and PostHog (analytics, RUM) implemented. Core Web Vitals monitored. |
-| **Advanced Database Schema** | Comprehensive relational models via Prisma. | Support for LearningProfile, AgentEventLog, AgentPriority, RecoveryLog, FederationMetrics, ContentExperiment, AiAutoAction, etc. |
 
 ## 6. Non-Functional Requirements
 
@@ -89,7 +88,6 @@ To be the definitive "Smart AI Invoice & Insight Platform" for Indonesian freela
 - **User Adoption:** High utilization rate of AI Composer and Receipt Scanner among weekly active users (WAU).
 
 ## 8. Glossary
-- **MAP Protocol:** The internal messaging and orchestration protocol used by the Multi-Agent AI system to communicate.
-- **LinUCB:** A contextual-bandit algorithm that picks variants by an upper confidence bound on expected reward. The AI Optimization Engine uses it for variant selection (`lib/ai/content-local-optimizer.ts`).
-- **Bayesian A/B statistics:** Beta-Binomial posterior analysis (probability B beats A, expected loss, credible intervals) shown on the DevTools experiments page (`lib/ai/bayesian-ab.ts`).
+- **MAP Protocol:** The schema of the events that the AI agents record (`lib/ai/protocol.ts`).
+- **Bayesian A/B statistics:** Beta-Binomial posterior analysis (chance to be the best, 95% interval) shown on the experiments page (`lib/ai/bayesian-ab.ts`).
 - **RUM (Real User Monitoring):** Passive monitoring technology used in PostHog to record user interactions with the application.

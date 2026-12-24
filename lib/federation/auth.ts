@@ -23,8 +23,7 @@ let warnedMissingSecret = false;
  *
  * Returns null when the bearer matches. Fails closed otherwise: 503 when the
  * secret is unset in production, 401 on a missing or wrong bearer (and when the
- * secret is unset outside production). There is no session fallback here;
- * routes that also accept platform-admin sessions check those themselves.
+ * secret is unset outside production). A session never counts here.
  */
 export const requireFederationBearer = (request: Request) => {
   const secret = process.env.FEDERATION_TOKEN_SECRET?.trim();

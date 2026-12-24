@@ -1,50 +1,111 @@
-import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
+import type { Metadata } from "next";
 
-import AiFederationClient, {
-  type FederationDashboardState,
-} from "@/app/devtools/ai-federation/AiFederationClient";
-import { getFederationAgent } from "@/lib/ai/federationAgent";
-import { federationBus } from "@/lib/federation/bus";
-import { isPlatformAdmin } from "@/lib/devtools/access";
-import { authOptions } from "@/server/auth";
+import { LineChart } from "@/components/charts/LineChart";
+import { AgentOffNotice } from "@/components/operator/notices";
+import { Badge, Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
+import { Table, Td, Th, Tr } from "@/components/ui/Table";
+import { loadOperatorPage } from "@/lib/devtools/operator-page";
+import { checkPeers, federationState, readFederationConfig } from "@/lib/federation/bus";
+import { listNetworkHistory, listReports } from "@/lib/federation/sync";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "AI Federation Network",
-};
+import { ShareButton } from "./ShareButton";
 
-export default async function AiFederationPage() {
-  const session = await getServerSession(authOptions);
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("operator.federation.title") };
+}
 
-  if (!isPlatformAdmin(session)) {
-    redirect("/app");
-  }
-
-  const agent = getFederationAgent();
-  const status = federationBus.getStatus();
-
-  const initialState: FederationDashboardState = {
-    enabled: federationBus.isEnabled,
-    tenantId: status.tenantId,
-    endpoints: status.endpoints,
-    connections: status.connections,
-    recentEvents: status.recentEvents,
-    snapshots: agent.getSnapshots(),
-    trustHistory: agent.getTrustHistory(),
-    modelHistory: agent.getModelHistory(),
-  };
-
+export default async function FederationPage() {
+  const { t, format } = await loadOperatorPage();
+  const config = readFederationConfig();
+  const [peers, reports, history] = config
+    ? await Promise.all([checkPeers(config), listReports(config.tenantId), listNetworkHistory()])
+    : [[], [], await listNetworkHistory()];
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pb-20 pt-12">
-      <header className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.42em] text-muted">DevTools</p>
-        <h1 className="text-3xl font-semibold text-text">AI Federation Network</h1>
-        <p className="text-sm text-muted">
-          Visualisasi jaringan lintas tenant, metrik trust global, dan sinkronisasi federated learning.
-        </p>
-      </header>
-
-      <AiFederationClient initialState={initialState} />
-    </main>
+    <>
+      <PageHeader title={t("operator.federation.title")} description={t("operator.federation.description")} actions={config ? <ShareButton /> : null} />
+      {federationState() === "disabled" ? <AgentOffNotice t={t} name="ENABLE_AI_FEDERATION" /> : null}
+      {federationState() === "not_configured" ? (
+        <Notice tone="warning" title={t("operator.federation.notConfigured")} className="mb-4">
+          {t("operator.federation.notConfiguredHint")}
+        </Notice>
+      ) : null}
+      {config ? (
+        <div className="mb-5 grid items-start gap-5 xl:grid-cols-2">
+          <Card>
+            <CardHeader title={t("operator.federation.peers")} />
+            {peers.length === 0 ? (
+              <EmptyState title={t("operator.federation.noPeers")} description={t("operator.federation.noPeersHint")} />
+            ) : (
+              <Table label={t("operator.federation.peers")}>
+                <thead>
+                  <tr>
+                    <Th>{t("operator.federation.peer")}</Th>
+                    <Th>{t("common.status")}</Th>
+                    <Th numeric>{t("operator.federation.latency")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {peers.map(({ endpoint, reachable, latencyMs }) => (
+                    <Tr key={endpoint}>
+                      <Td className="break-all font-mono text-xs">{endpoint}</Td>
+                      <Td>
+                        <Badge tone={reachable ? "success" : "danger"}>{t(reachable ? "operator.federation.reachable" : "operator.federation.unreachable")}</Badge>
+                      </Td>
+                      <Td numeric>{latencyMs === null ? "–" : t("operator.ms", { value: format.number(latencyMs) })}</Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </Card>
+          <Card>
+            <CardHeader title={t("operator.federation.reports")} />
+            {reports.length === 0 ? (
+              <EmptyState title={t("operator.federation.noReports")} />
+            ) : (
+              <Table label={t("operator.federation.reports")}>
+                <thead>
+                  <tr>
+                    <Th>{t("operator.federation.deployment")}</Th>
+                    <Th numeric>{t("operator.federation.score")}</Th>
+                    <Th numeric className="max-sm:hidden">
+                      {t("operator.federation.recommendations")}
+                    </Th>
+                    <Th>{t("operator.federation.reported")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reports.map(({ tenantId, own, trustScore, recommendations, reportedAt }) => (
+                    <Tr key={tenantId}>
+                      <Td className="break-all">
+                        {tenantId} {own ? <span className="text-muted">({t("operator.federation.own")})</span> : null}
+                      </Td>
+                      <Td numeric>{format.number(trustScore)}</Td>
+                      <Td numeric className="max-sm:hidden">
+                        {format.number(recommendations)}
+                      </Td>
+                      <Td className="whitespace-nowrap text-muted">{format.dateTime(reportedAt)}</Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </Card>
+        </div>
+      ) : null}
+      {history.length > 0 ? (
+        <Card>
+          <CardBody>
+            <LineChart
+              title={t("operator.federation.history")}
+              unit="points"
+              series={[t("operator.federation.score")]}
+              points={history.map(({ createdAt, averageTrust }) => ({ at: createdAt.toISOString(), values: [averageTrust] }))}
+            />
+          </CardBody>
+        </Card>
+      ) : null}
+    </>
   );
 }

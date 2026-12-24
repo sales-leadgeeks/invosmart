@@ -39,3 +39,10 @@ export const takePayment = async (page: Page, provider: "Midtrans" | "Stripe") =
   await page.getByRole("button", { name: "Take payment" }).click();
   await page.getByRole("dialog", { name: "Take an online payment" }).getByRole("button", { name: new RegExp(provider) }).click();
 };
+
+/**
+ * Opens a page and waits until it has settled. Next.js can lose a navigation
+ * that starts while links are still being prefetched (docs/E2E_TESTING.md,
+ * Product observations).
+ */
+export const openSettled = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });

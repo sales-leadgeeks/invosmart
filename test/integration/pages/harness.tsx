@@ -14,7 +14,9 @@ type Loader = () => Promise<Record<string, unknown>>;
 type Params = Record<string, string>;
 
 const pages = import.meta.glob("/app/**/page.tsx") as Record<string, Loader>;
-const layouts = import.meta.glob("/app/app/layout.tsx") as Record<string, Loader>;
+const layouts = import.meta.glob(["/app/app/layout.tsx", "/app/app/admin/layout.tsx"]) as Record<string, Loader>;
+/** The pages of the platform administrator, which have a layout of their own inside the one of the app. */
+const OPERATOR = /^\/(app\/admin|devtools)(\/|$)/;
 const routes = import.meta.glob("/app/api/**/route.ts") as Record<string, Loader>;
 
 /** Finds the file that serves a path. Fixed segments win over parameters, as in Next. */
@@ -79,7 +81,7 @@ export const serveRequests = () => {
 export type PageOptions = { locale?: "en" | "id"; layout?: boolean };
 
 /** Opens `path` in a page for whoever `signInAs` signed in. Redirects and 404s throw, as in Next. */
-export const openPage = async (path: string, { locale = "en", layout = path.startsWith("/app") }: PageOptions = {}) => {
+export const openPage = async (path: string, { locale = "en", layout = path.startsWith("/app") || OPERATOR.test(path) }: PageOptions = {}) => {
   const url = new URL(path, origin);
   const { load, params } = match(pages, url.pathname);
   const Page = (await load()).default as ComponentType<object>;
@@ -90,8 +92,10 @@ export const openPage = async (path: string, { locale = "en", layout = path.star
   const props = { params: Promise.resolve(params), searchParams: Promise.resolve(searchParams) };
   let content = await settle(<Page {...props} />);
   if (layout) {
-    const Layout = (await layouts["/app/app/layout.tsx"]()).default as (props: { children: ReactNode }) => Promise<ReactNode>;
-    content = await settle(Layout({ children: content }));
+    for (const file of [...(OPERATOR.test(url.pathname) ? ["/app/app/admin/layout.tsx"] : []), "/app/app/layout.tsx"]) {
+      const Layout = (await layouts[file]()).default as (props: { children: ReactNode }) => Promise<ReactNode>;
+      content = await settle(Layout({ children: content }));
+    }
   }
   const { default: ClientProviders } = await import("@/components/ClientProviders");
   return render(
@@ -109,7 +113,7 @@ export const openPage = async (path: string, { locale = "en", layout = path.star
 export const expectTranslated = (container: HTMLElement, path: string) => {
   // Paths of the customer API, such as /invoices/{id}, are meant to look like this.
   const text = (container.textContent ?? "").replaceAll(/\/\{[A-Za-z]+\}/g, "/");
-  expect(text, path).not.toMatch(/\b(?:nav|common|invoices|quotes|clients|expenses|reports|settings|dashboard|auth|errors|payments|team|webhooks|assistant)\.[a-z]+[A-Za-z.]*\b/);
+  expect(text, path).not.toMatch(/\b(?:nav|common|invoices|quotes|clients|expenses|reports|settings|dashboard|auth|errors|payments|team|webhooks|assistant|operator)\.[a-z]+[A-Za-z.]*\b/);
   expect(text, path).not.toMatch(/\{[a-z][A-Za-z]*\}|undefined|NaN|\[object Object\]|Invalid Date/);
 };
 

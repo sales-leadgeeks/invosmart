@@ -5,9 +5,10 @@ import { cn } from "@/lib/cn";
 /**
  * Dense data table. On narrow screens it scrolls sideways inside its own box,
  * so the page never does; the box is focusable so the keyboard can scroll it.
+ * It is positioned to also contain labels for screen readers, which are absolute.
  */
 export const Table = ({ className, label, ...rest }: ComponentProps<"table"> & { label: string }) => (
-  <div role="region" aria-label={label} tabIndex={0} className="overflow-x-auto">
+  <div role="region" aria-label={label} tabIndex={0} className="relative overflow-x-auto">
     <table {...rest} className={cn("w-full border-collapse text-sm", className)} />
   </div>
 );

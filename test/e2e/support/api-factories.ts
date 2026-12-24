@@ -683,30 +683,24 @@ export async function createReceipt(
   );
 }
 
-export type ExperimentAxis = "HOOK" | "CAPTION" | "CTA" | "SCHEDULE";
-export type ExperimentRecord = {
-  experiment: Json & { id: number; organizationId: string | null; contentId: number; axis: ExperimentAxis };
-  variants: Array<Json & { id: number; variantKey: string }>;
-};
-
 /**
- * POST /api/opt/local/start (200) in the caller's active workspace. `contentId`
- * is a free integer (no FK); it defaults to a random one.
+ * A running experiment (POST /api/opt/experiments, 201) with these results per
+ * variant; the first is today's version. Needs the platform administrator.
  */
 export async function createExperiment(
   request: APIRequestContext,
-  input: { contentId?: number; axis?: ExperimentAxis; baseline?: Json } = {},
-): Promise<ExperimentRecord> {
-  const body = await expectJson<{ experiment: ExperimentRecord }>(
-    await apiRequest(request, "POST", "/api/opt/local/start", {
-      data: {
-        contentId: input.contentId ?? Math.floor(Math.random() * 1_000_000_000),
-        axis: input.axis ?? "HOOK",
-        baseline: input.baseline ?? { hook: `E2E baseline ${randomTag()}` },
-      },
-    }),
-    200,
-    "POST /api/opt/local/start",
-  );
-  return body.experiment;
+  results: Array<{ impressions: number; conversions: number }> = [],
+): Promise<number> {
+  type Experiment = { id: number; variants: Array<{ id: number }> };
+  const post = async (path: string, data: Json) =>
+    (await expectJson<{ data: Experiment }>(await apiRequest(request, "POST", `/api/opt/${path}`, { data }), 201, `POST /api/opt/${path}`)).data;
+  const content = (index: number) => ({ hook: `E2E version ${index} ${randomTag()}` });
+  let experiment = await post("experiments", { contentId: Math.floor(Math.random() * 1_000_000_000), axis: "HOOK", content: content(0) });
+  for (let index = 1; index < results.length; index += 1) {
+    experiment = await post(`experiments/${experiment.id}/variants`, { content: content(index) });
+  }
+  for (const [index, { impressions, conversions }] of results.entries()) {
+    await post(`variants/${experiment.variants[index].id}/results`, { impressions, clicks: conversions, conversions, dwellMs: 0 });
+  }
+  return experiment.id;
 }

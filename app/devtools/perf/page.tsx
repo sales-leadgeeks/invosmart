@@ -1,64 +1,188 @@
+import { Gauge } from "lucide-react";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
 
-import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
-import { isPlatformAdmin, getPerfToolsSampleRate } from "@/lib/devtools/access";
-import { authOptions } from "@/server/auth";
+import { LineChart } from "@/components/charts/LineChart";
+import { StatusTabs } from "@/components/lists/StatusTabs";
+import { NeedsPosthogNotice } from "@/components/operator/notices";
+import { Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
+import { SkeletonText } from "@/components/ui/Skeleton";
+import { Table, Td, Th, Tr } from "@/components/ui/Table";
+import { getPerfToolsSampleRate } from "@/lib/devtools/access";
+import { loadOperatorPage } from "@/lib/devtools/operator-page";
+import { DomainError } from "@/lib/errors";
+import type { Translate } from "@/lib/i18n/core";
+import type { Formatter } from "@/lib/i18n/format";
+import { getI18n } from "@/lib/i18n/server";
+import { firstParam, listHref, type SearchParams } from "@/lib/lists";
+import {
+  loadApiPerformance,
+  loadRoutePerformance,
+  loadVitalsTrend,
+  parsePerformanceRange,
+  PERFORMANCE_RANGES,
+  type ApiPerformance,
+  type PerformanceRange,
+  type RoutePerformance,
+  type VitalsPoint,
+} from "@/lib/monitoring/performance";
+import { isPerformanceDataConfigured } from "@/lib/monitoring/posthog-query";
 
-import PerfDashboardClient from "./PerfDashboardClient";
+const BASE_PATH = "/devtools/perf";
 
-function PerfDashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((key) => (
-          <div
-            key={key}
-            className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6"
-          >
-            <Skeleton className="mb-4 h-4 w-24" />
-            <Skeleton className="h-8 w-3/4" />
-            <Skeleton className="mt-3 h-3 w-1/2" />
-          </div>
-        ))}
-      </div>
-      <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
-        <Skeleton className="mb-6 h-5 w-36" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
-      </div>
-      <div className="rounded-3xl border border-overlay/10 bg-overlay/[0.03] p-6">
-        <Skeleton className="mb-6 h-5 w-48" />
-        <SkeletonText lines={5} />
-      </div>
-    </div>
-  );
-}
+const METRICS = ["lcp", "inp", "fcp"] as const;
+type Metric = (typeof METRICS)[number];
 
-export default async function PerfToolsPage() {
-  const session = await getServerSession(authOptions);
+type Performance = { routes: RoutePerformance[]; trend: VitalsPoint[]; apis: ApiPerformance[] };
 
-  if (!isPlatformAdmin(session)) {
-    redirect("/app");
+/** Null when PostHog did not answer; that is already in the log. */
+const loadPerformance = async (range: PerformanceRange): Promise<Performance | null> => {
+  try {
+    const [routes, trend, apis] = await Promise.all([loadRoutePerformance(range), loadVitalsTrend(range), loadApiPerformance(range)]);
+    return { routes, trend, apis };
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
   }
+};
 
-  const sampleRate = getPerfToolsSampleRate();
+const quantiles = (metric: Metric, row: Omit<RoutePerformance, "route">): [number | null, number | null] => [row[`${metric}P50`], row[`${metric}P95`]];
 
+type MeasurementsProps = { range: PerformanceRange; metric: Metric; t: Translate; format: Formatter };
+
+const Measurements = async ({ range, metric, t, format }: MeasurementsProps) => {
+  const data = await loadPerformance(range);
+  if (!data) {
+    return (
+      <Notice tone="danger" title={t("operator.loadFailed")} className="m-4 sm:m-5">
+        {t("errors.PERFORMANCE_UNAVAILABLE")}
+      </Notice>
+    );
+  }
+  const { routes, trend, apis } = data;
+  if (routes.length === 0) return <EmptyState icon={<Gauge aria-hidden />} title={t("operator.performance.empty")} description={t("operator.performance.emptyHint")} />;
+  const milliseconds = (value: number | null) => (value === null ? "–" : t("operator.ms", { value: format.number(Math.round(value)) }));
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pb-20 pt-12">
-      <header className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.42em] text-muted">DevTools</p>
-        <h1 className="text-3xl font-semibold text-text">Performance observability</h1>
-        <p className="text-sm text-muted">
-          Monitor Web Vitals, user input responsiveness, dan endpoint API kritikal secara real-time. Data hanya tersedia untuk
-          admin internal.
-        </p>
-      </header>
-
-      <Suspense fallback={<PerfDashboardSkeleton />}>
-        <PerfDashboardClient defaultSampleRate={sampleRate} />
-      </Suspense>
-    </main>
+    <>
+      <CardBody>
+        <LineChart
+          title={t("operator.performance.trend")}
+          unit="ms"
+          series={[t("operator.performance.median"), t("operator.performance.p95")]}
+          points={trend.map((point) => ({ at: point.at, values: quantiles(metric, point) }))}
+        />
+      </CardBody>
+      <Table label={t("operator.performance.routes")} className="border-t border-line">
+        <thead>
+          <tr>
+            <Th>{t("operator.performance.route")}</Th>
+            <Th numeric>{t("operator.performance.samples")}</Th>
+            <Th numeric>{t("operator.performance.median")}</Th>
+            <Th numeric>{t("operator.performance.p95")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {routes.map((row) => {
+            const [median, p95] = quantiles(metric, row);
+            return (
+              <Tr key={row.route}>
+                <Td className="min-w-44 break-all font-mono text-xs">{row.route}</Td>
+                <Td numeric>{format.number(row.samples)}</Td>
+                <Td numeric className="whitespace-nowrap">
+                  {milliseconds(median)}
+                </Td>
+                <Td numeric className="whitespace-nowrap">
+                  {milliseconds(p95)}
+                </Td>
+              </Tr>
+            );
+          })}
+        </tbody>
+      </Table>
+      {apis.length > 0 ? (
+        <>
+          <CardHeader title={t("operator.performance.apis")} className="border-t" />
+          <Table label={t("operator.performance.apis")}>
+            <thead>
+              <tr>
+                <Th>{t("operator.performance.api")}</Th>
+                <Th numeric>{t("operator.performance.calls")}</Th>
+                <Th numeric>{t("operator.performance.failed")}</Th>
+                <Th numeric>{t("operator.performance.median")}</Th>
+                <Th numeric>{t("operator.performance.p95")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {apis.map(({ method, path, calls, failed, p50, p95 }) => (
+                <Tr key={`${method} ${path}`}>
+                  <Td className="min-w-44 break-all font-mono text-xs">
+                    {method} {path}
+                  </Td>
+                  <Td numeric>{format.number(calls)}</Td>
+                  <Td numeric>{format.number(failed)}</Td>
+                  <Td numeric className="whitespace-nowrap">
+                    {milliseconds(p50)}
+                  </Td>
+                  <Td numeric className="whitespace-nowrap">
+                    {milliseconds(p95)}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        </>
+      ) : null}
+    </>
   );
+};
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("operator.performance.title") };
 }
 
+export default async function PerformancePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const [{ t, format }, params] = await Promise.all([loadOperatorPage(), searchParams]);
+  const configured = isPerformanceDataConfigured();
+  const range = parsePerformanceRange(firstParam(params.range));
+  const metric = METRICS.find((name) => name === firstParam(params.metric)) ?? "lcp";
+  return (
+    <>
+      <PageHeader title={t("operator.performance.title")} description={t("operator.performance.description", { rate: format.percent(getPerfToolsSampleRate()) })} />
+      {configured ? (
+        <Card>
+          <StatusTabs
+            label={t("operator.performance.range")}
+            tabs={(Object.keys(PERFORMANCE_RANGES) as PerformanceRange[]).map((name) => ({
+              key: name,
+              label: t(`operator.performance.ranges.${name}`),
+              href: listHref(BASE_PATH, params, { range: name }),
+              current: name === range,
+            }))}
+          />
+          <StatusTabs
+            label={t("operator.performance.metric")}
+            tabs={METRICS.map((name) => ({
+              key: name,
+              label: t(`operator.performance.metrics.${name}`),
+              href: listHref(BASE_PATH, params, { metric: name }),
+              current: name === metric,
+            }))}
+          />
+          {/* PostHog can take seconds. The key shows the placeholder again for another choice. */}
+          <Suspense
+            key={`${range} ${metric}`}
+            fallback={
+              <CardBody aria-busy>
+                <SkeletonText lines={12} />
+              </CardBody>
+            }
+          >
+            <Measurements range={range} metric={metric} t={t} format={format} />
+          </Suspense>
+        </Card>
+      ) : (
+        <NeedsPosthogNotice t={t} />
+      )}
+    </>
+  );
+}

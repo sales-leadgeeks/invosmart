@@ -114,18 +114,18 @@ invosmart/
 │   ├── api/             # Route handlers (see API Reference below)
 │   ├── app/             # Authenticated app pages (dashboard, invoices, clients, workspaces, admin, settings)
 │   ├── auth/            # Sign-in, registration, password reset and email confirmation pages
-│   ├── devtools/        # AI monitoring dashboards (platform admins)
+│   ├── devtools/        # performance and AI agent pages (platform admins)
 │   ├── receipts/        # Public receipt verification
 │   └── share/           # Public signed invoice links
 ├── components/          # React UI components (auth, invoices, layout, payments, telemetry, ui)
-├── context/             # React contexts (theme, toast, AI optimizer)
+├── context/             # React contexts (theme, toast)
 ├── emails/              # React Email templates
 ├── hooks/               # Custom React hooks
 ├── lib/                 # Core business logic
 │   ├── ai/              # AI agent modules (docs/ai/)
 │   ├── api-v1/          # Customer API auth, rate limits, idempotency
 │   ├── audit/           # Audit logging
-│   ├── federation/      # Cross-tenant FDP protocol
+│   ├── federation/      # reports between deployments (FDP)
 │   ├── payments/        # Stripe / Midtrans checkout & settlement
 │   ├── security/        # CSRF, CSP
 │   ├── team/            # Workspaces, reminders, Slack delivery
@@ -157,7 +157,7 @@ invosmart/
 - 🔄 **Invoice Templates**: Save and reuse invoice templates per-user.
 - 📥 **CSV / Excel Export**: Download invoice lists in multiple formats.
 - 🌐 **i18n**: Multi-language support (English + Indonesian) with per-user locale.
-- 📉 **Bayesian A/B Stats**: Statistical significance analysis for A/B experiments.
+- 📉 **Experiments**: Compare versions of a text with Bayesian statistics (platform admins).
 - 🚩 **Feature Flags**: Runtime feature toggles per-tenant with admin UI.
 - 🏥 **Uptime Monitoring**: Endpoint health checks with alerts.
 - 💳 **Payment Lifecycle**: Idempotent Midtrans/Stripe checkout with signed webhook reconciliation.
@@ -183,8 +183,8 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | **Customer API v1** | `/api/v1/*` (invoices, clients, payments, quotes, templates, recurring invoices, reminders), `/api/openapi.json` | [docs/API.md](./docs/API.md) |
 | **Receipts** | `/api/receipts/*` | |
 | **Assistant** | `/api/assistant` (ask, clear), `/api/assistant/actions/[id]` (confirm, cancel) | [SECURITY.md](./SECURITY.md#ai-assistant) |
-| **AI / optimizer** | `/api/ai/*`, `/api/ai-optimizer/*`, `/api/opt/*`, `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
-| **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*`, `/api/dev/perf/summary` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |
+| **AI agents** | `/api/ai/*`, `/api/opt/*` (experiments, automated actions), `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
+| **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*` (loop, measurements, recommendations) | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |
 | **Reminders & notifications** | `/api/reminders/*` (deliveries, retry), `/api/notifications/*` (own list, unread count, preferences) | [docs/runbooks/reminder-delivery.md](./docs/runbooks/reminder-delivery.md) |
 | **User settings** | `/api/user/{locale,theme}` | |
 | **Cron** | `/api/cron/{uptime,reminders,reminder-delivery,recurring-invoices,autonomy}` (Vercel Cron, every 5 min; `/api/cron/webhooks` every minute; `CRON_SECRET`; the autonomy loop ships paused), `/api/cron/retention` (daily 03:00 UTC data-retention purge, gated by `RETENTION_ENABLED`) | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) |
@@ -205,8 +205,7 @@ InvoSmart uses [NextAuth.js](https://next-auth.js.org/) for robust and secure au
 
 ## 🧠 AI Agent System
 
-The core intelligence of InvoSmart is driven by a sophisticated 6-agent AI architecture designed to optimize, learn, govern, and federate tasks autonomously. 
-For a deep dive into the AI mechanics, refer to the following documentation:
+Six optional agents help the people who run a deployment: they suggest improvements for slow pages, measure the effect, withdraw what did harm and complete decided experiments. They are off by default, cannot read or change customer data, and everything they change by themselves is recorded and can be reverted. More:
 - [Architecture Details](docs/ARCHITECTURE.md)
 - [AI subsystem docs](docs/ai/)
 - [Agent & contributor instructions](AGENTS.md)

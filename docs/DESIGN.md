@@ -78,7 +78,7 @@ Toasts (`useToast`) confirm something that finished and go away by themselves; o
 
 ## Charts (`components/charts`)
 
-`ColumnChart` for amounts over time, `ShareBar` for shares of a total. At most two series, colored `series-1` and `series-2`; these are fixed instead of following the brand color, so the two stay apart for people with color blindness and keep 3:1 contrast on the surface. One currency per chart. The columns can be read with the arrow keys, and the same numbers are in a table on the page.
+`ColumnChart` for amounts over time, `LineChart` for a measure over time, `ShareBar` for shares of a total. At most two series, colored `series-1` and `series-2`; these are fixed instead of following the brand color, so the two stay apart for people with color blindness and keep 3:1 contrast on the surface. One currency or unit per chart. The columns and points can be read with the arrow keys, and the same numbers are in a table on the page.
 
 ## Accessibility
 

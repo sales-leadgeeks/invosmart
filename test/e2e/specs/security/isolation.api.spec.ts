@@ -6,7 +6,7 @@
 //
 // Verified against the route files (only verbs that exist are listed):
 // - Resources looked up by id inside the caller's resolved workspace
-//   (invoice, client, template, receipt, payment attempt, experiment) answer
+//   (invoice, client, template, receipt, payment attempt) answer
 //   404 for another workspace's id.
 // - Routes under /api/workspaces/<orgId>/... resolve the membership for the
 //   path's orgId; a non-member gets 404 "Workspace not found" / "... not found"
@@ -31,7 +31,6 @@ import {
   apiRequest,
   createApiKey,
   createClient,
-  createExperiment,
   createInvoice,
   createReceipt,
   createReminderRule,
@@ -60,7 +59,6 @@ type World = {
   ruleId: string;
   slackId: string;
   invitationEmail: string;
-  experimentId: number;
   /** Every id of A's that must never appear in B's responses. */
   aIds: string[];
   bInvoice: InvoiceRecord;
@@ -106,7 +104,6 @@ test.beforeAll(async ({ playwright }, testInfo) => {
   const slack = await createSlackEndpoint(a.request, a.org, { enabled: false });
   const invitationEmail = uniqueEmail("sec11-invitee");
   await inviteMember(a.request, a.org, { email: invitationEmail, role: "MEMBER" });
-  const experiment = await createExperiment(a.request);
   const bInvoice = await createInvoice(b.request, { status: "SENT" });
 
   world = {
@@ -121,7 +118,6 @@ test.beforeAll(async ({ playwright }, testInfo) => {
     ruleId: rule.id,
     slackId: slack.id,
     invitationEmail,
-    experimentId: experiment.experiment.id,
     aIds: [
       a.org,
       a.user.id,
@@ -210,7 +206,7 @@ const invoicePutBody = (w: World) => {
 // @covers: /api/receipts/[id]/audit, /api/payments/[attemptId], /api/workspaces/[id]/api-keys/[keyId]
 // @covers: /api/workspaces/[id]/reminder-rules/[ruleId], /api/workspaces/[id]/notifications/[endpointId]
 // @covers: /api/workspaces/[id]/invitations, /api/workspaces/[id]/members, /api/workspaces/[id]/api-keys
-// @covers: /api/workspaces/[id]/reminder-rules, /api/workspaces/[id]/notifications, /api/opt/variants/[experimentId]
+// @covers: /api/workspaces/[id]/reminder-rules, /api/workspaces/[id]/notifications
 const ROWS: Row[] = [
   // Invoice
   { resource: "invoice", method: "GET", route: "/api/invoices/[id]", url: (w) => `/api/invoices/${w.invoice.id}`, expected: 404 },
@@ -385,14 +381,6 @@ const ROWS: Row[] = [
     url: (w) => `/api/workspaces/${w.a.org}/notifications`,
     expected: 404,
   },
-  // Experiment
-  {
-    resource: "experiment variants",
-    method: "GET",
-    route: "/api/opt/variants/[experimentId]",
-    url: (w) => `/api/opt/variants/${w.experimentId}`,
-    expected: 404,
-  },
 ];
 
 test.describe("SEC-11 cross-workspace verb matrix", () => {
@@ -420,7 +408,6 @@ test.describe("SEC-11 cross-workspace verb matrix", () => {
       `/api/payments/${world.attemptId}`,
       `/api/workspaces/${world.a.org}/api-keys/${world.apiKeyId}`,
       `/api/workspaces/${world.a.org}/invitations`,
-      `/api/opt/variants/${world.experimentId}`,
     ]) {
       await expectStatus(await asA("GET", url), 200, `owner GET ${url}`);
     }
@@ -433,13 +420,12 @@ test.describe("SEC-11 cross-workspace verb matrix", () => {
   });
 
   // Static mirror of the computed covers() argument below for scripts/e2e-coverage-check.mjs; keep in sync.
-  // @covers: /api/invoices, /api/clients, /api/invoices/templates, /api/payments, /api/opt/experiments, /api/workspaces
+  // @covers: /api/invoices, /api/clients, /api/invoices/templates, /api/payments, /api/workspaces
   const LISTS = [
     { route: "/api/invoices", url: "/api/invoices" },
     { route: "/api/clients", url: "/api/clients" },
     { route: "/api/invoices/templates", url: "/api/invoices/templates" },
     { route: "/api/payments", url: "/api/payments" },
-    { route: "/api/opt/experiments", url: "/api/opt/experiments" },
     { route: "/api/workspaces", url: "/api/workspaces" },
   ];
   for (const list of LISTS) {
@@ -449,12 +435,6 @@ test.describe("SEC-11 cross-workspace verb matrix", () => {
       const body = await response.text();
       expectNoneOfA(body, `GET ${list.url}`);
       if (list.url === "/api/invoices") expect(body).toContain(world.bInvoice.id);
-      if (list.url === "/api/opt/experiments") {
-        const ids = ((JSON.parse(body) as { experiments: Array<{ experiment: { id: number } }> }).experiments ?? []).map(
-          (entry) => entry.experiment.id,
-        );
-        expect(ids).not.toContain(world.experimentId);
-      }
     });
   }
 
@@ -466,35 +446,32 @@ test.describe("SEC-11 cross-workspace verb matrix", () => {
     expectNoneOfA(csv, "export csv");
   });
 
-  // Static mirror of the computed covers() argument below for scripts/e2e-coverage-check.mjs; keep in sync.
-  // @covers: /api/admin/audit-logs, /api/admin/audit-log
-  for (const route of ["/api/admin/audit-logs", "/api/admin/audit-log"]) {
-    test(`SEC-11 B's audit log list ${route} never includes A's rows`, { annotation: covers(route) }, async () => {
-      // A's actions are recorded under A's workspace (control, async writes).
-      await expect
-        .poll(async () => {
-          const own = (await (await asA("GET", `${route}?limit=100`)).json()) as { logs?: Array<{ tenantId: string | null }> };
-          return (own.logs ?? []).filter((log) => log.tenantId === world.a.org).length;
-        })
-        .toBeGreaterThan(0);
+  test("SEC-11 B's audit log never includes A's rows", { annotation: covers("/api/admin/audit-logs") }, async () => {
+    const route = "/api/admin/audit-logs";
+    // A's actions are recorded under A's workspace (control, async writes).
+    await expect
+      .poll(async () => {
+        const own = (await (await asA("GET", `${route}?limit=100`)).json()) as { logs?: Array<{ tenantId: string | null }> };
+        return (own.logs ?? []).filter((log) => log.tenantId === world.a.org).length;
+      })
+      .toBeGreaterThan(0);
 
-      const response = await asB("GET", `${route}?limit=100`);
-      await expectStatus(response, 200, `GET ${route}`);
-      const body = (await response.json()) as { logs: Array<{ tenantId: string | null; userId: string | null }> };
-      for (const log of body.logs) {
-        expect(log.tenantId).not.toBe(world.a.org);
-        expect(log.userId).not.toBe(world.a.user.id);
-      }
-      expectNoneOfA(JSON.stringify(body), `GET ${route}`);
+    const response = await asB("GET", `${route}?limit=100`);
+    await expectStatus(response, 200, `GET ${route}`);
+    const body = (await response.json()) as { logs: Array<{ tenantId: string | null; userId: string | null }> };
+    for (const log of body.logs) {
+      expect(log.tenantId).not.toBe(world.a.org);
+      expect(log.userId).not.toBe(world.a.user.id);
+    }
+    expectNoneOfA(JSON.stringify(body), `GET ${route}`);
 
-      // Asking for A's tenant explicitly is refused.
-      await expectStatus(await asB("GET", `${route}?tenantId=${world.a.org}`), 403, `GET ${route}?tenantId=<A>`);
-    });
-  }
+    // Asking for A's tenant explicitly is refused.
+    await expectStatus(await asB("GET", `${route}?tenantId=${world.a.org}`), 403, `GET ${route}?tenantId=<A>`);
+  });
 
   test(
     "SEC-11 the audit log is OWNER/ADMIN only: a VIEWER of the workspace gets 403",
-    { annotation: covers("/api/admin/audit-logs", "/api/admin/audit-log") },
+    { annotation: covers("/api/admin/audit-logs") },
     async ({ playwright }, testInfo) => {
       // The api project has no setup dependency, so the viewer is a fresh user
       // invited into B's workspace rather than the shared viewer persona.
@@ -505,11 +482,9 @@ test.describe("SEC-11 cross-workspace verb matrix", () => {
         const { token } = await inviteMember(world.b.request, world.b.org, { email: viewerUser.email, role: "VIEWER" });
         expect((await acceptInvitation(viewer, token)).role).toBe("VIEWER");
 
-        for (const route of ["/api/admin/audit-logs", "/api/admin/audit-log"]) {
-          const response = await apiRequest(viewer, "GET", `${route}?limit=1`, { organizationId: world.b.org });
-          await expectStatus(response, 403, `GET ${route} as VIEWER`);
-          expect(await response.json()).toEqual({ error: "Workspace access denied" });
-        }
+        const response = await apiRequest(viewer, "GET", "/api/admin/audit-logs?limit=1", { organizationId: world.b.org });
+        await expectStatus(response, 403, "GET /api/admin/audit-logs as VIEWER");
+        expect(await response.json()).toEqual({ error: "Workspace access denied" });
         // Control: B (OWNER) still reads its own workspace's log.
         await expectStatus(await asB("GET", "/api/admin/audit-logs?limit=1", { organizationId: world.b.org }), 200, "GET as OWNER");
       } finally {
@@ -520,11 +495,9 @@ test.describe("SEC-11 cross-workspace verb matrix", () => {
 
   test(
     "SEC-11 FeatureFlag: a workspace OWNER who is not a platform admin cannot change global flags; the platform admin can",
-    { annotation: covers("/api/admin/feature-flags") },
+    { annotation: covers("/api/admin/feature-flags", "/api/admin/feature-flags/[id]") },
     async ({ playwright }, testInfo) => {
-      // Global flags are gated on platform admin (ADMIN_USER_IDS), never on
-      // workspace role (app/api/admin/feature-flags/route.ts, fixed on main by
-      // fix/admin-access-by-user-id). B owns workspace B and is still refused.
+      // Flags belong to the deployment: B owns workspace B and is still refused.
       const key = `e2e_sec11_${Date.now()}`;
       const create = await asB("POST", "/api/admin/feature-flags", { data: { key, name: "SEC-11 probe", enabled: false } });
       await expectStatus(create, 403, "POST /api/admin/feature-flags as workspace OWNER");
@@ -535,15 +508,16 @@ test.describe("SEC-11 cross-workspace verb matrix", () => {
       try {
         const created = await apiRequest(admin, "POST", "/api/admin/feature-flags", { data: { key, name: "SEC-11 probe", enabled: false } });
         await expectStatus(created, 201, "POST /api/admin/feature-flags as platform admin");
-        const flag = ((await created.json()) as { flag: { id: string; key: string; enabled: boolean } }).flag;
+        const { data: flag } = (await created.json()) as { data: { id: string } };
         expect(flag).toMatchObject({ key, enabled: false });
-        const toggled = await apiRequest(admin, "POST", "/api/admin/feature-flags", { data: { id: flag.id, enabled: true } });
+        const url = `/api/admin/feature-flags/${flag.id}`;
+        const toggled = await apiRequest(admin, "PATCH", url, { data: { enabled: true } });
         await expectStatus(toggled, 200, "toggle as platform admin");
-        expect(((await toggled.json()) as { flag: { enabled: boolean } }).flag.enabled).toBe(true);
+        expect(await toggled.json()).toMatchObject({ data: { enabled: true } });
         // B still cannot toggle or delete the existing flag.
-        await expectStatus(await asB("POST", "/api/admin/feature-flags", { data: { id: flag.id, enabled: false } }), 403, "toggle as OWNER");
-        await expectStatus(await asB("DELETE", `/api/admin/feature-flags?id=${flag.id}`), 403, "delete as OWNER");
-        await expectStatus(await apiRequest(admin, "DELETE", `/api/admin/feature-flags?id=${flag.id}`), 200, "delete as platform admin");
+        await expectStatus(await asB("PATCH", url, { data: { enabled: false } }), 403, "toggle as OWNER");
+        await expectStatus(await asB("DELETE", url), 403, "delete as OWNER");
+        await expectStatus(await apiRequest(admin, "DELETE", url), 204, "delete as platform admin");
       } finally {
         await admin.dispose();
       }
@@ -552,6 +526,29 @@ test.describe("SEC-11 cross-workspace verb matrix", () => {
 });
 
 test.describe("SEC-12 platform-admin gates (ADMIN_USER_IDS, not workspace role)", () => {
+  // Static mirror of the computed covers() argument below for scripts/e2e-coverage-check.mjs; keep in sync.
+  // @covers: /api/opt/experiments, /api/opt/experiments/[id]/variants, /api/opt/experiments/[id]/winner, /api/opt/variants/[id]/results, /api/opt/auto-actions/[id]
+  // @covers: /api/devtools/autonomy, /api/devtools/learning, /api/devtools/recommendations, /api/devtools/recommendations/[id], /api/devtools/recommendations/export, /api/federation/status, /api/admin/uptime
+  test("SEC-12 the agents and their experiments are out of reach of a workspace OWNER", async () => {
+    const calls: Array<[Method, string]> = [
+      ["POST", "/api/opt/experiments"],
+      ["POST", "/api/opt/experiments/1/variants"],
+      ["POST", "/api/opt/experiments/1/winner"],
+      ["POST", "/api/opt/variants/1/results"],
+      ["PATCH", "/api/opt/auto-actions/1"],
+      ["POST", "/api/devtools/autonomy"],
+      ["POST", "/api/devtools/learning"],
+      ["POST", "/api/devtools/recommendations"],
+      ["PATCH", "/api/devtools/recommendations/1"],
+      ["GET", "/api/devtools/recommendations/export"],
+      ["POST", "/api/federation/status"],
+      ["POST", "/api/admin/uptime"],
+    ];
+    for (const [method, url] of calls) {
+      await expectStatus(await asB(method, url, method === "GET" ? {} : { data: {} }), 403, `${method} ${url} as OWNER`);
+    }
+  });
+
   test(
     "SEC-12 /api/ai/explain is platform-admin only: anonymous 401, workspace OWNER 403, platform admin passes the gate",
     { annotation: covers("/api/ai/explain") },
@@ -560,8 +557,8 @@ test.describe("SEC-12 platform-admin gates (ADMIN_USER_IDS, not workspace role)"
       const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
       const admin = await platformAdminRequest(playwright, testInfo);
       try {
-        await expectStatus(await apiRequest(anonymous, "POST", "/api/ai/explain", { data: { recommendation_id: "x" } }), 401, "anonymous");
-        const owner = await asB("POST", "/api/ai/explain", { data: { recommendation_id: "x" } });
+        await expectStatus(await apiRequest(anonymous, "POST", "/api/ai/explain", { data: { recommendationId: "x" } }), 401, "anonymous");
+        const owner = await asB("POST", "/api/ai/explain", { data: { recommendationId: "x" } });
         await expectStatus(owner, 403, "workspace OWNER");
         // Past the gate an empty body is a validation error (no model call is made).
         await expectStatus(await apiRequest(admin, "POST", "/api/ai/explain", { data: {} }), 400, "platform admin, invalid body");
@@ -571,38 +568,17 @@ test.describe("SEC-12 platform-admin gates (ADMIN_USER_IDS, not workspace role)"
       }
     },
   );
-
-  test(
-    "SEC-12 /api/ai-optimizer/recommendations exposes only route and confidence",
-    { annotation: covers("/api/ai-optimizer/recommendations") },
-    async ({ playwright }, testInfo) => {
-      const baseURL = (testInfo.project.use.baseURL as string | undefined) ?? E2E_APP_URL;
-      const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
-      try {
-        const response = await apiRequest(anonymous, "GET", "/api/ai-optimizer/recommendations");
-        await expectStatus(response, 200, "GET /api/ai-optimizer/recommendations");
-        const body = (await response.json()) as { recommendations: Array<Record<string, unknown>> };
-        expect(Object.keys(body)).toEqual(["recommendations"]);
-        for (const entry of body.recommendations) {
-          expect(Object.keys(entry).sort()).toEqual(["confidence", "route"]);
-        }
-      } finally {
-        await anonymous.dispose();
-      }
-    },
-  );
 });
 
 test.describe("SEC-06 asking for another workspace explicitly is refused", () => {
   // Static mirror of the computed covers() argument below for scripts/e2e-coverage-check.mjs; keep in sync.
-  // @covers: /api/invoices, /api/clients, /api/invoices/templates, /api/invoices/export, /api/admin/audit-logs, /api/opt/experiments
+  // @covers: /api/invoices, /api/clients, /api/invoices/templates, /api/invoices/export, /api/admin/audit-logs
   const resources = [
     { route: "/api/invoices", url: "/api/invoices" },
     { route: "/api/clients", url: "/api/clients" },
     { route: "/api/invoices/templates", url: "/api/invoices/templates" },
     { route: "/api/invoices/export", url: "/api/invoices/export?format=csv" },
     { route: "/api/admin/audit-logs", url: "/api/admin/audit-logs" },
-    { route: "/api/opt/experiments", url: "/api/opt/experiments" },
   ];
   for (const { route, url } of resources) {
     test(`SEC-06 ${url} with x-organization-id or ?organizationId= of workspace A -> 403`, { annotation: covers(route) }, async () => {

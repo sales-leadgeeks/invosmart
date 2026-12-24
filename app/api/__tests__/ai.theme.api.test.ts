@@ -58,6 +58,15 @@ describe("POST /api/ai/theme-suggest", () => {
     expect((await response.json()).code).toBe("AI_ANSWER_INVALID");
   });
 
+  it("never passes on what the provider said when it failed", async () => {
+    mocks.create.mockRejectedValueOnce(new Error("Gemini API error 403: key AIza-secret"));
+    const response = await suggest({ mode: "light" });
+    expect(response.status).toBe(502);
+    const text = await response.text();
+    expect(JSON.parse(text).code).toBe("AI_UNAVAILABLE");
+    expect(text).not.toMatch(/Gemini|AIza/);
+  });
+
   it("says so when AI is not configured, and asks for a session and a valid mode", async () => {
     expect((await suggest({ mode: "sepia" })).status).toBe(400);
     vi.stubEnv("OPENAI_API_KEY", "");

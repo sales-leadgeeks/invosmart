@@ -98,6 +98,7 @@ export const E2E_SECRETS = {
   // Standard Webhooks secret: "whsec_" + base64.
   RESEND_WEBHOOK_SECRET: `whsec_${Buffer.from("e2e-resend-webhook-secret").toString("base64")}`,
   OPENAI_API_KEY: "sk-e2e",
+  POSTHOG_API_KEY: "phx_e2e",
   WHATSAPP_ACCESS_TOKEN: "e2e-whatsapp-token",
   WHATSAPP_APP_SECRET: "e2e-whatsapp-app-secret",
   WHATSAPP_VERIFY_TOKEN: "e2e-whatsapp-verify-token",
@@ -116,10 +117,7 @@ export const E2E_BLANK_ENV = {
   DISCORD_WEBHOOK_URL: "",
   SENTRY_DSN: "",
   NEXT_PUBLIC_SENTRY_DSN: "",
-  SENTRY_AUTH_TOKEN: "",
   SENTRY_ENV: "",
-  POSTHOG_API_KEY: "",
-  POSTHOG_PROJECT_ID: "",
   NEXT_PUBLIC_POSTHOG_KEY: "",
   CLOUDINARY_URL: "",
   FEDERATION_ENDPOINTS: "",
@@ -171,20 +169,17 @@ export const e2eAppEnv = (): Record<string, string> => ({
   // Read by the Stripe/Midtrans seams added in Step 6; ignored by the app until then.
   INVOSMART_E2E_PROVIDER_BASE_URL: E2E_STUB_URL,
   POSTHOG_API_HOST: `${E2E_STUB_URL}/posthog`,
+  POSTHOG_API_KEY: E2E_SECRETS.POSTHOG_API_KEY,
+  POSTHOG_PROJECT_ID: "1",
   UPTIME_MONITORED_ENDPOINTS: `${E2E_APP_URL}/api/health,${E2E_APP_URL}/api/invoices`,
   ENABLE_TELEMETRY: "false",
   NEXT_PUBLIC_ENABLE_TELEMETRY: "false",
   ENABLE_RECEIPTS: "true",
   ENABLE_RECEIPT_STAMPS: "true",
   ENABLE_AI_OPTIMIZER: "true",
-  ENABLE_AI_OPTIMIZER_LOCAL: "true",
-  ENABLE_AI_OPTIMIZER_GLOBAL: "true",
   ENABLE_AI_LEARNING: "true",
-  ENABLE_AI_GOVERNANCE: "true",
   ENABLE_AI_AUTONOMY: "true",
-  ENABLE_AI_ORCHESTRATION: "memory",
-  ENABLE_AI_FEDERATION: "false",
-  AI_SA_MAX_AUTOPUBLISH_PER_DAY: "1",
+  AI_SA_MAX_AUTOPUBLISH_PER_DAY: "10",
 });
 
 // Provider credentials and base URLs blanked in contract-only mode.
@@ -208,6 +203,8 @@ const PROVIDER_KEYS = [
   "OPENAI_BASE_URL",
   "INVOSMART_E2E_PROVIDER_BASE_URL",
   "POSTHOG_API_HOST",
+  "POSTHOG_API_KEY",
+  "POSTHOG_PROJECT_ID",
 ] as const;
 
 /**
