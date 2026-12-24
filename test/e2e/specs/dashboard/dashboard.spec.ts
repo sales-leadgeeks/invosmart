@@ -1,13 +1,9 @@
 // F11 Dashboard and insight: DSH-01..03 (plan .plans/e2e-scenarios.md, "F11 Dashboard and insight").
 //
 // Verified against the code:
-// - /app/dashboard (DashboardContent.tsx) is a client page: h1 "Dashboard
-//   invoice", one GET /api/invoices (take: 20, newest first; known limitation:
-//   only the newest 20 invoices are listed, no pagination, see INV-10), stat
-//   cards "Total pendapatan" (sum of PAID totals, id-ID IDR), "Invoice belum
-//   dibayar" (UNPAID count) and "Invoice overdue" (OVERDUE count), and filter
-//   radios with per-status counts (filterCounts). Empty list: "Belum ada
-//   invoice yang tersimpan".
+// - /app/dashboard (server page): h1 "Hello, <name>", tiles "Received this
+//   month" (payments), "Outstanding" (balance of open invoices), "Overdue" and
+//   "Drafts", the 8 newest invoices, and the overdue invoices to follow up.
 // - Auto-OVERDUE: GET /api/invoices/<id> turns a SENT/UNPAID invoice with a
 //   past dueAt into OVERDUE (isInvoiceOverdue); GET /api/invoices also runs
 //   markUserOverdueInvoices for the workspace.
@@ -24,13 +20,10 @@ const covers = (...routes: string[]) => routes.map((description) => ({ type: "co
 
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** DashboardStats/RevenueInsightView formatCurrency (id-ID, IDR, no fraction digits). */
-const idr = (amount: number) =>
-  new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
+/** Rupiah as formatMoney prints them. */
+const idr = (amount: number) => `Rp\u00a0${new Intl.NumberFormat("id-ID").format(amount)}`;
 
-const statValue = (page: Page, label: string) =>
-  page.locator("article").filter({ has: page.getByText(label, { exact: true }) }).locator("p").nth(1);
-const radioCount = (page: Page, name: string) => page.getByRole("radio", { name, exact: true }).locator("span").nth(1);
+const tile = (page: Page, label: string) => page.locator("dl section").filter({ has: page.getByRole("link", { name: label, exact: true }) });
 
 type RevenueInsight = {
   months: string[];
@@ -65,37 +58,28 @@ async function seedPaidAndOverdue(factory: IsolatedUser["factory"], api: Api) {
 
 test.describe("dashboard", () => {
   test(
-    "DSH-01 the dashboard shows the heading, Total pendapatan and counters for paid and auto-OVERDUE invoices",
+    "DSH-01 the dashboard shows money received, what is open and overdue, and the newest invoices",
     { tag: "@smoke", annotation: covers("/app/dashboard", "/api/invoices", "/api/invoices/[id]") },
     async ({ isolatedUser }) => {
       const { page, api, factory } = isolatedUser;
       const { paidA, paidB, late, revenue } = await seedPaidAndOverdue(factory, api);
 
       await page.goto("/app/dashboard");
-      await expect(page.getByRole("heading", { level: 1, name: "Dashboard invoice" })).toBeVisible();
-      await expect(statValue(page, "Total pendapatan")).toHaveText(idr(revenue));
-      await expect(statValue(page, "Invoice belum dibayar")).toHaveText("0");
-      await expect(statValue(page, "Invoice overdue")).toHaveText("1");
-
-      await expect(radioCount(page, "All")).toHaveText("3");
-      await expect(radioCount(page, "Paid")).toHaveText("2");
-      await expect(radioCount(page, "Overdue")).toHaveText("1");
-      await expect(radioCount(page, "Sent")).toHaveText("0");
-      await expect(radioCount(page, "Draft")).toHaveText("0");
-
+      await expect(page.getByRole("heading", { level: 1, name: /^Hello, / })).toBeVisible();
+      await expect(tile(page, "Received this month")).toContainText(idr(revenue));
+      await expect(tile(page, "Outstanding")).toContainText(idr(late.total));
+      await expect(tile(page, "Overdue")).toContainText(idr(late.total));
+      await expect(tile(page, "Overdue")).toContainText("Invoices: 1");
+      await expect(tile(page, "Drafts")).toContainText("0");
       for (const invoice of [paidA, paidB, late]) {
         await expect(page.getByRole("row").filter({ has: page.getByRole("link", { name: invoice.number }) })).toBeVisible();
       }
 
-      // Overdue filter lists only the auto-OVERDUE invoice.
-      await page.getByRole("radio", { name: "Overdue", exact: true }).click();
-      await expect(page.getByRole("radio", { name: "Overdue", exact: true })).toHaveAttribute("aria-checked", "true");
-      await expect(page.getByRole("row").filter({ has: page.getByRole("link", { name: late.number }) })).toBeVisible();
+      // The overdue tile leads to the auto-OVERDUE invoice only.
+      await tile(page, "Overdue").getByRole("link").click();
+      await expect(page).toHaveURL(/status=OVERDUE/);
+      await expect(page.getByRole("link", { name: late.number })).toBeVisible();
       await expect(page.getByRole("link", { name: paidA.number })).toHaveCount(0);
-
-      const body = (await (await api.get("/api/invoices")).json()) as { stats: Record<string, number>; filterCounts: Record<string, number> };
-      expect(body.stats).toEqual({ revenue, unpaid: 0, overdue: 1 });
-      expect(body.filterCounts).toMatchObject({ ALL: 3, PAID: 2, OVERDUE: 1, SENT: 0, DRAFT: 0, UNPAID: 0 });
     },
   );
 
@@ -127,14 +111,10 @@ test.describe("dashboard", () => {
       const { page, api } = isolatedUser;
 
       await page.goto("/app/dashboard");
-      await expect(page.getByRole("heading", { level: 1, name: "Dashboard invoice" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Belum ada invoice yang tersimpan" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Buat invoice baru" })).toBeVisible();
-      await expect(statValue(page, "Total pendapatan")).toHaveText(idr(0));
-      await expect(statValue(page, "Invoice belum dibayar")).toHaveText("0");
-      await expect(statValue(page, "Invoice overdue")).toHaveText("0");
-      await expect(radioCount(page, "All")).toHaveText("0");
-      await expect(page.getByText("Ups, dashboard kami lagi bermasalah")).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 1, name: /^Hello, / })).toBeVisible();
+      await expect(page.getByText("No invoices yet")).toBeVisible();
+      await expect(page.getByText("Nothing is overdue.")).toBeVisible();
+      for (const label of ["Received this month", "Outstanding", "Overdue"]) await expect(tile(page, label)).toContainText(idr(0));
 
       const insight = (await (await api.get("/api/insight/revenue")).json()) as RevenueInsight;
       expect(sum(insight.revenue) + sum(insight.paid) + sum(insight.overdue)).toBe(0);

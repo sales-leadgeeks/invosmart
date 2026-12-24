@@ -89,17 +89,19 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
             ))}
             <div className="absolute inset-0 flex" aria-hidden>
               {groups.map((group, index) => (
-                <div key={group.key} onPointerEnter={() => setActive(index)} className={cn("flex h-full min-w-0 flex-1 justify-center gap-0.5 rounded px-[8%]", index === active && "bg-overlay/8")}>
-                  {group.values.map((value, seriesIndex) => (
-                    <div key={series[seriesIndex]} className="relative h-full max-w-6 flex-1">
-                      {value === 0 ? null : (
-                        <span
-                          className={cn("absolute inset-x-0 min-h-px", SERIES_COLORS[seriesIndex], value > 0 ? "rounded-t" : "rounded-b")}
-                          style={{ bottom: `${Math.min(zero, position(value))}%`, height: `${Math.abs(position(value) - zero)}%` }}
-                        />
-                      )}
-                    </div>
-                  ))}
+                <div key={group.key} onPointerEnter={() => setActive(index)} className={cn("h-full min-w-0 flex-1 rounded", index === active && "bg-overlay/8")}>
+                  <div className="flex h-full justify-center gap-0.5 px-[8%]">
+                    {group.values.map((value, seriesIndex) => (
+                      <div key={series[seriesIndex]} className="relative h-full max-w-6 flex-1">
+                        {value === 0 ? null : (
+                          <span
+                            className={cn("absolute inset-x-0 min-h-px", SERIES_COLORS[seriesIndex], value > 0 ? "rounded-t" : "rounded-b")}
+                            style={{ bottom: `${Math.min(zero, position(value))}%`, height: `${Math.abs(position(value) - zero)}%` }}
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>

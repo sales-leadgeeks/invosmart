@@ -54,7 +54,7 @@ test.describe("reports", () => {
       await page.goto("/app/reports?report=profit");
       const total = page.getByRole("row", { name: /^Total/ });
       await expect(total).toContainText("-Rp 250.000");
-      await page.getByLabel("Income").selectOption("invoiced");
+      await page.getByLabel("Income", { exact: true }).selectOption("invoiced");
       await expect(total).toContainText("Rp 750.000");
       await expect(page.getByText("Expenses by category")).toBeVisible();
 
