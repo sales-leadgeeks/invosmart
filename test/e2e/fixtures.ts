@@ -137,8 +137,8 @@ export type Stub = {
   url: string;
   /** Requests the stub recorded since the test started, optionally by path prefix. */
   requests(pathPrefix?: string): Promise<StubRequest[]>;
-  /** Force the next `count` calls under `target` to answer `status` or `fixture`. */
-  force(rule: { target: string; status?: number; fixture?: string; count?: number }): Promise<void>;
+  /** Force the next `count` calls under `target` to answer `status`, `fixture`, or the completion `content`. */
+  force(rule: { target: string; status?: number; fixture?: string; content?: unknown; count?: number }): Promise<void>;
   reset(): Promise<void>;
 };
 

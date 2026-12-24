@@ -273,6 +273,8 @@ How invoice status changes (`lib/invoices/ledger.ts`, `lib/invoices/service.ts`)
 | `InvoiceReminderDelivery` | One row per channel, processed by `/api/cron/reminder-delivery`. `deliveredAt` and a later `FAILED` come from the provider's webhook; `redrives` counts "Send again". | `@@unique([occurrenceId, channel])` | Via occurrence | `InvoiceReminderDeliveryStatus`: `PENDING`, `PROCESSING`, `RETRY`, `SENT`, `FAILED`, `SKIPPED` |
 
 | `Notification` | An event for one member. The text is made from `type` and `data` in the reader's language. Kept 90 days. | `@@unique([userId, key])`: publishing an event twice notifies once. | Workspace + `userId` | read or unread, by `readAt` |
+| `AssistantMessage` | One question or answer of a member's conversation with the assistant. Clearing it erases the text and sets `clearedAt`; the row still counts for the daily limit. Kept 90 days. | Has at most one `AssistantAction`. | Workspace + `userId` | — |
+| `AssistantAction` | A change the assistant proposed: `kind`, the checked `input`, and the `facts` shown to the member. Expires after 15 minutes. | `messageId` is unique. | Through its message | `PENDING` → `RUNNING` → `DONE` / `FAILED`, or `DISMISSED` |
 | `WebhookEndpoint` | A customer's URL with its subscribed events and encrypted signing secrets (the previous one for 24 hours after a rotation). | Has deliveries. | Workspace | `enabled`, `disabledReason` (`failing`, `gone`) |
 | `WebhookDelivery` | The outbox: written in the transaction of the change, sent by `/api/cron/webhooks`. Kept 90 days once finished. | `@@unique([endpointId, eventId])` | Via endpoint | `WebhookDeliveryStatus`: `PENDING`, `SUCCEEDED`, `FAILED` |
 

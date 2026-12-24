@@ -30,6 +30,7 @@ export const closeInTransaction = async (tx: DbTx, organizationId: string, now: 
   await tx.invoiceReminderRule.deleteMany({ where });
   await tx.workspaceInvitation.deleteMany({ where });
   await tx.notification.deleteMany({ where });
+  await tx.assistantMessage.deleteMany({ where });
   await tx.recurringInvoice.deleteMany({ where });
   await tx.quote.deleteMany({ where });
   await tx.invoiceTemplate.deleteMany({ where });
@@ -117,6 +118,7 @@ export const deleteAccount = async (db: Db, actor: DeletingActor, confirm: strin
       await tx.apiKey.updateMany({ where: { createdById: userId, revokedAt: null }, data: { revokedAt: now } });
       await tx.workspaceInvitation.deleteMany({ where: { invitedById: userId, acceptedAt: null } });
       await tx.notification.deleteMany({ where: { userId } });
+      await tx.assistantMessage.deleteMany({ where: { userId } });
       await tx.accountToken.deleteMany({ where: { userId } });
       await tx.recoveryCode.deleteMany({ where: { userId } });
       await tx.user.update({

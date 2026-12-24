@@ -226,8 +226,8 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 ## AI: Gemini and OpenAI
 
 - **Code**: `lib/ai.ts`, used by `/api/invoices/ai`, `/api/receipts/ai-scan`,
-  `/api/ai/invoice-insight`, `/api/ai/theme-suggest`, `/api/ai/explain` and
-  `lib/ai/*`.
+  `/api/ai/invoice-insight`, `/api/ai/theme-suggest`, `/api/ai/explain`,
+  `/api/assistant` (`lib/assistant/`) and `lib/ai/*`.
 - **Env**: `GEMINI_API_KEY`, `OPENAI_API_KEY`, `OPENAI_BASE_URL` (optional,
   for an OpenAI-compatible API), `AI_REQUEST_TIMEOUT_MS` (optional, default
   20000). Both providers are called over REST; no SDK is installed.
@@ -243,7 +243,9 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   (`502`) or `AI_ANSWER_INVALID` (`422`) and never a made-up result. The pages
   say so and stay usable without AI.
 - **Limits**: the AI session routes allow 20 calls per minute per user and
-  bucket (`lib/rate-limit.ts`). Each provider call is aborted after
+  bucket (`lib/rate-limit.ts`), the assistant 10, with
+  `AI_ASSISTANT_DAILY_LIMIT` questions a day per workspace. A question takes up
+  to 6 calls. Each provider call is aborted after
   `AI_REQUEST_TIMEOUT_MS`, so a failed-over request can take up to twice that.
 
 ## Upstash Redis / Vercel KV

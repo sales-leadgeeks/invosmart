@@ -168,6 +168,7 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | **Workspaces & team** | `/api/workspaces/*` (settings, tax rates, webhooks, members, invitations, API keys, notifications, reminder rules), `/api/workspace-invitations/[token]/accept` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md) |
 | **Customer API v1** | `/api/v1/*` (invoices, clients, payments, quotes, templates, recurring invoices, reminders), `/api/openapi.json` | [docs/API.md](./docs/API.md) |
 | **Receipts** | `/api/receipts/*` | |
+| **Assistant** | `/api/assistant` (ask, clear), `/api/assistant/actions/[id]` (confirm, cancel) | [SECURITY.md](./SECURITY.md#ai-assistant) |
 | **AI / optimizer** | `/api/ai/*`, `/api/ai-optimizer/*`, `/api/opt/*`, `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
 | **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*`, `/api/dev/perf/summary` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |
 | **Reminders & notifications** | `/api/reminders/*` (deliveries, retry), `/api/notifications/*` (own list, unread count, preferences) | [docs/runbooks/reminder-delivery.md](./docs/runbooks/reminder-delivery.md) |

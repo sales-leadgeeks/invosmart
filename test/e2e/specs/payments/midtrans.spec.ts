@@ -325,7 +325,7 @@ test.describe("payments: Midtrans notification rules", () => {
       for (const url of ["/api/payments/midtrans/create", "/api/payments/stripe/create-session"]) {
         const response = await api.post(url, { data: { invoiceId: invoice.id } });
         expect(response.status(), url).toBe(409);
-        expect(await response.json()).toEqual({ error: "Invoice is already paid" });
+        expect(await response.json()).toEqual({ error: "Invoice is already paid", code: "INVOICE_ALREADY_PAID" });
       }
 
       // A new settlement (different provider transaction) for the settled attempt.
@@ -395,7 +395,7 @@ test.describe("payments: Midtrans notification rules", () => {
       const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: [{ name: "E2E design", qty: 3, price: 120 }] });
       const response = await api.post("/api/payments/midtrans/create", { data: { invoiceId: invoice.id } });
       expect(response.status()).toBe(422);
-      expect(await response.json()).toEqual({ error: "Midtrans only supports IDR invoices" });
+      expect(await response.json()).toEqual({ error: "Midtrans only supports IDR invoices", code: "PAYMENT_CURRENCY_UNSUPPORTED" });
       expect(snapTransactionRequests(await stub.requests())).toHaveLength(0);
     },
   );

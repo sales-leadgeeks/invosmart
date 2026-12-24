@@ -97,7 +97,8 @@
     "webhooks": "Webhook",
     "reminders": "Pengingat",
     "expenses": "Pengeluaran",
-    "reports": "Laporan"
+    "reports": "Laporan",
+    "assistant": "Asisten"
   },
   "settings": {
     "language": {
@@ -433,7 +434,11 @@
     "OWNER_ROLE_FIXED": "Peran pemilik tidak dapat diubah. Alihkan kepemilikannya lebih dulu.",
     "INVITATION_OTHER_EMAIL": "Undangan ini untuk alamat email lain. Masuk dengan alamat itu.",
     "INVITATION_USED": "Undangan ini sudah dipakai.",
-    "INVITATION_EXPIRED": "Undangan ini sudah kedaluwarsa atau ditarik. Minta undangan baru."
+    "INVITATION_EXPIRED": "Undangan ini sudah kedaluwarsa atau ditarik. Minta undangan baru.",
+    "ASSISTANT_LIMIT_REACHED": "Workspace ini sudah memakai jatah pertanyaannya hari ini. Coba lagi besok.",
+    "ASSISTANT_PROPOSAL_STALE": "Invoice ini berubah setelah usulan disiapkan. Tanyakan lagi untuk mendapat usulan baru.",
+    "ASSISTANT_ACTION_NOT_FOUND": "Usulan ini sudah tidak ada.",
+    "INTERNAL_ERROR": "Terjadi kesalahan. Silakan coba lagi."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -1847,5 +1852,61 @@
     "deleteConfirm": "Hapus akun Anda?",
     "deleteCloses": "Workspace ini ikut ditutup: {names}. Invoice yang sudah terbit, pembayaran, dan pengeluaran disimpan terkunci selama {years} tahun, lalu dihapus.",
     "deleteBlocked": "Anda memiliki workspace yang dipakai orang lain: {names}. Alihkan atau tutup lebih dulu."
+  },
+  "assistant": {
+    "title": "Asisten",
+    "description": "Tanyakan tentang invoice, klien, penawaran, dan pengeluaran Anda. Asisten bisa menyiapkan perubahan, dan tidak ada yang terjadi sebelum Anda mengonfirmasi.",
+    "notConfigured": "Asisten membutuhkan penyedia AI, dan belum ada yang diatur di server ini.",
+    "empty": "Apa yang ingin Anda ketahui?",
+    "suggestions": {
+      "overdue": "Klien mana yang terlambat membayar?",
+      "month": "Berapa uang yang saya terima bulan ini?",
+      "expected": "Pembayaran apa yang bisa saya harapkan beberapa minggu ke depan?",
+      "draft": "Siapkan sebuah invoice"
+    },
+    "label": "Pesan Anda",
+    "placeholder": "Ajukan pertanyaan",
+    "send": "Kirim",
+    "thinking": "Sedang mencari",
+    "you": "Anda",
+    "assistant": "Asisten",
+    "proposal": "Saya sudah menyiapkan ini. Periksa, lalu konfirmasi atau batalkan.",
+    "hint": "Jawaban bisa salah. Periksa angka penting di laporan Anda. Pertanyaan Anda dan data yang diperlukan untuk menjawabnya dikirim ke penyedia AI.",
+    "clear": "Hapus percakapan",
+    "clearTitle": "Hapus percakapan ini?",
+    "clearDescription": "Pesan Anda dan jawabannya dihapus. Invoice dan klien tidak berubah.",
+    "cleared": "Percakapan dihapus",
+    "confirm": "Konfirmasi",
+    "cancel": "Batalkan",
+    "open": "Buka",
+    "kinds": {
+      "create_invoice_draft": "Draf invoice baru",
+      "send_invoice": "Kirim invoice lewat email",
+      "record_payment": "Catat pembayaran",
+      "create_client": "Klien baru"
+    },
+    "facts": {
+      "client": "Klien",
+      "company": "Perusahaan",
+      "email": "Email",
+      "phone": "Telepon",
+      "invoice": "Invoice",
+      "items": "Item",
+      "subtotal": "Subtotal",
+      "tax": "Pajak",
+      "total": "Total",
+      "amount": "Jumlah",
+      "method": "Metode",
+      "date": "Tanggal",
+      "dueOn": "Jatuh tempo",
+      "notes": "Catatan"
+    },
+    "status": {
+      "RUNNING": "Sedang diproses",
+      "DONE": "Selesai",
+      "FAILED": "Tidak dijalankan",
+      "DISMISSED": "Dibatalkan",
+      "EXPIRED": "Kedaluwarsa. Tanyakan lagi untuk mendapat usulan baru."
+    }
   }
 }

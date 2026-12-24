@@ -72,6 +72,12 @@ test("emails can be read and cleared per recipient", async () => {
   assert.deepEqual(await inbox("b@x.test"), ["B"]);
 });
 
+test("a scripted conversation: answers come in the order they were queued", async () => {
+  const ask = async () => (await (await post("/openai/v1/chat/completions", { messages: [{ role: "user", content: "x" }] })).json()).choices[0].message.content;
+  for (const content of [{ tool: "a", args: {} }, "plain"]) await post("/__fixtures", { target: "/openai", content });
+  assert.deepEqual([JSON.parse(await ask()), await ask()], [{ tool: "a", args: {} }, "plain"]);
+});
+
 test("resend and posthog", async () => {
   assert.ok((await (await post("/resend/emails")).json()).id);
   assert.deepEqual(await (await post("/posthog/capture/")).json(), {});

@@ -53,6 +53,7 @@ model User {
   notifications      Notification[]
   accountTokens      AccountToken[]
   recoveryCodes      RecoveryCode[]
+  assistantMessages  AssistantMessage[]
 }
 
 enum AccountTokenPurpose {
@@ -134,11 +135,62 @@ model Organization {
   apiKeys               ApiKey[]
   notifications         Notification[]
   webhookEndpoints      WebhookEndpoint[]
+  assistantMessages     AssistantMessage[]
   expenseCategories     ExpenseCategory[]
   expenses              Expense[]
 
   @@index([createdAt])
   @@index([closedAt])
+}
+
+/// One message between a member and the assistant (lib/assistant).
+model AssistantMessage {
+  id             String    @id @default(cuid())
+  organizationId String
+  userId         String
+  /// "user" or "assistant".
+  role           String
+  content        String
+  /// Cleared by the member: the text is gone, the row still counts for the daily limit.
+  clearedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action       AssistantAction?
+
+  @@index([organizationId, userId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([createdAt])
+}
+
+enum AssistantActionStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  DISMISSED
+}
+
+/// A change the assistant proposes. It runs once, after the member confirms it.
+model AssistantAction {
+  id        String                @id @default(cuid())
+  messageId String                @unique
+  /// A key of ACTIONS in lib/assistant/actions.ts.
+  kind      String
+  /// Checked and resolved by the server; what will be run.
+  input     Json
+  /// What the member sees before confirming: [{ label, value }].
+  facts     Json
+  status    AssistantActionStatus @default(PENDING)
+  /// Where the result is.
+  href      String?
+  errorCode String?
+  expiresAt DateTime
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  message AssistantMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
 /// One event for one member (lib/notifications). Text is made from `type` and
