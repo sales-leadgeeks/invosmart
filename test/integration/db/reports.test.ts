@@ -126,7 +126,7 @@ describe("REP-INT-02 revenue by client", () => {
 describe("REP-INT-03 tax", () => {
   it("adds up tax by name and rate on the invoice date, takes back credit notes, and lists input tax apart", async () => {
     const w = await workspace();
-    const half: TaxRef = { name: "PPh", rateBps: 250 };
+    const half: TaxRef = { name: "PPnBM", rateBps: 250 };
     const first = await w.invoice({ price: 100_000, taxes: [PPN], issued: "2026-01-31" });
     await w.invoice({ price: 200_005, taxes: [PPN, half], issued: "2026-01-01" });
     await w.invoice({ price: 400_000, taxes: [PPN], issued: "2026-02-01" });
@@ -145,7 +145,7 @@ describe("REP-INT-03 tax", () => {
     const report = await taxReport(db, w.scope(), { from: "2026-01-01", to: "2026-01-31" });
     expect(report.output).toEqual([
       { name: "PPN", rateBps: 1_100, base: 300_005, tax: 11_000 + 22_001, creditedBase: 50_000, creditedTax: 5_500 },
-      { name: "PPh", rateBps: 250, base: 200_005, tax: 5_000, creditedBase: 0, creditedTax: 0 },
+      { name: "PPnBM", rateBps: 250, base: 200_005, tax: 5_000, creditedBase: 0, creditedTax: 0 },
       { name: "Tax", rateBps: 1_000, base: 50_000, tax: 5_000, creditedBase: 0, creditedTax: 0 },
     ]);
     expect(report.input).toEqual([{ category: { id: expect.any(String), key: "supplies", name: null }, expenses: 1, amount: 111_000, tax: 11_000 }]);
