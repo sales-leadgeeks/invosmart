@@ -2,19 +2,18 @@
 
 import { Check, ChevronsUpDown, CircleHelp, LogOut, Menu, Plus, ShieldCheck, UserRound, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
-import { useToast } from "@/context/ToastContext";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
-import { csrfFetch } from "@/lib/security/csrf-client";
 
 import { activeHref, MOBILE_TABS, NAV_SECTIONS, type NavItem } from "./navigation";
+import { useSwitchWorkspace } from "./useSwitchWorkspace";
 import { useWorkspace } from "./WorkspaceContext";
 
 const useVisibleSections = () => {
@@ -60,23 +59,7 @@ const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
 const WorkspaceSwitcher = () => {
   const { t } = useTranslation();
   const { workspace, workspaces } = useWorkspace();
-  const { notify } = useToast();
-  const router = useRouter();
-
-  const switchTo = async (organizationId: string) => {
-    const response = await csrfFetch("/api/workspaces/switch", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ organizationId }),
-    }).catch(() => null);
-    if (!response?.ok) {
-      notify({ title: t("nav.switchWorkspaceFailed"), variant: "error" });
-      return;
-    }
-    router.push("/app/dashboard");
-    router.refresh();
-  };
-
+  const switchTo = useSwitchWorkspace();
   return (
     <Popover
       label={t("nav.switchWorkspace")}

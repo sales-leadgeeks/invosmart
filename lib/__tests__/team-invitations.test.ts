@@ -1,96 +1,29 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  consumeInvitationToken,
-  createInvitationToken,
-  hashInvitationToken,
-  isInvitationTokenValid,
-  verifyInvitationToken,
-} from "@/lib/team/invitations";
+import { createInvitationToken, hashInvitationToken, invitationProblem } from "@/lib/team/invitations";
 
-describe("team invitation token helpers", () => {
-  const now = new Date("2026-08-13T00:00:00.000Z");
+const now = new Date("2026-08-13T00:00:00.000Z");
 
-  it("generates a URL-safe token, persisted digest, and expiry", () => {
-    const generated = createInvitationToken({ now, ttlMs: 60_000 });
-
-    expect(generated.token).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(generated.token.length).toBeGreaterThanOrEqual(40);
-    expect(generated.tokenHash).toBe(hashInvitationToken(generated.token));
-    expect(generated.expiresAt.toISOString()).toBe("2026-08-13T00:01:00.000Z");
-    expect(generated.createdAt).not.toBe(now);
+describe("team invitations", () => {
+  it("makes a random token for the link and a digest and expiry to store", () => {
+    const { token, tokenHash, expiresAt } = createInvitationToken(now);
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(tokenHash).toBe(hashInvitationToken(token));
+    expect(tokenHash).not.toContain(token);
+    expect(expiresAt.toISOString()).toBe("2026-08-20T00:00:00.000Z");
+    expect(createInvitationToken(now).token).not.toBe(token);
   });
 
-  it("accepts an unused token before expiry and rejects a mismatch", () => {
-    const generated = createInvitationToken({ now, ttlMs: 60_000 });
-    const record = { tokenHash: generated.tokenHash, expiresAt: generated.expiresAt };
+  it("is only usable by the invited address, once, until it expires or is withdrawn", () => {
+    const invitation = { email: "ari@studio.test", expiresAt: new Date(now.getTime() + 1), acceptedAt: null, revokedAt: null };
+    const code = (changes: Partial<typeof invitation> | null, email = "Ari@Studio.test") =>
+      invitationProblem(changes && { ...invitation, ...changes }, email, now)?.code ?? null;
 
-    expect(verifyInvitationToken(generated.token, record, { now })).toEqual({
-      ok: true,
-      valid: true,
-      reason: "valid",
-    });
-    expect(isInvitationTokenValid(generated.token, record, { now })).toBe(true);
-    expect(verifyInvitationToken(`${generated.token}x`, record, { now })).toEqual({
-      ok: false,
-      valid: false,
-      reason: "mismatch",
-    });
-  });
-
-  it("enforces exact expiry and already-used state", () => {
-    const generated = createInvitationToken({ now, ttlMs: 60_000 });
-    const record = { tokenHash: generated.tokenHash, expiresAt: generated.expiresAt };
-
-    expect(verifyInvitationToken(generated.token, record, { now: generated.expiresAt })).toEqual({
-      ok: false,
-      valid: false,
-      reason: "expired",
-    });
-    expect(
-      verifyInvitationToken(generated.token, { ...record, usedAt: now }, { now }),
-    ).toEqual({
-      ok: false,
-      valid: false,
-      reason: "already-used",
-    });
-  });
-
-  it("returns a consumed copy without mutating the persisted record", () => {
-    const generated = createInvitationToken({ now, ttlMs: 60_000 });
-    const record = { tokenHash: generated.tokenHash, expiresAt: generated.expiresAt };
-    const consumed = consumeInvitationToken(generated.token, record, { now });
-
-    expect(consumed.ok).toBe(true);
-    if (!consumed.ok) return;
-    expect(consumed.record.usedAt).toEqual(now);
-    expect(consumed.record.consumedAt).toEqual(now);
-    expect(record).toEqual({ tokenHash: generated.tokenHash, expiresAt: generated.expiresAt });
-    expect(verifyInvitationToken(generated.token, consumed.record, { now })).toEqual({
-      ok: false,
-      valid: false,
-      reason: "already-used",
-    });
-  });
-
-  it("fails closed for malformed records and invalid generation options", () => {
-    expect(
-      verifyInvitationToken(
-        "token",
-        { tokenHash: "not-a-digest", expiresAt: new Date(now.getTime() + 60_000) },
-        { now },
-      ),
-    ).toEqual({
-      ok: false,
-      valid: false,
-      reason: "mismatch",
-    });
-    expect(verifyInvitationToken("", { tokenHash: "", expiresAt: now }, { now })).toEqual({
-      ok: false,
-      valid: false,
-      reason: "empty-token",
-    });
-    expect(() => createInvitationToken({ bytes: 8 })).toThrow(RangeError);
-    expect(() => createInvitationToken({ ttlMs: 0 })).toThrow(RangeError);
+    expect(code({})).toBeNull();
+    expect(code(null)).toBe("INVITATION_NOT_FOUND");
+    expect(code({}, "eve@studio.test")).toBe("INVITATION_OTHER_ACCOUNT");
+    expect(code({ acceptedAt: now } as never)).toBe("INVITATION_USED");
+    expect(code({ revokedAt: now } as never)).toBe("INVITATION_REVOKED");
+    expect(code({ expiresAt: now })).toBe("INVITATION_EXPIRED");
   });
 });

@@ -1,105 +1,52 @@
-import { getServerSession } from "next-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { authOptions } from "@/server/auth";
-import { db } from "@/lib/db";
-import {
-  hasWorkspacePermission,
-  resolveWorkspaceContext,
-} from "@/lib/workspaces";
-import { createInvitationToken } from "@/lib/team/invitations";
+import { readJson, workspaceRoute } from "@/lib/api/workspace-route";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { db } from "@/lib/db";
+import { DomainError } from "@/lib/errors";
+import { EmailSchema } from "@/lib/schemas";
+import { createInvitationToken } from "@/lib/team/invitations";
 
-const invitationSchema = z.object({
-  email: z.string().trim().email().transform((value) => value.toLowerCase()),
-  role: z.enum(["ADMIN", "MEMBER", "VIEWER"]).default("MEMBER"),
-});
+const InvitationSchema = z.object({ email: EmailSchema, role: z.enum(["ADMIN", "MEMBER", "VIEWER"]).default("MEMBER") });
 
-type RouteContext = { params: Promise<{ id: string }> };
+type Params = { id: string };
 
-const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-const notFound = () => NextResponse.json({ error: "Workspace not found" }, { status: 404 });
-const forbidden = () => NextResponse.json({ error: "Workspace member management denied" }, { status: 403 });
+const invitationFields = { id: true, email: true, role: true, expiresAt: true, acceptedAt: true, revokedAt: true, createdAt: true } as const;
 
-const getContext = async (userId: string, organizationId: string) => {
-  const context = await resolveWorkspaceContext(userId, organizationId);
-  if (!context || context.organizationId !== organizationId) return null;
-  if (!hasWorkspacePermission(context.role, "manage_members")) return "forbidden" as const;
-  return context;
-};
+export const GET = workspaceRoute<Params>({ permission: "manage_members", bucket: "team", workspaceParam: "id" }, async ({ params }) =>
+  NextResponse.json({
+    data: await db.workspaceInvitation.findMany({ where: { organizationId: params.id }, orderBy: { createdAt: "desc" }, select: invitationFields }),
+  }),
+);
 
-export async function GET(_request: NextRequest, { params }: RouteContext) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return unauthorized();
-  const { id } = await params;
-  const context = await getContext(session.user.id, id);
-  if (context === "forbidden") return forbidden();
-  if (!context) return notFound();
-
-  const invitations = await db.workspaceInvitation.findMany({
-    where: { organizationId: id },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      email: true,
-      role: true,
-      expiresAt: true,
-      acceptedAt: true,
-      revokedAt: true,
-      createdAt: true,
-    },
-  });
-  return NextResponse.json({ data: invitations });
-}
-
-export async function POST(request: NextRequest, { params }: RouteContext) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return unauthorized();
-  const { id } = await params;
-  const context = await getContext(session.user.id, id);
-  if (context === "forbidden") return forbidden();
-  if (!context) return notFound();
-
-  const parsed = invitationSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  if (context.role === "ADMIN" && parsed.data.role === "ADMIN") {
-    return NextResponse.json({ error: "Only an owner can invite workspace administrators" }, { status: 403 });
+export const POST = workspaceRoute<Params>({ permission: "manage_members", bucket: "team", workspaceParam: "id" }, async ({ request, params, actor }) => {
+  const { email, role } = await readJson(request, InvitationSchema);
+  if (role === "ADMIN" && !(await db.membership.findFirst({ where: { organizationId: params.id, userId: actor.userId, role: "OWNER" } }))) {
+    throw new DomainError("ADMIN_NEEDS_OWNER", "Only an owner can make someone an admin", 403);
+  }
+  if (await db.membership.findFirst({ where: { organizationId: params.id, user: { email } } })) {
+    throw new DomainError("ALREADY_MEMBER", "This person is already a member", 409, "email");
+  }
+  const open = { organizationId: params.id, email, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } };
+  if (await db.workspaceInvitation.findFirst({ where: open })) {
+    throw new DomainError("INVITATION_EXISTS", "An active invitation already exists for this email", 409, "email");
   }
 
-  const existingMember = await db.membership.findUnique({
-    where: { organizationId_userId: { organizationId: id, userId: session.user.id } },
-  });
-  if (!existingMember) return notFound();
-
-  const pending = await db.workspaceInvitation.findFirst({
-    where: { organizationId: id, email: parsed.data.email, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
-  });
-  if (pending) return NextResponse.json({ error: "An active invitation already exists for this email" }, { status: 409 });
-
-  const generated = createInvitationToken();
+  const { token, ...stored } = createInvitationToken();
   const invitation = await db.workspaceInvitation.create({
-    data: {
-      organizationId: id,
-      email: parsed.data.email,
-      role: parsed.data.role,
-      tokenHash: generated.tokenHash,
-      expiresAt: generated.expiresAt,
-      invitedById: session.user.id,
-    },
-    select: { id: true, email: true, role: true, expiresAt: true, createdAt: true },
+    data: { organizationId: params.id, email, role, invitedById: actor.userId, ...stored },
+    select: invitationFields,
   });
-
   void logAuditEvent({
-    tenantId: id,
-    userId: session.user.id,
+    tenantId: params.id,
+    userId: actor.userId,
     action: "WORKSPACE_INVITATION_CREATE",
     entity: "WorkspaceInvitation",
     entityId: invitation.id,
-    details: { email: invitation.email, role: invitation.role },
+    details: { email, role },
+    ipAddress: actor.ipAddress,
   });
-
-  // The raw token is returned exactly once to the trusted caller. A delivery
-  // adapter can use it to build the email link without persisting it.
-  return NextResponse.json({ data: invitation, token: generated.token }, { status: 201 });
-}
+  // The only time the token leaves the server; whoever invites sends the link.
+  return NextResponse.json({ data: invitation, token }, { status: 201 });
+});
