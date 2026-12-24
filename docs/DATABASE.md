@@ -140,6 +140,23 @@ The additive API credential migration is located at:
 private credential. Prefix lookup, scopes, expiry, revocation, and last-use
 timestamps support the versioned customer API without exposing raw secrets.
 
+### 3.7 Money migration
+
+`20261224100000_money_minor_units` (expand step of [ADR 017](./adr/017-money-in-minor-units.md)) adds `BIGINT` columns in minor units next to the old `Int` columns, converts every existing row, and installs the `money_sync` triggers that keep both sets equal, whichever release writes. The old columns are `@ignore`d in `schema.prisma`.
+
+`20261224130000_invoice_ledger` adds a manual `Payment` row for every invoice that was marked paid by hand, so that `Invoice.paidMinor` equals its payments.
+
+**Contract step, in a later release** once no deployment of the previous one can be rolled back to: drop the triggers, the functions `money_sync*`, `money_factor`, `money_to_legacy` and `money_scale_items`, and the columns marked `@ignore` (`subtotal`, `tax`, `total`, `items`, `paidAmount`, `refundedAmount`, `amount`).
+
+### 3.8 Numbering, taxes and schedules
+
+| Migration | What it adds |
+|---|---|
+| `20261224110000_number_sequences` | `NumberSequence`, seeded with the highest number in use per workspace and month; `Organization.timeZone`; receipt numbers unique per workspace |
+| `20261224120000_workspace_tax` | `TaxRate` and the workspace's business details; tax, discount and inclusive columns on invoices and templates. Existing workspaces get the 10% "Tax" they were charging as their default; existing invoices keep their amounts and get matching tax lines |
+| `20261224130000_invoice_ledger` | `CreditNote`, `InvoiceEvent`, `Invoice.paidMinor`/`creditedMinor`/`voidedAt`, the status `VOID` |
+| `20261224140000_recurring_invoices` | `RecurringInvoice` and the link from an invoice to its occurrence |
+
 ---
 
 ## 4. Data Model
@@ -150,13 +167,13 @@ timestamps support the versioned customer API without exposing raw secrets.
 
 | Ownership | Meaning | Models |
 |---|---|---|
-| **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey` |
+| **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey`, `TaxRate`, `RecurringInvoice` |
 | **Workspace with legacy user fallback** | `organizationId` is **nullable** (`onDelete: SetNull`) and `userId` is required. While `WORKSPACE_AUTH_MODE=compat`, rows with no organization are scoped to their `userId` (the `LEGACY` role in `lib/workspaces.ts`). Under `enforce`, only membership grants access. | `Invoice`, `Client`, `InvoiceTemplate` |
-| **Inherited from parent** | No ownership column of their own. Access follows the parent row, and they are deleted with it (`onDelete: Cascade`). | `Payment`, `PaymentAttempt`, `PaymentEvent` (via `Invoice`); `Receipt`, `ReceiptAuditLog` (via `Payment`); `InvoiceReminderDelivery` (via `InvoiceReminderOccurrence`) |
+| **Inherited from parent** | No ownership column of their own. Access follows the parent row, and they are deleted with it (`onDelete: Cascade`). | `Payment`, `PaymentAttempt`, `PaymentEvent`, `CreditNote`, `InvoiceEvent` (via `Invoice`); `Receipt`, `ReceiptAuditLog` (via `Payment`); `InvoiceReminderDelivery` (via `InvoiceReminderOccurrence`) |
 | **Tenant-tagged, no FK** | A free-form tenant string or nullable `organizationId` without a foreign key. Readers must filter on it. | `AuditLog.tenantId`, `ContentExperiment`, `AiAutoAction`, `GlobalContentSignal`, `FederationMetrics.tenantId`, `FederationInboundEvent.tenantId` |
-| **Global / platform** | Not tenant data. Only platform admins can read or change it (see [WORKSPACE_RBAC.md](./WORKSPACE_RBAC.md#platform-administrators)). | `User` (identity), `FeatureFlag`, `UptimeCheck`, `CronLease`, `AutonomyLoopState`, `OptimizationLog`, `ExplanationLog`, `LearningProfile`, `AgentEventLog`, `AgentPriority`, `RecoveryLog` |
+| **Global / platform** | Not tenant data. Only platform admins can read or change it (see [WORKSPACE_RBAC.md](./WORKSPACE_RBAC.md#platform-administrators)). | `User` (identity), `FeatureFlag`, `UptimeCheck`, `CronLease`, `NumberSequence` (keyed by workspace id), `AutonomyLoopState`, `OptimizationLog`, `ExplanationLog`, `LearningProfile`, `AgentEventLog`, `AgentPriority`, `RecoveryLog` |
 
-Money columns (`subtotal`, `tax`, `total`, `amount`, `paidAmount`, `refundedAmount`) are integers in the currency's major unit (IDR has no minor unit). The currency is stored next to them, and the default is `IDR`.
+Money is a `BIGINT` in the currency's minor unit (USD 10.50 is `1050`, Rp 150.000 is `150000`), in columns ending in `Minor`. The currency is stored next to it. Prisma exposes the fields without the suffix, as numbers ([ADR 017](./adr/017-money-in-minor-units.md)).
 
 ### 4.2 Core business ERD
 
@@ -180,6 +197,11 @@ erDiagram
     Invoice ||--o{ Payment : "ledger"
     PaymentAttempt |o--o{ Payment : "settles"
     Payment ||--o{ Receipt : "proof"
+    Invoice ||--o{ CreditNote : "reduced by"
+    Invoice ||--o{ InvoiceEvent : "history"
+    Organization ||--o{ TaxRate : "charges"
+    Organization ||--o{ RecurringInvoice : "schedules"
+    RecurringInvoice |o--o{ Invoice : "creates"
     Organization ||--o{ InvoiceReminderRule : "defines"
     InvoiceReminderRule ||--o{ InvoiceReminderOccurrence : "materializes"
     Invoice ||--o{ InvoiceReminderOccurrence : "reminded"
@@ -194,7 +216,7 @@ erDiagram
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
 | `User` | Account identity: credentials (bcrypt `password`, null for Google-only accounts), branding and theme preferences, `locale`, `defaultCurrency`. `activeOrganizationId` is only a hint and is always rechecked against `Membership`. | Has memberships, invoices, clients, templates, audit logs, sent invitations, created API keys. `email` is unique. | Global identity | — |
-| `Organization` | A workspace. Every signup gets a personal one (`lib/workspace-provisioning.ts`). Holds workspace branding and currency. | Owns members, invoices, clients, templates, invitations, notification endpoints, reminder rules, API keys. | Root of a tenant | — |
+| `Organization` | A workspace. Every signup gets a personal one (`lib/workspace-provisioning.ts`). Holds branding, currency, time zone, document language, business details and tax settings. | Owns members, invoices, clients, templates, invitations, notification endpoints, reminder rules, API keys. | Root of a tenant | — |
 | `Membership` | The user ↔ workspace link that carries the role. It is the only source of authorization. | `@@unique([organizationId, userId])`. Cascades with both sides. | Workspace | `WorkspaceRole`: `OWNER`, `ADMIN`, `MEMBER`, `VIEWER` |
 | `WorkspaceInvitation` | A one-time invitation that expires after seven days. Only the SHA-256 `tokenHash` is stored. | `invitedById` → `User`. `tokenHash` is unique. | Workspace | `WorkspaceRole` (only `ADMIN`/`MEMBER`/`VIEWER` can be invited). State is implied by `acceptedAt` / `revokedAt` / `expiresAt`. |
 | `WorkspaceNotificationEndpoint` | Per-workspace provider settings (currently Slack). The webhook URL is stored encrypted in `secretCiphertext` with `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` (AES-256-GCM): `v1:<iv>:<tag>:<ct>` (legacy) or `v2:<key fingerprint>:<iv>:<tag>:<ct>`. `npm run secrets:reencrypt` rewrites every row with the active key after a rotation ([SECURITY.md](../SECURITY.md#notification-key-rotation)). | `@@unique([organizationId, type])` | Workspace | `enabled` flag |
@@ -203,15 +225,20 @@ erDiagram
 
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
-| `Invoice` | An invoice. `client` is a denormalised client name, `items` holds line items as JSON, totals are integers. `number` is `INV-YYYYMM-NNN`, generated per workspace (`generateInvoiceNumber` in `lib/schemas.ts`). | `@@unique([organizationId, number])`. Optional `clientId` → `Client`. Has payment attempts, payments and reminder occurrences. | Workspace + legacy `userId` | `InvoiceStatus`: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` |
-| `Client` | A customer record: contact details, tax ID, currency. | `@@unique([organizationId, email])`: one client per email in a workspace. Has invoices and templates. | Workspace + legacy `userId` | — |
+| `Invoice` | An invoice. `client` is a denormalised client name, `items` holds line items as JSON (`lineItems` column), `taxes` the taxes as charged. `number` is `INV-YYYYMM-NNN` from `NumberSequence` (`lib/numbering.ts`), by the month in the workspace's time zone. `paid` (net of refunds) and `credited` are derived. | `@@unique([organizationId, number])`, `@@unique([recurringId, recurringOn])`. Optional `clientId` → `Client`. Has payment attempts, payments, credit notes, events and reminder occurrences. | Workspace + legacy `userId` | `InvoiceStatus`: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE`, `VOID` |
+| `CreditNote` | Reduces what is owed on an issued invoice. `number` is `CN-YYYYMM-NNN`; `taxes` is the credited part of each invoice tax. | `@@unique([organizationId, number])` | Via `Invoice` | — |
+| `InvoiceEvent` | The history shown on the invoice page, written in the transaction of the change. The audit log is separate: it is best effort and expires. | → `Invoice` (cascade) | Via `Invoice` | `type` (string, `InvoiceEventType` in `lib/invoices/ledger.ts`) |
+| `RecurringInvoice` | A schedule that creates invoices ([DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs)). Dates are calendar dates in the workspace's time zone; occurrences count from `startOn`, so a schedule on the 31st returns to the 31st. | The unique occurrence on `Invoice` makes reruns safe. | Workspace | `RecurringStatus`: `ACTIVE`, `PAUSED`, `ENDED` |
+| `TaxRate` | A tax of the workspace, in basis points. Archived, never deleted; documents copy the name and rate. | — | Workspace | `isDefault`, `archivedAt` |
+| `NumberSequence` | The last number handed out per workspace, kind and month. Only ever incremented. | `@@id([scope, kind, period])` | Keyed by workspace id | — |
+| `Client` | A customer record: contact details, tax ID, currency, language of its documents. | `@@unique([organizationId, email])`: one client per email in a workspace. Has invoices and templates. | Workspace + legacy `userId` | — |
 | `InvoiceTemplate` | A reusable invoice body, used by `POST /api/invoices/templates/[id]/instantiate`. | Optional `clientId` → `Client` (`SetNull`). | Workspace + legacy `userId` | — |
 
-How invoice status changes:
-- A gateway settlement sets `PAID` with a conditional update (`status <> 'PAID'`, `claimInvoiceForSettlement` in `lib/payments/settlement.ts`).
-- A full refund sets it back to `UNPAID` and clears `paidAt` (`app/api/payments/stripe/webhook/route.ts:360`, `app/api/payments/midtrans/notification/route.ts:343`).
-- `SENT` and `UNPAID` invoices become `OVERDUE` the first time they are read after `dueAt` passes. This is an atomic update that writes an `INVOICE_AUTO_OVERDUE` audit entry (`lib/invoices/get-invoice.ts:27-107`).
-- Other changes come from user edits through `PUT /api/invoices/[id]`.
+How invoice status changes (`lib/invoices/ledger.ts`, `lib/invoices/service.ts`):
+- `DRAFT` becomes `SENT` when it is issued or emailed. It never becomes a draft again.
+- An open invoice (`SENT`, `UNPAID`, `OVERDUE`) becomes `PAID` when payments and credit notes cover the total, manual and online alike. Removing or fully refunding a payment makes it `UNPAID`. A partial refund leaves it `PAID`.
+- `SENT` and `UNPAID` become `OVERDUE` after `dueAt`, when they are next read or listed.
+- An open invoice without payments can be `VOID`. That is final.
 
 ### 4.5 Payments
 
@@ -219,7 +246,7 @@ How invoice status changes:
 |---|---|---|---|---|
 | `PaymentAttempt` | One checkout at a provider (`midtrans` or `stripe`). It stores an immutable amount/currency, stable provider IDs and an idempotency key. It expires after 30 minutes (`PAYMENT_ATTEMPT_TTL_MINUTES`, `lib/payments/lifecycle.ts`). `metadata` holds the latest provider payload plus server-written `duplicateSettlement` / `reviewRequired` markers. | `@@unique([provider, idempotencyKey])`, `@@unique([provider, providerOrderId])` | Via `Invoice` | `PaymentAttemptStatus`: `PENDING`, `AUTHORIZED`, `SETTLED`, `EXPIRED`, `CANCELLED`, `FAILED`, `REFUNDED` |
 | `PaymentEvent` | Append-only history of provider webhooks. Used to deduplicate replays and to audit events that arrive out of order. | `@@unique([provider, providerEventId])` | Via `PaymentAttempt` | `PaymentEventType` (same values as the attempt status) |
-| `Payment` | The settled-money ledger: `paidAmount`, cumulative `refundedAmount`, gateway IDs. Rows without an `attemptId` are legacy or manual payments. | `@@unique([gatewayProvider, gatewayPaymentId])`. Optional `attemptId` (`SetNull`). Has receipts. | Via `Invoice` | `gatewayStatus` (provider string) |
+| `Payment` | The settled-money ledger: `paidAmount`, cumulative `refundedAmount`, gateway IDs. Rows without a `gatewayProvider` were recorded by hand. | `@@unique([gatewayProvider, gatewayPaymentId])`. Optional `attemptId` (`SetNull`). Has receipts. | Via `Invoice` | `gatewayStatus` (provider string) |
 
 ### 4.6 Delivery & reminders
 
@@ -235,7 +262,7 @@ Invoice email delivery (`POST /api/invoices/[id]/send-email`) has no table of it
 
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
-| `Receipt` | Proof of payment for a `Payment`. `verifyToken` backs the public `/receipts/[id]/verify` page. Stores layout and stamp options. | `receiptNo` is unique. Has an audit trail. | Via `Payment` | `ReceiptPosition`: `bottom_left`, `bottom_right`, `center` |
+| `Receipt` | Proof of payment for a `Payment`. `verifyToken` backs the public `/receipts/[id]/verify` page. Stores layout and stamp options. | `receiptNo` (`RCP-YYYYMM-NNNN`) is unique per workspace. Has an audit trail. | Via `Payment` | `ReceiptPosition`: `bottom_left`, `bottom_right`, `center` |
 | `ReceiptAuditLog` | Receipt events (creation, verification) with actor and metadata. | → `Receipt` (cascade) | Via `Receipt` | `action` (string) |
 
 ### 4.8 Customer API
@@ -290,21 +317,22 @@ All of these are global platform telemetry, with no tenant column.
 
 Only the transitions the code enforces are listed here.
 
-**`PaymentAttemptStatus`.** `decidePaymentTransition()` in `lib/payments/lifecycle.ts` controls this. Webhooks run under a row lock on the attempt (`lockPaymentAttempt`, `lib/payments/settlement.ts`).
+**`PaymentAttemptStatus`.** `decidePaymentTransition()` in `lib/payments/lifecycle.ts` controls this. Webhooks run under a row lock on the attempt (`lockPaymentAttempt`, `lib/payments/locks.ts`).
 
 | From | Allowed to |
 |---|---|
 | `PENDING` | `AUTHORIZED`, `SETTLED`, `EXPIRED`, `CANCELLED`, `FAILED` |
 | `AUTHORIZED` | `SETTLED`, `EXPIRED`, `CANCELLED`, `FAILED` |
 | `SETTLED` | `REFUNDED` |
-| `EXPIRED`, `CANCELLED`, `FAILED`, `REFUNDED` | none (terminal) |
+| `EXPIRED`, `CANCELLED`, `FAILED` | `AUTHORIZED`, `SETTLED`: the provider's page can outlive the attempt, and money that arrives is always recorded |
+| `REFUNDED` | none (terminal) |
 
 - The same status arriving again is treated as a `duplicate`.
 - A status of lower rank arriving after a later one is `ignore`d (out of order but harmless). Rank: `PENDING`/`EXPIRED`/`CANCELLED`/`FAILED` = 0, `AUTHORIZED` = 1, `SETTLED` = 2, `REFUNDED` = 3.
-- Any other change is `invalid`. Examples: `EXPIRED → SETTLED`, `FAILED → AUTHORIZED`.
+- Any other change is `invalid`. Example: `EXPIRED → REFUNDED`.
 - Partial refunds keep the status at `REFUNDED` and increase `Payment.refundedAmount` up to `paidAmount` (`calculateRefundedAmount`).
 - A refund that arrives before settlement is rejected with `409` on Midtrans (`app/api/payments/midtrans/notification/route.ts:323`).
-- A provider settlement for an invoice that is already paid leaves the attempt `SETTLED`. It creates no `Payment` and records a `duplicateSettlement` marker so the money can be refunded.
+- A provider settlement for an invoice that was already paid online, or is void, leaves the attempt `SETTLED`. It creates no `Payment` and records a `duplicateSettlement` marker so the money can be refunded.
 - A gateway payment on an invoice that was marked paid by hand records the `Payment` with a `reviewRequired` marker.
 
 **`InvoiceReminderDeliveryStatus`.** Controlled by `lib/team/reminder-delivery.ts`. Every update is a compare-and-set on the expected current status.

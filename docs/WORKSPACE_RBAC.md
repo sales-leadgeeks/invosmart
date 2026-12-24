@@ -30,7 +30,10 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Resource | Action | OWNER | ADMIN | MEMBER | VIEWER | Enforced in |
 |---|---|:-:|:-:|:-:|:-:|---|
 | Invoices | view, list, PDF, export | ✅ | ✅ | ✅ | ✅ | `lib/invoices/get-invoice.ts:62`, `app/api/invoices/route.ts` (GET), `app/api/invoices/[id]/pdf/route.ts`, `app/api/invoices/export/route.ts` (`canReadWorkspace`) |
-| Invoices | create, edit, delete, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/route.ts` (POST), `app/api/invoices/[id]/route.ts` (PUT/DELETE), `app/api/invoices/[id]/send-email/route.ts` (`canWriteWorkspace`) |
+| Invoices | create, edit, issue, delete drafts, void, duplicate, bulk actions, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/**` (`workspaceRoute` with `write`) |
+| Invoices | record or remove a manual payment, create a credit note | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/[id]/payments`, `[id]/credit-notes` (`write`) |
+| Recurring invoices | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/recurring/**` (`read`) |
+| Recurring invoices | create, edit, pause, delete | ✅ | ✅ | ✅ | ❌ | same routes (`write`) |
 | Clients | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/clients/route.ts`, `app/api/clients/[id]/route.ts` (GET, `canReadWorkspace`) |
 | Clients | create, edit, delete | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE, `canWriteWorkspace`) |
 | Invoice templates | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/templates/route.ts`, `templates/[id]/route.ts` (GET) |
@@ -43,7 +46,8 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Reminder rules | create, edit, delete | ✅ | ✅ | ❌ | ❌ | `reminder-rules/route.ts:20`, `reminder-rules/[ruleId]/route.ts:20` (`manage_workspace`) |
 | Workspace | create a new workspace (caller becomes `OWNER`) | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/route.ts` POST (any signed-in user; no membership needed) |
 | Workspace | switch active workspace | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/switch/route.ts` (membership re-checked) |
-| Workspace | rename, delete | — | — | — | — | no endpoint (out of scope) |
+| Workspace | view settings and tax rates | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/route.ts`, `[id]/tax-rates/route.ts` (GET, `read`) |
+| Workspace | rename, change currency, time zone, language, business details, taxes | ✅ | ✅ | ❌ | ❌ | same routes and `[id]/tax-rates/[rateId]/route.ts` (`manage_workspace`) |
 | Members | list | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/members/route.ts:17` (`read`) |
 | Members | change role, remove | ✅ | ✅ ¹ | ❌ | ❌ | `app/api/workspaces/[id]/members/[membershipId]/route.ts:19` (`manage_members`) |
 | Invitations | list, create | ✅ | ✅ ² | ❌ | ❌ | `app/api/workspaces/[id]/invitations/route.ts:28` (`manage_members`) |
@@ -88,6 +92,8 @@ Incident review for the exposure window (the time `ADMIN_EMAILS` was set and hon
 - Rotate anything an admin route could have exposed (for example `FEDERATION_TOKEN_SECRET`) if a squatted account is found.
 
 ## Authorization contract
+
+New routes use `workspaceRoute` (`lib/api/workspace-route.ts`): HTTPS, rate limit, session, membership from the database and permission, in that order. The handler gets a `scope` for its queries and an `actor` for the services in `lib/`, which check the scope again before they lock or change a row. A workspace named in the path that the caller does not belong to answers `404`.
 
 Route handlers must resolve the active workspace from the authenticated user and re-read membership from PostgreSQL. `organizationId` supplied by a browser is a selector at most; it is never an authorization grant. A missing membership returns `403`, and resources outside the active workspace return `404` to avoid leaking identifiers.
 

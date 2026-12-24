@@ -5,6 +5,9 @@
  * be consumed by documentation tooling, SDK generators, and the JSON route
  * without importing server-only dependencies.
  */
+/** Amounts in the currency's major unit (docs/API.md). */
+const money = { type: "number", minimum: 0 } as const;
+
 export const openApiDocument = {
   openapi: "3.0.3",
   info: {
@@ -140,7 +143,7 @@ export const openApiDocument = {
         tags: ["Invoices"],
         summary: "Update an invoice",
         description:
-          "Updates editable invoice fields. Totals are recalculated by the API from line items and tax rate.",
+          "Updates editable invoice fields. Totals are recalculated by the API. A paid or void invoice answers 409. Setting status to PAID records a payment of the balance.",
         operationId: "updateInvoice",
         security: [{ bearerAuth: ["invoices:write"] }],
         requestBody: {
@@ -168,6 +171,7 @@ export const openApiDocument = {
           "401": { $ref: "#/components/responses/Unauthorized" },
           "403": { $ref: "#/components/responses/Forbidden" },
           "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/Conflict" },
           "422": { $ref: "#/components/responses/UnprocessableEntity" },
           "429": { $ref: "#/components/responses/RateLimited" },
         },
@@ -509,8 +513,8 @@ export const openApiDocument = {
     schemas: {
       InvoiceStatus: {
         type: "string",
-        enum: ["DRAFT", "SENT", "PAID", "UNPAID", "OVERDUE"],
-        description: "Current invoice payment and delivery status.",
+        enum: ["DRAFT", "SENT", "PAID", "UNPAID", "OVERDUE", "VOID"],
+        description: "Current invoice payment and delivery status. VOID is read-only.",
       },
       InvoiceItem: {
         type: "object",
@@ -527,10 +531,8 @@ export const openApiDocument = {
             minimum: 1,
           },
           price: {
-            type: "integer",
-            format: "int64",
-            minimum: 0,
-            description: "Unit price in the invoice currency's minor unit.",
+            ...money,
+            description: "Unit price in the currency's major unit: 10.5 is USD 10.50, 150000 is Rp 150.000. At most the decimals the currency has.",
           },
         },
       },
@@ -560,14 +562,30 @@ export const openApiDocument = {
             minItems: 1,
             items: { $ref: "#/components/schemas/InvoiceItem" },
           },
-          subtotal: { type: "integer", format: "int64", minimum: 0, readOnly: true },
-          tax: { type: "integer", format: "int64", minimum: 0, readOnly: true },
-          total: { type: "integer", format: "int64", minimum: 0, readOnly: true },
+          subtotal: { ...money, readOnly: true },
+          tax: { ...money, readOnly: true },
+          total: { ...money, readOnly: true, description: "subtotal + tax - discount" },
+          discount: { ...money, readOnly: true },
+          taxInclusive: { type: "boolean", readOnly: true, description: "The item prices include the taxes." },
+          taxes: {
+            type: "array",
+            readOnly: true,
+            items: {
+              type: "object",
+              required: ["name", "rate", "base", "amount"],
+              properties: {
+                name: { type: "string" },
+                rate: { type: "number", minimum: 0, maximum: 1 },
+                base: money,
+                amount: money,
+              },
+            },
+          },
           status: { $ref: "#/components/schemas/InvoiceStatus" },
           issuedAt: { type: "string", format: "date-time" },
           dueAt: { type: "string", format: "date-time", nullable: true },
           paidAt: { type: "string", format: "date-time", nullable: true, readOnly: true },
-          notes: { type: "string", maxLength: 200, nullable: true },
+          notes: { type: "string", maxLength: 2000, nullable: true },
           currency: { type: "string", minLength: 3, maxLength: 3, example: "IDR" },
           createdAt: { type: "string", format: "date-time", readOnly: true },
           updatedAt: { type: "string", format: "date-time", readOnly: true },
@@ -584,9 +602,9 @@ export const openApiDocument = {
             minItems: 1,
             items: { $ref: "#/components/schemas/InvoiceItem" },
           },
-          taxRate: { type: "number", minimum: 0, maximum: 1, default: 0.1 },
+          taxRate: { type: "number", minimum: 0, maximum: 1, description: "One tax for the whole invoice. Omitted: the workspace's default taxes." },
           dueAt: { type: "string", format: "date-time", nullable: true },
-          notes: { type: "string", maxLength: 200, nullable: true },
+          notes: { type: "string", maxLength: 2000, nullable: true },
           currency: { type: "string", minLength: 3, maxLength: 3, default: "IDR" },
           status: {
             type: "string",
@@ -608,10 +626,10 @@ export const openApiDocument = {
           },
           taxRate: { type: "number", minimum: 0, maximum: 1 },
           dueAt: { type: "string", format: "date-time", nullable: true },
-          notes: { type: "string", maxLength: 200, nullable: true },
+          notes: { type: "string", maxLength: 2000, nullable: true },
           currency: { type: "string", minLength: 3, maxLength: 3 },
           issuedAt: { type: "string", format: "date-time" },
-          status: { $ref: "#/components/schemas/InvoiceStatus" },
+          status: { type: "string", enum: ["DRAFT", "SENT", "PAID", "UNPAID", "OVERDUE"] },
         },
       },
       Client: {
@@ -627,6 +645,14 @@ export const openApiDocument = {
           taxId: { type: "string", nullable: true },
           currency: { type: "string", minLength: 3, maxLength: 3, example: "IDR" },
           notes: { type: "string", nullable: true },
+          invoiceCount: { type: "integer", readOnly: true, description: "Only in lists." },
+          revenue: { ...money, readOnly: true, description: "Money received in the client's own currency. Only in lists." },
+          revenueByCurrency: {
+            type: "array",
+            readOnly: true,
+            description: "Money received per currency; currencies are never added together. Only in lists.",
+            items: { type: "object", required: ["currency", "amount"], properties: { currency: { type: "string" }, amount: money } },
+          },
           createdAt: { type: "string", format: "date-time", readOnly: true },
           updatedAt: { type: "string", format: "date-time", readOnly: true },
         },

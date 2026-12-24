@@ -22,6 +22,7 @@ This directory contains the Architecture Decision Records (ADRs) for the InvoSma
 | [014](014-workspace-tenancy-rbac.md) | [Workspace Tenancy and Role-Based Access](014-workspace-tenancy-rbac.md) | Accepted |
 | [015](015-payment-providers-webhook-reconciliation.md) | [Payment Providers and Webhook Reconciliation](015-payment-providers-webhook-reconciliation.md) | Accepted |
 | [016](016-autonomy-loop-cron-scheduling.md) | [Autonomy Loop Scheduled by Cron](016-autonomy-loop-cron-scheduling.md) | Accepted |
+| [017](017-money-in-minor-units.md) | [Money in Minor Units, Status from a Ledger](017-money-in-minor-units.md) | Accepted |
 
 ## Conventions
 

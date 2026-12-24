@@ -57,6 +57,27 @@ while create requests fail closed with `503 SERVICE_UNAVAILABLE` and
 `Retry-After` rather than risk a duplicate write. The v1.4 GA gate still
 requires this contract to be verified on the staging deployment.
 
+## Amounts, taxes and statuses
+
+- Amounts are numbers in the currency's major unit: `10.5` is USD 10.50 and
+  `150000` is Rp 150.000. More decimals than the currency has are refused with
+  `400 INVALID_REQUEST`.
+- `subtotal + tax - discount = total` for every invoice. `taxes` lists each tax
+  with its `rate`, `base` and `amount`.
+- `taxRate` on a create is one tax for the whole invoice. When it is omitted,
+  the workspace's default taxes apply (10% for workspaces that existed before
+  tax settings, unless they changed it).
+- The server computes every amount; totals in a request are ignored.
+- Clients have `revenue`, the money received in the client's own currency, and
+  `revenueByCurrency` with every currency. Currencies are never added together.
+- An issued invoice can be changed until it is paid. A paid or void invoice
+  answers `409`. Setting `status` to `PAID` records a payment of the balance;
+  setting a paid invoice back to `SENT` or `UNPAID` removes payments recorded
+  by hand and answers `409` when the invoice was paid online.
+- `DELETE` answers `409` for an invoice with payments or credit notes.
+- `status` can be `VOID` in responses. Voiding needs a reason and is done in
+  the app.
+
 ## Response contract
 
 Successful responses use:
