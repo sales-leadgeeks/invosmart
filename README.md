@@ -158,7 +158,7 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | Domain | Route prefixes | Reference |
 |--------|----------------|-----------|
 | **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md) |
-| **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`), `/api/invoices/export` (`.csv`, or `.xlsx` with `?format=xlsx`), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
+| **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`), `/api/invoices/export` (`.csv`, or `.xlsx` with `?format=xlsx`), `/api/invoices/import` and `/api/clients/import` (CSV), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
 | **Expenses** | `/api/expenses`, `/api/expenses/[id]`, `/api/expenses/categories/*`, `/api/expenses/export` (`.xlsx`, or `.csv` with `?format=csv`) | session API, workspace-scoped |
 | **Reports** | `/api/reports/[report]/export` (`aging`, `revenue`, `tax`, `cash-flow`, `profit`; `.xlsx`, or `.csv` with `?format=csv`), `/api/insight/revenue` | session API, workspace-scoped |
 | **Payments** | `/api/payments`, `/api/payments/[attemptId]`, `/api/payments/{stripe,midtrans}/*` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |

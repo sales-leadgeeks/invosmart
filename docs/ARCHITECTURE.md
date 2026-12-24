@@ -120,6 +120,12 @@ flowchart LR
 - `lib/expenses` holds expenses and their categories (`app/app/expenses`, `app/api/expenses/*`). A workspace gets the default categories the first time they are read. A default stores a key that the UI translates; an own category stores its name. A category that is in use is archived, not deleted.
 - `spentOn` is a calendar date without a time zone. `amount` includes `tax`, which is only filled in when it can be claimed back.
 
+### Import
+- `/app/clients/import` and `/app/invoices/import` read a CSV file in three requests to the same route: `preview` (columns and a suggested mapping), `check` (what would happen to every row, without writing) and `import`. The file is sent each time and parsed in memory (`lib/import`); it is never stored. The audit log keeps its SHA-256 hash and the counts.
+- The person chooses the columns and how the file writes numbers and dates. A value that does not fit is reported with its row; it is never guessed. Rows with problems are left out, the others are imported.
+- Importing a file twice changes nothing: a client is recognized by its email, or by its name when the row has no email, and an invoice by its number, which is unique in the workspace.
+- Every invoice goes through `insertInvoice` and `insertManualPayment` in its own transaction. A request stops after 25 seconds and answers how many are left; the page then sends the file again.
+
 ### Reports
 - `lib/reports` computes receivables by age, revenue by client, tax, the cash-flow forecast and profit for `/app/reports`; `sheets.ts` turns the same results into `.xlsx` and `.csv`. `/app/insight` and `/api/insight/revenue` use them too.
 - The database adds everything up (`Payment`, `CreditNote`, `Invoice`, `Expense`), so a report reads one row per client, month or tax. Drafts and void invoices never count, and one report is always in one currency.

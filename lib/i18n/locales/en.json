@@ -353,7 +353,15 @@
     "CATEGORY_IN_USE": "This category has expenses, so it can only be archived.",
     "TOO_MANY_CATEGORIES": "This workspace has the maximum number of categories.",
     "EXPENSE_NOT_FOUND": "This expense no longer exists.",
-    "EXPENSE_IN_FUTURE": "The expense date is in the future."
+    "EXPENSE_IN_FUTURE": "The expense date is in the future.",
+    "IMPORT_NOT_CSV": "This is not a CSV file. Save the sheet as CSV and choose that file.",
+    "IMPORT_UNCLOSED_QUOTE": "A quotation mark in the file is never closed, so its rows cannot be read.",
+    "IMPORT_EMPTY": "The file has no rows below the header.",
+    "IMPORT_TOO_MANY_ROWS": "The file has more than 5,000 rows. Split it into smaller files.",
+    "IMPORT_FILE_TOO_LARGE": "The file is larger than 2 MB. Split it into smaller files.",
+    "IMPORT_FILE_CHANGED": "The columns of the file changed. Choose the file again.",
+    "IMPORT_BAD_MAPPING": "Each field needs its own column. Check the columns you chose.",
+    "IMPORT_COLUMN_MISSING": "Choose a column for every required field."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -814,5 +822,128 @@
     "paidInvoices": "Paid invoices",
     "topClients": "Clients who paid the most",
     "allReports": "All reports"
+  },
+  "imports": {
+    "action": "Import",
+    "clients": {
+      "title": "Import clients",
+      "description": "Add clients from a spreadsheet saved as CSV.",
+      "format": "One row per client. A client whose email, or name without an email, already exists is skipped.",
+      "submit": "Import clients ({count})",
+      "list": "View clients"
+    },
+    "invoices": {
+      "title": "Import invoices",
+      "description": "Bring in earlier invoices from a spreadsheet saved as CSV.",
+      "format": "One row per item. Rows with the same invoice number become one invoice, which keeps that number. A number that already exists is skipped. A paid invoice also gets a payment.",
+      "submit": "Import invoices ({count})",
+      "list": "View invoices",
+      "reminders": "Sent invoices that you import get reminders like any other, if reminders are on."
+    },
+    "file": {
+      "title": "1. File",
+      "choose": "Choose a CSV file",
+      "change": "Choose another file",
+      "limits": "Up to 5,000 rows and 2 MB. In Excel or Google Sheets, save or download the sheet as CSV.",
+      "example": "Download an example",
+      "chosen": "{name}, rows: {rows}",
+      "reading": "Reading the file…"
+    },
+    "columns": {
+      "title": "2. Columns",
+      "description": "Match the columns of your file. Columns without a match are ignored.",
+      "notInFile": "Not in the file",
+      "sample": "First rows of the file",
+      "numbers": "Numbers in the file",
+      "numbersComma": "1.500.000,50",
+      "numbersPoint": "1,500,000.50",
+      "dates": "Dates in the file",
+      "datesDmy": "31/12/2026 (day first)",
+      "datesMdy": "12/31/2026 (month first)",
+      "datesHint": "Dates that start with the year, such as 2026-12-31, are always understood.",
+      "taxInclusive": "Prices include tax",
+      "check": "Check the file"
+    },
+    "check": {
+      "title": "3. Check",
+      "description": "Nothing has been saved yet.",
+      "new": "New",
+      "exists": "Already there",
+      "invalid": "With problems",
+      "nothingNew": "There is nothing new to import in this file.",
+      "partial": "Rows with problems are left out. Correct them in your file and import it again: what is already there is skipped.",
+      "rows": "Row",
+      "result": "Result",
+      "outcomes": {
+        "new": "Will be added",
+        "exists": "Skipped",
+        "invalid": "Left out"
+      },
+      "shown": "Only the first rows are listed.",
+      "progress": "Imported {done} of {total}…"
+    },
+    "done": {
+      "title": "Import finished",
+      "created": "Added: {count}",
+      "exists": "Already there: {count}",
+      "invalid": "Left out: {count}",
+      "interrupted": "The import stopped early. Import the same file again to continue: what is already there is skipped.",
+      "another": "Import another file"
+    },
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "company": "Company",
+      "taxId": "Tax ID (NPWP)",
+      "address": "Address",
+      "currency": "Currency",
+      "notes": "Notes",
+      "number": "Invoice number",
+      "client": "Client",
+      "clientEmail": "Client email",
+      "issuedOn": "Issue date",
+      "dueOn": "Due date",
+      "status": "Status",
+      "paidOn": "Paid on",
+      "item": "Item",
+      "quantity": "Quantity",
+      "price": "Unit price",
+      "taxRate": "Tax rate (%)",
+      "taxName": "Tax name",
+      "total": "Invoice total"
+    },
+    "hints": {
+      "currency": "Empty: the workspace currency.",
+      "status": "Draft, sent or paid. Empty: draft.",
+      "paidOn": "Empty: the issue date.",
+      "price": "Leave out if the file only has totals.",
+      "taxRate": "Empty: no tax.",
+      "total": "Compared with the sum of the items."
+    },
+    "problems": {
+      "REQUIRED": "is missing",
+      "TOO_LONG": "is too long",
+      "INVALID": "is not valid",
+      "INVALID_EMAIL": "is not a valid email address",
+      "UNSUPPORTED_CURRENCY": "is not a supported currency",
+      "EMAIL_EXISTS": "A client with this email already exists.",
+      "NAME_EXISTS": "A client with this name already exists.",
+      "NUMBER_EXISTS": "already exists",
+      "NUMBER_REPEATED": "appears on several rows, and the file has no price column",
+      "ROWS_DISAGREE": "differs between the rows of this invoice",
+      "INVALID_DATE": "\"{value}\" is not a date in the chosen format",
+      "INVALID_STATUS": "\"{value}\" is not draft, sent or paid",
+      "INVALID_AMOUNT": "\"{value}\" is not an amount in the chosen format",
+      "INVALID_QUANTITY": "\"{value}\" is not a quantity above 0",
+      "INVALID_RATE": "\"{value}\" is not a rate between 0 and 100",
+      "DUE_BEFORE_ISSUE": "is before the issue date",
+      "PAID_IN_FUTURE": "is in the future",
+      "PAID_WITHOUT_AMOUNT": "is paid, but the total is 0",
+      "TOTAL_DIFFERS": "is {stated} in the file, but the items add up to {computed}",
+      "TOO_MANY_LINES": "has more than 200 rows for one invoice",
+      "CLIENT_UNKNOWN": "No saved client has this name, so the invoice only keeps the name.",
+      "CLIENT_AMBIGUOUS": "Several saved clients have this name, so the invoice is not linked to one."
+    }
   }
 }

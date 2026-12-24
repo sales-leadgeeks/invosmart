@@ -353,7 +353,15 @@
     "CATEGORY_IN_USE": "Kategori ini memiliki pengeluaran, jadi hanya bisa diarsipkan.",
     "TOO_MANY_CATEGORIES": "Jumlah kategori di workspace ini sudah maksimal.",
     "EXPENSE_NOT_FOUND": "Pengeluaran ini sudah tidak ada.",
-    "EXPENSE_IN_FUTURE": "Tanggal pengeluaran ada di masa depan."
+    "EXPENSE_IN_FUTURE": "Tanggal pengeluaran ada di masa depan.",
+    "IMPORT_NOT_CSV": "Ini bukan berkas CSV. Simpan lembarnya sebagai CSV lalu pilih berkas itu.",
+    "IMPORT_UNCLOSED_QUOTE": "Ada tanda kutip di berkas yang tidak ditutup, jadi barisnya tidak bisa dibaca.",
+    "IMPORT_EMPTY": "Berkas tidak punya baris di bawah judul kolom.",
+    "IMPORT_TOO_MANY_ROWS": "Berkas berisi lebih dari 5.000 baris. Bagi menjadi beberapa berkas.",
+    "IMPORT_FILE_TOO_LARGE": "Berkas lebih besar dari 2 MB. Bagi menjadi beberapa berkas.",
+    "IMPORT_FILE_CHANGED": "Kolom di berkas berubah. Pilih berkasnya lagi.",
+    "IMPORT_BAD_MAPPING": "Setiap isian perlu kolom sendiri. Periksa kolom yang Anda pilih.",
+    "IMPORT_COLUMN_MISSING": "Pilih kolom untuk setiap isian wajib."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -814,5 +822,128 @@
     "paidInvoices": "Invoice lunas",
     "topClients": "Klien dengan pembayaran terbesar",
     "allReports": "Semua laporan"
+  },
+  "imports": {
+    "action": "Impor",
+    "clients": {
+      "title": "Impor klien",
+      "description": "Tambahkan klien dari spreadsheet yang disimpan sebagai CSV.",
+      "format": "Satu baris per klien. Klien dilewati bila emailnya sudah ada, atau namanya bila tanpa email.",
+      "submit": "Impor klien ({count})",
+      "list": "Lihat klien"
+    },
+    "invoices": {
+      "title": "Impor invoice",
+      "description": "Masukkan invoice lama dari spreadsheet yang disimpan sebagai CSV.",
+      "format": "Satu baris per item. Baris dengan nomor invoice yang sama menjadi satu invoice dan nomornya tetap dipakai. Nomor yang sudah ada dilewati. Invoice lunas juga mendapat pembayaran.",
+      "submit": "Impor invoice ({count})",
+      "list": "Lihat invoice",
+      "reminders": "Invoice terkirim yang Anda impor mendapat pengingat seperti invoice lain, bila pengingat aktif."
+    },
+    "file": {
+      "title": "1. Berkas",
+      "choose": "Pilih berkas CSV",
+      "change": "Pilih berkas lain",
+      "limits": "Maksimal 5.000 baris dan 2 MB. Di Excel atau Google Sheets, simpan atau unduh lembarnya sebagai CSV.",
+      "example": "Unduh contoh",
+      "chosen": "{name}, baris: {rows}",
+      "reading": "Membaca berkas…"
+    },
+    "columns": {
+      "title": "2. Kolom",
+      "description": "Cocokkan kolom di berkas Anda. Kolom tanpa pasangan diabaikan.",
+      "notInFile": "Tidak ada di berkas",
+      "sample": "Baris pertama di berkas",
+      "numbers": "Angka di berkas",
+      "numbersComma": "1.500.000,50",
+      "numbersPoint": "1,500,000.50",
+      "dates": "Tanggal di berkas",
+      "datesDmy": "31/12/2026 (hari dulu)",
+      "datesMdy": "12/31/2026 (bulan dulu)",
+      "datesHint": "Tanggal yang diawali tahun, seperti 2026-12-31, selalu dikenali.",
+      "taxInclusive": "Harga sudah termasuk pajak",
+      "check": "Periksa berkas"
+    },
+    "check": {
+      "title": "3. Periksa",
+      "description": "Belum ada yang disimpan.",
+      "new": "Baru",
+      "exists": "Sudah ada",
+      "invalid": "Bermasalah",
+      "nothingNew": "Tidak ada yang baru untuk diimpor di berkas ini.",
+      "partial": "Baris bermasalah tidak ikut diimpor. Perbaiki di berkas Anda lalu impor lagi: yang sudah ada akan dilewati.",
+      "rows": "Baris",
+      "result": "Hasil",
+      "outcomes": {
+        "new": "Akan ditambahkan",
+        "exists": "Dilewati",
+        "invalid": "Tidak diimpor"
+      },
+      "shown": "Hanya baris pertama yang ditampilkan.",
+      "progress": "Mengimpor {done} dari {total}…"
+    },
+    "done": {
+      "title": "Impor selesai",
+      "created": "Ditambahkan: {count}",
+      "exists": "Sudah ada: {count}",
+      "invalid": "Tidak diimpor: {count}",
+      "interrupted": "Impor berhenti sebelum selesai. Impor berkas yang sama lagi untuk melanjutkan: yang sudah ada akan dilewati.",
+      "another": "Impor berkas lain"
+    },
+    "fields": {
+      "name": "Nama",
+      "email": "Email",
+      "phone": "Telepon",
+      "company": "Perusahaan",
+      "taxId": "NPWP",
+      "address": "Alamat",
+      "currency": "Mata uang",
+      "notes": "Catatan",
+      "number": "Nomor invoice",
+      "client": "Klien",
+      "clientEmail": "Email klien",
+      "issuedOn": "Tanggal terbit",
+      "dueOn": "Jatuh tempo",
+      "status": "Status",
+      "paidOn": "Tanggal bayar",
+      "item": "Item",
+      "quantity": "Jumlah",
+      "price": "Harga satuan",
+      "taxRate": "Tarif pajak (%)",
+      "taxName": "Nama pajak",
+      "total": "Total invoice"
+    },
+    "hints": {
+      "currency": "Kosong: mata uang workspace.",
+      "status": "Draf, terkirim, atau lunas. Kosong: draf.",
+      "paidOn": "Kosong: tanggal terbit.",
+      "price": "Lewati bila berkas hanya berisi total.",
+      "taxRate": "Kosong: tanpa pajak.",
+      "total": "Dibandingkan dengan jumlah semua item."
+    },
+    "problems": {
+      "REQUIRED": "belum diisi",
+      "TOO_LONG": "terlalu panjang",
+      "INVALID": "tidak valid",
+      "INVALID_EMAIL": "bukan alamat email yang benar",
+      "UNSUPPORTED_CURRENCY": "bukan mata uang yang didukung",
+      "EMAIL_EXISTS": "Klien dengan email ini sudah ada.",
+      "NAME_EXISTS": "Klien dengan nama ini sudah ada.",
+      "NUMBER_EXISTS": "sudah ada",
+      "NUMBER_REPEATED": "muncul di beberapa baris, dan berkas tidak punya kolom harga",
+      "ROWS_DISAGREE": "berbeda di antara baris invoice ini",
+      "INVALID_DATE": "\"{value}\" bukan tanggal dalam format yang dipilih",
+      "INVALID_STATUS": "\"{value}\" bukan draf, terkirim, atau lunas",
+      "INVALID_AMOUNT": "\"{value}\" bukan jumlah dalam format yang dipilih",
+      "INVALID_QUANTITY": "\"{value}\" bukan jumlah di atas 0",
+      "INVALID_RATE": "\"{value}\" bukan tarif antara 0 dan 100",
+      "DUE_BEFORE_ISSUE": "lebih awal dari tanggal terbit",
+      "PAID_IN_FUTURE": "ada di masa depan",
+      "PAID_WITHOUT_AMOUNT": "lunas, tetapi totalnya 0",
+      "TOTAL_DIFFERS": "di berkas {stated}, tetapi jumlah itemnya {computed}",
+      "TOO_MANY_LINES": "lebih dari 200 baris untuk satu invoice",
+      "CLIENT_UNKNOWN": "Tidak ada klien tersimpan dengan nama ini, jadi invoice hanya menyimpan namanya.",
+      "CLIENT_AMBIGUOUS": "Beberapa klien tersimpan memakai nama ini, jadi invoice tidak dihubungkan."
+    }
   }
 }

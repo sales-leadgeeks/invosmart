@@ -1,4 +1,4 @@
-import { Download, FileText, Plus } from "lucide-react";
+import { Download, FileText, Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
@@ -37,10 +37,18 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   ]);
   const filtered = Boolean(query.q || query.status || query.clientId || query.currency || query.from || query.to);
   const empty = !filtered && counts.ALL === 0;
-  const create = can("write") ? (
-    <ButtonLink href="/app/invoices/new" icon={<Plus className="size-4" aria-hidden />}>
-      {t("nav.newInvoice")}
+  const importLink = can("write") ? (
+    <ButtonLink href="/app/invoices/import" variant="secondary" icon={<Upload className="size-4" aria-hidden />}>
+      {t("imports.action")}
     </ButtonLink>
+  ) : null;
+  const create = can("write") ? (
+    <>
+      {importLink}
+      <ButtonLink href="/app/invoices/new" icon={<Plus className="size-4" aria-hidden />}>
+        {t("nav.newInvoice")}
+      </ButtonLink>
+    </>
   ) : null;
   const header = (sort: string, key: MessageKey, { numeric = false, className = "" } = {}) => (
     <SortableTh sort={sort} query={query} basePath={BASE_PATH} params={params} numeric={numeric} className={className}>
@@ -55,7 +63,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         description={client ? t("invoices.ofClient", { name: client.name }) : undefined}
         actions={
           empty ? null : (
-            <ButtonLink
+            <>
+              {importLink}
+              <ButtonLink
                 variant="secondary"
                 prefetch={false}
                 href={listHref("/api/invoices/export", params, { page: null, pageSize: null, format: "xlsx" })}
@@ -63,6 +73,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
               >
                 {t("lists.export")}
               </ButtonLink>
+            </>
           )
         }
       />

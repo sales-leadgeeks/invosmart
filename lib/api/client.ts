@@ -18,14 +18,18 @@ export class ApiRequestError extends Error {
 
 type RequestOptions = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; signal?: AbortSignal };
 
-/** JSON request with the CSRF header. Resolves to the `data` of the response, or the whole body without one. */
+/** JSON (or form data) request with the CSRF header. Resolves to the `data` of the response, or the whole body without one. */
 export const apiRequest = async <T>(path: string, { method = "GET", body, signal }: RequestOptions = {}): Promise<T> => {
   let response: Response;
   try {
     response = await csrfFetch(path, {
       method,
       signal,
-      ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+      ...(body === undefined
+        ? {}
+        : body instanceof FormData
+          ? { body }
+          : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
   } catch (error) {
     if (signal?.aborted) throw error;

@@ -1,0 +1,4 @@
+﻿Nomor Invoice;Nama Klien;Email Klien;Tanggal Terbit;Jatuh Tempo;Status;Tanggal Bayar;Mata Uang;Deskripsi;Jumlah;Harga;Tarif Pajak;Total;Catatan
+2025-001;PT Maju Jaya;keuangan@majujaya.example;15/01/2025;29/01/2025;Lunas;27/01/2025;IDR;Desain situs web;1;4.500.000;11%;5.328.000;
+2025-001;PT Maju Jaya;keuangan@majujaya.example;15/01/2025;29/01/2025;Lunas;27/01/2025;IDR;Hosting (bulan);12;25.000;11%;5.328.000;
+2025-002;Acme Studio;billing@acme.example;03/02/2025;17/02/2025;Terkirim;;USD;Konsultasi (jam);1,5;80,00;;120,00;PO 88

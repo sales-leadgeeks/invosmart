@@ -223,6 +223,10 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   on the other provider (a model of the primary is swapped for the other
   provider's default); 400/401/403/404 are not retried. With neither key set,
   creating the client throws. See ADR 012.
+- **Not configured or failing**: invoice drafts, receipt scans and the summary
+  on `/app/insight` answer `AI_NOT_CONFIGURED` (`503`), `AI_UNAVAILABLE`
+  (`502`) or `AI_ANSWER_INVALID` (`422`) and never a made-up result. The pages
+  say so and stay usable without AI.
 - **Limits**: the AI session routes use the in-memory rate limiter (10 per
   minute per IP per bucket). Each provider call is aborted after
   `AI_REQUEST_TIMEOUT_MS`, so a failed-over request can take up to twice that.

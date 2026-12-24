@@ -1,0 +1,4 @@
+﻿Invoice Number,Client Name,Client Email,Issue Date,Due Date,Status,Paid Date,Currency,Item,Quantity,Price,Tax Rate,Total,Notes
+2025-001,Acme Studio,billing@acme.example,15/01/2025,29/01/2025,Paid,27/01/2025,USD,Website design,1,"1,250.00",,"1,340.00",
+2025-001,Acme Studio,billing@acme.example,15/01/2025,29/01/2025,Paid,27/01/2025,USD,Hosting (months),12,7.50,,"1,340.00",
+2025-002,PT Maju Jaya,keuangan@majujaya.example,03/02/2025,17/02/2025,Sent,,IDR,Logo design,1,"2,500,000",11%,"2,775,000",Purchase order 88

@@ -30,9 +30,9 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Resource | Action | OWNER | ADMIN | MEMBER | VIEWER | Enforced in |
 |---|---|:-:|:-:|:-:|:-:|---|
 | Invoices | view, list, PDF, export | ✅ | ✅ | ✅ | ✅ | `lib/invoices/get-invoice.ts:62`, `app/api/invoices/route.ts` (GET), `app/api/invoices/[id]/pdf/route.ts`, `app/api/invoices/export/route.ts` (`canReadWorkspace`) |
-| Invoices | create, edit, delete, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/route.ts` (POST), `app/api/invoices/[id]/route.ts` (PUT/DELETE), `app/api/invoices/[id]/send-email/route.ts` (`canWriteWorkspace`) |
+| Invoices | create, import, edit, delete, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/route.ts` (POST), `app/api/invoices/[id]/route.ts` (PUT/DELETE), `app/api/invoices/[id]/send-email/route.ts` (`canWriteWorkspace`) |
 | Clients | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/clients/route.ts`, `app/api/clients/[id]/route.ts` (GET, `canReadWorkspace`) |
-| Clients | create, edit, delete | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE, `canWriteWorkspace`) |
+| Clients | create, import, edit, delete | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE, `canWriteWorkspace`) |
 | Invoice templates | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/templates/route.ts`, `templates/[id]/route.ts` (GET) |
 | Invoice templates | create, edit, delete, instantiate | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE), `templates/[id]/instantiate/route.ts` |
 | Expenses | view, list, export | ✅ | ✅ | ✅ | ✅ | `app/app/expenses/page.tsx`, `app/api/expenses/export/route.ts` (`read`) |
