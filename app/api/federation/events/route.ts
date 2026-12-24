@@ -54,8 +54,7 @@ export async function POST(request: NextRequest) {
     return json({ error: "Federation disabled" }, 503);
   }
 
-  // Per-instance, per-IP; tunable if a busy peer needs more than 10/min.
-  const limited = rateLimit(request, "federation-events");
+  const limited = await rateLimit(request, "federation-events");
   if (limited) return limited;
 
   const unauthorised = requireFederationBearer(request);

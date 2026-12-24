@@ -59,7 +59,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const limited = rateLimit(request, "invoice-send-email");
+    const limited = await rateLimit(request, "invoice-send-email", { userId: session.user.id });
     if (limited) return limited;
 
     const { id } = await context.params;

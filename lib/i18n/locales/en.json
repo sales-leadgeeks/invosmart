@@ -345,7 +345,8 @@
     "INVALID_POSITION": "This stamp position is not allowed.",
     "PAYMENT_REFUNDED": "A refunded payment cannot get a receipt.",
     "RECEIPT_NOT_FOUND": "This receipt no longer exists.",
-    "INVALID_STATUS_FILTER": "This status does not exist."
+    "INVALID_STATUS_FILTER": "This status does not exist.",
+    "RATE_LIMITED": "Too many requests. Wait a minute and try again."
   },
   "unsaved": {
     "title": "Leave without saving?",

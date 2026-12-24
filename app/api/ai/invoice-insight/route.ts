@@ -105,15 +105,13 @@ const generateInsight = async (request: NextRequest) => {
     return httpsResult;
   }
 
-  const limited = rateLimit(request, "ai-invoice-insight");
-  if (limited) {
-    return limited;
-  }
-
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await rateLimit(request, "ai-invoice-insight", { userId: session.user.id });
+  if (limited) return limited;
 
   const workspace = await resolveWorkspaceContextForRequest(request, session);
   if (!workspace || !canReadWorkspace(workspace)) {

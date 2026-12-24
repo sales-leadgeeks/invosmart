@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/redis";
 
 export type ThemeSuggestionPayload = {
   primary: string;
@@ -17,28 +17,12 @@ type MemoryEntry = {
 
 declare global {
   var __themeSuggestionCache__: Map<string, MemoryEntry> | undefined;
-  var __themeSuggestionRedis__: Redis | null | undefined;
 }
 
 const memoryCache: Map<string, MemoryEntry> =
   globalThis.__themeSuggestionCache__ ?? new Map<string, MemoryEntry>();
 
 globalThis.__themeSuggestionCache__ = memoryCache;
-
-const resolveRedisClient = () => {
-  if (typeof globalThis.__themeSuggestionRedis__ !== "undefined") {
-    return globalThis.__themeSuggestionRedis__;
-  }
-
-  try {
-    const client = Redis.fromEnv();
-    globalThis.__themeSuggestionRedis__ = client;
-    return client;
-  } catch {
-    globalThis.__themeSuggestionRedis__ = null;
-    return null;
-  }
-};
 
 export const buildCacheKey = (brand: string, mode: "light" | "dark", logoUrl?: string | null) => {
   const normalizedBrand = brand.trim().toLowerCase();
@@ -47,7 +31,7 @@ export const buildCacheKey = (brand: string, mode: "light" | "dark", logoUrl?: s
 };
 
 export const getCachedThemeSuggestion = async (key: string) => {
-  const redis = resolveRedisClient();
+  const redis = getRedis();
 
   if (redis) {
     try {
@@ -77,7 +61,7 @@ export const setCachedThemeSuggestion = async (key: string, value: ThemeSuggesti
   const expiresAt = Date.now() + TTL_SECONDS * 1000;
   memoryCache.set(key, { value, expiresAt });
 
-  const redis = resolveRedisClient();
+  const redis = getRedis();
   if (redis) {
     try {
       await redis.set(key, value, { ex: TTL_SECONDS });

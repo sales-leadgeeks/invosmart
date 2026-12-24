@@ -223,24 +223,29 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   on the other provider (a model of the primary is swapped for the other
   provider's default); 400/401/403/404 are not retried. With neither key set,
   creating the client throws. See ADR 012.
-- **Limits**: the AI session routes use the in-memory rate limiter (10 per
-  minute per IP per bucket). Each provider call is aborted after
+- **Limits**: the AI session routes allow 20 calls per minute per user and
+  bucket (`lib/rate-limit.ts`). Each provider call is aborted after
   `AI_REQUEST_TIMEOUT_MS`, so a failed-over request can take up to twice that.
 
 ## Upstash Redis / Vercel KV
 
 - **Code**:
-  - `lib/api-v1/redis.ts`: `/api/v1` rate limits and idempotency keys
+  - `lib/redis.ts`: the one client, shared by everything below
+  - `lib/request-counter.ts`: rate limits of the app and of `/api/v1`
+  - `lib/api-v1/idempotency.ts`: idempotency keys
   - `lib/ai/orchestrator.ts`: agent event stream
   - `lib/ai/scaler.ts`
   - `lib/cache/theme-suggestions.ts`
-- **Env**: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. The
-  `/api/v1` client also accepts `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-- **Timeouts**: the `/api/v1` client times out after 1 s and makes one retry,
-  so requests degrade or return `503` instead of hanging.
-- **Not configured**: every user falls back to process memory. For `/api/v1`
-  that means rate limits and idempotency keys are per instance and do not hold
-  across serverless instances (a warning is logged in production).
+- **Env**: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or
+  `KV_REST_API_URL` and `KV_REST_API_TOKEN`. A blank variable counts as not
+  configured.
+- **Timeouts**: the client times out after 1 s and makes one retry, so requests
+  degrade or return `503` instead of hanging.
+- **Not configured or unreachable**: rate limits, caches and the agent stream
+  fall back to process memory, so a limit then holds per instance and not across
+  serverless instances (a warning is logged in production). Idempotency keys
+  also use process memory when Redis is not configured, but refuse the write
+  with `503` when it is configured and unreachable.
 
 ## Observability
 
@@ -335,7 +340,7 @@ Leave it unset to disable.
   | Check | Failure answer |
   |---|---|
   | Federation enabled (`ENABLE_AI_FEDERATION` not `false`, bus configured) | `503 {error:"Federation disabled"}` |
-  | Rate limit, `federation-events` bucket (10/min per IP per instance; tunable if a busy peer needs more) | `429` with `Retry-After` |
+  | Rate limit, `federation-events` bucket (10/min per IP; `LIMITS` in `lib/rate-limit.ts` if a busy peer needs more) | `429` with `Retry-After` |
   | `Authorization: Bearer $FEDERATION_TOKEN_SECRET` (constant time) | `401`; `503` in production when the secret is unset |
   | Body at most 64 KB (counted while reading, so also without `Content-Length`) | `413` |
   | JSON and FDP schema; the `payload` is validated with the schema of the event `type` | `400` (the body is not echoed) |

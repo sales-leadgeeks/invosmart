@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     return httpsCheck;
   }
 
-  const limited = rateLimit(request, "auth");
+  const limited = await rateLimit(request, "auth");
   if (limited) {
     return limited;
   }

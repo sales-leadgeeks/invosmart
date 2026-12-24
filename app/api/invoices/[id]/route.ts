@@ -1,3 +1,4 @@
+import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 import { errorResponse, readJson, workspaceRoute } from "@/lib/api/workspace-route";
@@ -11,6 +12,7 @@ import { InvoiceStatusUpdateSchema, InvoiceUpdateSchema } from "@/lib/schemas";
 import { enforceHttps } from "@/lib/security";
 import { getRequestedOrganizationId } from "@/lib/workspaces";
 import { withTiming } from "@/middleware/withTiming";
+import { authOptions } from "@/server/auth";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -18,7 +20,10 @@ const getInvoice = async (request: NextRequest, context: RouteContext) => {
   const insecure = enforceHttps(request);
   if (insecure) return insecure;
 
-  const limited = rateLimit(request, "invoices");
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return errorResponse("Unauthorized", "UNAUTHORIZED", 401);
+
+  const limited = await rateLimit(request, "invoices", { userId: session.user.id });
   if (limited) return limited;
 
   const result = await getInvoiceForCurrentUser({

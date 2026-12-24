@@ -121,15 +121,24 @@ authorizer.
 
 ### Rate limiting
 
-There are two limiters; neither is global.
+Limits are fixed windows of one minute, counted by `lib/request-counter.ts`.
+Over the limit the answer is `429` with `Retry-After`.
 
-| Limiter | Where | Limit | Store |
-|---|---|---|---|
-| `rateLimit(request, bucket)` in `lib/rate-limit.ts` | Selected session routes: auth register, invoices, clients, templates, export, PDF, AI routes, receipt scan, revenue insight; public `GET /api/health?db=1` (`health-db` bucket); peer `POST /api/federation/events` (`federation-events` bucket) | 10 requests per 60 s per client IP per bucket (`share-checkout`: 20), `429` with `Retry-After` | Process memory, per serverless instance |
-| `consumeApiRateLimit` in `lib/api-v1/rate-limit.ts` | Every `/api/v1/*` request, before key validation | 120 requests per 60 s per API key (or per IP when the key is missing or invalid), `429` with rate-limit headers | Upstash Redis fixed window; falls back to process memory when Redis is not configured |
+| Limiter | Counts per | Limit per minute |
+|---|---|---|
+| `rateLimit(request, bucket, { userId })` in `lib/rate-limit.ts`, applied by `workspaceRoute` and the other session routes | Signed-in user and bucket | 240 for everyday reads and writes; 60 for PDFs and receipts; 30 for sending an invoice by email; 20 for exports and AI calls |
+| `rateLimit(request, bucket)` without a user | Client IP address and bucket (an IPv6 /64 counts as one address) | 10 for registration, `GET /api/health?db=1` and federation ingest; 20 for the share-link checkout |
+| `consumeApiRateLimit` in `lib/api-v1/rate-limit.ts` | API key, or address when the key is missing or invalid; checked before the key | 120, with rate-limit headers |
 
-Because the session limiter is in memory, the effective limit scales with the
-number of warm instances.
+- **Store**: Upstash Redis when it is configured, so the limit holds across
+  serverless instances; otherwise process memory, so the effective limit scales
+  with the number of warm instances.
+- **When Redis does not answer** (1 s timeout, one retry), the instance counts
+  on its own. The limiter therefore neither fails open (no limit at all) nor
+  fails closed (an outage of Redis would take the app down).
+- **Client address**: the first `x-forwarded-for` entry. Vercel overwrites that
+  header; behind another proxy, configure it to replace the header instead of
+  appending to it, or a client can choose its own address.
 
 ### Customer API keys
 
@@ -173,7 +182,7 @@ the routes are open when it is unset.
   links when neither is set.
 - The share page can start a checkout through `POST /api/share/checkout`
   (`app/api/share/checkout/route.ts`). The token is the only credential: no
-  session or cookie is read. Checks, in order: per-instance IP rate limit
+  session or cookie is read. Checks, in order: IP rate limit
   (`share-checkout` bucket, 20/min; a coarse first line only), a 4 KB body
   cap, schema validation, token verification (`503` when the share secret is
   missing in production; `404` for a missing, bad, expired or foreign token

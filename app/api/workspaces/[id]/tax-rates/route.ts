@@ -7,12 +7,12 @@ import { createTaxRate, getWorkspaceSettings, TaxRateCreateSchema } from "@/lib/
 type Params = { id: string };
 
 export const GET = workspaceRoute<Params>(
-  { permission: "read", bucket: "workspace-settings", workspaceParam: "id", maxRequests: 60 },
+  { permission: "read", bucket: "workspace-settings", workspaceParam: "id" },
   async ({ params }) => NextResponse.json({ data: (await getWorkspaceSettings(db, params.id)).taxRates }),
 );
 
 export const POST = workspaceRoute<Params>(
-  { permission: "manage_workspace", bucket: "workspace-settings", workspaceParam: "id", maxRequests: 60 },
+  { permission: "manage_workspace", bucket: "workspace-settings", workspaceParam: "id" },
   async ({ request, actor }) =>
     NextResponse.json({ data: await createTaxRate(db, actor, await readJson(request, TaxRateCreateSchema)) }, { status: 201 }),
 );

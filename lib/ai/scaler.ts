@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/redis";
 
 export type ScalingMetrics = {
   avgLatencyMs: number;
@@ -26,17 +26,6 @@ const MAX_CONCURRENCY = 6;
 const MIN_CONCURRENCY = 1;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
-const getRedis = () => {
-  try {
-    return Redis.fromEnv();
-  } catch (error) {
-    if (process.env.NODE_ENV !== "test") {
-      console.warn("Redis client unavailable, scaling decisions will rely on provided backlog.", error);
-    }
-    return null;
-  }
-};
 
 export const sampleBacklogSize = async (streamKey: string): Promise<number | null> => {
   const redis = getRedis();

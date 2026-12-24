@@ -345,7 +345,8 @@
     "INVALID_POSITION": "Posisi stempel ini tidak diizinkan.",
     "PAYMENT_REFUNDED": "Pembayaran yang sudah dikembalikan tidak bisa dibuatkan kuitansi.",
     "RECEIPT_NOT_FOUND": "Kuitansi ini sudah tidak ada.",
-    "INVALID_STATUS_FILTER": "Status ini tidak ada."
+    "INVALID_STATUS_FILTER": "Status ini tidak ada.",
+    "RATE_LIMITED": "Terlalu banyak permintaan. Tunggu satu menit lalu coba lagi."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",

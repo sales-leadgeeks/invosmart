@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const limited = rateLimit(request, "health-db");
+  const limited = await rateLimit(request, "health-db");
   if (limited) return limited;
 
   try {

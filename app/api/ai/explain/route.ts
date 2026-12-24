@@ -25,15 +25,13 @@ const explainRecommendation = async (request: NextRequest) => {
     return httpsResult;
   }
 
-  const limited = rateLimit(request, "ai-explain");
-  if (limited) {
-    return limited;
-  }
-
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await rateLimit(request, "ai-explain", { userId: session.user.id });
+  if (limited) return limited;
 
   // The recommendation log, the paid model call and the explanation log are all
   // global (not workspace-scoped), so this is platform-admin only.
