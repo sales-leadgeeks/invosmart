@@ -65,12 +65,9 @@
     "mainNavigation": "Navigasi utama",
     "aiInsights": "Insight AI",
     "aiInsightsDesc": "Insight finansial otomatis dari AI",
-    "about": "Tentang",
-    "aboutDesc": "Pelajari visi & roadmap InvoSmart",
     "receipts": "Tanda Terima",
     "receiptsDesc": "Buat dan verifikasi tanda terima",
     "help": "Bantuan",
-    "helpDesc": "FAQ dan dokumentasi API",
     "activeAccount": "Akun aktif",
     "expandSidebar": "Perluas sidebar",
     "collapseSidebar": "Ciutkan sidebar",
@@ -259,11 +256,15 @@
   },
   "footer": {
     "label": "Informasi situs",
-    "tagline": "Invoice, pembayaran, dan pengingat untuk freelancer dan usaha kecil Indonesia.",
+    "tagline": "Invoice, pembayaran, dan pengingat untuk freelancer dan usaha kecil di Indonesia.",
     "home": "Beranda",
     "login": "Masuk",
     "register": "Buat akun",
-    "version": "Versi {version}"
+    "version": "Versi {version}",
+    "openApp": "Buka aplikasi",
+    "privacy": "Kebijakan privasi",
+    "terms": "Ketentuan layanan",
+    "contact": "Kontak"
   },
   "tax": {
     "title": "Pajak",
@@ -560,5 +561,164 @@
       "nameRequired": "Isi nama",
       "emailInvalid": "Isi alamat email yang benar"
     }
+  },
+  "landing": {
+    "title": "Kirim invoicenya. InvoSmart yang mengingatkan.",
+    "lead": "Aplikasi invoice untuk freelancer dan usaha kecil di Indonesia. Harga dalam rupiah, PPN sudah disiapkan, dan tautan pembayaran yang bisa dibuka klien tanpa akun.",
+    "example": {
+      "badge": "Contoh",
+      "label": "Contoh invoice dan riwayatnya",
+      "issuer": "Studio Rani",
+      "client": "Untuk Kopi Tiga",
+      "itemMenu": "Desain menu",
+      "itemPhotos": "Foto produk",
+      "due": "Jatuh tempo 15 Des",
+      "sentOn": "1 Des",
+      "remindedOn": "12 Des",
+      "paidOn": "14 Des"
+    },
+    "flow": {
+      "title": "Satu invoice, dari awal sampai selesai",
+      "write": {
+        "title": "Tulis",
+        "body": "Ketik itemnya, mulai dari template, atau tempel isi chat. Foto pesanan juga bisa: AI mengisi draf dan Anda memeriksanya sebelum disimpan."
+      },
+      "send": {
+        "title": "Kirim",
+        "body": "Kirim invoice lewat email dengan tautan pembayaran, atau unduh PDF-nya dan kirim sendiri. Dokumennya memakai bahasa klien Anda."
+      },
+      "remind": {
+        "title": "Ingatkan",
+        "body": "Pilih hari sebelum dan sesudah jatuh tempo. Klien menerima email, dan tim Anda bisa menerima pesan Slack, sampai invoice lunas."
+      },
+      "collect": {
+        "title": "Terima pembayaran",
+        "body": "Klien membayar online lewat Midtrans atau Stripe. Untuk tunai atau transfer bank, Anda mencatat sendiri pembayarannya, penuh atau sebagian."
+      },
+      "close": {
+        "title": "Selesaikan",
+        "body": "Terbitkan kuitansi yang keasliannya bisa diperiksa siapa pun lewat tautan. Jika jumlahnya berubah, nota kredit menjaga invoice asli tetap utuh."
+      }
+    },
+    "local": {
+      "title": "Dibuat untuk rupiah, PPN, dan zona waktu Anda",
+      "rupiah": {
+        "title": "Rupiah tanpa sen",
+        "body": "Rp 150.000 ditulis seperti klien Anda menulisnya. Invoice dalam dolar atau mata uang lain punya total sendiri dan tidak pernah dijumlahkan dengan rupiah."
+      },
+      "tax": {
+        "title": "PPN sudah siap",
+        "body": "Workspace rupiah dimulai dengan PPN sebagai pajak bawaan. Ubah tarifnya, tambah pajak lain, masukkan pajak ke dalam harga, atau hapus."
+      },
+      "time": {
+        "title": "WIB, WITA, atau WIT",
+        "body": "Tanggal jatuh tempo, nomor invoice, dan pengingat mengikuti zona waktu workspace Anda."
+      },
+      "language": {
+        "title": "Bahasa Indonesia dan Inggris",
+        "body": "Bekerja dalam satu bahasa dan kirim dokumen dalam bahasa lainnya. Bahasanya bisa dipilih untuk setiap klien."
+      }
+    },
+    "more": {
+      "title": "Juga ada di InvoSmart",
+      "quotes": {
+        "title": "Penawaran",
+        "body": "Kirim penawaran dan jadikan invoice setelah klien setuju."
+      },
+      "recurring": {
+        "title": "Invoice berulang",
+        "body": "Ulangi invoice sesuai jadwal tanpa mengetik lagi."
+      },
+      "discounts": {
+        "title": "Diskon",
+        "body": "Per baris atau atas total, berupa persentase atau nominal."
+      },
+      "portal": {
+        "title": "Portal klien",
+        "body": "Klien melihat dokumennya lewat tautan khusus, tanpa kata sandi."
+      },
+      "expenses": {
+        "title": "Pengeluaran",
+        "body": "Catat pengeluaran di samping pemasukan Anda."
+      },
+      "reports": {
+        "title": "Laporan",
+        "body": "Yang sudah dibayar, yang masih terbuka, dan yang terlambat, per mata uang."
+      },
+      "spreadsheets": {
+        "title": "Excel dan CSV",
+        "body": "Impor data yang sudah ada dan ekspor semuanya untuk akuntan Anda."
+      },
+      "team": {
+        "title": "Peran tim",
+        "body": "Undang orang ke workspace dan tentukan siapa yang boleh mengubah dan siapa yang hanya boleh membaca."
+      },
+      "api": {
+        "title": "API dan webhook",
+        "body": "Hubungkan sistem Anda sendiri dengan kunci API dan pemberitahuan peristiwa."
+      }
+    },
+    "plain": {
+      "title": "Yang tidak dilakukan InvoSmart",
+      "body": "InvoSmart tidak melaporkan pajak, tidak menerbitkan e-Faktur, dan tidak menggantikan pembukuan Anda. InvoSmart menyediakan angkanya untuk Anda dan akuntan Anda.",
+      "dataTitle": "Data Anda",
+      "dataBody": "Setiap orang hanya melihat workspace tempat ia diundang. Data kartu diisi di Midtrans atau Stripe dan tidak pernah sampai ke InvoSmart."
+    },
+    "closing": {
+      "title": "Mulai dari invoice berikutnya",
+      "body": "Buat akun, isi data usaha Anda, lalu kirim."
+    }
+  },
+  "legal": {
+    "draftTitle": "Draf, belum ditinjau ahli hukum",
+    "draftBody": "Teks ini menjelaskan cara kerja perangkat lunak saat ini. Mintalah ahli hukum meninjaunya dan lengkapi bagian yang disorot sebelum Anda menawarkan layanan ini kepada pelanggan.",
+    "updated": "Terakhir diperbarui: {date}",
+    "contents": "Isi",
+    "companyName": "[nama perusahaan]",
+    "companyAddress": "[alamat perusahaan]",
+    "companyEmail": "[email kontak]"
+  },
+  "help": {
+    "title": "Bantuan",
+    "description": "Jawaban singkat tentang mengirim invoice, menerima pembayaran, dan workspace Anda.",
+    "send": {
+      "question": "Bagaimana cara mengirim invoice?",
+      "answer": "Pilih Invoice baru, pilih klien, tambahkan item, lalu terbitkan. Buka invoicenya dan pilih Kirim lewat email. Email berisi invoice dan tautan untuk melihatnya. Anda juga bisa mengunduh PDF dan mengirimnya sendiri."
+    },
+    "online": {
+      "question": "Bagaimana klien membayar online?",
+      "answer": "Tautan di email membuka invoice. Ada tombol pembayaran jika Midtrans atau Stripe sudah disiapkan untuk instalasi ini. Status invoice menjadi Lunas saat penyedia mengonfirmasi pembayaran, bukan saat klien kembali ke halaman."
+    },
+    "manual": {
+      "question": "Klien membayar tunai atau lewat transfer bank. Lalu bagaimana?",
+      "answer": "Buka invoice dan pilih Catat pembayaran. Masukkan jumlah yang Anda terima. Jika kurang dari sisa tagihan, invoice tetap terbuka untuk sisanya."
+    },
+    "correct": {
+      "question": "Bagaimana memperbaiki invoice yang sudah dikirim?",
+      "answer": "Ubah invoice dan tulis alasannya, yang tersimpan di riwayat. Anda juga bisa membatalkan invoice yang belum dibayar, atau mengurangi tagihan dengan nota kredit. Jumlah pada invoice yang sudah lunas tidak berubah."
+    },
+    "tax": {
+      "question": "Di mana mengatur PPN dan pajak lain?",
+      "answer": "Pemilik dan admin menemukan pajak di bagian Workspace. Dokumen baru dimulai dengan pajak bawaan. Anda bisa mengubah pajak satu dokumen atau satu baris tanpa mengubah pengaturannya."
+    },
+    "currency": {
+      "question": "Mengapa ada beberapa total di dasbor?",
+      "answer": "Setiap mata uang punya total sendiri. InvoSmart tidak mengonversi atau menjumlahkan mata uang yang berbeda."
+    },
+    "roles": {
+      "question": "Siapa yang bisa melihat invoice saya?",
+      "answer": "Hanya anggota workspace Anda. Pemilik dan admin mengelola workspace, anggota membuat dan mengubah dokumen, dan pelihat hanya bisa membaca. Siapa pun yang memiliki tautan invoice bisa membuka invoice itu sampai tautannya kedaluwarsa."
+    },
+    "ai": {
+      "question": "Apa yang dikirim oleh fitur AI?",
+      "answer": "Teks atau foto yang Anda kirim diteruskan ke penyedia AI yang disiapkan untuk instalasi ini. Jawabannya berupa draf: periksa sebelum menyimpan. Tanpa penyedia, fitur ini memberi tahu bahwa AI belum disiapkan."
+    },
+    "api": {
+      "question": "Bisakah saya menghubungkan perangkat lunak sendiri?",
+      "answer": "Bisa. Buat kunci di bagian API key dan gunakan REST API. Deskripsi yang bisa dibaca mesin ada di tautan di bawah."
+    },
+    "openApi": "Deskripsi API (OpenAPI)",
+    "contactTitle": "Masih ada kendala?",
+    "contactBody": "Tulis kepada kami dengan nomor invoice dan apa yang Anda lihat:"
   }
 }

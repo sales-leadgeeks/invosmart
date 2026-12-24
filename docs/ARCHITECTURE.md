@@ -226,8 +226,9 @@ app/
 ├── api/                 # route handlers: admin, ai, ai-optimizer, auth, clients, cron, dev, devtools,
 │                        #   federation, health, insight, invoices, openapi.json, opt, payments,
 │                        #   receipts, user, v1, webhooks, workspace-invitations, workspaces
+├── (site)/              # public pages: landing, privacy, terms
 ├── app/                 # authenticated app: dashboard, invoices, clients, receipts, insight, ai-invoice,
-│                        #   workspaces, workspace-invitations, settings, profile, admin, help, about
+│                        #   workspaces, workspace-invitations, settings, profile, admin, help
 ├── app-settings/        # receipt settings
 ├── auth/                # login, register
 ├── devtools/            # platform-admin AI dashboards (agents, audit, autonomy, federation, learning, tuning, perf)

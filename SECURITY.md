@@ -304,6 +304,10 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
 
 ## Data privacy
 
+The public privacy policy (`lib/legal/privacy.ts`, `/privacy`) repeats the facts
+below for users in plain language. Change it, in both languages, whenever this
+section changes.
+
 ### Personal data held
 
 | Model | Personal data | Purpose |

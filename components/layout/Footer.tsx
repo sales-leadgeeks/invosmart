@@ -1,55 +1,43 @@
 import Link from "next/link";
 
-type FooterProps = {
-  version: string;
-};
+import { companyInfo } from "@/lib/company";
+import { getI18n } from "@/lib/i18n/server";
 
-const footerLinks = [
-  { href: "/app/about", label: "Tentang" },
-  { href: "/app/help", label: "Bantuan" },
-  { href: "https://github.com/invosmart", label: "GitHub", external: true },
-];
+import { LanguageSwitch } from "./LanguageSwitch";
 
-export default function Footer({ version }: FooterProps) {
+const linkClass = "inline-flex min-h-8 items-center text-muted hover:text-text hover:underline underline-offset-4";
+
+/** Footer of the public pages. */
+export async function Footer({ signedIn }: { signedIn: boolean }) {
+  const { t } = await getI18n();
+  const { name, email } = companyInfo();
   return (
-    <footer
-      aria-label="Informasi aplikasi"
-      className="relative z-10 border-t border-overlay/10 bg-black/20 px-4 py-6 text-sm text-muted backdrop-blur"
-    >
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
-          <p className="text-xs uppercase tracking-[0.32em] text-muted">InvoSmart</p>
-          <p className="text-sm text-muted">
-            Platform invoice modern dengan insight AI yang elegan dan responsif.
-          </p>
-          <p className="text-xs text-muted">Build {version}</p>
+    <footer aria-label={t("footer.label")} className="border-t border-line">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 text-sm sm:px-6 md:flex-row md:justify-between">
+        <div className="max-w-xs">
+          <p className="font-semibold">InvoSmart</p>
+          <p className="mt-1 text-muted">{t("footer.tagline")}</p>
+          {name ? <p className="mt-3 text-muted">{name}</p> : null}
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap items-center gap-4 text-sm">
-          {footerLinks.map((link) =>
-            link.external ? (
-              <a
-                key={link.href}
-                href={link.href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-xl border border-overlay/10 bg-overlay/5 px-3 py-1.5 text-text/80 transition hover:border-overlay/20 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-              >
-                {link.label}
-                <span aria-hidden className="text-xs text-muted">
-                  ↗
-                </span>
-              </a>
+        <div className="flex flex-wrap gap-x-16 gap-y-6">
+          <ul>
+            <li><Link href="/" className={linkClass}>{t("footer.home")}</Link></li>
+            {signedIn ? (
+              <li><Link href="/app/dashboard" className={linkClass}>{t("footer.openApp")}</Link></li>
             ) : (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="inline-flex items-center rounded-xl border border-overlay/10 bg-overlay/5 px-3 py-1.5 text-text/80 transition hover:border-overlay/20 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-              >
-                {link.label}
-              </Link>
-            ),
-          )}
-        </nav>
+              <>
+                <li><Link href="/auth/login" className={linkClass}>{t("footer.login")}</Link></li>
+                <li><Link href="/auth/register" className={linkClass}>{t("footer.register")}</Link></li>
+              </>
+            )}
+          </ul>
+          <ul>
+            <li><Link href="/privacy" className={linkClass}>{t("footer.privacy")}</Link></li>
+            <li><Link href="/terms" className={linkClass}>{t("footer.terms")}</Link></li>
+            {email ? <li><a href={`mailto:${email}`} className={linkClass}>{t("footer.contact")}</a></li> : null}
+          </ul>
+          <LanguageSwitch className="-ml-2 self-start" />
+        </div>
       </div>
     </footer>
   );

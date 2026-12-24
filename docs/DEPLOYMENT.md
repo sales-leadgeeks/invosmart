@@ -231,6 +231,21 @@ with the list of missing names, before any migration or deploy.
 Without the `staging` secrets, `post-deploy-tests` fails after a successful
 production deploy; production is already live at that point.
 
+### Company details and legal texts
+
+The public privacy policy (`/privacy`) and terms (`/terms`) are drafts and say
+so at the top. Before offering the service to customers:
+
+1. Set `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS` and `COMPANY_CONTACT_EMAIL`.
+2. Have a lawyer review both texts (`lib/legal/privacy.ts`, `lib/legal/terms.ts`,
+   each in English and Indonesian) and complete every highlighted
+   `[placeholder]`: hosting and database provider, data transfers, who receives
+   online payments, liability, disputes.
+3. Enable the [retention purge](#enabling-the-retention-purge): the policy
+   promises its periods.
+4. Change `LEGAL_UPDATED_AT` in `lib/legal/document.ts` and remove the draft
+   notice from `components/site/LegalPage.tsx`.
+
 ### Deploying an existing tag
 
 Use this when a version was tagged but not deployed (the `deploy` job was
