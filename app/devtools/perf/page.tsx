@@ -1,10 +1,12 @@
 import { Gauge } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { LineChart } from "@/components/charts/LineChart";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { NeedsPosthogNotice } from "@/components/operator/notices";
 import { Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
+import { SkeletonText } from "@/components/ui/Skeleton";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { getPerfToolsSampleRate } from "@/lib/devtools/access";
 import { loadOperatorPage } from "@/lib/devtools/operator-page";
@@ -46,9 +48,19 @@ const loadPerformance = async (range: PerformanceRange): Promise<Performance | n
 
 const quantiles = (metric: Metric, row: Omit<RoutePerformance, "route">): [number | null, number | null] => [row[`${metric}P50`], row[`${metric}P95`]];
 
-type ViewProps = { data: Performance; metric: Metric; t: Translate; format: Formatter };
+type MeasurementsProps = { range: PerformanceRange; metric: Metric; t: Translate; format: Formatter };
 
-const PerformanceView = ({ data: { routes, trend, apis }, metric, t, format }: ViewProps) => {
+const Measurements = async ({ range, metric, t, format }: MeasurementsProps) => {
+  const data = await loadPerformance(range);
+  if (!data) {
+    return (
+      <Notice tone="danger" title={t("operator.loadFailed")} className="m-4 sm:m-5">
+        {t("errors.PERFORMANCE_UNAVAILABLE")}
+      </Notice>
+    );
+  }
+  const { routes, trend, apis } = data;
+  if (routes.length === 0) return <EmptyState icon={<Gauge aria-hidden />} title={t("operator.performance.empty")} description={t("operator.performance.emptyHint")} />;
   const milliseconds = (value: number | null) => (value === null ? "–" : t("operator.ms", { value: format.number(Math.round(value)) }));
   return (
     <>
@@ -133,17 +145,10 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   const configured = isPerformanceDataConfigured();
   const range = parsePerformanceRange(firstParam(params.range));
   const metric = METRICS.find((name) => name === firstParam(params.metric)) ?? "lcp";
-  const data = configured ? await loadPerformance(range) : null;
   return (
     <>
       <PageHeader title={t("operator.performance.title")} description={t("operator.performance.description", { rate: format.percent(getPerfToolsSampleRate()) })} />
-      {configured ? null : <NeedsPosthogNotice t={t} />}
-      {configured && !data ? (
-        <Notice tone="danger" title={t("operator.loadFailed")}>
-          {t("errors.PERFORMANCE_UNAVAILABLE")}
-        </Notice>
-      ) : null}
-      {data ? (
+      {configured ? (
         <Card>
           <StatusTabs
             label={t("operator.performance.range")}
@@ -154,24 +159,30 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
               current: name === range,
             }))}
           />
-          {data.routes.length === 0 ? (
-            <EmptyState icon={<Gauge aria-hidden />} title={t("operator.performance.empty")} description={t("operator.performance.emptyHint")} />
-          ) : (
-            <>
-              <StatusTabs
-                label={t("operator.performance.metric")}
-                tabs={METRICS.map((name) => ({
-                  key: name,
-                  label: t(`operator.performance.metrics.${name}`),
-                  href: listHref(BASE_PATH, params, { metric: name }),
-                  current: name === metric,
-                }))}
-              />
-              <PerformanceView data={data} metric={metric} t={t} format={format} />
-            </>
-          )}
+          <StatusTabs
+            label={t("operator.performance.metric")}
+            tabs={METRICS.map((name) => ({
+              key: name,
+              label: t(`operator.performance.metrics.${name}`),
+              href: listHref(BASE_PATH, params, { metric: name }),
+              current: name === metric,
+            }))}
+          />
+          {/* PostHog can take seconds. The key shows the placeholder again for another choice. */}
+          <Suspense
+            key={`${range} ${metric}`}
+            fallback={
+              <CardBody aria-busy>
+                <SkeletonText lines={12} />
+              </CardBody>
+            }
+          >
+            <Measurements range={range} metric={metric} t={t} format={format} />
+          </Suspense>
         </Card>
-      ) : null}
+      ) : (
+        <NeedsPosthogNotice t={t} />
+      )}
     </>
   );
 }

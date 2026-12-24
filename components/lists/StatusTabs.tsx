@@ -4,13 +4,18 @@ import { cn } from "@/lib/cn";
 
 export type StatusTab = { key: string; label: string; count?: number; href: string; current: boolean };
 
-/** Filters of which one is always active, as links, optionally with counts. */
+/**
+ * Filters of which one is always active, as links, optionally with counts.
+ * They are not prefetched: every page behind them is dynamic, and a second click
+ * while a prefetch is under way can leave Next.js 15.5 on the previous page.
+ */
 export const StatusTabs = ({ label, tabs }: { label: string; tabs: StatusTab[] }) => (
   <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line px-2 sm:px-3">
     {tabs.map(({ key, label: text, count, href, current }) => (
       <Link
         key={key}
         href={href}
+        prefetch={false}
         scroll={false}
         aria-current={current ? "page" : undefined}
         className={cn(
