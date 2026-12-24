@@ -145,7 +145,7 @@ test.describe("reminder crons", () => {
       const [call] = sent;
       const email = call.json as ResendEmail;
       expect([email.to].flat()).toEqual([clientEmail]);
-      expect(email.subject).toContain(`Invoice #${invoice.number} reminder`);
+      expect(email.subject).toContain(`Pengingat invoice #${invoice.number}`);
       expect(call.headers["idempotency-key"]).toBe(`reminder-delivery:v1:${occurrenceKey}:EMAIL`);
       expect(email.tags).toEqual(
         expect.arrayContaining([

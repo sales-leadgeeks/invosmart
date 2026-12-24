@@ -37,10 +37,10 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "../../fixtures";
 import { E2E_APP_URL } from "../../playwright.env";
+import { LOCALE_COOKIE } from "../../../../lib/i18n/core";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
-const LOCALE_STORAGE_KEY = "invosmart.locale";
 const THEME_STORAGE_KEY = "invosmart.theme";
 
 const isApi = (method: string, path: string) => (response: { url(): string; request(): { method(): string } }) =>
@@ -51,11 +51,12 @@ const htmlPrimaryVar = (page: Page) =>
 
 test.describe("settings and profile", () => {
   test(
-    "SET-01 switching the language to Indonesian persists via /api/user/locale and survives a reload without localStorage",
+    "SET-01 switching the language to Indonesian persists via /api/user/locale and survives a reload",
     { annotation: covers("/app/settings/language", "/api/user/locale") },
     async ({ isolatedUser }) => {
       const { page, api } = isolatedUser;
 
+      const localeCookie = async () => (await page.context().cookies()).find(({ name }) => name === LOCALE_COOKIE)?.value;
       const before = await api.get("/api/user/locale");
       expect(before.status()).toBe(200);
       expect(await before.json()).toMatchObject({ data: { locale: "en" } });
@@ -72,20 +73,18 @@ test.describe("settings and profile", () => {
       expect(patched.status()).toBe(200);
       expect(await patched.json()).toMatchObject({ data: { locale: "id" } });
       await expect(page.getByRole("heading", { level: 2, name: "Bahasa Tampilan" })).toBeVisible();
-      expect(await page.evaluate((key) => window.localStorage.getItem(key), LOCALE_STORAGE_KEY)).toBe("id");
+      expect(await localeCookie()).toBe("id");
 
       const after = await api.get("/api/user/locale");
       expect(after.status()).toBe(200);
       expect(await after.json()).toMatchObject({ data: { locale: "id" } });
 
-      // Drop the local copy: the translated labels must come from the account.
-      await page.evaluate((key) => window.localStorage.removeItem(key), LOCALE_STORAGE_KEY);
+      // The server renders the chosen language from the cookie, and signing in
+      // on another device takes it from the account.
       await page.reload();
+      await expect(page.locator("html")).toHaveAttribute("lang", "id");
       await expect(page.getByRole("heading", { level: 2, name: "Bahasa Tampilan" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Simpan Pengaturan" })).toBeVisible();
-      await expect
-        .poll(() => page.evaluate((key) => window.localStorage.getItem(key), LOCALE_STORAGE_KEY))
-        .toBe("id");
     },
   );
 

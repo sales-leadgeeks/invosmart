@@ -21,12 +21,9 @@
 //   Terverifikasi"; NO token -> "Token Tidak Valid"; a WRONG token -> notFound()
 //   (404 page) and a VERIFY_FAILED audit row. The plan expected "Token Tidak
 //   Valid" for a bad token; the page only shows it for a missing token.
-// - /app-settings/receipts: app/app-settings/layout.tsx redirects to
-//   /auth/login without a session (Step 1); the page is client state only:
-//   "Receipt Settings", a position <select> (no accessible name), three
-//   checkboxes, "Simpan Pengaturan" -> "Tersimpan" (localStorage only).
 import { expect, test, type Api } from "../../fixtures";
 import type { InvoiceRecord } from "../../support/api-factories";
+import { tableRow } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -52,32 +49,31 @@ async function paidInvoice(factory: { createInvoice: (input: object) => Promise<
 test.describe("receipts: create, pdf, audit", () => {
   test(
     "RCP-01 a receipt is created from /app/receipts for a paid invoice's payment; the audit lists the creation",
-    { annotation: covers("/app/receipts", "/api/receipts/create", "/api/receipts/[id]/audit") },
+    { annotation: covers("/app/receipts", "/api/payments", "/api/receipts/create", "/api/receipts/[id]/audit") },
     async ({ isolatedUser }) => {
       const { page, api, factory, user } = isolatedUser;
-      const { paymentId } = await paidInvoice(factory);
+      const { invoice } = await paidInvoice(factory);
 
       await page.goto("/app/receipts");
-      await expect(page.getByRole("heading", { name: "Payment Receipts", level: 1 })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Create Receipt" })).toBeVisible();
-      await page.getByPlaceholder("Enter payment ID").fill(paymentId);
+      await expect(page.getByRole("heading", { name: "Payments and receipts", level: 1 })).toBeVisible();
+      const row = tableRow(page, invoice.number);
+      await expect(row).toContainText(invoice.client);
       const created = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/receipts/create" && r.request().method() === "POST",
       );
-      await page.getByRole("button", { name: "Create Receipt" }).click();
+      await row.getByRole("button", { name: "Create receipt" }).click();
       const response = await created;
       expect(response.status()).toBe(201);
       const receipt = (await response.json()) as { receiptId: string; receiptNo: string; verifyToken: string };
       expect(receipt.receiptNo).toMatch(/^RCP-\d{6}-\d{4}$/);
       expect(receipt.verifyToken).toMatch(/^[0-9a-f]{64}$/);
 
-      await expect(page.getByRole("heading", { name: /Receipt Created!/ })).toBeVisible();
-      await expect(page.getByText(`Receipt: ${receipt.receiptNo}`)).toBeVisible();
-      await expect(page.getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", `/api/receipts/${receipt.receiptId}/pdf`);
-      await expect(page.getByRole("link", { name: "Verify" })).toHaveAttribute(
+      await expect(row.getByRole("link", { name: receipt.receiptNo, exact: true })).toHaveAttribute("href", `/api/receipts/${receipt.receiptId}/pdf`);
+      await expect(row.getByRole("link", { name: `Verify ${receipt.receiptNo}` })).toHaveAttribute(
         "href",
         `/receipts/${receipt.receiptId}/verify?token=${receipt.verifyToken}`,
       );
+      await expect(row.getByRole("button", { name: "Create receipt" })).toHaveCount(0);
 
       const auditResponse = await api.get(`/api/receipts/${receipt.receiptId}/audit`);
       expect(auditResponse.status()).toBe(200);
@@ -128,7 +124,7 @@ test.describe("receipts: public verification", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test(
-    "RCP-03 the verify link works without a session; a missing token shows 'Token Tidak Valid', a wrong token is a 404",
+    "RCP-03 the verify link works without a session; a missing token says the link is incomplete, a wrong token is a 404",
     { annotation: covers("/receipts/[id]/verify") },
     async ({ page, newApiUser }) => {
       const { api, factory } = await newApiUser("rcp-verify");
@@ -137,64 +133,23 @@ test.describe("receipts: public verification", () => {
 
       const ok = await page.goto(`/receipts/${receipt.receiptId}/verify?token=${receipt.verifyToken}`);
       expect(ok?.status()).toBe(200);
-      await expect(page.getByRole("heading", { name: "Receipt Terverifikasi" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Receipt verified" })).toBeVisible();
       await expect(page.getByText(receipt.receiptNo, { exact: true })).toBeVisible();
       await expect(page.getByText(invoice.number, { exact: true })).toBeVisible();
       await expect(page.getByText(invoice.client, { exact: true })).toBeVisible();
 
       const missing = await page.goto(`/receipts/${receipt.receiptId}/verify`);
       expect(missing?.status()).toBe(200);
-      await expect(page.getByRole("heading", { name: "Token Tidak Valid" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Receipt Terverifikasi" })).toHaveCount(0);
+      await expect(page.getByRole("alert").filter({ hasText: "This link is incomplete" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Receipt verified" })).toHaveCount(0);
 
-      // A wrong token renders the not-found page (not "Token Tidak Valid").
+      // A wrong token renders the not-found page .
       const wrongToken = receipt.verifyToken.replace(/^./, (c) => (c === "0" ? "1" : "0"));
       const wrong = await page.goto(`/receipts/${receipt.receiptId}/verify?token=${wrongToken}`);
       expect(wrong?.status()).toBe(404);
-      await expect(page.getByRole("heading", { name: "Receipt Terverifikasi" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Receipt verified" })).toHaveCount(0);
 
       await expect.poll(() => auditActions(api, receipt.receiptId)).toEqual(["VERIFY_FAILED", "VERIFY_SUCCESS", "CREATE"]);
-    },
-  );
-
-  test(
-    "RCP-04a /app-settings/receipts redirects to sign-in without a session",
-    { annotation: covers("/app-settings/receipts") },
-    async ({ page }) => {
-      await page.goto("/app-settings/receipts");
-      await expect(page).toHaveURL((url) => url.pathname === "/auth/login");
-      await expect(page.getByRole("heading", { name: "Receipt Settings" })).toHaveCount(0);
-    },
-  );
-});
-
-test.describe("receipts: settings page", () => {
-  test(
-    "RCP-04b /app-settings/receipts renders 'Receipt Settings' with a session and its controls respond (client state only)",
-    { annotation: covers("/app-settings/receipts") },
-    async ({ page }) => {
-      await page.goto("/app-settings/receipts");
-      await expect(page).toHaveURL(/\/app-settings\/receipts$/);
-      await expect(page.getByRole("heading", { name: "Receipt Settings", level: 1 })).toBeVisible();
-
-      const position = page.getByRole("combobox");
-      await expect(position).toHaveValue("bottom-right");
-      await position.selectOption("center");
-      await expect(position).toHaveValue("center");
-      await position.selectOption({ label: "Kiri Bawah" });
-      await expect(position).toHaveValue("bottom-left");
-
-      const [seal, paid, signature] = [0, 1, 2].map((index) => page.getByRole("checkbox").nth(index));
-      await expect(seal).not.toBeChecked();
-      await expect(paid).toBeChecked();
-      await expect(signature).not.toBeChecked();
-      await seal.check();
-      await paid.uncheck();
-      await expect(seal).toBeChecked();
-      await expect(paid).not.toBeChecked();
-
-      await page.getByRole("button", { name: "Simpan Pengaturan" }).click();
-      await expect(page.getByText("Tersimpan")).toBeVisible();
     },
   );
 });

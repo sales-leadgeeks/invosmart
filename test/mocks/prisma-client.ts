@@ -8,6 +8,7 @@ class UserDelegate {
 }
 
 class OrganizationDelegate {
+  findUniqueOrThrow = vi.fn();
   count = vi.fn();
   create = vi.fn();
   findMany = vi.fn();

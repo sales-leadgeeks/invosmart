@@ -478,26 +478,18 @@ test.describe("WS-06 RBAC matrix", () => {
 });
 
 test(
-  "WS-07 a VIEWER sees the invoice form but saving it fails with 403 and no invoice is created",
+  "WS-07 a VIEWER gets no invoice form and no way to invite people or manage API keys",
   { annotation: covers("/app/invoices/new", "/api/invoices", "/app/workspaces/[id]", "/app/settings/api") },
   async ({ persona }) => {
     const viewer = await persona("viewer");
     const { page } = viewer;
     const client = `E2E WS-07 ${tag()}`;
 
-    // Actual UI: the form is not role-aware (InvoiceFormClient renders the same
-    // buttons for every role); the POST answers 403 and the form shows the
-    // route's error message, staying on the page.
-    const form = new InvoiceFormPage(page);
-    await form.goto();
-    await expect(form.saveDraftButton).toBeVisible();
-    await form.fill({ client, items: [{ name: "WS-07 item", qty: 1, price: 1000 }] });
-    const posted = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/invoices" && r.request().method() === "POST");
-    await form.saveDraft();
-    expect((await posted).status()).toBe(403);
-    await expect(form.formError(/access denied/i)).toBeVisible();
-    await expect(page).toHaveURL(/\/app\/invoices\/new$/);
-
+    await page.goto("/app/invoices/new");
+    await expect(page.getByText("Your role in this workspace does not allow this.")).toBeVisible();
+    await expect(new InvoiceFormPage(page).saveDraftButton).toHaveCount(0);
+    const refused = await viewer.api.post("/api/invoices", { data: { client, items: [{ name: "x", qty: 1, price: 1 }], dueAt: null } });
+    expect(refused.status()).toBe(403);
     const { data } = (await (await viewer.api.get("/api/invoices")).json()) as { data: Array<{ client: string }> };
     expect(data.map((invoice) => invoice.client)).not.toContain(client);
 

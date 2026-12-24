@@ -27,7 +27,7 @@
 //   specs scope it to the isolated workspace with the Tenant ID filter.
 // - Every scenario writes into its own fresh user/workspace (newApiUser).
 import { expect, test, type Api } from "../../fixtures";
-import type { LoggedInUser } from "../../support/api-factories";
+import type { InvoiceRecord, LoggedInUser } from "../../support/api-factories";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -69,10 +69,13 @@ async function waitForActions(api: Api, entity: string, entityId: string, expect
   return rows;
 }
 
-/** Create, update (PUT to UNPAID) and delete one invoice, waiting for each audit row before the next step. */
-async function invoiceLifecycle(api: Api, factory: { createInvoice: (input?: { status?: "UNPAID" }) => Promise<{ id: string }> }) {
-  const invoice = await factory.createInvoice({ status: "UNPAID" }); // POST + PUT
-  await waitForActions(api, "Invoice", invoice.id, ["INVOICE_CREATE", "INVOICE_UPDATE"]);
+/** Create, edit and delete one draft, waiting for each audit row before the next step. */
+async function invoiceLifecycle(api: Api, factory: { createInvoice: () => Promise<InvoiceRecord> }) {
+  const invoice = await factory.createInvoice();
+  await waitForActions(api, "Invoice", invoice.id, ["INVOICE_CREATE"]);
+  const { id, client, items, issuedAt, dueAt } = invoice;
+  expect((await api.put(`/api/invoices/${id}`, { data: { id, client, items, issuedAt, dueAt, notes: "Edited" } })).status()).toBe(200);
+  await waitForActions(api, "Invoice", id, ["INVOICE_CREATE", "INVOICE_UPDATE"]);
   expect((await api.delete(`/api/invoices/${encodeURIComponent(invoice.id)}`)).status()).toBe(204);
   const rows = await waitForActions(api, "Invoice", invoice.id, ["INVOICE_CREATE", "INVOICE_UPDATE", "INVOICE_DELETE"]);
   return { invoiceId: invoice.id, rows };
@@ -230,7 +233,7 @@ test.describe("audit logs", () => {
       // OWNER/ADMIN only (an ADMIN reads its workspace, a VIEWER gets 403).
       for (const path of [LOGS_PAGE, LOG_PAGE_SINGULAR]) {
         await ownerPage.goto(path);
-        await expect(ownerPage, `${path} redirects a workspace OWNER`).toHaveURL((url) => url.pathname === "/app");
+        await expect(ownerPage, `${path} redirects a workspace OWNER`).toHaveURL((url) => url.pathname === "/app/dashboard");
       }
       const workspaceAdmin = await persona("admin");
       const adminWorkspace = (await workspaceAdmin.factory.listWorkspaces()).find((membership) => membership.active);

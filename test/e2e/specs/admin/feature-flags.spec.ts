@@ -135,9 +135,9 @@ test.describe("feature flags", () => {
       expect((await listFlags(admin.api)).some((flag) => flag.key === body.key)).toBe(false);
 
       await page.goto("/app/admin/feature-flags");
-      await expect(page).toHaveURL((url) => url.pathname === "/app");
+      await expect(page).toHaveURL((url) => url.pathname === "/app/dashboard");
       await member.page.goto("/app/admin/feature-flags");
-      await expect(member.page).toHaveURL((url) => url.pathname === "/app");
+      await expect(member.page).toHaveURL((url) => url.pathname === "/app/dashboard");
       await expect(member.page.getByRole("heading", { name: "Runtime Feature Flags" })).toHaveCount(0);
     },
   );

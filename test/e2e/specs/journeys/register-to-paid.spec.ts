@@ -24,8 +24,6 @@
 //   settlement row (invoice.organizationId) are tenanted, so the workspace
 //   listing shows every step; the platform admin's global page (User ID
 //   filter) lists them too. JRN-01b pins the tenant on the payment row.
-import type { Page } from "@playwright/test";
-
 import { expect, test } from "../../fixtures";
 import { ClientFormPage } from "../../pages/ClientFormPage";
 import { InvoiceFormPage } from "../../pages/InvoiceFormPage";
@@ -41,25 +39,11 @@ import {
 } from "../../support/api-factories";
 import { getSessionUser } from "../../support/auth";
 import { jakartaDate } from "../../support/dates";
+import { dashboardHeading, fact, formatMoney, invoiceHeading, sendEmailFromPage, tableRow, takePayment } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-
-const idr = (amount: number) =>
-  new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
-
-const statValue = (page: Page, label: string) =>
-  page.locator("article").filter({ has: page.getByText(label, { exact: true }) }).locator("p").nth(1);
-
-/** `datetime-local` value for today + `days` at 10:00 local time. */
-const localDateTime = (days: number) => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  date.setHours(10, 0, 0, 0);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
 
 type AuditRow = { action: string; entity: string; entityId: string | null; tenantId: string | null; userId: string | null; details: Record<string, unknown> | null };
 
@@ -116,15 +100,15 @@ test.describe("journey: register to paid", () => {
       const clientResponse = await clientForm.submit();
       expect(clientResponse.status()).toBe(201);
       const { data: client } = (await clientResponse.json()) as { data: { id: string; organizationId: string } };
-      await expect(page).toHaveURL(/\/app\/clients$/);
+      await expect(page).toHaveURL(new RegExp(`/app/clients/${client.id}$`));
       const organizationId = client.organizationId;
 
-      // 3. Invoice through the form, sent right away ("Kirim Invoice").
+      // 3. Invoice through the form, issued right away.
       const items = [{ name: "JRN-01 desain", qty: 2, price: 350_000 }];
-      const total = 700_000 + Math.round(700_000 * 0.1);
+      const total = 700_000 + 77_000; // PPN 11%
       const form = new InvoiceFormPage(page);
       await form.goto();
-      await form.fill({ client: clientName, dueAt: localDateTime(14), items });
+      await form.fill({ client: clientName, dueAt: jakartaDate(new Date(Date.now() + 14 * 86_400_000).toISOString()), items });
       const created = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/invoices" && r.request().method() === "POST");
       await form.sendButton.click();
       const createdResponse = await created;
@@ -132,33 +116,26 @@ test.describe("journey: register to paid", () => {
       const { data: invoice } = (await createdResponse.json()) as { data: InvoiceRecord };
       expect(invoice).toMatchObject({ status: "SENT", total, client: clientName, organizationId });
       await expect(page).toHaveURL(new RegExp(`/app/invoices/${invoice.id}$`));
-      await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
+      await expect(invoiceHeading(page, invoice.number)).toBeVisible();
 
       // 4. Email through the stubbed Resend.
-      await page.getByRole("button", { name: "Send Email" }).click();
-      const emailDialog = page.getByRole("dialog", { name: "Send Invoice via Email" });
-      await expect(emailDialog.getByRole("heading", { name: "Send Invoice via Email" })).toBeVisible();
-      await emailDialog.getByLabel("Recipient Email").fill(clientEmail);
-      const sent = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/invoices/${invoice.id}/send-email`);
-      await emailDialog.getByRole("button", { name: "Send Email" }).click();
-      expect((await sent).status()).toBe(200);
-      await expect(emailDialog.getByText("Email sent successfully!")).toBeVisible();
+      const { dialog, response: emailed } = await sendEmailFromPage(page, invoice.id, clientEmail);
+      expect(emailed.status()).toBe(200);
+      await expect(dialog).toBeHidden();
       const emails = (await stub.requests("/resend/emails")).filter((entry) => entry.method === "POST");
       expect(emails).toHaveLength(1);
       expect([(emails[0].json as { to: string | string[] }).to].flat()).toEqual([clientEmail]);
 
-      // 5. Pay Now -> Midtrans (snap.js served by the stub through the guards).
+      // 5. Take payment -> Midtrans (snap.js served by the stub through the guards).
       await page.goto(`/app/invoices/${invoice.id}`);
-      await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
+      await expect(invoiceHeading(page, invoice.number)).toBeVisible();
       await expect
         .poll(() => page.evaluate(() => typeof (window as unknown as { snap?: { pay?: unknown } }).snap?.pay))
         .toBe("function");
-      await page.getByRole("button", { name: "Pay Now" }).click();
-      await expect(page.getByRole("heading", { name: "Select Payment Method" })).toBeVisible();
       const midtransCreate = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/payments/midtrans/create" && r.request().method() === "POST",
       );
-      await page.getByRole("button", { name: /Midtrans/ }).click();
+      await takePayment(page, "Midtrans");
       const createResponse = await midtransCreate;
       expect(createResponse.status()).toBe(200);
       const attemptRef = (await createResponse.json()) as { attemptId: string; orderId: string };
@@ -178,11 +155,9 @@ test.describe("journey: register to paid", () => {
 
       // 7. Dashboard: PAID and the revenue.
       await page.goto("/app/dashboard");
-      await expect(page.getByRole("heading", { level: 1, name: "Dashboard invoice" })).toBeVisible();
-      await expect(statValue(page, "Total pendapatan")).toHaveText(idr(total));
-      const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: invoice.number }) });
-      await expect(row).toBeVisible();
-      await expect(page.getByRole("radio", { name: "Paid", exact: true }).locator("span").nth(1)).toHaveText("1");
+      await expect(dashboardHeading(page)).toBeVisible();
+      await expect(fact(page, "Received this month")).toHaveText(formatMoney(total, "IDR"));
+      await expect(tableRow(page, invoice.number)).toContainText("Paid");
 
       // 8. CSV export has the PAID row.
       const csv = await apiRequest(request, "GET", "/api/invoices/export?format=csv");

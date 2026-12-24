@@ -213,18 +213,23 @@ export type InvoiceInput = {
   /**
    * DRAFT (default) and SENT are set by POST /api/invoices; the create API
    * rejects any other initial status, so UNPAID, OVERDUE and PAID are applied
-   * with a follow-up PUT /api/invoices/<id> (the edit form's path). PAID set
+   * with a follow-up PATCH /api/invoices/<id> (the "Mark as paid" path). PAID set
    * this way is a manual mark-paid with no Payment row; use
    * payInvoiceViaMidtrans/Stripe for a real payment.
    */
   status?: InvoiceStatus;
   /** ISO string, Date, or null; defaults to today+7d. */
   dueAt?: string | Date | null;
+  /** Prices are minor units: 1050 is USD 10.50, 150000 is Rp 150.000. */
   items?: InvoiceItemInput[];
+  /** Fraction of one tax; omitted: the workspace's default taxes. */
   taxRate?: number;
   notes?: string | null;
   currency?: string;
 };
+
+const taxesOf = (taxRate: number | undefined) =>
+  taxRate === undefined ? {} : { taxes: taxRate === 0 ? [] : [{ name: "Tax", rateBps: Math.round(taxRate * 10_000) }] };
 
 export type InvoiceRecord = {
   id: string;
@@ -248,7 +253,7 @@ export const DEFAULT_INVOICE_ITEMS: InvoiceItemInput[] = [{ name: "E2E consultin
 
 /**
  * POST /api/invoices (201); totals are computed by the server. For a status
- * other than DRAFT/SENT, a PUT then applies it (see InvoiceInput.status).
+ * other than DRAFT/SENT, a PATCH then applies it (see InvoiceInput.status).
  * Note that the app turns SENT/UNPAID with a past `dueAt` into OVERDUE.
  */
 export async function createInvoice(
@@ -268,7 +273,7 @@ export async function createInvoice(
         status: initialStatus,
         dueAt,
         items: input.items ?? DEFAULT_INVOICE_ITEMS,
-        ...(input.taxRate === undefined ? {} : { taxRate: input.taxRate }),
+        ...taxesOf(input.taxRate),
         notes: input.notes ?? null,
         currency: input.currency ?? "IDR",
       },
@@ -278,30 +283,10 @@ export async function createInvoice(
   );
   if (status === initialStatus) return created;
 
-  // InvoiceUpdateSchema wants the full invoice with totals that match
-  // calculateTotals(items, taxRate); echo the server's own values back.
-  const taxRate = input.taxRate ?? (created.subtotal > 0 ? created.tax / created.subtotal : 0);
   const { data: updated } = await expectJson<{ data: InvoiceRecord }>(
-    await apiRequest(request, "PUT", `/api/invoices/${encodeURIComponent(created.id)}`, {
-      ...options,
-      data: {
-        id: created.id,
-        client: created.client,
-        clientId: created.clientId,
-        items: created.items,
-        taxRate,
-        subtotal: created.subtotal,
-        tax: created.tax,
-        total: created.total,
-        status,
-        issuedAt: created.issuedAt,
-        dueAt: created.dueAt,
-        notes: created.notes,
-        currency: created.currency,
-      },
-    }),
+    await apiRequest(request, "PATCH", `/api/invoices/${encodeURIComponent(created.id)}`, { ...options, data: { status } }),
     200,
-    "PUT /api/invoices/[id]",
+    "PATCH /api/invoices/[id]",
   );
   return updated;
 }

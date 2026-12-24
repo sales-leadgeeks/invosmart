@@ -84,7 +84,7 @@ test.describe("uptime monitoring", () => {
       }
 
       await page.goto("/app/admin/uptime");
-      await expect(page).toHaveURL((url) => url.pathname === "/app");
+      await expect(page).toHaveURL((url) => url.pathname === "/app/dashboard");
       await expect(page.getByRole("heading", { name: "Uptime & System Health Monitoring" })).toHaveCount(0);
     },
   );

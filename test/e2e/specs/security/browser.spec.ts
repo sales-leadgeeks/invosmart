@@ -17,6 +17,7 @@
 import { expect, test, type Guards } from "../../fixtures";
 import { E2E_CSRF_COOKIE, CSRF_HEADER_NAME } from "../../support/auth";
 import { uniqueEmail } from "../../support/api-factories";
+import { invoiceHeading } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -26,16 +27,16 @@ test(
   async ({ isolatedUser }) => {
     const { page, context } = isolatedUser;
     await page.goto("/app/clients/new");
-    await expect(page.getByRole("heading", { name: "Create New Client" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "New client" })).toBeVisible();
 
     const name = `E2E SEC-01 ${Date.now()}`;
-    await page.getByPlaceholder("e.g. Acme Corp or John Doe").fill(name);
+    await page.locator('input[name="name"]').fill(name);
     await page.locator('input[name="email"]').fill(uniqueEmail("sec01"));
 
     const createRequest = page.waitForRequest(
       (request) => new URL(request.url()).pathname === "/api/clients" && request.method() === "POST",
     );
-    await page.getByRole("button", { name: "Save Client" }).click();
+    await page.getByRole("button", { name: "Save client" }).click();
     const request = await createRequest;
     const response = await request.response();
     expect(response?.status()).toBe(201);
@@ -44,8 +45,8 @@ test(
     expect(cookie?.value, `${E2E_CSRF_COOKIE} cookie`).toBeTruthy();
     expect(await request.headerValue(CSRF_HEADER_NAME)).toBe(cookie!.value);
 
-    await expect(page).toHaveURL(/\/app\/clients$/);
-    await expect(page.getByText(name)).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/clients\/(?!new)[^/]+$/);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   },
 );
 
@@ -61,7 +62,7 @@ test(
 
     const response = await page.goto(`/app/invoices/${invoice.id}`);
     expect(response?.status()).toBe(404);
-    await expect(page.getByRole("heading", { name: "Detail Invoice" })).toHaveCount(0);
+    await expect(invoiceHeading(page, invoice.number)).toHaveCount(0);
     await expect(page.getByText(invoice.number)).toHaveCount(0);
 
     // Control: the owner still reads it.
@@ -80,7 +81,7 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
   const pages = [
     { path: "/", heading: /Suite invoicing premium/ },
     { path: "/auth/login", heading: "Masuk ke Invosmart" },
-    { path: "/app/dashboard", heading: "Dashboard invoice" },
+    { path: "/app/dashboard", heading: /^Hello, / },
     { path: "/app/admin/experiments", heading: "Mulai Eksperimen" },
   ] as const;
 
@@ -95,14 +96,14 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
   }
 
   test(
-    "SEC-08 /app/invoices/[id] with the Midtrans Pay Now button and snap.js",
+    "SEC-08 /app/invoices/[id] with the Take payment button and snap.js",
     { annotation: covers("/app/invoices/[id]") },
     async ({ isolatedUser, guards }) => {
       const { page, factory } = isolatedUser;
       const invoice = await factory.createInvoice({ status: "SENT" });
       await page.goto(`/app/invoices/${invoice.id}`);
-      await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Pay Now" })).toBeVisible();
+      await expect(invoiceHeading(page, invoice.number)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Take payment" })).toBeVisible();
 
       // snap.js was requested from the sandbox host (key prefix SB-Mid) and
       // executed under the page's CSP.

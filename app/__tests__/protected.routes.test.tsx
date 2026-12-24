@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
-import AppDashboardPage from "@/app/app/page";
+import AppPage from "@/app/app/page";
 import ProfilePage from "@/app/app/profile/page";
+import { db } from "@/lib/db";
+import { loadAppPage } from "@/lib/invoices/page-data";
 
 type SessionUser = {
   id: string;
@@ -27,6 +29,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock("@/lib/i18n/server", () => ({ getI18n: vi.fn(async () => ({})) }));
+
 vi.mock("next-auth/react", () => ({
   signOut: vi.fn(),
 }));
@@ -37,23 +41,19 @@ describe("Proteksi route aplikasi", () => {
     redirectMock.mockReset();
   });
 
-  it("mengalihkan ke halaman login jika tidak ada sesi pada dashboard", async () => {
+  it("sends visitors without a session to sign in, before anything is read", async () => {
     getServerSessionMock.mockResolvedValueOnce(null);
-
-    await expect(AppDashboardPage()).rejects.toThrowError(/REDIRECT:\/auth\/login/);
-    expect(redirectMock).toHaveBeenCalledWith("/auth/login");
+    await expect(loadAppPage()).rejects.toThrowError("REDIRECT:/auth/login");
+    expect(db.organization.findUniqueOrThrow).not.toHaveBeenCalled();
   });
 
-  it("menampilkan dashboard ketika sesi tersedia", async () => {
-    getServerSessionMock.mockResolvedValueOnce({
-      user: { id: "user-1", name: "Siti", email: "siti@example.com" },
-    });
+  it("sends a user without a workspace to the workspace list", async () => {
+    getServerSessionMock.mockResolvedValueOnce({ user: { id: "user-1" } });
+    await expect(loadAppPage()).rejects.toThrowError("REDIRECT:/app/workspaces");
+  });
 
-    const view = await AppDashboardPage();
-    render(view);
-
-    expect(screen.getByRole("heading", { name: /siti/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /lihat profil/i })).toHaveAttribute("href", "/app/profile");
+  it("/app itself only leads to the dashboard", () => {
+    expect(() => AppPage()).toThrowError("REDIRECT:/app/dashboard");
   });
 
   it("mengalihkan ke login ketika membuka profil tanpa sesi", async () => {

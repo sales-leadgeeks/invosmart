@@ -44,6 +44,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, type StubRequest } from "../../fixtures";
 import { InvoiceFormPage } from "../../pages/InvoiceFormPage";
 import type { InvoiceRecord } from "../../support/api-factories";
+import { toMoneyInput } from "../../../../lib/money";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -106,8 +107,8 @@ function lastUserContent(request: StubRequest): { text: string; parts: Array<{ t
 }
 
 const aiPrompt = (page: Page) => page.getByRole("textbox").first();
-const generateButton = (page: Page) => page.getByRole("button", { name: "Generate draft" });
-const reviewHeading = (page: Page) => page.getByRole("heading", { name: "Review draft invoice" });
+const generateButton = (page: Page) => page.getByRole("button", { name: "Create draft" });
+const reviewNotice = (page: Page) => page.getByText("This is an AI draft.");
 
 async function listInvoiceIds(api: { get(url: string): Promise<import("@playwright/test").APIResponse> }): Promise<string[]> {
   const response = await api.get("/api/invoices");
@@ -127,7 +128,7 @@ test.describe("AI invoice composer (/app/ai-invoice)", () => {
       const prompt = `AI-01 ${tag()}: buat invoice desain website 2x dan hosting tahunan untuk Acme`;
 
       await page.goto("/app/ai-invoice");
-      await expect(page.getByRole("heading", { name: "Buat draft invoice dari perintah natural language" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "AI Generator" })).toBeVisible();
       await aiPrompt(page).fill(prompt);
       const generated = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/invoices/ai" && r.request().method() === "POST",
@@ -140,14 +141,14 @@ test.describe("AI invoice composer (/app/ai-invoice)", () => {
       expect(calls[0].method).toBe("POST");
       expect(lastUserContent(calls[0]).text).toBe(prompt);
 
-      await expect(reviewHeading(page)).toBeVisible();
+      await expect(reviewNotice(page)).toBeVisible();
       const form = new InvoiceFormPage(page);
       await expect(form.client).toHaveValue(DRAFT.client);
       await expect(form.notes).toHaveValue(DRAFT.notes);
       for (const [index, item] of DRAFT.items.entries()) {
         await expect(form.itemName(index)).toHaveValue(item.name);
         await expect(form.itemQty(index)).toHaveValue(String(item.qty));
-        await expect(form.itemPrice(index)).toHaveValue(String(item.price));
+        await expect(form.itemPrice(index)).toHaveValue(toMoneyInput(item.price, "IDR"));
       }
 
       const created = page.waitForResponse(
@@ -180,13 +181,14 @@ test.describe("AI invoice composer (/app/ai-invoice)", () => {
       );
       await generateButton(page).click();
       const response = await generated;
-      expect(response.status()).toBe(400);
-      expect(await response.json()).toMatchObject({ error: "Invalid AI response", fallback: { client: "" } });
+      expect(response.status()).toBe(422);
+      expect(await response.json()).toMatchObject({ code: "AI_ANSWER_INVALID" });
 
-      await expect(page.getByRole("alert").filter({ hasText: "Invalid AI response" })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "could not be read as an invoice" })).toBeVisible();
       expect(await stub.requests(COMPLETIONS)).toHaveLength(1);
-      // The empty fallback form is shown for manual entry; nothing was saved.
-      await expect(new InvoiceFormPage(page).client).toHaveValue("");
+      // The prompt stays, so it can be improved; nothing was saved.
+      await expect(aiPrompt(page)).toHaveValue(/malformed draft please$/);
+      await expect(new InvoiceFormPage(page).client).toHaveCount(0);
       expect(await listInvoiceIds(api)).toEqual(before);
     },
   );
@@ -204,7 +206,7 @@ test.describe("AI invoice composer (/app/ai-invoice)", () => {
       await aiPrompt(page).fill(`AI-06 ${tag()}: invoice konsultasi 1 juta`);
       const started = Date.now();
       await generateButton(page).click();
-      await expect(page.getByRole("alert").filter({ hasText: "Invalid AI response" })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("alert").filter({ hasText: "The AI service did not answer" })).toBeVisible({ timeout: 20_000 });
       const elapsed = Date.now() - started;
       expect(elapsed, `UI error after ${elapsed} ms`).toBeLessThan(20_000);
       await expect(generateButton(page)).toBeEnabled();
@@ -295,7 +297,7 @@ test.describe("AI insight, theme and receipt scan", () => {
     async ({ isolatedUser, stub }) => {
       const { page } = isolatedUser;
       await page.goto("/app/receipts/scan");
-      await expect(page.getByRole("heading", { name: "Pindai Struk dengan AI" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Scan a receipt" })).toBeVisible();
 
       const scanned = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/receipts/ai-scan" && r.request().method() === "POST",
@@ -308,21 +310,21 @@ test.describe("AI insight, theme and receipt scan", () => {
       const response = await scanned;
       expect(response.status()).toBe(200);
 
-      await expect(page.getByRole("heading", { name: "Data berhasil diekstrak!" })).toBeVisible();
-      await expect(reviewHeading(page)).toBeVisible();
+      await expect(reviewNotice(page)).toBeVisible();
       const form = new InvoiceFormPage(page);
       await expect(form.client).toHaveValue(RECEIPT_SCAN.client);
       await expect(form.notes).toHaveValue(RECEIPT_SCAN.notes);
       for (const [index, item] of RECEIPT_SCAN.items.entries()) {
         await expect(form.itemName(index)).toHaveValue(item.name);
         await expect(form.itemQty(index)).toHaveValue(String(item.qty));
-        await expect(form.itemPrice(index)).toHaveValue(String(item.price));
+        await expect(form.itemPrice(index)).toHaveValue(toMoneyInput(item.price, "IDR"));
       }
 
       const calls = await stub.requests(COMPLETIONS);
       expect(calls).toHaveLength(1);
       const image = lastUserContent(calls[0]).parts.find((part) => part.type === "image_url");
-      expect(image?.image_url?.url).toBe(`data:image/png;base64,${TINY_PNG.toString("base64")}`);
+      // The browser shrinks the photo and sends it as JPEG.
+      expect(image?.image_url?.url).toMatch(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/);
     },
   );
 });

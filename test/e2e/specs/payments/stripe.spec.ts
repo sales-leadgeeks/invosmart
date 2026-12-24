@@ -32,8 +32,11 @@ import {
   getInvoice,
   parseStripeSessionForm,
 } from "./payment-helpers";
+import { takePayment } from "../../support/ui";
 
-const USD_ITEMS = [{ name: "E2E design", qty: 3, price: 120 }];
+const USD_ITEMS = [{ name: "E2E design", qty: 3, price: 12_050 }];
+/** 3 x $120.50 plus 10% tax, in cents. */
+const USD_TOTAL = 39_765;
 const WEBHOOK = "/api/payments/stripe/webhook";
 
 test.describe("payments: Stripe checkout", () => {
@@ -41,17 +44,15 @@ test.describe("payments: Stripe checkout", () => {
     "PAY-06 Pay Now -> Stripe returns the stub session URL, the stub gets amount and invoice metadata, and the browser lands on the checkout page",
     { annotation: covers("/app/invoices/[id]", "/api/payments/stripe/create-session") },
     async ({ persona, factory, api, stub, payments, baseURL }) => {
-      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS });
-      expect(invoice.total).toBe(396);
+      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS, taxRate: 0.1 });
+      expect(invoice.total).toBe(USD_TOTAL);
 
       const { page } = await persona("owner");
       await page.goto(`/app/invoices/${invoice.id}`);
-      await page.getByRole("button", { name: "Pay Now" }).click();
-      await expect(page.getByRole("heading", { name: "Select Payment Method" })).toBeVisible();
       const createResponse = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/payments/stripe/create-session" && r.request().method() === "POST",
       );
-      await page.getByRole("button", { name: /Stripe/ }).click();
+      await takePayment(page, "Stripe");
       // The page navigates to the checkout URL right away, so the response body
       // is gone; read the ids from the stub call and the attempt API instead.
       expect((await createResponse).status()).toBe(200);
@@ -70,7 +71,7 @@ test.describe("payments: Stripe checkout", () => {
         orderId: `invo_${attemptId}`,
         userId: expect.any(String),
       });
-      expect(session.lineItemsTotal).toBe(39_600);
+      expect(session.lineItemsTotal).toBe(USD_TOTAL);
       for (const line of session.lineItems) expect(line.currency).toBe("usd");
 
       const created = { attemptId, sessionId, url: `${stub.url}/checkout/${sessionId}` };
@@ -109,7 +110,7 @@ test.describe("payments: Stripe checkout", () => {
     "PAY-07 a checkout.session.completed event signed with generateTestHeaderString settles the attempt and the invoice is PAID",
     { annotation: covers("/api/payments/stripe/webhook", "/api/payments/[attemptId]") },
     async ({ factory, api, payments }) => {
-      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS });
+      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS, taxRate: 0.1 });
       const created = await createStripeSession(api, invoice.id);
       const paymentIntentId = `pi_e2e_${created.attemptId.replace(/-/g, "")}`;
 
@@ -118,7 +119,7 @@ test.describe("payments: Stripe checkout", () => {
           sessionId: created.sessionId,
           attemptId: created.attemptId,
           invoiceId: invoice.id,
-          amountMinor: 39_600,
+          amountMinor: USD_TOTAL,
           currency: "USD",
           paymentIntentId,
         }),
@@ -129,7 +130,7 @@ test.describe("payments: Stripe checkout", () => {
       const attempt = await getAttempt(api, created.attemptId);
       expect(attempt).toMatchObject({ status: "SETTLED", paymentId: paymentIntentId, invoice: { id: invoice.id, status: "PAID" } });
       expect(attempt.payments).toHaveLength(1);
-      expect(attempt.payments[0]).toMatchObject({ paidAmount: 396, paidCurrency: "USD", gatewayStatus: "paid" });
+      expect(attempt.payments[0]).toMatchObject({ paidAmount: USD_TOTAL, paidCurrency: "USD", gatewayStatus: "paid" });
       expect((await getInvoice(api, invoice.id)).status).toBe("PAID");
     },
   );
@@ -140,13 +141,13 @@ test.describe("payments: Stripe webhook rules", () => {
     "PAY-08 a bad signature, a missing header, or a timestamp outside tolerance is 400 and changes nothing",
     { annotation: covers("/api/payments/stripe/webhook") },
     async ({ factory, api, payments }) => {
-      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS });
+      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS, taxRate: 0.1 });
       const created = await createStripeSession(api, invoice.id);
       const event = payments.stripeCheckoutCompletedEvent({
         sessionId: created.sessionId,
         attemptId: created.attemptId,
         invoiceId: invoice.id,
-        amountMinor: 39_600,
+        amountMinor: USD_TOTAL,
         currency: "USD",
       });
 
@@ -169,7 +170,7 @@ test.describe("payments: Stripe webhook rules", () => {
       // A valid signature over a different body.
       const tampered = await api.request.post(WEBHOOK, {
         headers: { "content-type": "application/json", "x-forwarded-for": uniqueForwardedFor(), "stripe-signature": signStripe(payload) },
-        data: payload.replace('"amount_total":39600', '"amount_total":1'),
+        data: payload.replace(`"amount_total":${USD_TOTAL}`, '"amount_total":1'),
       });
       expect(tampered.status()).toBe(400);
 
@@ -181,17 +182,17 @@ test.describe("payments: Stripe webhook rules", () => {
     "PAY-16 an event whose metadata invoice id does not exist or is not the attempt's invoice is 4xx and changes nothing",
     { annotation: covers("/api/payments/stripe/webhook") },
     async ({ factory, api, payments, newApiUser }) => {
-      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS });
+      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS, taxRate: 0.1 });
       const created = await createStripeSession(api, invoice.id);
       const other = await newApiUser("pay16-other");
-      const foreign = await other.factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS });
+      const foreign = await other.factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS, taxRate: 0.1 });
 
       // Unknown session, no attempt id, invoice id that does not exist.
       const unknown = payments.stripeCheckoutCompletedEvent({
         sessionId: `cs_test_unknown_${Date.now()}`,
         attemptId: "",
         invoiceId: `missing-${Date.now()}`,
-        amountMinor: 39_600,
+        amountMinor: USD_TOTAL,
         currency: "USD",
       });
       (unknown.data as { object: { metadata: Record<string, string> } }).object.metadata = { invoiceId: `missing-${Date.now()}` };
@@ -204,7 +205,7 @@ test.describe("payments: Stripe webhook rules", () => {
           sessionId: created.sessionId,
           attemptId: created.attemptId,
           invoiceId: foreign.id,
-          amountMinor: 39_600,
+          amountMinor: USD_TOTAL,
           currency: "USD",
         }),
       );
@@ -220,7 +221,7 @@ test.describe("payments: Stripe webhook rules", () => {
     "PAY-17 a Stripe event whose currency differs from the attempt is rejected",
     { annotation: covers("/api/payments/stripe/webhook") },
     async ({ factory, api, payments }) => {
-      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS });
+      const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: USD_ITEMS, taxRate: 0.1 });
       const created = await createStripeSession(api, invoice.id);
 
       const response = await payments.postStripeEvent(
@@ -228,7 +229,7 @@ test.describe("payments: Stripe webhook rules", () => {
           sessionId: created.sessionId,
           attemptId: created.attemptId,
           invoiceId: invoice.id,
-          amountMinor: 39_600,
+          amountMinor: USD_TOTAL,
           currency: "EUR",
         }),
       );
@@ -271,9 +272,17 @@ test.describe("payments: Stripe webhook rules", () => {
   test(
     "PAY-17c a Stripe checkout for an unsupported invoice currency is 422 and no session is created",
     { annotation: covers("/api/payments/stripe/create-session") },
-    async ({ factory, api, stub }) => {
-      // Invoice currency is free text on the API; XTS (ISO "testing" code) is not in SUPPORTED_CURRENCIES.
-      const invoice = await factory.createInvoice({ status: "SENT", currency: "XTS", items: USD_ITEMS });
+    async ({ isolatedUser, stub }) => {
+      const { api, factory, user } = isolatedUser;
+      // The app offers the currencies it can charge; /api/v1 takes any ISO-style
+      // code, such as XTS ("testing").
+      const { token } = await factory.createApiKey(user.workspace.organizationId, { scopes: ["invoices:write"] });
+      const created = await api.request.post("/api/v1/invoices", {
+        headers: { authorization: `Bearer ${token}`, "idempotency-key": `pay17c-${Date.now()}`, "x-forwarded-for": uniqueForwardedFor() },
+        data: { client: "XTS client", currency: "XTS", status: "SENT", items: [{ name: "Work", qty: 1, price: 10 }] },
+      });
+      expect(created.status()).toBe(201);
+      const invoice = (await created.json()).data as { id: string };
       const response = await api.post("/api/payments/stripe/create-session", { data: { invoiceId: invoice.id } });
       expect(response.status()).toBe(422);
       expect(await response.json()).toEqual({ error: "Unsupported invoice currency: XTS" });

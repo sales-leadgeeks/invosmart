@@ -49,7 +49,7 @@ test.describe("admin hub", () => {
 
       await page.goto("/app/admin");
       await card(page, "Audit Logs System").click();
-      await expect(page).toHaveURL((url) => url.pathname === "/app");
+      await expect(page).toHaveURL((url) => url.pathname === "/app/dashboard");
       await expect(page.getByRole("heading", { name: "System Audit Logs" })).toHaveCount(0);
 
       const admin = await persona("platformAdmin");

@@ -16,10 +16,11 @@
 //   /api/user/branding and echoes { logoUrl, primaryColor, fontFamily,
 //   brandingSyncWithTheme, useThemeForPdf }; the server page renders the stored
 //   values after a reload.
-import type { Download, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { expect, test } from "../../fixtures";
 import { E2E_APP_URL } from "../../playwright.env";
+import { invoiceHeading } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -28,12 +29,6 @@ const isApi = (method: string, path: string) => (response: { url(): string; requ
 
 const htmlPrimaryVar = (page: Page) =>
   page.evaluate(() => document.documentElement.style.getPropertyValue("--color-primary").trim());
-
-async function readDownload(download: Download): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
-}
 
 test(
   "JRN-05 language id -> theme color -> PDF download -> branding saved, echoed and shown after a reload",
@@ -52,12 +47,12 @@ test(
   async ({ isolatedUser }) => {
     test.slow();
     const { page, api, factory } = isolatedUser;
-    const sidebar = page.getByRole("complementary");
+    const navigation = page.getByRole("navigation", { name: /^(Main navigation|Navigasi utama)$/ });
 
     // 1. Language: Indonesian.
     await page.goto("/app/settings/language");
     await expect(page.getByRole("heading", { level: 2, name: "Interface Language" })).toBeVisible();
-    await expect(sidebar.getByRole("button", { name: "Log Out" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Clients" })).toBeVisible();
     await page.getByRole("button").filter({ hasText: "Bahasa Indonesia" }).first().click();
     const [locale] = await Promise.all([
       page.waitForResponse(isApi("PATCH", "/api/user/locale")),
@@ -66,7 +61,7 @@ test(
     expect(locale.status()).toBe(200);
     expect(await locale.json()).toMatchObject({ data: { locale: "id" } });
     await expect(page.getByRole("heading", { level: 2, name: "Bahasa Tampilan" })).toBeVisible();
-    await expect(sidebar.getByRole("button", { name: "Keluar" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Klien" })).toBeVisible();
 
     // 2. Theme color.
     const primary = "#0f766e";
@@ -88,17 +83,14 @@ test(
     // 3. PDF download from the invoice page (the theme follows the user).
     const invoice = await factory.createInvoice({ status: "SENT" });
     await page.goto(`/app/invoices/${invoice.id}`);
-    await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
+    await expect(invoiceHeading(page, invoice.number)).toBeVisible();
     await expect.poll(() => htmlPrimaryVar(page)).toBe(primaryRgb);
-    const pdfResponse = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/invoices/${invoice.id}/pdf`);
-    const downloadEvent = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download PDF" }).click();
-    const pdf = await pdfResponse;
+    await page.getByRole("button", { name: "Tindakan lain" }).click();
+    const pdf = await api.get((await page.getByRole("link", { name: "Buka PDF" }).getAttribute("href"))!);
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()["content-type"]).toContain("application/pdf");
-    const download = await downloadEvent;
-    expect(download.suggestedFilename()).toContain(invoice.number);
-    expect((await readDownload(download)).subarray(0, 4).toString("latin1")).toBe("%PDF");
+    expect(pdf.headers()["content-disposition"]).toContain(invoice.number);
+    expect((await pdf.body()).subarray(0, 4).toString("latin1")).toBe("%PDF");
 
     // 4. Branding: PUT echoes the values, the page shows them after a reload.
     const logoUrl = `${E2E_APP_URL}/e2e-jrn05-logo-${Date.now()}.png`;
@@ -137,7 +129,7 @@ test(
     await expect(syncSwitch).toHaveAttribute("aria-checked", "false");
 
     // Language and theme still hold after the reload.
-    await expect(sidebar.getByRole("button", { name: "Keluar" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Klien" })).toBeVisible();
     await expect.poll(() => htmlPrimaryVar(page)).toBe(primaryRgb);
     expect(await (await api.get("/api/user/locale")).json()).toMatchObject({ data: { locale: "id" } });
 

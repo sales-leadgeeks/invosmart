@@ -43,6 +43,7 @@ import {
   uniqueTag,
   type MidtransSnapBody,
 } from "./payment-helpers";
+import { invoiceHeading, takePayment } from "../../support/ui";
 
 test.describe("payments: Midtrans checkout", () => {
   test(
@@ -85,7 +86,7 @@ test.describe("payments: Midtrans checkout", () => {
       });
 
       await page.goto(`/app/invoices/${invoice.id}`);
-      await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
+      await expect(invoiceHeading(page, invoice.number)).toBeVisible();
       await expect
         .poll(() => page.evaluate(() => typeof (window as unknown as { snap?: { pay?: unknown } }).snap?.pay), {
           message: "fake snap.js loaded through the guards mapping",
@@ -93,12 +94,10 @@ test.describe("payments: Midtrans checkout", () => {
         .toBe("function");
       expect(guards.snapRequests).toEqual(["https://app.sandbox.midtrans.com/snap/snap.js"]);
 
-      await page.getByRole("button", { name: "Pay Now" }).click();
-      await expect(page.getByRole("heading", { name: "Select Payment Method" })).toBeVisible();
       const createResponse = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/payments/midtrans/create" && r.request().method() === "POST",
       );
-      await page.getByRole("button", { name: /Midtrans/ }).click();
+      await takePayment(page, "Midtrans");
       const response = await createResponse;
       expect(response.status()).toBe(200);
       const created = (await response.json()) as { attemptId: string; orderId: string; token: string; status: string };
@@ -183,9 +182,9 @@ test.describe("payments: Midtrans checkout", () => {
 
       const { page } = await persona("owner");
       await page.goto(`/app/invoices/${invoice.id}`);
-      await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
-      await expect(page.getByText("Lunas", { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Pay Now" })).toHaveCount(0);
+      await expect(invoiceHeading(page, invoice.number)).toBeVisible();
+      await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: "Take payment" })).toHaveCount(0);
     },
   );
 });

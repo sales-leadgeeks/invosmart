@@ -24,6 +24,7 @@ import {
   mintTamperedSession,
   uniqueForwardedFor,
 } from "../../support/auth";
+import { dashboardHeading } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -96,7 +97,7 @@ test.describe("auth: signed out", () => {
       await expect(page).toHaveURL(/\/app(\/|$)/);
       await page.goto("/app/dashboard");
       await expect(page).toHaveURL(/\/app\/dashboard$/);
-      await expect(page.getByRole("heading", { name: "Dashboard invoice" })).toBeVisible();
+      await expect(dashboardHeading(page)).toBeVisible();
     },
   );
 
@@ -314,11 +315,11 @@ test.describe("auth: signed in", () => {
     async ({ isolatedUser }) => {
       const { page } = isolatedUser;
       await page.goto("/app/dashboard");
-      await expect(page.getByRole("heading", { name: "Dashboard invoice" })).toBeVisible();
+      await expect(dashboardHeading(page)).toBeVisible();
       expect((await page.request.get("/api/invoices")).status()).toBe(200);
 
-      // AppSidebar SignOutButton, label from lib/i18n (en "Log Out", id "Keluar").
-      await page.getByRole("complementary").getByRole("button", { name: /^(Log Out|Keluar)$/ }).click();
+      await page.getByRole("button", { name: "Account menu" }).click();
+      await page.getByRole("button", { name: "Log Out" }).click();
       await expect(page).toHaveURL((url) => url.pathname === "/auth/login");
 
       await page.goto("/app/dashboard");

@@ -1,0 +1,54 @@
+// SET-07..08: workspace settings and taxes. Roles, validation and what happens
+// to existing invoices are in test/integration/db/workspace-settings.test.ts.
+import { expect, test } from "../../fixtures";
+import { InvoiceFormPage } from "../../pages/InvoiceFormPage";
+
+const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
+
+test(
+  "SET-07 business details and a second tax reach the next invoice",
+  {
+    annotation: covers(
+      "/app/settings/workspace",
+      "/api/workspaces/[id]",
+      "/api/workspaces/[id]/tax-rates",
+      "/api/workspaces/[id]/tax-rates/[rateId]",
+      "/app/invoices/new",
+    ),
+  },
+  async ({ isolatedUser }) => {
+    const { page, api, user } = isolatedUser;
+    await page.goto("/app/settings/workspace");
+    await expect(page.getByText("PPN", { exact: true })).toBeVisible();
+
+    await page.getByLabel("Address").fill("Jl. Merdeka 1\nJakarta");
+    await page.getByLabel("Time zone").selectOption("Asia/Makassar");
+    await page.getByRole("button", { name: "Save", exact: true }).first().click();
+    await expect(page.getByText("Workspace settings saved", { exact: true })).toBeVisible();
+    const { data } = await (await api.get(`/api/workspaces/${user.workspace.organizationId}`)).json();
+    expect(data).toMatchObject({ address: "Jl. Merdeka 1\nJakarta", timeZone: "Asia/Makassar" });
+
+    await page.getByLabel("Tax name").fill("Service");
+    await page.getByLabel("Rate (%)").fill("5");
+    await page.getByLabel("Default for new invoices").last().check();
+    await page.getByRole("button", { name: "Add tax" }).click();
+    await expect(page.getByText("Service", { exact: true })).toBeVisible();
+
+    const form = new InvoiceFormPage(page);
+    await form.goto();
+    await expect(page.getByLabel("PPN 11%")).toBeChecked();
+    await expect(page.getByLabel("Service 5%")).toBeChecked();
+
+    await page.goto("/app/settings/workspace");
+    await page.getByRole("button", { name: /Archive/ }).last().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
+    await expect(page.getByText("Service", { exact: true })).toHaveCount(0);
+  },
+);
+
+test("SET-08 a member sees why the settings are closed", { annotation: covers("/app/settings/workspace") }, async ({ persona }) => {
+  const { page } = await persona("member");
+  await page.goto("/app/settings/workspace");
+  await expect(page.getByText("Only owners and admins can change workspace settings.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+});

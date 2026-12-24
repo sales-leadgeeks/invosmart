@@ -10,14 +10,15 @@
 // - PaymentGatewayModal "Stripe" -> POST /api/payments/stripe/create-session;
 //   the browser follows the session url to the stub's /checkout/<id> page.
 //   The completion is a signed checkout.session.completed whose amount_total
-//   is in Stripe minor units (IDR x100, toStripeMinorUnit).
+//   is in Stripe minor units (IDR x100, toStripeAmount).
 // - POST /api/receipts/create takes the app's Payment row id and returns
 //   { receiptId, receiptNo, verifyToken }; /receipts/<id>/verify?token=... is
 //   public ("Receipt Terverifikasi").
 import { expect, test } from "../../fixtures";
-import { toStripeMinorUnit } from "../../../../lib/payments/money";
+import { toStripeAmount } from "../../../../lib/payments/money";
 import type { InvoiceRecord } from "../../support/api-factories";
 import { parseStripeSessionForm } from "../payments/payment-helpers";
+import { invoiceHeading, takePayment } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -50,39 +51,28 @@ test(
 
     // 1. Instantiate from the templates page.
     await page.goto("/app/invoices/templates");
-    await expect(page.getByRole("heading", { level: 1, name: "Template Invoice" })).toBeVisible();
-    const card = page
-      .locator("div")
-      .filter({ has: page.getByRole("heading", { level: 3, name: template.name, exact: true }) })
-      .filter({ has: page.getByRole("button", { name: "Buat Invoice" }) })
-      .last();
     const instantiated = page.waitForResponse(
       (r) => new URL(r.url()).pathname === `/api/invoices/templates/${template.id}/instantiate` && r.request().method() === "POST",
     );
-    await card.getByRole("button", { name: "Buat Invoice" }).click();
+    await page.getByRole("button", { name: `Create an invoice from ${template.name}` }).click();
     const instantiateResponse = await instantiated;
     expect(instantiateResponse.status()).toBe(201);
     const { data: invoice } = (await instantiateResponse.json()) as { data: InvoiceRecord };
     expect(invoice).toMatchObject({ status: "DRAFT", client: template.client, items, total: template.total, currency: "IDR" });
-    await expect(page).toHaveURL(new RegExp(`/app/invoices/${invoice.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/app/invoices/${invoice.id}/edit$`));
 
-    // 2. Send it (DRAFT -> SENT) so "Pay Now" is offered.
-    await expect(page.getByRole("button", { name: "Pay Now" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Kirim Invoice" }).click();
-    const sendDialog = page.getByRole("alertdialog");
-    await expect(sendDialog).toBeVisible();
-    const statusPut = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/invoices/${invoice.id}` && r.request().method() === "PUT");
-    await sendDialog.getByRole("button", { name: "Kirim", exact: true }).click();
-    expect((await statusPut).status()).toBe(200);
-    await expect(page.getByRole("button", { name: "Pay Now" })).toBeVisible();
+    // 2. Issue it (DRAFT -> SENT) from the editor, so a payment can be taken.
+    await page.goto(`/app/invoices/${invoice.id}`);
+    await expect(page.getByRole("button", { name: "Take payment" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Edit" }).click();
+    await page.getByRole("button", { name: "Issue invoice" }).click();
+    await expect(page.getByRole("button", { name: "Take payment" })).toBeVisible();
 
     // 3. Stripe checkout through the stub.
-    await page.getByRole("button", { name: "Pay Now" }).click();
-    await expect(page.getByRole("heading", { name: "Select Payment Method" })).toBeVisible();
     const sessionCreated = page.waitForResponse(
       (r) => new URL(r.url()).pathname === "/api/payments/stripe/create-session" && r.request().method() === "POST",
     );
-    await page.getByRole("button", { name: /Stripe/ }).click();
+    await takePayment(page, "Stripe");
     expect((await sessionCreated).status()).toBe(200);
     const sessionId = await payments.waitForCheckoutPage(page);
 
@@ -92,7 +82,7 @@ test(
     expect(session.metadata.invoiceId).toBe(invoice.id);
     const attemptId = session.metadata.attemptId!;
     // IDR on Stripe is x100.
-    expect(session.lineItemsTotal).toBe(toStripeMinorUnit(invoice.total, "IDR"));
+    expect(session.lineItemsTotal).toBe(toStripeAmount(invoice.total, "IDR"));
     expect(session.lineItemsTotal).toBe(invoice.total * 100);
     const pending = await factory.getPaymentAttempt(attemptId);
     expect(pending).toMatchObject({ provider: "stripe", sessionId, status: "PENDING", amount: invoice.total, currency: "IDR" });
@@ -103,7 +93,7 @@ test(
         sessionId,
         attemptId,
         invoiceId: invoice.id,
-        amountMinor: toStripeMinorUnit(pending.amount, pending.currency),
+        amountMinor: toStripeAmount(pending.amount, pending.currency),
         currency: pending.currency,
       }),
     );
@@ -114,8 +104,8 @@ test(
     expect(settled.payments[0]).toMatchObject({ paidAmount: invoice.total, paidCurrency: "IDR" });
 
     await page.goto(`/app/invoices/${invoice.id}`);
-    await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Pay Now" })).toHaveCount(0);
+    await expect(invoiceHeading(page, invoice.number)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Take payment" })).toHaveCount(0);
 
     // 5. Receipt for the Payment row.
     const receiptResponse = await api.post("/api/receipts/create", {
@@ -129,7 +119,7 @@ test(
     const anonymous = await (await _newBrowserContext({ cookies: [], origins: [] })).newPage();
     const verify = await anonymous.goto(`/receipts/${receipt.receiptId}/verify?token=${receipt.verifyToken}`);
     expect(verify?.status()).toBe(200);
-    await expect(anonymous.getByRole("heading", { name: "Receipt Terverifikasi" })).toBeVisible();
+    await expect(anonymous.getByRole("heading", { name: "Receipt verified" })).toBeVisible();
     await expect(anonymous.getByText(receipt.receiptNo, { exact: true })).toBeVisible();
     await expect(anonymous.getByText(invoice.number, { exact: true })).toBeVisible();
     await expect(anonymous.getByText(template.client, { exact: true })).toBeVisible();

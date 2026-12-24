@@ -75,7 +75,7 @@ test(
     );
     expect(emails).toHaveLength(1);
     const email = emails[0].json as { subject: string; tags?: Array<{ name: string; value: string }> };
-    expect(email.subject).toContain(`Invoice #${invoice.number} reminder`);
+    expect(email.subject).toContain(`Pengingat invoice #${invoice.number}`);
     expect(email.tags).toEqual(expect.arrayContaining([{ name: "reminder_occurrence", value: occurrenceKey }]));
 
     let sentRow: AuditRow | undefined;

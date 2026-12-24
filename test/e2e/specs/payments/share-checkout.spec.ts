@@ -71,8 +71,8 @@ test.describe("payments: public share-link checkout", () => {
 
       // Back from the provider before the webhook: display-only notice, still SENT.
       await page.goto(`${success.pathname}${success.search}`);
-      await expect(page.getByRole("status")).toContainText("this page updates once the provider confirms");
-      await expect(page.getByText("SENT", { exact: true })).toBeVisible();
+      await expect(page.getByRole("status")).toContainText("This page updates once the provider confirms");
+      await expect(page.getByText("Sent", { exact: true })).toBeVisible();
 
       const settled = await payments.postStripeEvent(
         payments.stripeCheckoutCompletedEvent({
@@ -87,7 +87,7 @@ test.describe("payments: public share-link checkout", () => {
       expect(await settled.json()).toMatchObject({ received: true, duplicate: false, status: "SETTLED" });
 
       await page.goto(shareUrl(invoice.id, token));
-      await expect(page.getByText("PAID", { exact: true })).toBeVisible();
+      await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
       await expect(page.getByRole("button", { name: "Pay now" })).toHaveCount(0);
     },
   );
@@ -120,7 +120,7 @@ test.describe("payments: public share-link checkout", () => {
       expect(body.provider).toBe("midtrans");
 
       await expect(page).toHaveURL(new RegExp(`/share/${invoice.id}\\?token=[^&]+&payment=success$`));
-      await expect(page.getByRole("status")).toContainText("this page updates once the provider confirms");
+      await expect(page.getByRole("status")).toContainText("This page updates once the provider confirms");
       expect(guards.cspViolations).toEqual([]);
     },
   );

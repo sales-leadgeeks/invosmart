@@ -35,6 +35,11 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
     }
     startTransition(() => router.replace(next.size > 0 ? `${pathname}?${next}` : pathname, { scroll: false }));
   };
+  /** Leaving the box applies the text at once: later it could undo a click on a link. */
+  const flush = () => {
+    window.clearTimeout(timer.current);
+    if (search.trim() !== applied) update({ q: search.trim() });
+  };
   const searchFor = (value: string) => {
     setSearch(value);
     window.clearTimeout(timer.current);
@@ -53,6 +58,7 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
           maxLength={200}
           value={search}
           onChange={(event) => searchFor(event.target.value)}
+          onBlur={flush}
           className={cn(controlClass, "pl-9")}
         />
       </div>

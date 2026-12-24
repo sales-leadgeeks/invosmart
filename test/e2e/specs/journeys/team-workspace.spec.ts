@@ -18,21 +18,18 @@ import { InvoiceFormPage } from "../../pages/InvoiceFormPage";
 import { WorkspacePage } from "../../pages/WorkspacePage";
 import type { InvoiceRecord } from "../../support/api-factories";
 import { v1Client, type V1Success } from "../api-v1/v1";
+import { dashboardHeading } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** Full PUT /api/invoices/[id] body (InvoiceUpdateSchema wants the totals echoed back). */
+/** Full PUT /api/invoices/[id] body; the server computes the amounts. */
 const invoiceUpdateBody = (invoice: InvoiceRecord, notes: string) => ({
   id: invoice.id,
   client: invoice.client,
   clientId: invoice.clientId,
   items: invoice.items,
-  taxRate: invoice.subtotal > 0 ? invoice.tax / invoice.subtotal : 0,
-  subtotal: invoice.subtotal,
-  tax: invoice.tax,
-  total: invoice.total,
   status: invoice.status,
   issuedAt: invoice.issuedAt,
   dueAt: invoice.dueAt,
@@ -105,7 +102,7 @@ test(
     await ownerWorkspaces.gotoList();
     expect((await ownerWorkspaces.switchTo(nameB)).status()).toBe(200);
     await owner.page.goto("/app/dashboard");
-    await expect(owner.page.getByRole("heading", { level: 1, name: "Dashboard invoice" })).toBeVisible();
+    await expect(dashboardHeading(owner.page)).toBeVisible();
     const row = owner.page.getByRole("row").filter({ has: owner.page.getByRole("link", { name: invoice.number }) });
     await expect(row).toBeVisible();
     await expect(row).toContainText(clientName);

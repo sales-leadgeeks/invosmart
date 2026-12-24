@@ -1,18 +1,19 @@
 import { expect, test } from "../../fixtures";
+import { dashboardHeading } from "../../support/ui";
 
 // Guards for the shared fixtures themselves (plan Step 8).
 test.describe("e2e fixtures", () => {
   test("the default page is the owner persona and opens /app/dashboard without logging in", async ({ page }) => {
     await page.goto("/app/dashboard");
     await expect(page).toHaveURL(/\/app\/dashboard$/);
-    await expect(page.getByRole("heading", { name: "Dashboard invoice" })).toBeVisible();
+    await expect(dashboardHeading(page)).toBeVisible();
   });
 
   test("persona() opens /app/dashboard without logging in", async ({ persona }) => {
     const viewer = await persona("viewer");
     await viewer.page.goto("/app/dashboard");
     await expect(viewer.page).toHaveURL(/\/app\/dashboard$/);
-    await expect(viewer.page.getByRole("heading", { name: "Dashboard invoice" })).toBeVisible();
+    await expect(dashboardHeading(viewer.page)).toBeVisible();
 
     const session = await (await viewer.api.get("/api/auth/session")).json();
     expect(session.user.email).toBe(viewer.email);
@@ -30,8 +31,8 @@ test.describe("e2e fixtures", () => {
 
     await page.goto("/app/dashboard");
     await expect(page).toHaveURL(/\/app\/dashboard$/);
-    await expect(page.getByRole("heading", { name: "Dashboard invoice" })).toBeVisible();
-    await expect(page.getByText("Belum ada invoice yang tersimpan")).toBeVisible();
+    await expect(dashboardHeading(page)).toBeVisible();
+    await expect(page.getByRole("main").getByText("No invoices yet")).toBeVisible();
   });
 
   test("stub requests are reset before each test", async ({ stub }) => {
