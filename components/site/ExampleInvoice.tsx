@@ -1,12 +1,11 @@
 import { Badge, Card } from "@/components/ui/Card";
-import { getI18n } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/core";
 import { calculateInvoice, formatRate, type LineInput } from "@/lib/invoices/calculate";
 import { formatMoney } from "@/lib/money";
 import { PPN_DEFAULT } from "@/lib/tax-defaults";
 
 /** A made-up invoice for the landing page, calculated by the same code as a real one. */
-export async function ExampleInvoice() {
-  const { t } = await getI18n();
+export function ExampleInvoice({ t }: { t: Translate }) {
   const items: LineInput[] = [
     { name: t("landing.example.itemMenu"), qty: 1, price: 2_400_000 },
     { name: t("landing.example.itemPhotos"), qty: 8, price: 150_000, discount: { type: "PERCENT", value: 1_000 } },
