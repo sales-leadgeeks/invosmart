@@ -24,10 +24,10 @@ not repeated here.
 | Gemini / OpenAI | Out | For AI features | AI routes throw (no key) |
 | Upstash Redis / Vercel KV | Out | Yes | Rate limits, idempotency, caches and the agent stream fall back to process memory |
 | Sentry | Out | Recommended | No error reporting |
-| PostHog | Out | Recommended | No analytics; optimizer gets no metrics |
+| PostHog | Out | Recommended | No analytics; no performance page, recommendations or measured results |
 | Slack | Out | No | Alerts and workspace notifications are skipped |
 | Discord | Out | No | Alerts skipped |
-| Federation peers | Out + in | No | Bus disabled or local only |
+| Federation peers | Out + in | No | Peers are refused; the page says so |
 
 ## Payments
 
@@ -225,8 +225,8 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   on the other provider (a model of the primary is swapped for the other
   provider's default); 400/401/403/404 are not retried. With neither key set,
   creating the client throws. See ADR 012.
-- **Not configured or failing**: invoice drafts, receipt scans and the summary
-  on `/app/insight` answer `AI_NOT_CONFIGURED` (`503`), `AI_UNAVAILABLE`
+- **Not configured or failing**: invoice drafts, receipt scans, the summary on
+  `/app/insight`, theme suggestions and the agents answer `AI_NOT_CONFIGURED` (`503`), `AI_UNAVAILABLE`
   (`502`) or `AI_ANSWER_INVALID` (`422`) and never a made-up result. The pages
   say so and stay usable without AI.
 - **Limits**: the AI session routes allow 20 calls per minute per user and
@@ -239,15 +239,13 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - `lib/redis.ts`: the one client, shared by everything below
   - `lib/request-counter.ts`: rate limits of the app and of `/api/v1`
   - `lib/api-v1/idempotency.ts`: idempotency keys
-  - `lib/ai/orchestrator.ts`: agent event stream
-  - `lib/ai/scaler.ts`
   - `lib/cache/theme-suggestions.ts`
 - **Env**: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or
   `KV_REST_API_URL` and `KV_REST_API_TOKEN`. A blank variable counts as not
   configured.
 - **Timeouts**: the client times out after 1 s and makes one retry, so requests
   degrade or return `503` instead of hanging.
-- **Not configured or unreachable**: rate limits, caches and the agent stream
+- **Not configured or unreachable**: rate limits and caches
   fall back to process memory, so a limit then holds per instance and not across
   serverless instances (a warning is logged in production). Idempotency keys
   also use process memory when Redis is not configured, but refuse the write
@@ -262,9 +260,6 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - Disabled on the server when `ENABLE_TELEMETRY=false`, in the browser when `NEXT_PUBLIC_ENABLE_TELEMETRY=false`, and in both without a DSN
 - **Env**: `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENV`,
   `NEXT_PUBLIC_SENTRY_ENV`.
-- **Read API**: the AI optimizer reads issue metrics from the Sentry API
-  (`lib/ai/optimizer.ts`) using `SENTRY_AUTH_TOKEN`, `SENTRY_ORG_SLUG` and
-  `SENTRY_PROJECT_SLUG`.
 
 ### PostHog
 
@@ -275,9 +270,16 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 - **Env**: `NEXT_PUBLIC_POSTHOG_KEY` (project key) and
   `NEXT_PUBLIC_POSTHOG_HOST` for both. The server falls back to
   `POSTHOG_API_HOST`, then `https://app.posthog.com`.
-- **Read API**: the AI optimizer queries PostHog (`lib/ai/optimizer.ts`) with
-  `POSTHOG_API_KEY` (a personal key, never used to record events) and
-  `POSTHOG_PROJECT_ID`.
+- **Query API**: `lib/monitoring/posthog-query.ts` sends HogQL to
+  `POST <host>/api/projects/<id>/query/` with `POSTHOG_API_KEY` (a personal key
+  with the "Query Read" scope, never used to record events), `POSTHOG_PROJECT_ID`
+  and `POSTHOG_API_HOST` (use the host of your region, for example
+  `https://eu.posthog.com`). `lib/monitoring/performance.ts` reads the
+  `web_vital` and `api_latency` events for `/devtools/perf`, the optimizer and
+  the learning agent. Timeout 15 s, no retry; failures answer
+  `PERFORMANCE_UNAVAILABLE` and are never replaced by other numbers. PostHog
+  allows 240 queries per minute and 3 at a time per project; a view of the
+  performance page makes three.
 - **CSP**: follows the key and host above (`lib/security/csp.ts`), so another
   region or a proxy needs no change.
 
@@ -296,73 +298,52 @@ There are two separate uses:
      (`lib/team/slack.ts`).
    - A workspace connects it under **Reminders**. Requests time out after 5 s;
      retries follow the reminder schedule.
-2. **Platform alerts.** `SLACK_WEBHOOK_URL` receives AI auto-action and uptime
-   alerts as Block Kit messages (`lib/ai/webhooks.ts`). It is also the default
+2. **Platform alerts.** `SLACK_WEBHOOK_URL` receives automated actions, a dropping
+   trust score and addresses that are down (`lib/monitoring/operator-alerts.ts`). It is also the default
    target of the `lib/team/slack.ts` notifier when no URL is passed.
-   - These alerts are a single attempt with no timeout.
+   - One attempt with a 5 s timeout, sent after the response.
    - Failures are logged and never block the caller.
 
 ### Discord
 
-`DISCORD_WEBHOOK_URL` receives the same AI auto-action and uptime alerts as
-embeds (`lib/ai/webhooks.ts`). They are a single attempt with no timeout.
+`DISCORD_WEBHOOK_URL` receives the same alerts as plain text that cannot
+mention anyone (`lib/monitoring/operator-alerts.ts`).
 Leave it unset to disable.
 
 ## Federation peers
 
-- **Code**:
-  - `lib/federation/bus.ts`, `lib/federation/protocol.ts`
-  - `lib/ai/federationAgent.ts`
-  - `app/api/federation/events/route.ts`, `app/api/federation/status/route.ts`,
-    `lib/federation/auth.ts` (peer bearer check)
-- **Env**:
-  - `ENABLE_AI_FEDERATION`
-  - `FEDERATION_TENANT_ID`, `FEDERATION_ENDPOINTS` (comma-separated peer base URLs)
-  - `FEDERATION_TOKEN_SECRET` (peer bearer token only, never a signing key)
-  - `FEDERATION_HMAC_SECRET` (HMAC-SHA256 signing key; must differ from the
-    bearer and be the same on every peer)
-  - `FEDERATION_PRIVATE_KEY`, `FEDERATION_PUBLIC_KEY`, `FEDERATION_KEY_ID`
-- **Signing and encryption**:
-  - Outbound events are signed with RSA-SHA256 (private key) or HMAC-SHA256
-    (`FEDERATION_HMAC_SECRET`). These are the only two algorithms; the
-    protocol schema rejects anything else (`ed25519` was removed). Publishing
-    fails when neither a private key nor the HMAC key is set.
-  - A tenant whose public key is registered with the receiver must sign with
-    RSA; HMAC events claiming that tenant are rejected.
-  - Payloads can be encrypted with AES-256-GCM, with the key wrapped by RSA-OAEP.
-  - Metadata passes through `sanitizeMetadata` before leaving. See
-    [../SECURITY.md](../SECURITY.md#federation) and
-    [ai/federation.md](ai/federation.md).
-- **Outbound requests**: events are `POST`ed to `<peer>/api/federation/events`
-  with `Authorization: Bearer $FEDERATION_TOKEN_SECRET`. Status is read from
-  `<peer>/api/federation/status`. Neither request has a timeout or retry.
-- **Inbound**: `/api/federation/status` accepts the peer bearer or a
-  platform-admin session. `POST /api/federation/events` receives events from
-  peers; it never reads a session or cookie and is CSRF-exempt. Checks, in
-  order, and their answers:
+What is shared and why is in [ai/federation.md](ai/federation.md).
+
+- **Code**: `lib/federation/` (`bus.ts` signs, sends and checks; `sync.ts` stores
+  and summarises; `auth.ts` checks the bearer), `app/api/federation/events` and
+  `app/api/federation/status`.
+- **Env**: `ENABLE_AI_FEDERATION=true`, `FEDERATION_TOKEN_SECRET` (bearer only,
+  never a signing key), one signing key (`FEDERATION_HMAC_SECRET`, the same on
+  every peer, or `FEDERATION_PRIVATE_KEY`), `FEDERATION_PUBLIC_KEY` (the peer's
+  key, when it signs with RSA), `FEDERATION_TENANT_ID` and `FEDERATION_ENDPOINTS`
+  (comma-separated base URLs).
+- **Outbound**: `POST <peer>/api/federation/events` when an operator shares the
+  report, and `GET <peer>/api/federation/status` when the page is opened. Both
+  carry the bearer and time out after 5 s without a retry.
+- **Inbound**: `GET /api/federation/status` answers a peer with the bearer
+  `{state}` and nothing else. `POST /api/federation/events` never reads a session
+  or cookie and is CSRF-exempt. Checks, in order:
 
   | Check | Failure answer |
   |---|---|
-  | Federation enabled (`ENABLE_AI_FEDERATION` not `false`, bus configured) | `503 {error:"Federation disabled"}` |
-  | Rate limit, `federation-events` bucket (10/min per IP; `LIMITS` in `lib/rate-limit.ts` if a busy peer needs more) | `429` with `Retry-After` |
-  | `Authorization: Bearer $FEDERATION_TOKEN_SECRET` (constant time) | `401`; `503` in production when the secret is unset |
-  | Body at most 64 KB (counted while reading, so also without `Content-Length`) | `413` |
-  | JSON and FDP schema; the `payload` is validated with the schema of the event `type` | `400` (the body is not echoed) |
-  | Signature (RSA-SHA256 with the sender's registered key, or HMAC-SHA256 with `FEDERATION_HMAC_SECRET`) | `401 {error:"Invalid federation signature"}` |
-  | Event `timestamp` within 5 minutes of local time | `401 {error:"Stale federation event"}` |
-  | Encrypted payload decrypts and matches the schema of its `type` | `400 {error:"Invalid federation event"}` (nothing recorded) |
-  | Not seen before (unique SHA-256 of the signature in `FederationInboundEvent`) | `200 {accepted:false, duplicate:true}` |
+  | Switched on, with token and signing key | `503 FEDERATION_NOT_CONFIGURED` |
+  | Rate limit, `federation-events` bucket (10/min per IP) | `429` with `Retry-After` |
+  | `Authorization: Bearer $FEDERATION_TOKEN_SECRET` (constant time) | `401` |
+  | Body at most 16 KB, counted while reading | `413 BODY_TOO_LARGE` |
+  | JSON that matches the schema exactly | `400 INVALID_REQUEST` (the body is not echoed) |
+  | Signature: RSA-SHA256 when the peer's public key is set, else HMAC-SHA256 | `401 FEDERATION_SIGNATURE_INVALID` |
+  | `timestamp` within 5 minutes of local time | `401 FEDERATION_EVENT_STALE` |
+  | This deployment's own report | `200 {receipt:"own"}`, not stored |
+  | Seen before (unique SHA-256 of the signature) | `200 {receipt:"duplicate"}` |
 
-  Otherwise the answer is `202 {accepted:true}`, or `202 {accepted:false}`
-  for an echo of this instance's own event (recorded, not processed). A replay
-  is detected even when the sender changes the event `id`, because the id is
-  not signed. What happens to an accepted event is described in
-  [ai/federation.md](ai/federation.md#inbound-events).
-- **Rollout of `FEDERATION_HMAC_SECRET`**: HMAC events used to be keyed with
-  the bearer token. Peers on an older version still do that and their HMAC
-  events are now rejected (`401`), so every HMAC peer must deploy this version
-  and set the same `FEDERATION_HMAC_SECRET` together. RSA-signing peers are
-  not affected.
+  Otherwise the answer is `202 {receipt:"accepted"}`.
+- **Upgrading**: peers that run a version from before 2026-12-24 sign other
+  content and are refused, so all peers must be upgraded together.
 
 ## Sandbox and test setup
 

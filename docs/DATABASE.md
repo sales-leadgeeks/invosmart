@@ -103,6 +103,7 @@ This migration creates the original 18 tables and 8 PostgreSQL enum types (the P
 | `20261017090000_autonomy_loop_state` | 1 | 0 |
 | `20261224090000_reconcile_schema_drift` | 0 (constraints/indexes) | 0 |
 | `20261225220000_expenses` | 2 (`ExpenseCategory`, `Expense`) | 0 |
+| `20261226100000_agent_actions` | 0 (columns, 3 indexes, 2 enum values) | 0 |
 
 ### 3.4.1 Reconciling an existing database
 
@@ -173,8 +174,8 @@ timestamps support the versioned customer API without exposing raw secrets.
 | **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey`, `TaxRate`, `RecurringInvoice`, `Quote`, `Notification` (one row per member), `WebhookEndpoint` |
 | **Workspace with legacy user fallback** | `organizationId` is **nullable** (`onDelete: SetNull`) and `userId` is required. While `WORKSPACE_AUTH_MODE=compat`, rows with no organization are scoped to their `userId` (the `LEGACY` role in `lib/workspaces.ts`). Under `enforce`, only membership grants access. | `Invoice`, `Client`, `InvoiceTemplate` |
 | **Inherited from parent** | No ownership column of their own. Access follows the parent row, and they are deleted with it (`onDelete: Cascade`). | `Payment`, `PaymentAttempt`, `PaymentEvent`, `CreditNote`, `InvoiceEvent` (via `Invoice`); `Receipt`, `ReceiptAuditLog` (via `Payment`); `InvoiceReminderDelivery` (via `InvoiceReminderOccurrence`); `WebhookDelivery` (via `WebhookEndpoint`) |
-| **Tenant-tagged, no FK** | A free-form tenant string or nullable `organizationId` without a foreign key. Readers must filter on it. | `AuditLog.tenantId`, `ContentExperiment`, `AiAutoAction`, `GlobalContentSignal`, `FederationMetrics.tenantId`, `FederationInboundEvent.tenantId` |
-| **Global / platform** | Not tenant data. Only platform admins can read or change it (see [WORKSPACE_RBAC.md](./WORKSPACE_RBAC.md#platform-administrators)). | `User` (identity), `FeatureFlag`, `UptimeCheck`, `CronLease`, `NumberSequence` (keyed by workspace id), `AutonomyLoopState`, `OptimizationLog`, `ExplanationLog`, `LearningProfile`, `AgentEventLog`, `AgentPriority`, `RecoveryLog` |
+| **Tenant-tagged, no FK** | A free-form tenant string or nullable `organizationId` without a foreign key. Readers must filter on it. | `AuditLog.tenantId`, `FederationMetrics.tenantId`, `FederationInboundEvent.tenantId` (names of deployments) |
+| **Global / platform** | Not tenant data. Only platform admins can read or change it (see [WORKSPACE_RBAC.md](./WORKSPACE_RBAC.md#platform-administrators)). | `User` (identity), `FeatureFlag`, `UptimeCheck`, `CronLease`, `NumberSequence` (keyed by workspace id), `AutonomyLoopState`, `OptimizationLog`, `ExplanationLog`, `AgentEventLog`, `ContentExperiment` and its variants and metrics, `AiAutoAction` |
 
 Money is a `BIGINT` in the currency's minor unit (USD 10.50 is `1050`, Rp 150.000 is `150000`), in columns ending in `Minor`. The currency is stored next to it. Prisma exposes the fields without the suffix, as numbers ([ADR 017](./adr/017-money-in-minor-units.md)).
 
@@ -304,34 +305,34 @@ Idempotency keys and rate-limit windows for `/api/v1` are kept in Upstash Redis,
 
 ### 4.10 AI agents
 
-All of these are global platform telemetry, with no tenant column.
+Global platform records. The agents can reach these tables, those of 4.11 and 4.12, and no others (`lib/ai/agent-db.ts`, [ai/governance.md](./ai/governance.md)).
 
 | Model | Purpose | Status / enum |
 |---|---|---|
-| `OptimizationLog` | Optimizer recommendations per route, with confidence, evaluation results and the policy verdict. | `OptimizationStatus`: `PENDING`, `APPLIED`, `REJECTED`. `PolicyStatus`: `ALLOWED`, `REVIEW`, `BLOCKED` |
-| `ExplanationLog` | The governance explanation for a recommendation: why, the data it was based on, trust score. | `PolicyStatus` |
-| `LearningProfile` | Learning-agent state per route (success rate, confidence weight, last p95 metrics). Keyed by `route`. | — |
-| `AgentEventLog` | Persisted MAP events (`traceId`, type, source/target agent, priority, payload). The fallback for the Redis stream. | `eventType` string (see `lib/ai/protocol.ts`) |
-| `AgentPriority` | The current dynamic weight per agent. | — |
-| `RecoveryLog` | Rollback and re-evaluation actions by the recovery agent, with trust before/after. | — |
-| `AutonomyLoopState` | Single row (`id = "singleton"`) driving the autonomy loop from the `/api/cron/autonomy` cron ([ADR 016](./adr/016-autonomy-loop-cron-scheduling.md)): `paused` (defaults to `true`; a platform admin resumes it in DevTools), `nextRunAt`, `lastRunAt`, the scaler state carried between serverless invocations (`lastIntervalMs`, `lastConcurrency`, `lastTelemetry`), `lastSummary`, `lastResult` (scaling and recovery), and a `claimedUntil` lease so overlapping cron invocations skip. | — |
+| `OptimizationLog` | Recommendations of the optimizer per route, with the model's confidence and the policy verdict. `appliedAt` is when an operator marked it as done; `evaluatedAt` and `deltaImpact` (0.1 = 10% faster) are set once, when its effect was measured; `rollback` marks a withdrawn one. | `OptimizationStatus`: `PENDING`, `APPLIED`, `REJECTED`. `PolicyStatus`: `ALLOWED`, `REVIEW`, `BLOCKED` |
+| `ExplanationLog` | Why a recommendation was made, as asked by an operator. | `PolicyStatus` |
+| `AgentEventLog` | Every event of the agents (`traceId`, type, agent, payload). The only event store. Trust reports are deleted after 30 days. | `eventType` string (see `lib/ai/protocol.ts`) |
+| `AiAutoAction` | Everything an agent changed by itself (`lib/ai/auto-actions.ts`): `agent`, `target` (`<kind>:<id>`), `evidence`, `previousState`, `newState`, and who last reverted or re-applied it. Rows without `previousState` come from versions that changed nothing. | `AutoActionType`: `WINNER_SELECTED`, `RECOMMENDATION_WITHDRAWN`; the others only on old rows. `AutoActionStatus`: `applied`, `reverted` |
+| `AutonomyLoopState` | Single row (`id = "singleton"`): `paused` (defaults to `true`), `nextRunAt`, `lastRunAt`, `lastTelemetry` (the last trust score), `lastResult`, and the `claimedUntil` lease that keeps overlapping crons apart ([ai/autonomy.md](./ai/autonomy.md)). | — |
 
-### 4.11 Content optimization
+Unused and to be dropped in a later release, when no instance of an older release reads them: `AgentPriority`, `LearningProfile`, `RecoveryLog`, `GlobalContentSignal`, and `AutonomyLoopState.lastIntervalMs`, `lastConcurrency` and `lastSummary`.
 
-| Model | Purpose | Ownership | Status / enum |
-|---|---|---|---|
-| `ContentExperiment` | An experiment on one content axis, with an optional winning variant. | Nullable `organizationId` (no FK) | `ExperimentAxis`: `HOOK`, `CAPTION`, `CTA`, `SCHEDULE`. `ExperimentStatus`: `running`, `paused`, `stopped`, `completed` |
-| `ContentVariant` | One variant: payload, AI explanation, confidence. `@@unique([experimentId, variantKey])`. | Via experiment | — |
-| `VariantMetric` | Impression, click, conversion and dwell counters for a variant. | Via variant | — |
-| `AiAutoAction` | Actions taken automatically by approval gates (`lib/ai/approval-gates.ts`). | Nullable `organizationId` (no FK) | `AutoActionType`: `AUTOPUBLISH`, `SCHEDULE_UPDATE`, `AUTO_REVERT`, `AUTO_CTA_TUNE`. `AutoActionStatus`: `applied`, `reverted`, `failed` |
-| `GlobalContentSignal` | Aggregated signals per axis and time window, for global learning. `@@unique([organizationId, axis, window])`. | Nullable `organizationId` (no FK) | `ExperimentAxis` |
+### 4.11 Content experiments
+
+Of the platform, not of a workspace: `organizationId` is empty on new rows.
+
+| Model | Purpose | Status / enum |
+|---|---|---|
+| `ContentExperiment` | Compares versions of one text or publishing time, with an optional winning variant. | `ExperimentAxis`: `HOOK`, `CAPTION`, `CTA`, `SCHEDULE`. `ExperimentStatus`: `running`, `paused`, `stopped`, `completed` |
+| `ContentVariant` | One version: `payload` and, when the model wrote it, `aiExplanation`. `@@unique([experimentId, variantKey])`. | — |
+| `VariantMetric` | One reported result (impressions, clicks, conversions, dwell time). Totals are summed when read. | — |
 
 ### 4.12 Federation
 
 | Model | Purpose | Ownership |
 |---|---|---|
-| `FederationMetrics` | Aggregate trust statistics and agent priorities per federation cycle. `@@unique([cycleId, tenantId])`. See the federation docs under `docs/ai/`. | Tenant-tagged (`tenantId` string) |
-| `FederationInboundEvent` | One row per event received on `POST /api/federation/events` that passed signature verification and the 5-minute freshness window: `eventId`, sender `tenantId`, `type`, `signatureAlgorithm`, `eventTimestamp`, `receivedAt`, and `accepted` (`false` for echoes of this instance's own events). `signatureHash` (SHA-256 of the signature) is `@unique` and is the replay key, because the signature does not cover the event `id`. No retention purge yet; the table grows by one row per verified event. | Tenant-tagged (`tenantId` string, the sender) |
+| `FederationMetrics` | One row each time a report was shared or accepted: participants, average, median and spread of the trust scores. | Deployment name (`tenantId`) |
+| `FederationInboundEvent` | One row per report from a peer that passed every check: sender `tenantId`, `payload` (its five numbers), `eventTimestamp`, `receivedAt`. `signatureHash` is `@unique` and is the replay key, because the signature does not cover the event `id`. The latest row per sender within 30 days counts. No retention purge yet. | Deployment name (`tenantId`, the sender) |
 
 ### 4.13 Lifecycles
 

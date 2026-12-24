@@ -67,7 +67,7 @@ flowchart LR
 | Route handlers | Browser-session JSON API (72 `route.ts` files) | `app/api/` |
 | Customer API | Versioned API authenticated by workspace API keys | `app/api/v1/`, `lib/api-v1/` |
 | PostgreSQL | System of record for every entity (35 Prisma models) | `prisma/schema.prisma` |
-| Upstash Redis | Optional. Used for the AI event stream, scaler state, theme-suggestion cache, rate limiting and v1 idempotency. Each use has an in-process fallback (see §6) | `lib/redis.ts`, used by `lib/ai/orchestrator.ts`, `lib/ai/scaler.ts`, `lib/cache/`, `lib/request-counter.ts`, `lib/api-v1/idempotency.ts` |
+| Upstash Redis | Optional. Used for the theme-suggestion cache, rate limiting and v1 idempotency. Each use has an in-process fallback (see §6) | `lib/redis.ts`, used by `lib/cache/`, `lib/request-counter.ts`, `lib/api-v1/idempotency.ts` |
 
 ## 2. Domains
 
@@ -142,8 +142,9 @@ flowchart LR
 ### AI features
 - **LLM client**: `lib/ai.ts` uses Gemini (`gemini-2.5-flash`) when `GEMINI_API_KEY` is set, otherwise OpenAI (`gpt-4o-mini`). The primary is chosen by configuration; when both keys are set, a timeout, network error or HTTP 408/429/5xx is retried once on the other provider, and every call is bounded by `AI_REQUEST_TIMEOUT_MS` (default 20 s). See [ADR 012](./adr/012-gemini-first-ai-provider.md).
 - **Uses**: invoice composition from natural language (`app/api/invoices/ai`), receipt scanning, a short text about the workspace's own numbers (`app/api/ai/invoice-insight`; the server reads the numbers, the model only writes about them), theme suggestions, and recommendation explanations.
-- **Autonomous agent subsystem**: six agents (optimizer, learning, governance, insight, recovery, federation) communicate through the MAP protocol and an orchestrator. Each is gated by `ENABLE_AI_*` flags. Content variants are scored with LinUCB ([ADR 013](./adr/013-linucb-content-selection.md)). Details: [docs/ai/](./ai/) and [AGENTS.md](../AGENTS.md).
-  - The autonomy loop (`lib/ai/loop.ts`) is driven by the `/api/cron/autonomy` cron every 5 minutes (`lib/ai/loop-scheduler.ts`). The schedule, the scaler state and the pause flag persist in `AutonomyLoopState`, so the effective minimum interval in production is 5 minutes. The loop ships paused; a platform admin resumes it through `/api/devtools/autonomy`. The in-process `setTimeout` loop remains for local development only. See [ADR 016](./adr/016-autonomy-loop-cron-scheduling.md).
+- **Agents for operators**: six agents (optimizer, learning, governance, insight, recovery, federation) suggest improvements for slow pages, measure the effect, withdraw harmful changes and complete decided experiments. They are off unless their `ENABLE_AI_*` switch is `true`.
+  - They reach the database only through `lib/ai/agent-db.ts`, which refuses every table but their own, and change something by themselves only through `lib/ai/auto-actions.ts`, which records the state before and after and can restore it. See [docs/ai/governance.md](./ai/governance.md) and [ADR 018](./adr/018-agents-opt-in-ledger-postgres.md).
+  - The autonomy loop (`lib/ai/loop.ts`) runs from the `/api/cron/autonomy` cron every 5 minutes. Its state and pause switch persist in `AutonomyLoopState`; it starts paused. See [docs/ai/autonomy.md](./ai/autonomy.md).
 
 ## 3. Key flows
 
@@ -194,14 +195,15 @@ flowchart LR
 ```mermaid
 flowchart LR
     Cron["/api/cron/autonomy<br/>every 5 min"] --> Loop[lib/ai/loop.ts]
-    Telemetry[PostHog / Sentry metrics] --> Loop
-    State[(AutonomyLoopState<br/>paused, nextRunAt, scaler state)] <--> Cron
-    Loop --> Priority[Agent priorities]
-    Loop --> Scaler[lib/ai/scaler.ts<br/>concurrency 1–6, interval 1–15 min<br/>5 min floor in production]
-    Loop --> Recovery[Recovery sweep / rollback]
-    Loop --> Orchestrator[lib/ai/orchestrator.ts]
-    Orchestrator --> Stream[(Redis stream or in-memory)]
-    Orchestrator --> EventLog[(AgentEventLog)]
+    State[(AutonomyLoopState<br/>paused, nextRunAt, last trust score)] <--> Loop
+    PostHog[PostHog query API<br/>page speed] --> Learning
+    Loop --> Learning[Learning<br/>measure finished changes]
+    Learning --> Recovery[Recovery<br/>withdraw harmful ones]
+    Loop --> Optimizer[Optimizer<br/>complete decided experiments]
+    Recovery --> Ledger
+    Optimizer --> Ledger[lib/ai/auto-actions.ts]
+    Ledger --> Actions[(AiAutoAction + AuditLog<br/>state before and after)]
+    Operator((Operator)) -->|revert| Ledger
 ```
 
 ### Federation
@@ -210,8 +212,8 @@ flowchart LR
 sequenceDiagram
     participant Local as Local node (lib/federation/bus.ts)
     participant Peer as Peer node
-    Local->>Local: build anonymized snapshot (sanitizeMetadata)
-    Local->>Peer: POST /api/federation/events (Bearer FEDERATION_TOKEN_SECRET, signed FDP event)
+    Local->>Local: own trust report (five numbers)
+    Local->>Peer: POST /api/federation/events (Bearer FEDERATION_TOKEN_SECRET; signed)
     Peer->>Peer: verify signature, 5-min freshness, replay check (FederationInboundEvent)
     Peer-->>Local: 202 accepted / 200 duplicate / 401
     Peer->>Local: GET /api/federation/status (Bearer FEDERATION_TOKEN_SECRET)
@@ -223,16 +225,16 @@ sequenceDiagram
 |---|---|---|---|
 | Framework | Next.js 15 App Router, React 18 | Pages, route handlers, middleware | [001](./adr/001-nextjs-app-router.md) |
 | Language | TypeScript 5.9 | Type safety | |
-| Styling | Tailwind CSS v4, Framer Motion, Recharts, React Flow | UI, charts, agent graph | [008](./adr/008-glassmorphism-design-system.md) |
+| Styling | Tailwind CSS v4, Framer Motion | UI; charts are own components (`components/charts`) | [008](./adr/008-glassmorphism-design-system.md) |
 | Database | PostgreSQL via Prisma 6 (all environments). PGlite for e2e and integration tests | System of record | [011](./adr/011-postgresql-only.md) (supersedes 002) |
-| Cache and bus | Upstash Redis, optional, with in-process fallbacks | AI stream, caches, rate limits and v1 idempotency | [004](./adr/004-upstash-redis-event-bus.md) |
+| Cache | Upstash Redis, optional, with in-process fallbacks | Caches, rate limits and v1 idempotency | |
 | Auth | NextAuth 4 (Credentials + Google), JWT sessions | Browser sessions | |
 | Tenancy | Organization + Membership, 4 roles | Workspace isolation and RBAC | [014](./adr/014-workspace-tenancy-rbac.md) |
 | Payments | Stripe Checkout, Midtrans Snap | Online invoice payment | [015](./adr/015-payment-providers-webhook-reconciliation.md) |
 | Email | Resend | Invoice and reminder delivery | |
 | Validation | Zod | Request validation | |
 | LLM | Gemini (preferred when configured), OpenAI | Composer, scanner, insights | [012](./adr/012-gemini-first-ai-provider.md) (supersedes 005) |
-| Experimentation | LinUCB scoring; Bayesian Beta-Binomial readouts | Content optimization | [013](./adr/013-linucb-content-selection.md) (supersedes 006) |
+| Experimentation | Bayesian Beta-Binomial model | Content experiments of the platform | [018](./adr/018-agents-opt-in-ledger-postgres.md) (supersedes 013) |
 | Observability | Sentry, PostHog (`posthog-js` in the browser, HTTP on the server) | Errors, RUM, events | [007](./adr/007-sentry-posthog-observability.md) |
 | PDF | pdf-lib | Invoice and receipt PDFs | |
 
@@ -240,7 +242,7 @@ sequenceDiagram
 
 ```
 app/
-├── api/                 # route handlers: admin, ai, ai-optimizer, auth, clients, cron, dev, devtools,
+├── api/                 # route handlers: admin, ai, auth, clients, cron, devtools,
 │                        #   federation, health, insight, invoices, openapi.json, opt, payments,
 │                        #   receipts, user, v1, webhooks, workspace-invitations, workspaces
 ├── (site)/              # public pages: landing, privacy, terms
@@ -248,19 +250,19 @@ app/
 │                        #   workspaces, workspace-invitations, settings, profile, admin, help
 ├── app-settings/        # receipt settings
 ├── auth/                # login, register
-├── devtools/            # platform-admin AI dashboards (agents, audit, autonomy, federation, learning, tuning, perf)
+├── devtools/            # platform-admin pages: performance, recommendations, results, autonomy loop, federation
 ├── receipts/[id]/       # public receipt verification
 └── share/[id]/          # public signed invoice view
 components/              # UI (auth, invoices, layout, payments, telemetry, ui, …)
 context/, hooks/         # React contexts and hooks
 lib/
-├── ai/                  # agents, orchestrator, protocol, loop, scaler, optimizers, bayesian-ab
+├── ai/                  # agents and their database client, events, automated actions, loop, experiments
 ├── api-v1/              # customer API auth, rate limit, idempotency, schemas
 ├── audit/               # AuditLog writer
 ├── cache/               # theme-suggestion cache (Redis + memory)
 ├── devtools/            # platform-admin access
 ├── email/               # Resend client and webhook verification
-├── federation/          # FDP bus and protocol
+├── federation/          # reports between deployments
 ├── i18n/                # en / id
 ├── invoices/            # invoice helpers
 ├── monitoring/          # uptime checks

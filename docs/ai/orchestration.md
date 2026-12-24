@@ -1,71 +1,36 @@
-# InvoSmart AI Orchestration Layer
+# Agen dan peristiwanya
 
-InvoSmart v1.4 menambahkan lapisan orkestrasi multi-agen agar Optimizer, Learning, Governance, dan Insight Agent dapat bertukar konteks secara deterministik. Orchestrator merekam setiap event ke Redis Stream (fallback in-memory) dan tabel `AgentEventLog` sehingga trace dapat diaudit kapan saja.
+Enam agen berbagi satu catatan peristiwa di PostgreSQL. Tidak ada proses yang berjalan terus dan tidak ada status di memori, sehingga semua instance melihat hal yang sama dan restart tidak menghilangkan apa pun.
 
-## Arsitektur
+| Agen | Sakelar (`.env.example`) | Butuh | Berkas |
+|---|---|---|---|
+| Optimizer | `ENABLE_AI_OPTIMIZER` | PostHog dan kunci AI untuk rekomendasi; tidak ada untuk eksperimen | `lib/ai/optimizer.ts`, `lib/ai/experiments.ts` |
+| Governance | ikut Optimizer | – | `lib/ai/policy.ts`, `lib/ai/trustScore.ts` |
+| Learning | `ENABLE_AI_LEARNING` | PostHog | `lib/ai/learning.ts` |
+| Recovery | ikut Learning | – | `lib/ai/recoveryAgent.ts` |
+| Insight | ikut Learning | Kunci AI | `lib/ai/insightAgent.ts` |
+| Federation | `ENABLE_AI_FEDERATION` | Token dan kunci tanda tangan | `lib/federation/` |
 
-```mermaid
-sequenceDiagram
-    participant Optimizer
-    participant Orchestrator
-    participant Learning
-    participant Governance
-    participant Insight
+Semua sakelar **nonaktif** kecuali diisi `true`. [Loop otonom](./autonomy.md) punya sakelarnya sendiri, `ENABLE_AI_AUTONOMY`, dan selalu dimulai dalam keadaan dijeda.
 
-    Optimizer->>Orchestrator: recommendation (traceId, priority)
-    Orchestrator-->>Governance: broadcast event
-    Learning->>Orchestrator: evaluation (feedback, composite impact)
-    Orchestrator-->>Governance: evaluation forward
-    Governance->>Orchestrator: policy_update (trust score)
-    Orchestrator-->>Optimizer: policy signal
-    Learning->>Insight: metrics summary
-    Insight->>Orchestrator: insight_report (correlations)
-```
+## Protokol MAP
 
-## Protokol MAP (Multi-Agent Protocol)
+[`lib/ai/protocol.ts`](../../lib/ai/protocol.ts) mendefinisikan setiap peristiwa dengan skema Zod: jenis, agen pengirim, `traceId`, dan isi. `dispatchEvent()` di [`lib/ai/orchestrator.ts`](../../lib/ai/orchestrator.ts) memeriksa lalu menyimpannya di `AgentEventLog`; `listEvents()` membacanya kembali.
 
-Setiap pesan divalidasi oleh schema Zod sebelum disimpan.
+| Jenis | Dari | Arti |
+|---|---|---|
+| `recommendation` | optimizer | Menyarankan perubahan untuk sebuah rute |
+| `policy_update` | governance | Hasil kebijakan untuk saran itu |
+| `evaluation` | learning | Dampak terukur |
+| `recovery_action` | recovery | Perubahan ditarik, atau skor kepercayaan turun tajam |
+| `insight_report` | insight | Ringkasan dengan kata-kata |
+| `trust_report` | governance | Skor kepercayaan, satu per putaran loop; dihapus setelah 30 hari |
+| `federation_sync` | federation | Laporan dikirim ke atau diterima dari server lain |
 
-```json
-{
-  "traceId": "trace-019",
-  "type": "evaluation",
-  "source": "learning",
-  "target": "governance",
-  "priority": 60,
-  "timestamp": "2025-10-26T03:15:12.412Z",
-  "payload": {
-    "summary": "Evaluasi /app/invoices +0.18",
-    "recommendationId": "rec-9f3",
-    "status": "approved",
-    "compositeImpact": 0.18,
-    "rollbackTriggered": false,
-    "confidence": 0.84,
-    "metrics": {
-      "deltaLcp": 0.12,
-      "deltaLatency": 0.05
-    }
-  }
-}
-```
+`traceId` menyatukan peristiwa tentang hal yang sama; untuk rekomendasi nilainya adalah id rekomendasi. Peristiwa adalah catatan untuk operator. Tidak ada agen yang bertindak karena membacanya, jadi urutan atau pengiriman ganda tidak dapat menyebabkan perubahan.
 
-## Dashboard Agent Graph
+`agentPriority` disimpan bersama setiap peristiwa: Governance (90) > Recovery (85) > Optimizer (75) > Learning (60) > Insight (45) > Federation (35). Urutan ini berlaku karena susunannya: saran yang dilarang tidak dapat dikerjakan, dan penarikan oleh Recovery mengalahkan status "selesai".
 
-Halaman `/devtools/ai-agents` menampilkan:
+## Halaman
 
-- **Graf interaktif React Flow** yang memperlihatkan node tiap agent dan arus event antar node.
-- **Log stream** terbaru dengan ringkasan payload dan metadata trace.
-- **Panel konflik** yang merangkum trace dengan lebih dari satu event serta hasil `resolveConflict` berdasarkan prioritas governance > optimizer > learning > insight.
-
-## Alur Audit
-
-1. Optimizer menulis rekomendasi dan mengirim event `recommendation` (trace baru).
-2. Learning mengevaluasi hasil, mengirim event `evaluation`, dan memicu Insight Agent membuat laporan korelasi.
-3. Governance mengeluarkan `policy_update` dengan nilai trust score terbaru.
-4. Orchestrator menyimpan seluruh event di Redis + `AgentEventLog` dan menyediakan snapshot debugging via `/api/ai/orchestrator`.
-
-## Validasi
-
-- `ENABLE_AI_ORCHESTRATION=true` memastikan orchestrator aktif.
-- Test `orchestrator.test.ts` memverifikasi penyimpanan event, pengambilan evaluasi, dan prioritas konflik.
-- Test `agent-collab.test.tsx` menjamin dashboard menampilkan graf, log, serta filter konflik.
+`/app/admin` menampilkan keadaan setiap agen dan aktivitas terakhirnya. `/devtools/ai-autonomy` menampilkan peristiwa terbaru.

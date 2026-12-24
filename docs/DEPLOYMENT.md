@@ -390,7 +390,7 @@ production; without `CRON_SECRET` they return `503`.
 | `/api/cron/reminder-delivery` | `dispatchReminders()` (`lib/reminders/deliver.ts`) sends due reminders by email, WhatsApp or Slack, retries after 5 min, 15 min, 1 h and 6 h, and takes back what a crashed worker held for more than 10 minutes. [Runbook](./runbooks/reminder-delivery.md) | `500` from the route; failed reminders on `/app/reminders`, each with a notification |
 | `/api/cron/webhooks` (every minute) | `dispatchWebhooks()` (`lib/webhooks/dispatch.ts`) sends due webhook deliveries to customers, up to 100 per run | `500` from the route; `WebhookDelivery` rows that stay `PENDING` past `nextAttemptAt` |
 | `/api/cron/recurring-invoices` | `runRecurringInvoices()` (`lib/recurring/run.ts`) creates the invoices that are due on or before today in each workspace's time zone, then emails those of schedules with automatic sending. A row lock and a unique key per occurrence make overlapping runs safe. After downtime it catches up every missed date, at most 12 per schedule and run | `500` from the route; `failed` or `sendFailed` above 0 in the response; "Needs attention" on `/app/invoices/recurring` |
-| `/api/cron/autonomy` | `runScheduledTick()` (`lib/ai/loop-scheduler.ts`) runs one autonomy-loop tick (`runLoop()`: priorities, scaling, recovery sweep with possible automatic rollbacks) when `AutonomyLoopState.nextRunAt` is due (30 s tolerance), then stores the next run time (`max(adaptive interval, 5 min)`, so the effective minimum interval is 5 minutes) and the scaler state. Answers `skipped:"paused"` until a platform admin resumes the loop (it ships paused; see [Enabling the autonomy loop](#enabling-the-autonomy-loop)), `skipped:"disabled"` when `ENABLE_AI_AUTONOMY=false`, `skipped:"not_due"` between runs and `skipped:"locked"` while another tick holds the lease. `?force=1` runs a tick that is not due. [ADR 016](./adr/016-autonomy-loop-cron-scheduling.md) | `500` from the route; `lastRunAt` in the DevTools autonomy page stops advancing while the loop is resumed |
+| `/api/cron/autonomy` | `runScheduledTick()` (`lib/ai/loop.ts`) measures finished changes, withdraws harmful ones, completes decided experiments and records the trust score. Everything it changes is recorded and can be reverted on `/app/admin/auto-actions`; it cannot reach customer data. Answers `skipped:"disabled"` unless `ENABLE_AI_AUTONOMY=true`, `skipped:"paused"` until a platform admin resumes it (see [Enabling the autonomy loop](#enabling-the-autonomy-loop)), `skipped:"not_due"` within five minutes of the last run and `skipped:"locked"` while another run holds the lease. `?force=1` runs it before it is due. [docs/ai/autonomy.md](./ai/autonomy.md) | `500` from the route; "Last run" on `/devtools/ai-autonomy` stops advancing while the loop is resumed |
 | `/api/cron/retention` (daily, `0 3 * * *`) | `runRetentionPurge()` (`lib/retention/purge.ts`) deletes `AuditLog` rows older than 12 months, nulls `AuditLog.ipAddress` older than 90 days, deletes `SENT`/`FAILED`/`SKIPPED` reminder occurrences (with their deliveries) scheduled more than 12 months ago, and deletes notifications and finished webhook deliveries older than 90 days, in id batches (`RETENTION_BATCH_SIZE` x `RETENTION_MAX_BATCHES` per step). Payments, invoices and receipts are never touched. Returns `skipped:"disabled"` until `RETENTION_ENABLED=true`, `skipped:"locked"` while another run holds the `CronLease`, and `500` for an invalid `RETENTION_*` configuration. Policy: [SECURITY.md](../SECURITY.md#retention-and-deletion) | `500` from the route; `truncated:true` in the response or audit details (more rows than one run's cap; the next run continues); no new `RETENTION_PURGE` audit row in a day |
 
 Vercel shows cron invocations and their status codes in the project's
@@ -398,20 +398,19 @@ Vercel shows cron invocations and their status codes in the project's
 
 ### Enabling the autonomy loop
 
-The loop can roll back AI-applied changes on its own, so it ships paused: the
-first deploy of `/api/cron/autonomy` creates the `AutonomyLoopState` row with
-`paused = true` and every tick answers `{"skipped":"paused"}`.
+The agents are off by default, and the loop starts paused as well: until both
+are changed the cron answers `{"skipped":"disabled"}` or `{"skipped":"paused"}`.
 
-1. Sign in as a platform admin (`ADMIN_USER_IDS`) and open
-   `/devtools/ai-autonomy`.
-2. Press **Resume**. This sets `paused = false` (and also runs one tick in the
-   serving instance).
-3. Within 5 minutes, check the cron response or the `lastRunAt` /
-   `nextRunAt` values (`GET /api/cron/autonomy` with the cron bearer answers
-   `{"ran":true,...}` or `{"skipped":"not_due",...}`).
+1. Set `ENABLE_AI_AUTONOMY=true` and the agents to run: `ENABLE_AI_LEARNING`
+   (needs PostHog) and `ENABLE_AI_OPTIMIZER`. Redeploy.
+2. Sign in as a platform admin (`ADMIN_USER_IDS`), open `/devtools/ai-autonomy`
+   and press **Resume**.
+3. Press **Run now**, or wait five minutes, and check "Last run" and its result.
 
-**Pause** on the same page stops production ticks. If nobody resumes the loop,
-it never runs in production.
+**Pause** on the same page stops the loop for every instance.
+
+A deployment that ran agents before 2026-12-24 without setting the switches must
+set them now: an unset switch used to mean on.
 
 ### Enabling the retention purge
 

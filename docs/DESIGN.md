@@ -64,7 +64,7 @@ InvoSmart relies heavily on layered glass and gradient effects to create a premi
 - **App Pages:** Persistent sidebar navigation with a main content area.
 - **Settings:** Tabbed interface for organizing preferences.
 - **Admin:** Dashboard grid layout optimized for data density.
-- **DevTools:** Specialized monitoring UIs for technical users.
+- **DevTools:** The same shell, navigation and components as Admin; plain tables and one chart per page.
 
 ## Component Inventory
 
@@ -79,7 +79,6 @@ graph TD
     Dashboard --> InsightCard
     Dashboard --> DataTable
     Dashboard --> Charts
-    Dashboard --> AgentGraph
     Dashboard --> InvoiceForm
     Dashboard --> Common[Common UI]
     Common --> Button
@@ -101,12 +100,10 @@ graph TD
 9. **InvoiceForm:** Complex form with dynamic item lists, real-time calculations, and Zod validation providing accessible error messaging.
 10. **AuthCard:** Centered glass-styled card for login and registration flows.
 11. **DataTable:** List view for invoices featuring status badges and sortable columns.
-12. **Charts:** Recharts integration for revenue and analytics visualization.
-13. **Agent Graph:** ReactFlow integration for visualizing AI agent relationships and workflows.
+12. **Charts:** `components/charts`: columns for money per period (`ColumnChart`), lines for a measure over time (`LineChart`). Both can be read with the arrow keys and have their numbers in a table.
 
 ## Interaction Patterns
 
-- **Predictive Prefetching:** AI confidence scores trigger data prefetching during browser idle (`requestIdleCallback`) to ensure instant load times.
 - **Page Transitions:** Smooth transitions managed by Framer Motion to maintain spatial context between views.
 - **Tooltips:** Pure CSS implementations utilizing blur transitions on hover and focus.
 - **Theme Switching:** Managed via the `data-theme` attribute, instantly synced to both `localStorage` and the backend API.

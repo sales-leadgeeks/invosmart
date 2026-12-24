@@ -1,54 +1,16 @@
-# InvoSmart AI Optimizer
+# Optimizer
 
-## Arsitektur
+Mencari halaman yang lambat bagi pengunjung sungguhan dan meminta model menyarankan perbaikan. Saran adalah teks untuk developer; optimizer tidak mengubah kode, konfigurasi, atau data.
 
-1. **Observability ingest** – `lib/ai/optimizer.ts` memanggil PostHog (RUM) dan Sentry untuk mengambil agregasi p95 LCP, INP, latency API, dan error rate via `fetchMetrics()`.
-2. **Analisis AI** – `generateOptimizationRecommendations()` menyiapkan payload untuk model dari `lib/ai.ts` (Gemini `gemini-2.5-flash` bila `GEMINI_API_KEY` diset, selain itu OpenAI `gpt-4o-mini`; bila kedua kunci diset, kegagalan yang dapat diulang (timeout, error jaringan, HTTP 408/429/5xx) diulang sekali ke provider lain, lihat ADR 012) dan memvalidasi respons dengan Zod schema `{ route, suggestion, impact, confidence }`.
-3. **Guardrails** – hanya rute non-kritis (`/app/...`) yang dipertahankan. Rute `api`, `auth`, `admin`, dan `devtools` otomatis difilter.
-4. **Persistensi** – rekomendasi tersimpan di tabel Prisma `OptimizationLog` dengan status awal `PENDING`. Mutasi `APPLIED/REJECTED` dicatat via server action.
-5. **Prefetch adaptif** – `AiOptimizerProvider` + `usePredictivePrefetch()` menjalankan prefetch saat idle bila confidence ≥ 0.7 dan fitur diaktifkan pengguna.
-6. **Kontrol admin** – halaman `/devtools/ai-tuning` menyediakan panel audit untuk menerapkan/menolak rekomendasi dan menampilkan confidence chart.
+1. Operator menekan **Cari halaman lambat** di `/devtools/ai-tuning` (`POST /api/devtools/recommendations`).
+2. `loadRoutePerformance()` ([`lib/monitoring/performance.ts`](../../lib/monitoring/performance.ts)) membaca p95 LCP, INP, dan FCP per rute selama 7 hari dari PostHog. Sumbernya peristiwa `web_vital` dari `lib/rum.ts`.
+3. `collectRecommendations()` ([`lib/ai/optimizer.ts`](../../lib/ai/optimizer.ts)) mengirim angka itu ke model. Rute yang tidak ada di data atau yang masih punya saran terbuka dibuang.
+4. Keyakinan model digeser paling banyak 10 poin oleh hasil terukur sebelumnya di rute yang sama.
+5. [Kebijakan](./governance.md#kebijakan) menilai saran, lalu saran disimpan sebagai `PENDING`.
+6. Operator menandainya **selesai** setelah perubahannya tayang, atau mengabaikannya (`PATCH /api/devtools/recommendations/[id]`). Setelah selesai, [Learning](./learning.md) mengukur dampaknya.
 
-## Alur data
+Tanpa PostHog, tanpa kunci AI, atau jika salah satunya gagal, tidak ada saran yang disimpan dan halaman menyebutkan penyebabnya. Tidak ada saran cadangan.
 
-```text
-PostHog & Sentry → fetchMetrics() → generateOptimizationRecommendations() → saveRecommendations()
-                                                  ↓
-                                   API /devtools + dashboard admin
-                                                  ↓
-                                AiOptimizerProvider → usePredictivePrefetch()
-```
+Daftarnya dapat disaring dan diunduh sebagai Excel atau CSV (`GET /api/devtools/recommendations/export`).
 
-## Contoh rekomendasi AI
-
-```json
-{
-  "route": "/app/dashboard",
-  "suggestion": "Lazy load widget cash-flow dan cache request API menggunakan SWR mutate saat idle.",
-  "impact": "Menurunkan p95 LCP ~0.4s & p95 API latency 120ms.",
-  "confidence": 0.84
-}
-```
-
-## Metrics snapshot
-
-| Metrik (p95) | Sebelum | Sesudah* | Catatan |
-|--------------|---------|---------|---------|
-| LCP `/app/dashboard` | 3.9s | 3.3s | Hero section ditunda + prefetch data ringkasan |
-| INP `/app/invoices` | 290ms | 240ms | Memoisasi handler filter + cache respon API |
-| API latency `/api/invoices` | 910ms | 640ms | Prefetch idle & caching client (contoh historis; rute `/api/invoices/summary` sudah tidak ada) |
-
-\*Estimasi berdasarkan simulasi PostHog sampling 1 jam setelah deployment.
-
-## Log audit sample
-
-| Timestamp | Route | Status | Actor | Impact |
-|-----------|-------|--------|-------|--------|
-| 2024-12-01 10:32 | `/app/dashboard` | APPLIED | admin@invosmart.dev | Kurangi LCP dengan lazy hero |
-| 2024-12-01 10:44 | `/app/invoices` | REJECTED | admin@invosmart.dev | Prefetch ditunda, butuh validasi UX |
-
-## Validasi & iterasi berikutnya
-
-- **Validasi**: pantau `OptimizationLog` untuk memastikan confidence ≥ 0.7 sebelum status berubah ke `APPLIED`. Dashboard menampilkan tren confidence untuk mendeteksi regresi.
-- **Iterasi lanjutan**: hubungkan `fetchAndStoreRecommendations()` ke cron job nightly & tambahkan feedback loop PostHog untuk mengukur delta performa otomatis.
-- **Guardrails tambahan**: integrasi `OptimizationStatus.REJECTED` dengan notifikasi Slack internal agar tim front-end meninjau manual.
+Optimizer juga menyelesaikan [eksperimen](./experiments.md) yang pemenangnya jelas.
