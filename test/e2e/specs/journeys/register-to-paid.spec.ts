@@ -22,8 +22,8 @@
 //   is the caller's workspace). AUTH_REGISTER (the provisioned personal
 //   workspace), AUTH_LOGIN_SUCCESS (the active workspace) and the payment
 //   settlement row (invoice.organizationId) are tenanted, so the workspace
-//   listing shows every step; the platform admin's global page (User ID
-//   filter) lists them too. JRN-01b pins the tenant on the payment row.
+//   listing shows every step; the platform admin's global page (search by
+//   user id) lists them too. JRN-01b pins the tenant on the payment row.
 import { expect, test } from "../../fixtures";
 import { ClientFormPage } from "../../pages/ClientFormPage";
 import { InvoiceFormPage } from "../../pages/InvoiceFormPage";
@@ -200,9 +200,9 @@ test.describe("journey: register to paid", () => {
       await expect
         .poll(
           async () => {
-            await admin.page.goto(`/app/admin/audit-logs?${new URLSearchParams({ userId: sessionUser.id })}`);
+            await admin.page.goto(`/app/admin/audit-logs?${new URLSearchParams({ q: sessionUser.id })}`);
             const actions = await admin.page.locator("tbody tr").locator("td:nth-child(2)").allInnerTexts();
-            return expectedTrail.filter((action) => actions.map((text) => text.trim()).includes(action));
+            return expectedTrail.filter((action) => actions.some((text) => text.split("\n")[0].trim() === action));
           },
           { message: "global audit trail for the new user" },
         )

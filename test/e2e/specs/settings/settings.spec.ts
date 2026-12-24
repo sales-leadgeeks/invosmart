@@ -23,8 +23,6 @@
 //   brandingSyncWithTheme, useThemeForPdf } }. /app/settings/branding renders
 //   the stored values server-side into BrandingForm.
 // - /app/profile is the account page; its flows are in specs/auth/account.spec.ts.
-// - /app/settings/performance: h1 "AI predictive optimization", panel h2
-//   "Predictive Prefetch" with a role=switch.
 // - /app/settings/api: link "OpenAPI document" -> /api/openapi.json (public,
 //   OpenAPI 3.0.3 "InvoSmart API"); the page does not print the workspace name:
 //   ApiKeyManager is bound to resolveWorkspaceContext(userId) (the active
@@ -206,19 +204,6 @@ test.describe("settings and profile", () => {
       expect((await saved).status()).toBe(200);
       const { user: sessionUser } = (await (await api.get("/api/auth/session")).json()) as { user: { name: string } };
       expect(sessionUser.name).toBe(name);
-    },
-  );
-
-  test(
-    "SET-05 the performance settings page renders AI predictive optimization without page errors",
-    { annotation: covers("/app/settings/performance") },
-    async ({ page, guards }) => {
-      await page.goto("/app/settings/performance");
-      await expect(page.getByRole("heading", { level: 1, name: "AI predictive optimization" })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "Predictive Prefetch" })).toBeVisible();
-      await expect(page.getByRole("switch")).toBeVisible();
-      await expect(page.getByRole("button", { name: /Sinkronkan rekomendasi|Sinkronisasi/ })).toBeVisible();
-      expect(guards.pageErrors.map((error) => error.message), "pageerror events").toEqual([]);
     },
   );
 

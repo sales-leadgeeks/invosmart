@@ -107,7 +107,7 @@ The e2e server is always `next start` (production), so the CSRF cookie is `__Hos
 | `CI` | unset | `retries: 1`, `forbidOnly`, video on failure |
 | `TMPDIR` | system | Put it on disk, see Local machine notes |
 
-Key app values set by `e2eAppEnv()`: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<db>/postgres?connection_limit=1&pool_timeout=30`, `DATABASE_POOL_MAX=1`, `NODE_ENV=production`, `ADMIN_USER_IDS=e2e-platform-admin`, `CRON_SECRET`, `INVOICE_SHARE_SECRET`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, test-mode Stripe/Midtrans/Resend/OpenAI keys, `INVOSMART_E2E_PROVIDER_BASE_URL`, `UPTIME_MONITORED_ENDPOINTS`, `ENABLE_RECEIPTS`/`ENABLE_RECEIPT_STAMPS=true`, `POSTHOG_API_KEY`/`POSTHOG_PROJECT_ID` (answered by the stub), `ENABLE_AI_OPTIMIZER`, `ENABLE_AI_LEARNING` and `ENABLE_AI_AUTONOMY=true` (federation stays off, as by default), `AI_SA_MAX_AUTOPUBLISH_PER_DAY=1`. Read the file for the exact list.
+Key app values set by `e2eAppEnv()`: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<db>/postgres?connection_limit=1&pool_timeout=30`, `DATABASE_POOL_MAX=1`, `NODE_ENV=production`, `ADMIN_USER_IDS=e2e-platform-admin`, `CRON_SECRET`, `INVOICE_SHARE_SECRET`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, test-mode Stripe/Midtrans/Resend/OpenAI keys, `INVOSMART_E2E_PROVIDER_BASE_URL`, `UPTIME_MONITORED_ENDPOINTS`, `ENABLE_RECEIPTS`/`ENABLE_RECEIPT_STAMPS=true`, `POSTHOG_API_KEY`/`POSTHOG_PROJECT_ID` (answered by the stub), `ENABLE_AI_OPTIMIZER`, `ENABLE_AI_LEARNING` and `ENABLE_AI_AUTONOMY=true` (federation stays off, as by default), `AI_SA_MAX_AUTOPUBLISH_PER_DAY=10`. Read the file for the exact list.
 
 ### E2E_APP_PORT and the build stamp
 
@@ -210,6 +210,7 @@ Recorded while building the suite; none is fixed by it.
 - Midtrans environment mismatch: the server picks Snap `isProduction` from `NODE_ENV` (`lib/payments/midtrans.ts`) while the browser picks the `snap.js` host from the client-key prefix (`getSnapScriptUrl()`), so a sandbox key under `next start` loads sandbox `snap.js` but calls the production Snap API.
 - `/api/ai/theme-suggest` took about 9.5 s per call in the e2e build with the Upstash variables blank. Likely cause, not root-caused: `Redis.fromEnv()` in `lib/cache/theme-suggestions.ts` accepts the blank values and the client retries before the error is swallowed.
 - The dashboard lists only the newest 20 invoices with no pagination control (INV-10).
+- Next.js 15.5 can lose a navigation: the server answers, the page does not change until the next click. Two cases were measured in the e2e build. On a route with a `loading.tsx`, a link that changes only the search parameters was lost in about half of the attempts, so pages with filters load slow parts in their own `<Suspense key={filters}>` instead (`app/devtools/perf/page.tsx`). Right after a page load, a second click in the sidebar while links are still being prefetched was lost in 3 of 36 attempts; `StatusTabs` therefore does not prefetch, and specs that navigate at once open the page with `openSettled` (`test/e2e/support/ui.ts`).
 - Workspace rename and delete are intentionally out of scope: there is no route or UI (waiver `/api/workspaces/[id]`, status `no-route`; it fails if the route appears).
 
 ## Known limitations

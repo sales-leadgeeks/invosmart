@@ -10,10 +10,8 @@
 // - InvoiceDetailClient renders "Pay Now" for SENT/UNPAID/OVERDUE and always
 //   loads Midtrans snap.js from getSnapScriptUrl() (sandbox host for SB-Mid keys);
 //   the guards fixture serves it from the stub and records the request.
-// - /devtools/perf is a platform-admin page (requirePlatformAdminPage): only
-//   ids in ADMIN_USER_IDS, i.e. the pre-seeded platformAdmin persona
-//   (E2E_PLATFORM_ADMIN_ID). Before fix/admin-access-by-user-id this spec
-//   relied on ADMIN_EMAILS, which the app now ignores.
+// - The operator pages under /app/admin and /devtools are checked for CSP and
+//   page errors in specs/admin/admin-home.spec.ts (ADM-01).
 import { expect, test, type Guards } from "../../fixtures";
 import { E2E_CSRF_COOKIE, CSRF_HEADER_NAME } from "../../support/auth";
 import { uniqueEmail } from "../../support/api-factories";
@@ -77,12 +75,11 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
   };
 
   // Static mirror of the computed covers() argument below for scripts/e2e-coverage-check.mjs; keep in sync.
-  // @covers: /, /auth/login, /app/dashboard, /app/admin/experiments
+  // @covers: /, /auth/login, /app/dashboard
   const pages = [
     { path: "/", heading: "Send the invoice. InvoSmart does the reminding." },
     { path: "/auth/login", heading: "Sign in" },
     { path: "/app/dashboard", heading: /^Hello, / },
-    { path: "/app/admin/experiments", heading: "Mulai Eksperimen" },
   ] as const;
 
   for (const { path, heading } of pages) {
@@ -95,13 +92,13 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
     });
   }
 
-  // @covers: /app/invoices, /app/invoices/new, /app/invoices/templates, /app/invoices/templates/new, /app/clients, /app/receipts, /app/receipts/scan, /app/ai-invoice, /app/insight, /app/dashboard/insight, /app/workspaces, /app/profile, /app/settings/workspace, /app/settings/branding, /app/settings/theme, /app/settings/language, /app/settings/performance, /app/settings/api, /auth/register, /auth/forgot
+  // @covers: /app/invoices, /app/invoices/new, /app/invoices/templates, /app/invoices/templates/new, /app/clients, /app/receipts, /app/receipts/scan, /app/ai-invoice, /app/insight, /app/dashboard/insight, /app/workspaces, /app/profile, /app/settings/workspace, /app/settings/branding, /app/settings/theme, /app/settings/language, /app/settings/api, /auth/register, /auth/forgot
   test("SEC-08 the other screens of the app and the account pages", async ({ isolatedUser, guards }) => {
     const { page } = isolatedUser;
     for (const path of [
       ...["invoices", "invoices/new", "invoices/templates", "invoices/templates/new", "clients", "receipts", "receipts/scan"].map((name) => `/app/${name}`),
       ...["ai-invoice", "insight", "dashboard/insight", "workspaces", "profile"].map((name) => `/app/${name}`),
-      ...["workspace", "branding", "theme", "language", "performance", "api"].map((name) => `/app/settings/${name}`),
+      ...["workspace", "branding", "theme", "language", "api"].map((name) => `/app/settings/${name}`),
       "/auth/register",
       "/auth/forgot",
     ]) {
@@ -130,18 +127,6 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
       await expectClean(guards);
     },
   );
-
-  test("SEC-08 /devtools/perf and /devtools/ai-agents (platform admin)", { annotation: covers("/devtools/perf", "/devtools/ai-agents") }, async ({ persona, guards }) => {
-    const { page } = await persona("platformAdmin");
-    await page.goto("/devtools/perf", { waitUntil: "load" });
-    await expect(page).toHaveURL((url) => url.pathname === "/devtools/perf");
-    await expect(page.getByRole("heading", { name: "Performance observability" })).toBeVisible();
-    await expectClean(guards);
-    // The agent graph is drawn by a library with its own styles.
-    await page.goto("/devtools/ai-agents", { waitUntil: "load" });
-    await expect(page.locator("h1").first()).toBeVisible();
-    await expectClean(guards);
-  });
 });
 
 test(

@@ -1,4 +1,4 @@
-// F8 AI features: AI-01..08 (plan .plans/e2e-scenarios.md, "F8 AI features").
+// F8 AI features: AI-01..06 (plan .plans/e2e-scenarios.md, "F8 AI features").
 //
 // Every model call goes to the provider stub's OpenAI-compatible endpoint
 // (OPENAI_BASE_URL = <stub>/openai/v1, GEMINI_API_KEY blank; lib/ai.ts
@@ -18,19 +18,11 @@
 // - /app/settings/theme (ThemeSettingsPanel): "Dapatkan Saran AI" -> POST
 //   /api/ai/theme-suggest { brandName, preferredMode } -> applyAiTheme (not
 //   persisted) and shows the label/description; the hex labels next to the
-//   colour inputs show the applied palette. Prompt contains "palet warna".
+//   colour inputs show the applied palette.
 // - AI-06: the OpenAI SDK (openai 4.x) retries 503 twice (maxRetries 2), so
 //   the stub is forced to 503 for 3 calls; the spec asserts on the first
 //   request and tolerates 1..3 recorded calls.
-// - AI-07: POST /api/ai/explain is platform-admin only (401/403 covered by
-//   SEC-12) and takes { recommendation_id } of an existing OptimizationLog.
-//   No app route creates OptimizationLog rows, so the DB seed
-//   (support/db/seed-platform-admin.mjs) adds one APPLIED row with the fixed id
-//   below. GET /api/ai-optimizer/recommendations is public and lists PENDING
-//   rows as { route, confidence } only; it reads the DB, never PostHog
-//   (POSTHOG_API_KEY is blank, so the stub's /posthog host sees no call).
-// - AI-08: GET /api/ai/orchestrator and /devtools/ai-agents are platform-admin
-//   only; ENABLE_AI_ORCHESTRATION=memory keeps the stream in process.
+// - The explanation of a recommendation is DEV-01 in specs/devtools.
 import type { Page } from "@playwright/test";
 
 import { expect, test, type StubRequest } from "../../fixtures";
@@ -43,9 +35,6 @@ const covers = (...routes: string[]) => routes.map((description) => ({ type: "co
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const COMPLETIONS = "/openai/v1/chat/completions";
-
-// Keep in sync with E2E_AI_RECOMMENDATION_ID in support/db/seed-platform-admin.mjs.
-const E2E_AI_RECOMMENDATION_ID = "e2e-ai07-recommendation";
 
 // Canned fixtures (support/provider-stub/fixtures/*.json).
 const DRAFT = {
@@ -62,13 +51,6 @@ const THEME = {
   label: "Stub Teal",
   description: "Canned teal and amber palette from the e2e provider stub.",
 };
-const EXPLAIN = {
-  why: "Canned stub explanation: perubahan ini mengurangi LCP pada rute terkait.",
-  context: "Dihasilkan oleh e2e provider stub.",
-  dataBasis: ["p95 LCP 3.1s", "INP 240ms"],
-  confidence: 0.82,
-};
-
 /** Text of the last user message the app sent to the stub (string or multi-part content). */
 function lastUserContent(request: StubRequest): { text: string; parts: Array<{ type?: string; image_url?: { url?: string } }> } {
   const body = request.json as { messages?: Array<{ role: string; content: unknown }> } | undefined;
@@ -227,97 +209,8 @@ test.describe("AI theme", () => {
       const calls = await stub.requests(COMPLETIONS);
       expect(calls).toHaveLength(1);
       const sent = lastUserContent(calls[0]).text;
-      expect(sent).toContain("palet warna");
+      expect(sent).toContain("accent colour");
       expect(sent).toContain(user.name);
-    },
-  );
-});
-
-test.describe("AI governance and orchestration (platform admin)", () => {
-  test(
-    "AI-07 POST /api/ai/explain returns the canned explanation; GET /api/ai-optimizer/recommendations lists { route, confidence } only",
-    { annotation: covers("/api/ai/explain", "/api/ai-optimizer/recommendations") },
-    async ({ persona, api, stub }) => {
-      const admin = await persona("platformAdmin");
-
-      const explained = await admin.api.post("/api/ai/explain", { data: { recommendation_id: E2E_AI_RECOMMENDATION_ID } });
-      expect(explained.status()).toBe(200);
-      const { data } = (await explained.json()) as { data: Record<string, unknown> };
-      expect(data).toMatchObject({
-        recommendationId: E2E_AI_RECOMMENDATION_ID,
-        route: "/app/insight",
-        ...EXPLAIN,
-      });
-      expect(typeof data.id).toBe("string");
-      expect(typeof data.trustScore).toBe("number");
-
-      const calls = await stub.requests(COMPLETIONS);
-      expect(calls).toHaveLength(1);
-      const sent = lastUserContent(calls[0]).text;
-      expect(sent).toContain("AI governance explainer");
-      expect(sent).toContain('"route": "/app/insight"');
-
-      // An unknown recommendation id is a 400 and never reaches the model.
-      await stub.reset();
-      const unknown = await admin.api.post("/api/ai/explain", { data: { recommendation_id: `missing-${tag()}` } });
-      expect(unknown.status()).toBe(400);
-      expect(await stub.requests(COMPLETIONS)).toHaveLength(0);
-
-      // Public list: PENDING OptimizationLog rows reduced to { route, confidence }.
-      const listed = await api.get("/api/ai-optimizer/recommendations");
-      expect(listed.status()).toBe(200);
-      const body = (await listed.json()) as { recommendations: Array<Record<string, unknown>> };
-      expect(Object.keys(body)).toEqual(["recommendations"]);
-      expect(Array.isArray(body.recommendations)).toBe(true);
-      for (const entry of body.recommendations) {
-        expect(Object.keys(entry).sort()).toEqual(["confidence", "route"]);
-        expect(typeof entry.route).toBe("string");
-        expect(typeof entry.confidence).toBe("number");
-      }
-      // The seeded row is APPLIED, so it is not offered for prefetching.
-      expect(body.recommendations.map((entry) => entry.route)).not.toContain("/app/insight");
-      // The list reads the DB only; no PostHog query reaches the stubbed host.
-      expect(await stub.requests("/posthog")).toHaveLength(0);
-    },
-  );
-
-  test(
-    "AI-08 GET /api/ai/orchestrator returns the snapshot and /devtools/ai-agents renders it",
-    { annotation: covers("/api/ai/orchestrator", "/devtools/ai-agents") },
-    async ({ persona }) => {
-      const admin = await persona("platformAdmin");
-
-      const snapshotResponse = await admin.api.get("/api/ai/orchestrator");
-      expect(snapshotResponse.status()).toBe(200);
-      expect(snapshotResponse.headers()["cache-control"]).toBe("private, no-store");
-      const snapshot = (await snapshotResponse.json()) as {
-        enabled: boolean;
-        agents: Array<{ agentId: string; name: string; priority: number }>;
-        events: Array<{ traceId: string; type: string; source: string }>;
-        conflicts: unknown[];
-        lastUpdated: string;
-      };
-      expect(snapshot.enabled).toBe(true);
-      expect(Array.isArray(snapshot.agents)).toBe(true);
-      expect(Array.isArray(snapshot.events)).toBe(true);
-      expect(Array.isArray(snapshot.conflicts)).toBe(true);
-      expect(Number.isNaN(Date.parse(snapshot.lastUpdated))).toBe(false);
-
-      const { page } = admin;
-      await page.goto("/devtools/ai-agents");
-      await expect(page).toHaveURL(/\/devtools\/ai-agents$/);
-      await expect(page.getByRole("heading", { name: "AI Agent Orchestration", level: 1 })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Multi-agent orchestration" })).toBeVisible();
-      await expect(page.getByText("Visualisasi hubungan antar agen dan aktivitas event stream AI.")).toBeVisible();
-      await expect(page.getByRole("heading", { name: /^Log terbaru \(\d+\)$/ })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Trace audit" })).toBeVisible();
-      // The page reads the same in-process registry and stream as the API.
-      for (const agent of snapshot.agents) {
-        await expect(page.getByText(agent.name, { exact: true }).first()).toBeVisible();
-      }
-      if (snapshot.events.length === 0) {
-        await expect(page.getByText("Belum ada event yang terekam untuk filter saat ini.")).toBeVisible();
-      }
     },
   );
 });
