@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { csrfFetch } from "@/lib/security/csrf-client";
@@ -36,6 +37,8 @@ type I18nProviderProps = {
 
 export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }: I18nProviderProps) {
   const router = useRouter();
+  const { data: session, status } = useSession();
+  const userId = session?.user?.id;
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   const apply = useCallback(
@@ -51,7 +54,7 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }: I18nP
 
   // A first visit on this device: use the language saved on the account, if any.
   useEffect(() => {
-    if (readLocaleCookie()) return;
+    if (!userId || readLocaleCookie()) return;
     let active = true;
     void fetch("/api/user/locale")
       .then((response) => (response.ok ? response.json() : null))
@@ -63,21 +66,22 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }: I18nP
     return () => {
       active = false;
     };
-  }, [apply]);
+  }, [apply, userId]);
 
   const setLocale = useCallback(
     async (next: Locale) => {
       if (!isValidLocale(next)) return;
       apply(next);
+      // A visitor without an account: the cookie is enough for them.
+      if (status === "unauthenticated") return;
       const response = await csrfFetch("/api/user/locale", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ locale: next }),
       });
-      // 401: a visitor without an account; the cookie is enough for them.
-      if (!response.ok && response.status !== 401) throw new Error("locale_not_saved");
+      if (!response.ok) throw new Error("locale_not_saved");
     },
-    [apply],
+    [apply, status],
   );
 
   const value = useMemo<I18nContextValue>(

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { trackEvent } from "@/lib/telemetry";
@@ -29,8 +30,6 @@ export interface ThemeContextValue extends ThemeShape {
   isSaving: boolean;
 }
 
-const STORAGE_KEY = "invosmart.theme";
-
 export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 const normalizeMode = (mode: string | null | undefined): ThemeMode => (mode === "light" ? "light" : "dark");
@@ -47,40 +46,6 @@ const applyThemeToDocument = (theme: ThemeShape) => {
   document.cookie = `${THEME_COOKIE}=${serializeTheme(theme)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 };
 
-const loadStoredTheme = (): ThemeShape | null => {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) {
-      return null;
-    }
-
-    const parsed = JSON.parse(stored) as Partial<ThemeShape> | null;
-    if (!parsed) {
-      return null;
-    }
-
-    return {
-      primary: normalizeHex(parsed.primary, DEFAULT_THEME.primary),
-      accent: normalizeHex(parsed.accent, DEFAULT_THEME.accent),
-      mode: normalizeMode(parsed.mode),
-    } satisfies ThemeShape;
-  } catch {
-    return null;
-  }
-};
-
-const persistTheme = (theme: ThemeShape) => {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(theme));
-};
-
 export const ThemeProvider = ({
   children,
   initialTheme = DEFAULT_THEME,
@@ -88,11 +53,12 @@ export const ThemeProvider = ({
   children: React.ReactNode;
   initialTheme?: ThemeShape;
 }) => {
+  const { data: session, status } = useSession();
+  const userId = session?.user?.id;
   const [theme, setTheme] = useState<ThemeShape>(initialTheme);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const stateRef = useRef<ThemeShape>(initialTheme);
-  const isMountedRef = useRef(false);
 
   const setAndApplyTheme = useCallback((next: ThemeShape) => {
     const normalized: ThemeShape = {
@@ -104,30 +70,12 @@ export const ThemeProvider = ({
     stateRef.current = normalized;
     setTheme(normalized);
     applyThemeToDocument(normalized);
-    persistTheme(normalized);
   }, []);
 
+  // The cookie already painted this page; a signed-in reader's account theme
+  // replaces it, so a choice made on another device shows up here.
   useEffect(() => {
-    const stored = loadStoredTheme();
-    if (stored) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing mount/sync effect newly flagged by eslint-plugin-react-hooks 7.1; refactor tracked separately
-      setAndApplyTheme(stored);
-    } else {
-      setAndApplyTheme(DEFAULT_THEME);
-    }
-    setIsLoading(false);
-    isMountedRef.current = true;
-  }, [setAndApplyTheme]);
-
-  useEffect(() => {
-    if (!isMountedRef.current) {
-      return;
-    }
-
-    if (typeof window === "undefined") {
-      return;
-    }
-
+    if (!userId) return;
     let cancelled = false;
     const controller = new AbortController();
 
@@ -142,9 +90,6 @@ export const ThemeProvider = ({
         });
 
         if (!response.ok) {
-          if (response.status === 401 || response.status === 403) {
-            return;
-          }
           return;
         }
 
@@ -162,17 +107,19 @@ export const ThemeProvider = ({
           mode: normalizeMode(payload.data.mode),
         });
       } catch {
-        /* noop */
+        // Offline or aborted: keep the theme of the cookie.
+      } finally {
+        if (!cancelled) setLoadedFor(userId);
       }
     };
 
-    fetchTheme();
+    void fetchTheme();
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [setAndApplyTheme]);
+  }, [setAndApplyTheme, userId]);
 
   const handlePersist = useCallback(
     async (current: ThemeShape) => {
@@ -268,6 +215,8 @@ export const ThemeProvider = ({
     },
     [handlePersist, setAndApplyTheme],
   );
+
+  const isLoading = status === "loading" || (userId !== undefined && loadedFor !== userId);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

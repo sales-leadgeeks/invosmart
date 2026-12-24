@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { WorkspaceProvider, type ActiveWorkspace } from "@/components/layout/WorkspaceContext";
+import { AiOptimizerProvider } from "@/context/AiOptimizerContext";
 import { db } from "@/lib/db";
 import { isPlatformAdmin } from "@/lib/devtools/access";
 import { DEFAULT_DISPLAY_TIME_ZONE } from "@/lib/i18n/format";
@@ -47,7 +48,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           isPlatformAdmin: isPlatformAdmin(session),
         }}
       >
-        <AppShell>{children}</AppShell>
+        <AiOptimizerProvider>
+          <AppShell>{children}</AppShell>
+        </AiOptimizerProvider>
       </WorkspaceProvider>
     </TimeZoneProvider>
   );
