@@ -1,9 +1,8 @@
 import type { Session } from "next-auth";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { isPlatformAdmin } from "@/lib/devtools/access";
-import { authOptions } from "@/server/auth";
+import { getPageSession } from "@/lib/page-session";
 
 /** A session whose `user` (and therefore `user.id`) is known to exist. */
 export type AdminSession = Session & { user: NonNullable<Session["user"]> };
@@ -13,7 +12,7 @@ export type AdminSession = Session & { user: NonNullable<Session["user"]> };
  * Redirects anonymous visitors to login and non-admins to the app home.
  */
 export async function requirePlatformAdminPage(): Promise<AdminSession> {
-  const session = await getServerSession(authOptions);
+  const session = await getPageSession();
 
   if (!session?.user?.id) {
     redirect("/auth/login");

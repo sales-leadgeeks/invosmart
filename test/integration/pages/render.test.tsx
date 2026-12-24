@@ -6,9 +6,17 @@ import "./mocks";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setAutoActionStatus } from "@/lib/ai/auto-actions";
+import { explainRecommendation } from "@/lib/ai/explain";
+import { runScheduledTick, setLoopPaused } from "@/lib/ai/loop";
+import { collectRecommendations } from "@/lib/ai/optimizer";
+import { createFlag } from "@/lib/feature-flags";
+import { shareReport } from "@/lib/federation/sync";
+import { runUptimeChecks } from "@/lib/monitoring/uptime";
 import { clearRateLimiters } from "@/lib/rate-limit";
 import { seedDemo } from "@/prisma/demo";
 
+import { clearAgentData, createExperiment, createRecommendation } from "../db/harness/agents";
 import { createMember, createUserWithWorkspace, db, signInAs, uid, type TestUser } from "../db/harness/fixtures";
 import { expectTranslated, openPage, serveRequests } from "./harness";
 
@@ -91,4 +99,78 @@ describe("PAGE-INT-01 every page of a workspace with a year of data", () => {
     signInAs(null);
     for (const path of [...OPEN, ...FORMS, ...records()]) expect(await digestOf(path), path).toContain("/auth/login");
   }, 60_000);
+});
+
+describe("PAGE-INT-01 the pages of the platform administrator", () => {
+  const PAGES = ["/app/admin", "/app/admin/audit-logs", "/app/admin/uptime", "/app/admin/feature-flags", "/app/admin/experiments", "/app/admin/auto-actions", "/devtools/perf", "/devtools/ai-tuning", "/devtools/ai-learning", "/devtools/ai-autonomy", "/devtools/ai-federation"];
+  let admin: TestUser, experimentIds: number[];
+
+  beforeAll(async () => {
+    admin = (await createUserWithWorkspace()).user;
+  });
+  beforeEach(() => {
+    vi.stubEnv("ADMIN_USER_IDS", admin.id);
+    signInAs(admin);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const switchFederationOn = () => {
+    vi.stubEnv("ENABLE_AI_FEDERATION", "true");
+    vi.stubEnv("FEDERATION_TOKEN_SECRET", "bearer");
+    vi.stubEnv("FEDERATION_HMAC_SECRET", "signing-key");
+    vi.stubEnv("FEDERATION_TENANT_ID", "here");
+    vi.stubEnv("FEDERATION_ENDPOINTS", "http://127.0.0.1:9");
+  };
+
+  const fill = async () => {
+    await clearAgentData();
+    switchFederationOn();
+    await createRecommendation({ route: "/help", status: "APPLIED", appliedHoursAgo: 48 });
+    await createRecommendation({ route: "/faster", status: "APPLIED", appliedHoursAgo: 48, impact: 0.1 });
+    await createRecommendation({ route: "/api/blocked", policyStatus: "BLOCKED" });
+    const [suggested] = await collectRecommendations(admin.id);
+    await explainRecommendation(suggested.id, admin.id, "en");
+    const decided = await createExperiment([{ impressions: 1_000, conversions: 50 }, { impressions: 1_000, conversions: 150 }]);
+    const running = await createExperiment([{ impressions: 10, conversions: 1 }]);
+    experimentIds = [decided.id, running.id];
+    await setLoopPaused(false, admin.id);
+    await runScheduledTick({ now: new Date(), force: true });
+    await setAutoActionStatus((await db.aiAutoAction.findFirstOrThrow()).id, { status: "reverted", userId: admin.id, reason: "Checked by hand" });
+    await db.aiAutoAction.create({ data: { actionType: "SCHEDULE_UPDATE", status: "applied", reason: "From an earlier version" } });
+    await createFlag({ key: `render_${uid()}`, name: "Render", enabled: false, targetTenants: [workspaceId], targetUsers: [] }, admin.id);
+    await runUptimeChecks();
+    await shareReport();
+  };
+
+  it("render with data, for every filter", async () => {
+    await fill();
+    const filtered = ["/app/admin/audit-logs?q=AI_&record=AiAutoAction&from=2020-01-01&to=2999-12-31", "/app/admin/audit-logs?q=nothing-matches", "/app/admin/auto-actions?status=reverted", "/app/admin/auto-actions?status=failed", "/devtools/perf?range=7d&metric=inp", "/devtools/ai-tuning?status=PENDING&policy=REVIEW", "/devtools/ai-tuning?q=nothing-matches"];
+    for (const locale of ["en", "id"] as const) {
+      for (const path of [...PAGES, ...filtered, ...experimentIds.map((id) => `/app/admin/experiments/${id}`)]) {
+        switchFederationOn();
+        await check(path, locale);
+      }
+    }
+    expect(await digestOf("/app/admin/experiments/999999999")).toContain("404");
+  }, 90_000);
+
+  it("render when nothing is set up and nothing has happened", async () => {
+    await clearAgentData();
+    await db.uptimeCheck.deleteMany();
+    await db.featureFlag.deleteMany();
+    for (const name of ["ENABLE_AI_OPTIMIZER", "ENABLE_AI_LEARNING", "ENABLE_AI_AUTONOMY", "POSTHOG_API_KEY", "OPENAI_API_KEY"]) vi.stubEnv(name, "");
+    for (const path of PAGES) await check(path);
+    vi.stubEnv("ENABLE_AI_OPTIMIZER", "true");
+    vi.stubEnv("ENABLE_AI_LEARNING", "true");
+    vi.stubEnv("ENABLE_AI_FEDERATION", "true");
+    for (const path of PAGES) await check(path, "id");
+  }, 60_000);
+
+  it("are closed to the owner of a workspace and to a visitor", async () => {
+    const paths = [...PAGES, "/app/admin/experiments/1"];
+    signInAs(owner);
+    for (const path of paths) expect(await digestOf(path), path).toMatch(/^NEXT_REDIRECT;[a-z]+;\/app;/);
+    signInAs(null);
+    for (const path of paths) expect(await digestOf(path), path).toContain("/auth/login");
+  });
 });

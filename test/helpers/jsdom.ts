@@ -11,6 +11,8 @@ if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.sho
   };
 }
 
+if (typeof Element !== "undefined") Element.prototype.scrollIntoView ??= () => undefined;
+
 class MockResizeObserver {
   observe() {}
   unobserve() {}
