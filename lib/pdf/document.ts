@@ -27,6 +27,8 @@ export type PdfDocumentInput = {
   total: number;
   /** Rows after the total, for example payments and the balance due. */
   settlement?: Array<{ label: string; amount: number; strong?: boolean }>;
+  /** Bank account or other instructions of the issuer. */
+  howToPay?: string | null;
   notes?: string | null;
 };
 
@@ -115,12 +117,16 @@ export const renderDocumentPdf = async (input: PdfDocumentInput): Promise<Uint8A
     writer.y -= 18;
   }
 
-  if (input.notes?.trim()) {
+  for (const [label, text] of [
+    [t("pdf.howToPay"), input.howToPay],
+    [t("documents.notes"), input.notes],
+  ]) {
+    if (!label || !text?.trim()) continue;
     writer.ensure(50);
     writer.y -= 8;
-    writer.text(t("documents.notes"), LEFT, { size: 9, color: MUTED });
+    writer.text(label, LEFT, { size: 9, color: MUTED });
     writer.y -= 15;
-    writer.paragraph(input.notes, LEFT, RIGHT - LEFT, { size: 10 });
+    writer.paragraph(text, LEFT, RIGHT - LEFT, { size: 10 });
   }
 
   const printedAt = format.dateTime(new Date());

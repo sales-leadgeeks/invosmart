@@ -25,3 +25,6 @@ vi.mock("next/headers", () => ({
 
 // React's cache() only exists on the server.
 vi.mock("react", async (importOriginal) => ({ ...(await importOriginal<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
+
+// jsdom has no layout, so there is nothing to scroll.
+Element.prototype.scrollIntoView = () => undefined;

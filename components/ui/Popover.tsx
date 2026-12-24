@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -18,9 +18,13 @@ type PopoverProps = {
 export function Popover({ label, trigger, children, align = "end", triggerClassName, panelClassName }: PopoverProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const close = () => setOpen(false);
+  const buttonId = useId();
+  /** After a choice focus goes back to the button, also so that a dialog opened by it returns there. */
+  const close = useCallback(() => {
+    setOpen(false);
+    document.getElementById(buttonId)?.focus();
+  }, [buttonId]);
 
   useEffect(() => {
     if (!open) return;
@@ -28,9 +32,7 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      buttonRef.current?.focus();
+      if (event.key === "Escape") close();
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -38,7 +40,7 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [close, open]);
 
   return (
     <div
@@ -49,7 +51,7 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
       }}
     >
       <button
-        ref={buttonRef}
+        id={buttonId}
         type="button"
         aria-label={label}
         aria-expanded={open}

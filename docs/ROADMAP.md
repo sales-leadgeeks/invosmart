@@ -66,10 +66,10 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 31 | Full Indonesian and English coverage with a missing-key check | `todo` | |
-| 32 | Onboarding and empty, loading, error and not-found states | `todo` | |
-| 33 | WCAG 2.2 AA with axe on every main page in both themes | `todo` | |
-| 34 | Consistent, polished interface on mobile and desktop | `todo` | |
+| 31 | Full Indonesian and English coverage with a missing-key check | `done` | Every text in both languages; a unit test fails on missing keys, placeholders that differ and hard-coded text |
+| 32 | Onboarding and empty, loading, error and not-found states | `done` | Setup checklist on the dashboard; empty, error and not-found states; a progress bar instead of `loading.tsx`, which froze navigation and turned 404s into 200s |
+| 33 | WCAG 2.2 AA with axe on every main page in both themes | `done` | axe finds nothing on 49 app and 14 public pages, nor in menus, dialogs and form errors: dark at 1280 px and light at 375 px |
+| 34 | Consistent, polished interface on mobile and desktop | `done` | Settings, team and workspace pages rebuilt; tables fit 375 px; [DESIGN.md](./DESIGN.md) and ADR 019 |
 | 35 | PWA icons, offline page and update prompt | `done` | PNG icons, manifest, offline page and update prompt; only the offline page is ever cached |
 | 36 | SEO for public pages; private and signed pages not indexed | `done` | `noindex` unless a page opts in; sitemap, robots, structured data and preview images for the public pages |
 
@@ -78,7 +78,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | # | Item | Status | Notes |
 |---|---|---|---|
 | 37 | Structured logs, liveness and readiness, server events from cron | `done` | JSON logs with request ids and redaction, `/api/health/live` and `/ready`, server events that work from cron jobs |
-| 38 | Performance and Lighthouse targets, self-hosted fonts | `in progress` | Queries, bundles and public pages done; dashboard accessibility needs the merge of 31–34 |
+| 38 | Performance and Lighthouse targets, self-hosted fonts | `done` | 92 to 100 on a simulated phone with 5,000 invoices and an empty cache, 100 on a desktop; numbers in [ARCHITECTURE.md](./ARCHITECTURE.md#6-cross-cutting-concerns) |
 | 39 | Coverage thresholds | `done` | 81% of all lines, at least 95% for money, numbering, invoices, payments and authorization; `npm run test:coverage` enforces 80 and 95 in CI. Every page is rendered, and its forms used, against the real database |
 | 40 | Demo seed, one-command setup, go-live checklist | `done` | `npm run local` starts everything after `npm install`; `npm run db:seed` makes a demo workspace through the app's services; checklist in [DEPLOYMENT.md](./DEPLOYMENT.md#go-live-checklist) |
 

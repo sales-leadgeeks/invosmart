@@ -2,19 +2,20 @@
 
 import { Check, ChevronsUpDown, CircleHelp, LogOut, Menu, Plus, ShieldCheck, UserRound, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
-import { useToast } from "@/context/ToastContext";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
-import { csrfFetch } from "@/lib/security/csrf-client";
 
 import { activeHref, MOBILE_TABS, NAV_SECTIONS, type NavItem } from "./navigation";
+import { NavigationProgress } from "./NavigationProgress";
+import { useSwitchWorkspace } from "./useSwitchWorkspace";
 import { useWorkspace } from "./WorkspaceContext";
 
 const useVisibleSections = () => {
@@ -30,6 +31,12 @@ const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
   const pathname = usePathname();
   const sections = useVisibleSections();
   const current = activeHref(pathname, sections.flatMap((section) => section.items));
+  const currentLink = useRef<HTMLAnchorElement>(null);
+
+  // The list is longer than a small screen.
+  useEffect(() => {
+    currentLink.current?.scrollIntoView({ block: "nearest" });
+  }, [current]);
 
   return (
     <nav aria-label={t("nav.mainNavigation")} className="flex flex-col gap-5">
@@ -40,6 +47,7 @@ const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
             {section.items.map(({ href, label, icon: Icon }) => (
               <li key={href}>
                 <Link
+                  ref={href === current ? currentLink : undefined}
                   href={href}
                   onClick={onNavigate}
                   aria-current={href === current ? "page" : undefined}
@@ -60,26 +68,10 @@ const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
 const WorkspaceSwitcher = () => {
   const { t } = useTranslation();
   const { workspace, workspaces } = useWorkspace();
-  const { notify } = useToast();
-  const router = useRouter();
-
-  const switchTo = async (organizationId: string) => {
-    const response = await csrfFetch("/api/workspaces/switch", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ organizationId }),
-    }).catch(() => null);
-    if (!response?.ok) {
-      notify({ title: t("nav.switchWorkspaceFailed"), variant: "error" });
-      return;
-    }
-    router.push("/app/dashboard");
-    router.refresh();
-  };
-
+  const switchTo = useSwitchWorkspace();
   return (
     <Popover
-      label={t("nav.switchWorkspace")}
+      label={t("nav.switchWorkspaceFrom", { name: workspace?.name ?? t("nav.noWorkspace") })}
       align="start"
       triggerClassName="min-w-0 max-w-full border border-line bg-surface"
       trigger={
@@ -190,11 +182,10 @@ const MobileTabs = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 /** Full menu on phones and tablets: a native modal dialog, so focus stays inside. */
 const MobileMenu = ({ onClose }: { onClose: () => void }) => {
   const { t } = useTranslation();
+  const ref = useModalDialog();
   return (
     <dialog
-      ref={(dialog) => {
-        if (dialog && !dialog.open) dialog.showModal();
-      }}
+      ref={ref}
       aria-label={t("nav.mainNavigation")}
       onCancel={onClose}
       onClick={(event) => {
@@ -230,6 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <NavigationProgress />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
         {t("nav.skipToContent")}
       </a>
@@ -246,8 +238,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {can("write") && pathname !== "/app/invoices/new" ? (
-              <ButtonLink href="/app/invoices/new" size="sm" icon={<Plus className="size-4" aria-hidden />} className="max-sm:hidden">
-                {t("nav.newInvoice")}
+              <ButtonLink href="/app/invoices/new" size="sm" icon={<Plus className="size-4" aria-hidden />} className="max-sm:min-h-10 max-sm:w-10 max-sm:px-0">
+                <span className="max-sm:sr-only">{t("nav.newInvoice")}</span>
               </ButtonLink>
             ) : null}
             <NotificationBell />

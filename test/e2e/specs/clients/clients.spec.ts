@@ -172,6 +172,7 @@ test(
     const { page, api } = isolatedUser;
     const detail = await page.goto(`/app/clients/${client.id}`);
     expect(detail?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
     await expect(page.getByRole("heading", { name: client.name })).toHaveCount(0);
     expect((await api.get(`/api/clients/${client.id}`)).status()).toBe(404);
     // Control: the owner still reads it.

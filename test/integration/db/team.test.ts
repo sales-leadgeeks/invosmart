@@ -29,8 +29,8 @@ const membershipOf = (organizationId: string, userId: string) => db.membership.f
 const invited = async (id: string, email: string, role?: string) => {
   const response = await send(id, email, role);
   expect(response.status).toBe(201);
-  const { data, token } = await response.json();
-  return { id: data.id as string, token: token as string };
+  const { data } = await response.json();
+  return { id: data.id as string, token: data.token as string };
 };
 
 /** An owner with a workspace, and an API key somebody created in it. */

@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui/Card";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
+import { StatCard } from "@/components/ui/StatCard";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { toCalendarDate, toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -15,7 +16,10 @@ import { balanceDue } from "@/lib/invoices/ledger";
 import { countInvoicesByStatus } from "@/lib/invoices/list";
 import { loadAppPage } from "@/lib/invoices/page-data";
 import { outstandingByCurrency, paymentsByCurrency } from "@/lib/invoices/revenue";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, type MoneyTotal } from "@/lib/money";
+import { availableCheckoutProviders } from "@/lib/payments/checkout";
+
+import { SetupChecklist } from "./SetupChecklist";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("nav.dashboard") };
@@ -23,17 +27,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DashboardPage() {
   const { t, format, scope, settings, session, can } = await loadAppPage();
+  const setup = can("manage_workspace") && !settings.setupSkipped;
   const now = new Date();
   await markOverdueInvoices(db, scope, now);
   const monthStart = toInstant(`${toCalendarDate(now, settings.timeZone).slice(0, 8)}01`, settings.timeZone);
 
-  const [counts, received, outstanding, overdue, overdueInvoices, recentInvoices] = await Promise.all([
+  const [counts, received, outstanding, overdue, overdueInvoices, recentInvoices, client] = await Promise.all([
     countInvoicesByStatus(db, scope),
     paymentsByCurrency(db, { invoice: scope, paidAt: { gte: monthStart } }),
     outstandingByCurrency(db, scope),
     outstandingByCurrency(db, { ...scope, status: "OVERDUE" }),
     db.invoice.findMany({ where: { ...scope, status: "OVERDUE" }, orderBy: [{ dueAt: "asc" }, { id: "asc" }], take: 5 }),
     db.invoice.findMany({ where: scope, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 8 }),
+    setup ? db.client.findFirst({ where: scope, select: { id: true } }) : null,
   ]);
   const currency = settings.defaultCurrency;
   const create = can("write") ? (
@@ -41,43 +47,45 @@ export default async function DashboardPage() {
       {t("nav.newInvoice")}
     </ButtonLink>
   ) : null;
+  const money = (totals: MoneyTotal[]) => <MoneyTotals totals={totals} emptyCurrency={currency} />;
   const tiles = [
-    { label: t("dashboard.receivedThisMonth"), href: "/app/receipts", totals: received },
-    { label: t("dashboard.outstanding"), href: "/app/invoices?status=SENT", totals: outstanding },
-    { label: t("dashboard.overdue"), href: "/app/invoices?status=OVERDUE", totals: overdue, note: t("dashboard.invoiceCount", { count: counts.OVERDUE }) },
+    { label: t("dashboard.receivedThisMonth"), href: "/app/receipts", value: money(received) },
+    { label: t("dashboard.outstanding"), href: "/app/invoices?status=SENT", value: money(outstanding) },
+    { label: t("dashboard.overdue"), href: "/app/invoices?status=OVERDUE", value: money(overdue), note: t("dashboard.invoiceCount", { count: counts.OVERDUE }) },
+    { label: t("dashboard.drafts"), href: "/app/invoices?status=DRAFT", value: format.number(counts.DRAFT) },
   ];
 
   return (
     <>
       <PageHeader title={t("dashboard.greeting", { name: session.user?.name || settings.name })} description={settings.name} />
+      {setup ? (
+        <SetupChecklist
+          workspaceId={settings.id}
+          done={{
+            business: Boolean(settings.address),
+            payment: Boolean(settings.paymentInstructions) || availableCheckoutProviders(currency).length > 0,
+            client: client !== null,
+            invoice: counts.ALL > 0,
+            sent: counts.ALL > counts.DRAFT,
+          }}
+        />
+      ) : null}
 
-      <dl className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {tiles.map(({ label, href, totals, note }) => (
-          <Card key={label}>
-            <CardBody>
-              <dt className="text-sm text-muted">
-                <Link href={href} className="underline-offset-2 hover:underline">
-                  {label}
-                </Link>
-              </dt>
-              <dd className="mt-1 text-base font-semibold sm:text-xl">
-                <MoneyTotals totals={totals} emptyCurrency={currency} />
-              </dd>
-              {note ? <dd className="mt-0.5 text-xs text-muted">{note}</dd> : null}
-            </CardBody>
-          </Card>
-        ))}
-        <Card>
-          <CardBody>
-            <dt className="text-sm text-muted">
-              <Link href="/app/invoices?status=DRAFT" className="underline-offset-2 hover:underline">
-                {t("dashboard.drafts")}
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {tiles.map(({ label, href, value, note }) => (
+          <StatCard
+            key={label}
+            label={
+              <Link href={href} className="underline-offset-2 hover:underline">
+                {label}
               </Link>
-            </dt>
-            <dd className="mt-1 text-base font-semibold sm:text-xl tabular-nums">{format.number(counts.DRAFT)}</dd>
-          </CardBody>
-        </Card>
-      </dl>
+            }
+            note={note}
+          >
+            {value}
+          </StatCard>
+        ))}
+      </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Card className="min-w-0">

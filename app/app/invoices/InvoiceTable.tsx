@@ -109,7 +109,8 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
         <thead>
           <tr>
             {canWrite ? (
-              <th scope="col" className="w-10 border-b border-line pl-4 sm:pl-5">
+              // Phones have no room for it; there, invoices are changed one by one.
+              <th scope="col" className="w-10 border-b border-line pl-5 max-sm:hidden">
                 <input
                   type="checkbox"
                   className={checkboxClass}
@@ -129,7 +130,7 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
           {rows.map((row) => (
             <Tr key={row.id}>
               {canWrite ? (
-                <td className="w-10 pl-4 sm:pl-5">
+                <td className="w-10 pl-5 max-sm:hidden">
                   <input
                     type="checkbox"
                     className={checkboxClass}
@@ -139,7 +140,7 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
                   />
                 </td>
               ) : null}
-              <Td className="whitespace-nowrap font-medium">
+              <Td className="whitespace-nowrap font-medium max-sm:pl-4">
                 <Link href={`/app/invoices/${row.id}`} className="text-primary-ink underline-offset-2 hover:underline">
                   {row.number}
                 </Link>

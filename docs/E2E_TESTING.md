@@ -186,7 +186,7 @@ Waiver statuses:
 
 ## Adding a scenario
 
-1. Pick the area directory under `test/e2e/specs/<area>/`. Request-only files go in `specs/api-v1/` or are named `*.api.spec.ts` under `specs/security/` (the `api` project); everything else runs in `chromium`.
+1. Pick the area directory under `test/e2e/specs/<area>/`. Request-only files go in `specs/api-v1/` or are named `*.api.spec.ts` under `specs/security/` (the `api` project); everything else runs in `chromium`. A new page also goes into the lists of `specs/a11y/a11y.spec.ts` (axe in both modes, page width on a phone).
 2. Import `{ test, expect }` from `../../fixtures` (not `@playwright/test`). Fixtures: `api` and `factory` (same identity as the page), `persona("member")`, `isolatedUser` (a fresh user and workspace with a browser context; use it for lists, totals and empty states), `newApiUser`, `stub` (reset per test; `stub.requests()` for provider assertions), `payments`, `guards` (automatic).
 3. Create data through `support/api-factories.ts`; never open a Prisma client from a spec. If the assertion needs the database, write a `test/integration/db/*.test.ts` case instead.
 4. Name the test with its catalogue id (`INV-04 ...`), tag it (`{ tag: "@smoke" }`, `@mode:compat`, `@staging`), and annotate every route it exercises: `{ annotation: covers("/api/invoices", "/app/invoices/[id]") }`.

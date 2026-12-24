@@ -1,5 +1,6 @@
 import { LayoutTemplate, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
@@ -71,9 +72,18 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
             <tbody>
               {templates.map((template) => (
                 <Tr key={template.id}>
-                  <Td className="font-medium">{template.name}</Td>
+                  <Td className="font-medium">
+                    {can("write") ? (
+                      <Link href={`${BASE_PATH}/${template.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                        {template.name}
+                      </Link>
+                    ) : (
+                      template.name
+                    )}
+                    <span className="block text-xs font-normal text-muted sm:hidden">{template.client}</span>
+                  </Td>
                   <Td className="max-sm:hidden">{template.client}</Td>
-                  <Td numeric>{formatMoney(template.total, template.currency)}</Td>
+                  <Td numeric className="whitespace-nowrap">{formatMoney(template.total, template.currency)}</Td>
                   <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(template.updatedAt)}</Td>
                   {can("write") ? (
                     <Td>

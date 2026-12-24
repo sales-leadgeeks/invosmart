@@ -63,7 +63,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                     <SortableTh sort="client" className="max-sm:hidden" {...sortable}>
                       {t("documents.client")}
                     </SortableTh>
-                    <SortableTh sort="invoice" {...sortable}>
+                    <SortableTh sort="invoice" className="max-sm:pl-4" {...sortable}>
                       {t("invoices.number")}
                     </SortableTh>
                     <Th className="max-lg:hidden">{t("payments.method")}</Th>
@@ -81,7 +81,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                       <Tr key={payment.id}>
                         <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(payment.paidAt)}</Td>
                         <Td className="min-w-36 max-sm:hidden">{payment.invoice.client}</Td>
-                        <Td className="whitespace-nowrap font-medium">
+                        <Td className="whitespace-nowrap font-medium max-sm:pl-4">
                           <Link href={`/app/invoices/${payment.invoice.id}`} className="text-primary-ink underline-offset-2 hover:underline">
                             {payment.invoice.number}
                           </Link>

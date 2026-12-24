@@ -1,172 +1,50 @@
 "use client";
 
-import { useState } from "react";
-import { Globe, Check, Sparkles } from "lucide-react";
+import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { Card, CardBody, Notice } from "@/components/ui/Card";
+import { RadioCards } from "@/components/ui/RadioCards";
 import { useToast } from "@/context/ToastContext";
-import { useTranslation, type Locale, type MessageKey } from "@/lib/i18n";
+import { createTranslator, LOCALES, useTranslation } from "@/lib/i18n";
 
-export interface LanguageSettingsPanelProps {
-  initialLocale?: Locale;
-}
+const OPTIONS = LOCALES.map((locale) => {
+  const name = createTranslator(locale)(`settings.language.${locale}`);
+  return { value: locale, label: <span lang={locale}>{name}</span> };
+});
 
-export function LanguageSettingsPanel({ initialLocale }: LanguageSettingsPanelProps) {
+export function LanguageSettingsPanel() {
   const { locale, setLocale, t } = useTranslation();
   const { notify } = useToast();
-  const [selectedLocale, setSelectedLocale] = useState<Locale>(initialLocale ?? locale ?? "en");
+  const [selected, setSelected] = useState(locale);
   const [saving, setSaving] = useState(false);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  const handleSave = async () => {
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
     setSaving(true);
-    setSuccessMsg(null);
-    setErrorMsg(null);
-
+    setFailed(false);
     try {
-      await setLocale(selectedLocale);
-      const msg = t("settings.language.savedSuccess");
-      setSuccessMsg(msg);
-      notify({
-        title: `🌐 ${t("settings.language.title")}`,
-        description: msg,
-        variant: "success",
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : t("settings.language.savedError");
-      setErrorMsg(msg);
-      notify({
-        title: `⚠️ ${t("common.error")}`,
-        description: msg,
-        variant: "error",
-      });
+      await setLocale(selected);
+      notify({ title: createTranslator(selected)("settings.language.saved"), variant: "success" });
+    } catch {
+      setFailed(true);
     } finally {
       setSaving(false);
     }
   };
 
-  const languages: { code: Locale; labelKey: MessageKey; flag: string; nativeName: string }[] = [
-    {
-      code: "en",
-      labelKey: "settings.language.en",
-      flag: "🇺🇸",
-      nativeName: "English",
-    },
-    {
-      code: "id",
-      labelKey: "settings.language.id",
-      flag: "🇮🇩",
-      nativeName: "Bahasa Indonesia",
-    },
-  ];
-
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
-      <div className="rounded-2xl border border-overlay/10 bg-overlay/5 p-6 shadow-[0_0_24px_rgba(0,0,0,0.25)] backdrop-blur-md space-y-6">
-        <div className="space-y-2">
-          <h2 className="text-xl font-semibold text-text flex items-center gap-2">
-            <Globe className="h-5 w-5 text-primary-ink" />
-            {t("settings.language.subtitle")}
-          </h2>
-          <p className="text-sm text-muted">
-            {t("settings.language.description")}
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          <p className="text-[0.7rem] font-medium uppercase tracking-[0.32em] text-muted">
-            {t("settings.language.activeLanguage")}
-          </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {languages.map((lang) => {
-              const isSelected = selectedLocale === lang.code;
-              return (
-                <button
-                  key={lang.code}
-                  type="button"
-                  onClick={() => setSelectedLocale(lang.code)}
-                  className={`group relative flex items-center justify-between rounded-2xl border p-4 text-left transition-all duration-200 ${
-                    isSelected
-                      ? "border-primary bg-primary/10 text-text shadow-[0_0_20px_rgba(var(--color-primary)_/_0.2)]"
-                      : "border-overlay/10 bg-overlay/[0.03] text-muted hover:border-overlay/20 hover:bg-overlay/[0.06]"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">{lang.flag}</span>
-                    <div>
-                      <p className="font-semibold text-text">{lang.nativeName}</p>
-                      <p className="text-xs text-muted">{t(lang.labelKey)}</p>
-                    </div>
-                  </div>
-                  {isSelected && (
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white shadow-md">
-                      <Check className="h-4 w-4" />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {errorMsg && (
-          <div className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-            {errorMsg}
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">
-            {successMsg}
-          </div>
-        )}
-
-        <div className="flex items-center gap-3 pt-2">
-          <Button
-            type="button"
-            onClick={() => void handleSave()}
-            disabled={saving}
-            className="w-full sm:w-auto"
-          >
-            {saving ? t("common.saving") : t("settings.language.saveButton")}
+    <Card className="max-w-3xl">
+      <CardBody>
+        <form onSubmit={save} className="flex flex-col gap-5">
+          <RadioCards legend={t("settings.language.legend")} name="language" value={selected} onChange={setSelected} options={OPTIONS} />
+          {failed ? <Notice tone="danger">{t("settings.language.notSaved")}</Notice> : null}
+          <Button type="submit" loading={saving} className="self-start">
+            {t("settings.language.save")}
           </Button>
-        </div>
-      </div>
-
-      <aside className="rounded-2xl border border-overlay/10 bg-overlay/5 p-6 shadow-[0_0_24px_rgba(0,0,0,0.18)] backdrop-blur-md space-y-5">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-2xl bg-primary/20 text-primary-ink">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-[0.32em] text-muted">Preview</p>
-            <p className="text-base font-semibold text-text">i18n Live Demo</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-overlay/10 bg-overlay/0 p-4 space-y-2">
-          <p className="text-xs uppercase tracking-[0.2em] text-muted">Sample Translation Keys</p>
-          <div className="space-y-1 text-sm">
-            <p className="text-muted">
-              <span className="font-mono text-xs text-primary-ink/80">common.save</span>:{" "}
-              <span className="font-medium text-text">{t("common.save")}</span>
-            </p>
-            <p className="text-muted">
-              <span className="font-mono text-xs text-primary-ink/80">common.cancel</span>:{" "}
-              <span className="font-medium text-text">{t("common.cancel")}</span>
-            </p>
-            <p className="text-muted">
-              <span className="font-mono text-xs text-primary-ink/80">invoices.status.paid</span>:{" "}
-              <span className="font-medium text-text">{t("invoices.status.paid")}</span>
-            </p>
-            <p className="text-muted">
-              <span className="font-mono text-xs text-primary-ink/80">common.welcome</span>:{" "}
-              <span className="font-medium text-text">{t("common.welcome", { name: "User" })}</span>
-            </p>
-          </div>
-        </div>
-      </aside>
-    </div>
+        </form>
+      </CardBody>
+    </Card>
   );
 }

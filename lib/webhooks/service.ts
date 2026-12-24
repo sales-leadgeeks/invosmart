@@ -7,7 +7,7 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { DbTx } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
 import type { InvoiceActor } from "@/lib/invoices/service";
-import { parsePublicUrl, UnsafeUrlError } from "@/lib/net/safe-request";
+import { PublicUrlSchema } from "@/lib/net/safe-request";
 import { encryptWorkspaceSecret, getActiveKey } from "@/lib/team/secrets";
 
 import { TEST_EVENT, WEBHOOK_EVENTS } from "./events";
@@ -28,21 +28,9 @@ export const isWebhookStorageConfigured = (): boolean => {
   }
 };
 
-const publicUrl = z
-  .string()
-  .trim()
-  .max(2_000)
-  .superRefine((value, context) => {
-    try {
-      parsePublicUrl(value);
-    } catch (error) {
-      context.addIssue({ code: "custom", message: error instanceof UnsafeUrlError ? error.message : "The URL is not valid" });
-    }
-  });
-
 export const WebhookEndpointSchema = z
   .object({
-    url: publicUrl,
+    url: PublicUrlSchema,
     description: z.string().trim().max(200).nullish(),
     events: z.array(z.enum(WEBHOOK_EVENTS)).min(1).max(WEBHOOK_EVENTS.length).transform((events) => [...new Set(events)]),
     enabled: z.boolean().default(true),

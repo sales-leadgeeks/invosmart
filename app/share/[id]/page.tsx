@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import { verifyInvoiceShareToken } from "@/lib/invoice-delivery";
-import { documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
+import { documentTimeZone, howToPay, issuerOf } from "@/lib/invoices/issuer";
 import { balanceDue } from "@/lib/invoices/ledger";
 import { loadSharedInvoice } from "@/lib/invoices/pdf";
 import { availableCheckoutProviders, pickShareCheckoutProvider } from "@/lib/payments/checkout";
@@ -82,6 +82,7 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
       ]}
       document={invoice}
       settlement={{ paid: invoice.paid, credited: invoice.credited, balance: balanceDue(invoice) }}
+      howToPay={howToPay(invoice)}
     >
       {notice ? (
         <CardBody className="border-t border-line">

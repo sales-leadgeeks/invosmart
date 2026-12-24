@@ -319,7 +319,7 @@ test.describe("auth: signed in", () => {
       expect((await page.request.get("/api/invoices")).status()).toBe(200);
 
       await page.getByRole("button", { name: "Account menu" }).click();
-      await page.getByRole("button", { name: "Log Out" }).click();
+      await page.getByRole("button", { name: "Sign out", exact: true }).click();
       await expect(page).toHaveURL((url) => url.pathname === "/auth/login");
 
       await page.goto("/app/dashboard");

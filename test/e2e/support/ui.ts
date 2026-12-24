@@ -3,10 +3,10 @@ import type { Locator, Page } from "@playwright/test";
 
 export { formatMoney } from "../../../lib/money";
 
-/** A sidebar, dashboard or detail value: the <dd> next to a label in a <dl>. */
+/** A sidebar, dashboard or detail value: the <dd> next to a label, which a <dl> may group in a <div>. */
 export const fact = (scope: Page | Locator, term: string | RegExp): Locator =>
   scope
-    .locator("dl div")
+    .locator("dl, dl div")
     .filter({ has: scope.locator("dt").filter({ hasText: term }) })
     .last()
     .locator("dd")

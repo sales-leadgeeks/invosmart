@@ -5,20 +5,27 @@
 // NEXTAUTH_SECRET). The app exposes no route that mints one, so the test mints
 // it with the same function and the e2e secret the app server runs with.
 import { createInvoiceShareToken } from "../../../lib/invoice-delivery";
+import { createLinkToken, type LinkKind } from "../../../lib/signed-links";
 import { E2E_SECRETS } from "../playwright.env";
 
-/** A share token for `invoiceId` signed with the e2e INVOICE_SHARE_SECRET. */
-export function mintInvoiceShareToken(invoiceId: string, expiresInSeconds?: number): string {
-  // getShareSecret() reads process.env at call time; scope the override to this call.
+/** Signs with the e2e INVOICE_SHARE_SECRET, which the app server runs with. */
+const withShareSecret = <Result>(sign: () => Result): Result => {
+  // The secret is read when a token is made; scope the override to this call.
   const previous = process.env.INVOICE_SHARE_SECRET;
   process.env.INVOICE_SHARE_SECRET = E2E_SECRETS.INVOICE_SHARE_SECRET;
   try {
-    return createInvoiceShareToken(invoiceId, expiresInSeconds);
+    return sign();
   } finally {
     if (previous === undefined) delete process.env.INVOICE_SHARE_SECRET;
     else process.env.INVOICE_SHARE_SECRET = previous;
   }
-}
+};
+
+export const mintInvoiceShareToken = (invoiceId: string, expiresInSeconds?: number): string =>
+  withShareSecret(() => createInvoiceShareToken(invoiceId, expiresInSeconds));
+
+/** Token of a quote link or a client portal link. */
+export const mintLinkToken = (kind: LinkKind, id: string): string => withShareSecret(() => createLinkToken({ kind, id }, 1));
 
 /**
  * Flip the FIRST character of the signature so the HMAC no longer verifies.

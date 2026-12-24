@@ -54,7 +54,7 @@ test(
     const instantiated = page.waitForResponse(
       (r) => new URL(r.url()).pathname === `/api/invoices/templates/${template.id}/instantiate` && r.request().method() === "POST",
     );
-    await page.getByRole("button", { name: `Create an invoice from ${template.name}` }).click();
+    await page.getByRole("button", { name: `Use ${template.name} for a new invoice` }).click();
     const instantiateResponse = await instantiated;
     expect(instantiateResponse.status()).toBe(201);
     const { data: invoice } = (await instantiateResponse.json()) as { data: InvoiceRecord };

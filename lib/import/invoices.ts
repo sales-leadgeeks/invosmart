@@ -26,7 +26,7 @@ type ImportStatus = "DRAFT" | "SENT" | "PAID";
 /** Accepted words, in lower case. "Overdue" is not a state of its own: it follows from the due date. */
 const STATUS_WORDS: Record<ImportStatus, string[]> = {
   DRAFT: ["draft", "draf", "konsep"],
-  SENT: ["sent", "unpaid", "open", "overdue", "terkirim", "belum lunas", "belum dibayar", "jatuh tempo", "lewat jatuh tempo"],
+  SENT: ["sent", "unpaid", "open", "overdue", "terkirim", "belum lunas", "belum dibayar", "jatuh tempo", "lewat jatuh tempo", "terlambat"],
   PAID: ["paid", "lunas", "dibayar", "sudah dibayar"],
 };
 

@@ -72,6 +72,7 @@ Arsitektur, variabel lingkungan, tier, dan cara menambah skenario: [docs/E2E_TES
 | Jika Anda… | Perbarui |
 |---|---|
 | Menambah atau mengganti nama variabel lingkungan | `.env.example` (dengan komentar; `npm run docs:env-check` akan gagal jika lupa) |
+| Menambah teks yang dilihat pengguna, atau kode error baru | `lib/i18n/locales/en.json` dan `id.json` (`lib/__tests__/i18n-coverage.test.ts` akan gagal jika lupa) |
 | Menambah grup rute API baru | Indeks API di `README.md` dan [docs/README.md](./docs/README.md); untuk `/api/v1` juga [docs/API.md](./docs/API.md) dan `lib/openapi.ts` (`npm run docs:route-check` akan gagal jika lupa) |
 | Menambah migrasi Prisma | Model data di [docs/DATABASE.md](./docs/DATABASE.md) |
 | Menambah penyedia eksternal atau webhook | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |

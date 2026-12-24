@@ -1,38 +1,21 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { trackEvent } from "@/lib/telemetry";
-import { csrfFetch } from "@/lib/security/csrf-client";
-import {
-  DEFAULT_THEME,
-  MODE_BACKGROUND,
-  normalizeHex,
-  serializeTheme,
-  THEME_COOKIE,
-  themeVariables,
-  type ThemeMode,
-  type ThemeShape,
-} from "@/lib/theme/colors";
-
-export { DEFAULT_THEME };
+import { apiRequest } from "@/lib/api/client";
+import { DEFAULT_THEME, MODE_BACKGROUND, normalizeHex, serializeTheme, THEME_COOKIE, themeVariables, type ThemeShape } from "@/lib/theme/colors";
 
 export interface ThemeContextValue extends ThemeShape {
-  updateTheme: (next: Partial<ThemeShape>, options?: { persist?: boolean }) => Promise<void> | void;
+  /** Shows a theme and remembers it on this device. */
+  updateTheme: (next: Partial<ThemeShape>) => void;
+  /** Saves the theme on screen to the account; rejects when that fails. */
   saveTheme: () => Promise<void>;
-  resetTheme: () => Promise<void>;
-  applyAiTheme: (
-    suggestion: { primary: string; accent: string; mode?: ThemeMode | null | undefined },
-    options?: { persist?: boolean },
-  ) => Promise<void>;
+  /** True until the theme of the account has arrived. */
   isLoading: boolean;
-  isSaving: boolean;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
-
-const normalizeMode = (mode: string | null | undefined): ThemeMode => (mode === "light" ? "light" : "dark");
 
 const applyThemeToDocument = (theme: ThemeShape) => {
   const root = document.documentElement;
@@ -46,190 +29,44 @@ const applyThemeToDocument = (theme: ThemeShape) => {
   document.cookie = `${THEME_COOKIE}=${serializeTheme(theme)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 };
 
-export const ThemeProvider = ({
-  children,
-  initialTheme = DEFAULT_THEME,
-}: {
-  children: React.ReactNode;
-  initialTheme?: ThemeShape;
-}) => {
+export const ThemeProvider = ({ children, initialTheme = DEFAULT_THEME }: { children: ReactNode; initialTheme?: ThemeShape }) => {
   const { data: session, status } = useSession();
   const userId = session?.user?.id;
   const [theme, setTheme] = useState<ThemeShape>(initialTheme);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const stateRef = useRef<ThemeShape>(initialTheme);
+  const shown = useRef<ThemeShape>(initialTheme);
 
-  const setAndApplyTheme = useCallback((next: ThemeShape) => {
-    const normalized: ThemeShape = {
-      primary: normalizeHex(next.primary, DEFAULT_THEME.primary),
-      accent: normalizeHex(next.accent, DEFAULT_THEME.accent),
-      mode: normalizeMode(next.mode),
-    };
-
-    stateRef.current = normalized;
-    setTheme(normalized);
-    applyThemeToDocument(normalized);
+  const updateTheme = useCallback((next: Partial<ThemeShape>) => {
+    const { primary, mode } = shown.current;
+    shown.current = { primary: normalizeHex(next.primary, primary), mode: next.mode ?? mode };
+    setTheme(shown.current);
+    applyThemeToDocument(shown.current);
   }, []);
 
   // The cookie already painted this page; a signed-in reader's account theme
   // replaces it, so a choice made on another device shows up here.
   useEffect(() => {
     if (!userId) return;
-    let cancelled = false;
     const controller = new AbortController();
-
-    const fetchTheme = async () => {
-      try {
-        const response = await fetch("/api/user/theme", {
-          method: "GET",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          cache: "no-store",
-          credentials: "same-origin",
-        });
-
-        if (!response.ok) {
-          return;
-        }
-
-        const payload = (await response.json()) as {
-          data?: { primary?: string | null; accent?: string | null; mode?: ThemeMode };
-        };
-
-        if (cancelled || !payload?.data) {
-          return;
-        }
-
-        setAndApplyTheme({
-          primary: normalizeHex(payload.data.primary ?? undefined, DEFAULT_THEME.primary),
-          accent: normalizeHex(payload.data.accent ?? undefined, DEFAULT_THEME.accent),
-          mode: normalizeMode(payload.data.mode),
-        });
-      } catch {
-        // Offline or aborted: keep the theme of the cookie.
-      } finally {
-        if (!cancelled) setLoadedFor(userId);
-      }
-    };
-
-    void fetchTheme();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [setAndApplyTheme, userId]);
-
-  const handlePersist = useCallback(
-    async (current: ThemeShape) => {
-      if (typeof window === "undefined") {
-        return;
-      }
-
-      setIsSaving(true);
-      try {
-        const response = await csrfFetch("/api/user/theme", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({
-            themePrimary: current.primary.toLowerCase(),
-            themeAccent: current.accent.toLowerCase(),
-            themeMode: current.mode,
-          }),
-        });
-
-        if (!response.ok) {
-          // Silently ignore unauthenticated responses to keep client-side theme working offline.
-          if (response.status === 401 || response.status === 403) {
-            return;
-          }
-        }
-      } catch {
-        // Ignore network errors to avoid breaking the UI while offline.
-      } finally {
-        trackEvent("theme_saved", {
-          primary: current.primary,
-          accent: current.accent,
-          mode: current.mode,
-        });
-        setIsSaving(false);
-      }
-    },
-    [],
-  );
-
-  const updateTheme = useCallback<ThemeContextValue["updateTheme"]>(
-    async (next, options) => {
-      const merged: ThemeShape = {
-        primary: normalizeHex(next.primary ?? stateRef.current.primary, stateRef.current.primary),
-        accent: normalizeHex(next.accent ?? stateRef.current.accent, stateRef.current.accent),
-        mode: normalizeMode(next.mode ?? stateRef.current.mode),
-      };
-
-      setAndApplyTheme(merged);
-
-      if (options?.persist) {
-        await handlePersist(merged);
-      }
-    },
-    [handlePersist, setAndApplyTheme],
-  );
+    void apiRequest<ThemeShape>("/api/user/theme", { signal: controller.signal })
+      .then((saved) => {
+        if (!controller.signal.aborted) updateTheme(saved);
+      })
+      // Offline or signed out: the theme of the cookie stays.
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadedFor(userId);
+      });
+    return () => controller.abort();
+  }, [updateTheme, userId]);
 
   const saveTheme = useCallback(async () => {
-    await handlePersist(stateRef.current);
-  }, [handlePersist]);
-
-  const resetTheme = useCallback(async () => {
-    const normalizedDefault = {
-      primary: DEFAULT_THEME.primary,
-      accent: DEFAULT_THEME.accent,
-      mode: DEFAULT_THEME.mode,
-    } as const;
-
-    setAndApplyTheme(normalizedDefault);
-    await handlePersist(normalizedDefault);
-    trackEvent("theme_reset", normalizedDefault);
-  }, [handlePersist, setAndApplyTheme]);
-
-  const applyAiTheme = useCallback<ThemeContextValue["applyAiTheme"]>(
-    async (suggestion, options) => {
-      const merged: ThemeShape = {
-        primary: normalizeHex(suggestion.primary, stateRef.current.primary),
-        accent: normalizeHex(suggestion.accent, stateRef.current.accent),
-        mode: suggestion.mode ? normalizeMode(suggestion.mode) : stateRef.current.mode,
-      };
-
-      setAndApplyTheme(merged);
-      trackEvent("theme_ai_applied", {
-        primary: merged.primary,
-        accent: merged.accent,
-        mode: merged.mode,
-        persisted: Boolean(options?.persist),
-      });
-
-      if (options?.persist) {
-        await handlePersist(merged);
-      }
-    },
-    [handlePersist, setAndApplyTheme],
-  );
+    const { primary, mode } = shown.current;
+    await apiRequest("/api/user/theme", { method: "PUT", body: { themePrimary: primary, themeMode: mode } });
+  }, []);
 
   const isLoading = status === "loading" || (userId !== undefined && loadedFor !== userId);
-
-  const value = useMemo<ThemeContextValue>(
-    () => ({
-      ...theme,
-      updateTheme,
-      saveTheme,
-      resetTheme,
-      applyAiTheme,
-      isLoading,
-      isSaving,
-    }),
-    [applyAiTheme, isLoading, isSaving, resetTheme, saveTheme, theme, updateTheme],
-  );
+  const value = useMemo<ThemeContextValue>(() => ({ ...theme, updateTheme, saveTheme, isLoading }), [isLoading, saveTheme, theme, updateTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

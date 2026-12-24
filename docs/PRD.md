@@ -24,7 +24,7 @@ To be the definitive "Smart AI Invoice & Insight Platform" for Indonesian freela
 | **Invoice Management (CRUD)** | Create, Read, Update, Delete invoices. | Statuses: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` (`prisma/schema.prisma`, `InvoiceStatus`). Numbers are `INV-YYYYMM-NNN`, unique per workspace (`generateInvoiceNumber`, `lib/schemas.ts`). Tax rate defaults to 10% and can be overridden per invoice (`taxRate`, `lib/schemas.ts:46`). Line items stored as JSON. A `SENT`/`UNPAID` invoice past its due date becomes `OVERDUE` when read. |
 | **Dashboard & Cashflow Board** | Centralized view of financial health. | Live cashflow metrics, Recharts visualizations for revenue (paid/overdue), and status filters. |
 | **PDF Export** | Pure JS generation of invoices via pdf-lib. | Custom branding (logo, colors, fonts) and status badges (e.g., PAID, OVERDUE). |
-| **Settings & Branding** | Configure company profile and UI preferences. | Dark/light mode (Glassmorphism UI), custom primary/accent colors. Changes sync with PDF exports. |
+| **Settings & Branding** | Business details, document branding and personal preferences. | Per person: language, dark or light mode, main color. Per workspace: logo, color and font of every document. |
 
 ### P0 - Business Operations (shipped August 2026)
 | Feature | Description | Acceptance Criteria |
@@ -92,5 +92,4 @@ To be the definitive "Smart AI Invoice & Insight Platform" for Indonesian freela
 - **MAP Protocol:** The internal messaging and orchestration protocol used by the Multi-Agent AI system to communicate.
 - **LinUCB:** A contextual-bandit algorithm that picks variants by an upper confidence bound on expected reward. The AI Optimization Engine uses it for variant selection (`lib/ai/content-local-optimizer.ts`).
 - **Bayesian A/B statistics:** Beta-Binomial posterior analysis (probability B beats A, expected loss, credible intervals) shown on the DevTools experiments page (`lib/ai/bayesian-ab.ts`).
-- **Glassmorphism:** A UI design style that uses translucent, blurred backgrounds to create a 'frosted glass' effect.
 - **RUM (Real User Monitoring):** Passive monitoring technology used in PostHog to record user interactions with the application.

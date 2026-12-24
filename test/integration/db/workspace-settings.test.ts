@@ -1,4 +1,4 @@
-// TAX-INT-*: workspace settings and tax rates, and how they reach documents.
+// TAX-INT-*, BRD-INT-*: workspace settings, branding and tax rates, and how they reach documents.
 // @covers: /api/workspaces/[id], /api/workspaces/[id]/tax-rates, /api/workspaces/[id]/tax-rates/[rateId] (route handlers called in-process; scripts/e2e-coverage-check.mjs)
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import { POST as postWorkspace } from "@/app/api/workspaces/route";
 import { GET, PATCH } from "@/app/api/workspaces/[id]/route";
 import { GET as listRates, POST as postRate } from "@/app/api/workspaces/[id]/tax-rates/route";
 import { DELETE as deleteRate, PATCH as patchRate } from "@/app/api/workspaces/[id]/tax-rates/[rateId]/route";
+import { documentRelations, issuerOf } from "@/lib/invoices/issuer";
 import { clearRateLimiters } from "@/lib/rate-limit";
 import { createUserWithPersonalWorkspace, type WorkspaceDatabase } from "@/lib/workspaces";
 
@@ -91,6 +92,15 @@ describe("TAX-INT-02 tax rates on invoices", () => {
     expect((await response.json()).code).toBe("TOO_MANY_DEFAULT_TAXES");
   });
 
+  it("keeps payment instructions and the hidden setup list, and treats blank text as not set", async () => {
+    const { user, organization } = await createUserWithWorkspace();
+    signInAs(user);
+    const read = async (body: unknown) => (await (await patch(organization.id, body)).json()).data;
+    expect(await read({ paymentInstructions: " BCA 123\na.n. Rani " })).toMatchObject({ paymentInstructions: "BCA 123\na.n. Rani", setupSkipped: false });
+    expect(await read({ paymentInstructions: "  ", setupSkipped: true })).toMatchObject({ paymentInstructions: null, setupSkipped: true });
+    expect((await patch(organization.id, { paymentInstructions: "x".repeat(501) })).status).toBe(400);
+  });
+
   it("rejects invalid settings and rates", async () => {
     const { user, organization } = await createUserWithWorkspace();
     signInAs(user);
@@ -111,6 +121,39 @@ describe("TAX-INT-02 tax rates on invoices", () => {
       userId: user.id,
       details: { changes: { taxInclusive: { from: false, to: true }, address: { from: null, to: "Jl. Merdeka 1" } } },
     });
+  });
+});
+
+describe("BRD-INT-01 branding", () => {
+  it("belongs to the workspace, so every member's documents and every manager's page agree", async () => {
+    const { user, organization } = await createUserWithWorkspace();
+    signInAs(user);
+    const branding = { logoUrl: "https://cdn.example.com/logo.png", primaryColor: "#1E3A8A", fontFamily: "serif" };
+
+    const { data } = await (await patch(organization.id, branding)).json();
+    expect(data).toMatchObject({ ...branding, primaryColor: "#1e3a8a" });
+
+    const invoice = await newInvoice();
+    const document = await db.invoice.findUniqueOrThrow({ where: { id: invoice.id }, include: documentRelations });
+    expect(issuerOf(document)).toMatchObject({ logoUrl: branding.logoUrl, color: "#1e3a8a", font: "serif" });
+
+    expect((await (await patch(organization.id, { logoUrl: null })).json()).data.logoUrl).toBeNull();
+  });
+
+  it("refuses logos the server must not fetch, and unknown colors and fonts", async () => {
+    const { user, organization } = await createUserWithWorkspace();
+    signInAs(user);
+    for (const body of [
+      { logoUrl: "http://cdn.example.com/logo.png" },
+      { logoUrl: "https://169.254.169.254/latest" },
+      { logoUrl: "https://localhost/logo.png" },
+      { logoUrl: "javascript:alert(1)" },
+      { primaryColor: "blue" },
+      { primaryColor: null },
+      { fontFamily: "comic" },
+    ]) {
+      expect((await patch(organization.id, body)).status, JSON.stringify(body)).toBe(400);
+    }
   });
 });
 

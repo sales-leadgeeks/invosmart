@@ -13,7 +13,7 @@ This directory contains the Architecture Decision Records (ADRs) for the InvoSma
 | [005](005-openai-with-gemini-fallback.md) | [OpenAI with Gemini Fallback](005-openai-with-gemini-fallback.md) | Superseded by [012](012-gemini-first-ai-provider.md) |
 | [006](006-thompson-sampling-ab-testing.md) | [Thompson Sampling for A/B Testing](006-thompson-sampling-ab-testing.md) | Superseded by [013](013-linucb-content-selection.md) |
 | [007](007-sentry-posthog-observability.md) | [Sentry and PostHog Observability](007-sentry-posthog-observability.md) | Accepted |
-| [008](008-glassmorphism-design-system.md) | [Glassmorphism Design System](008-glassmorphism-design-system.md) | Accepted |
+| [008](008-glassmorphism-design-system.md) | [Glassmorphism Design System](008-glassmorphism-design-system.md) | Superseded by [019](019-plain-design-system.md) |
 | [009](009-autonomous-loop-adaptive-scaling.md) | [Autonomous Loop Adaptive Scaling](009-autonomous-loop-adaptive-scaling.md) | Accepted; superseded in part by [016](016-autonomy-loop-cron-scheduling.md) |
 | [010](010-federation-protocol-cross-tenant.md) | [Federation Protocol for Cross-Tenant Data](010-federation-protocol-cross-tenant.md) | Accepted |
 | [011](011-postgresql-only.md) | [PostgreSQL in Every Environment](011-postgresql-only.md) | Accepted |
@@ -23,6 +23,7 @@ This directory contains the Architecture Decision Records (ADRs) for the InvoSma
 | [015](015-payment-providers-webhook-reconciliation.md) | [Payment Providers and Webhook Reconciliation](015-payment-providers-webhook-reconciliation.md) | Accepted |
 | [016](016-autonomy-loop-cron-scheduling.md) | [Autonomy Loop Scheduled by Cron](016-autonomy-loop-cron-scheduling.md) | Accepted |
 | [017](017-money-in-minor-units.md) | [Money in Minor Units, Status from a Ledger](017-money-in-minor-units.md) | Accepted |
+| [019](019-plain-design-system.md) | [Plain Design System on Semantic Tokens](019-plain-design-system.md) | Accepted |
 
 ## Conventions
 

@@ -90,17 +90,24 @@ export const revokeInvitation = async (db: Db, actor: TeamActor, id: string): Pr
   audit(actor, "WORKSPACE_INVITATION_REVOKE", "WorkspaceInvitation", id);
 };
 
+type InvitationState = { email: string; acceptedAt: Date | null; revokedAt: Date | null; expiresAt: Date };
+
+/** Why the person with this address cannot use an invitation, or null when they can. */
+export const invitationProblem = (invitation: InvitationState | null, email: string): DomainError | null => {
+  if (!invitation) return notFoundError("Invitation");
+  if (invitation.email.toLowerCase() !== email.toLowerCase()) return new DomainError("INVITATION_OTHER_EMAIL", "The invitation is for another address", 403);
+  if (invitation.acceptedAt) return new DomainError("INVITATION_USED", "The invitation was already used", 409);
+  if (invitation.revokedAt || invitation.expiresAt <= new Date()) return new DomainError("INVITATION_EXPIRED", "The invitation is no longer valid", 410);
+  return null;
+};
+
 /** Joins the workspace of an invitation. Someone who already is a member keeps the role they have. */
 export const acceptInvitation = async (db: Db, { userId, ipAddress }: Omit<TeamActor, "organizationId">, token: string) => {
   const invitation = await db.workspaceInvitation.findUnique({ where: { tokenHash: hashInvitationToken(token) } });
-  if (!invitation) throw notFoundError("Invitation");
-  const { id, organizationId, role } = invitation;
   const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
-  if (invitation.email.toLowerCase() !== email.toLowerCase()) {
-    throw new DomainError("INVITATION_OTHER_EMAIL", "The invitation is for another address", 403);
-  }
-  if (invitation.acceptedAt) throw new DomainError("INVITATION_USED", "The invitation was already used", 409);
-  if (invitation.revokedAt || invitation.expiresAt <= new Date()) throw new DomainError("INVITATION_EXPIRED", "The invitation is no longer valid", 410);
+  const problem = invitationProblem(invitation, email);
+  if (!invitation || problem) throw problem;
+  const { id, organizationId, role } = invitation;
 
   const membership = await db.$transaction(async (tx) => {
     const { count } = await tx.workspaceInvitation.updateMany({ where: { id, ...openInvitation() }, data: { acceptedAt: new Date() } });

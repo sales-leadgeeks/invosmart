@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY, isSupportedCurrency, MAX_MONEY } from "@/lib/money";
+import { isHexColor } from "@/lib/theme/colors";
 import { z } from "zod";
 
 // In the browser the page's Content-Security-Policy forbids compiling code at
@@ -153,64 +154,12 @@ export const AIInvoiceSchema = z.object({
   notes: z.string().trim().max(200).optional(),
 });
 
-export const BrandingSchema = z.object({
-  logoUrl: z
-    .union([
-      z
-        .string()
-        .trim()
-        .url("Logo URL harus berupa tautan valid.")
-        .max(2048, "Logo URL maksimal 2048 karakter."),
-      z.null(),
-    ])
-    .optional(),
-  primaryColor: z
-    .union([
-      z
-        .string()
-        .trim()
-        .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Warna utama harus dalam format hex, misal #1E3A8A."),
-      z.null(),
-    ])
-    .optional(),
-  fontFamily: z.union([z.literal("sans"), z.literal("serif"), z.literal("mono"), z.null()]).optional(),
-  syncWithTheme: z.boolean().optional(),
-  useThemeForPdf: z.boolean().optional(),
-});
+export const HexColorSchema = z.string().trim().toLowerCase().refine(isHexColor, "Expected a hex color such as #1e3a8a");
 
-export type BrandingInput = z.infer<typeof BrandingSchema>;
-
-export const ThemeUpdateSchema = z.object({
-  themePrimary: z
-    .string()
-    .trim()
-    .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Warna utama harus berupa kode hex, misal #6366F1.")
-    .optional(),
-  themeAccent: z
-    .string()
-    .trim()
-    .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Warna aksen harus berupa kode hex, misal #22D3EE.")
-    .optional(),
-  themeMode: z.enum(["light", "dark"]).optional(),
-});
-
-export const ThemeSuggestionSchema = z.object({
-  primary: z
-    .string()
-    .trim()
-    .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Warna primer harus berupa kode hex, misal #6366F1."),
-  accent: z
-    .string()
-    .trim()
-    .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Warna aksen harus berupa kode hex, misal #22D3EE."),
-  label: z.string().trim().min(2, "Label tema minimal 2 karakter.").max(60, "Label tema maksimal 60 karakter."),
-  description: z
-    .string()
-    .trim()
-    .min(6, "Deskripsi tema minimal 6 karakter.")
-    .max(240, "Deskripsi tema maksimal 240 karakter."),
-  mode: z.enum(["light", "dark"]).optional(),
-});
+export const ThemeUpdateSchema = z
+  .object({ themePrimary: HexColorSchema, themeMode: z.enum(["light", "dark"]) })
+  .partial()
+  .refine((input) => Object.keys(input).length > 0, "Send a color or a mode");
 
 /** Empty text from a form or an integration means "not set". */
 const optionalText = (max: number) =>

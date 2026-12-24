@@ -1,12 +1,13 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
+import { useId, type MouseEvent, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 
 import { Button } from "./Button";
+import { useModalDialog } from "./useModalDialog";
 
 type DialogProps = {
   open: boolean;
@@ -26,16 +27,9 @@ const WIDTHS = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl" };
  * closes on Escape and gives focus back to the element that opened it.
  */
 export function Dialog({ open, onClose, title, description, children, footer, role = "dialog", size = "sm" }: DialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useModalDialog(open);
   const id = useId();
   const { t } = useTranslation();
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
 
   const closeOnBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
     if (event.target === event.currentTarget) onClose();
