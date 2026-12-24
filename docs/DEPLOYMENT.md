@@ -67,6 +67,7 @@ rate limits between instances.
 | WhatsApp webhook | Meta → WhatsApp → Configuration: `$URL/api/webhooks/whatsapp`, field `messages` | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Meta accepts the address |
 | Error tracking | sentry.io, a Next.js project | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENV=production`, `NEXT_PUBLIC_SENTRY_ENV=production` | The release shows up in Sentry |
 | Product analytics | posthog.com | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | Events arrive after you accept analytics |
+| Page speed and AI agents | PostHog → personal API key with only "Query Read", and the project number | `POSTHOG_API_KEY`, `POSTHOG_PROJECT_ID`, `POSTHOG_API_HOST`; the agents also need [their switches](#enabling-the-autonomy-loop) | `/devtools/perf` shows pages. This has never run against a real account |
 | Alerts for you | A Slack or Discord incoming webhook | `SLACK_WEBHOOK_URL`, `DISCORD_WEBHOOK_URL` | The next uptime alert arrives |
 
 ### 4. Decisions and texts

@@ -107,7 +107,7 @@ The e2e server is always `next start` (production), so the CSRF cookie is `__Hos
 | `CI` | unset | `retries: 1`, `forbidOnly`, video on failure |
 | `TMPDIR` | system | Put it on disk, see Local machine notes |
 
-Key app values set by `e2eAppEnv()`: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<db>/postgres?connection_limit=1&pool_timeout=30`, `DATABASE_POOL_MAX=1`, `NODE_ENV=production`, `ADMIN_USER_IDS=e2e-platform-admin`, `CRON_SECRET`, `INVOICE_SHARE_SECRET`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, test-mode Stripe/Midtrans/Resend/OpenAI keys, `INVOSMART_E2E_PROVIDER_BASE_URL`, `UPTIME_MONITORED_ENDPOINTS`, `ENABLE_RECEIPTS`/`ENABLE_RECEIPT_STAMPS=true`, `POSTHOG_API_KEY`/`POSTHOG_PROJECT_ID` (answered by the stub), `ENABLE_AI_OPTIMIZER`, `ENABLE_AI_LEARNING` and `ENABLE_AI_AUTONOMY=true` (federation stays off, as by default), `AI_SA_MAX_AUTOPUBLISH_PER_DAY=10`. Read the file for the exact list.
+Key app values set by `e2eAppEnv()`: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<db>/postgres?connection_limit=1&pool_timeout=30&max_idle_connection_lifetime=0`, `DATABASE_POOL_MAX=1`, `NODE_ENV=production`, `ADMIN_USER_IDS=e2e-platform-admin`, `CRON_SECRET`, `INVOICE_SHARE_SECRET`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, test-mode Stripe/Midtrans/Resend/OpenAI keys, `INVOSMART_E2E_PROVIDER_BASE_URL`, `UPTIME_MONITORED_ENDPOINTS`, `ENABLE_RECEIPTS`/`ENABLE_RECEIPT_STAMPS=true`, `POSTHOG_API_KEY`/`POSTHOG_PROJECT_ID` (answered by the stub), `ENABLE_AI_OPTIMIZER`, `ENABLE_AI_LEARNING` and `ENABLE_AI_AUTONOMY=true` (federation stays off, as by default), `AI_SA_MAX_AUTOPUBLISH_PER_DAY=10`. Read the file for the exact list.
 
 ### E2E_APP_PORT and the build stamp
 
