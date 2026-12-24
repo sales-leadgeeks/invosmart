@@ -276,7 +276,7 @@ lib/
 ├── workspaces.ts        # tenancy resolution and permission matrix
 └── api-keys.ts, openapi.ts, feature-flags.ts, rate-limit.ts, cron-auth.ts, …
 middleware.ts            # session gate + CSRF
-prisma/                  # schema.prisma, migrations/, seed.ts
+prisma/                  # schema.prisma, migrations/, demo data (seed.ts, demo.ts)
 server/auth.ts           # NextAuth options
 test/                    # e2e (Playwright), integration (Vitest + PGlite)
 ```

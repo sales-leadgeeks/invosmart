@@ -393,7 +393,7 @@ A materialized occurrence counts as delivered only once one of its channel rows 
 | `npx prisma migrate deploy` | Applies pending migrations to a staging/production database (the production `deploy` job runs it automatically; staging is manual; see [DEPLOYMENT.md](./DEPLOYMENT.md)). |
 | `npx prisma migrate status` | Checks pending migrations against the connected database. |
 | `npx prisma studio` | Launches an interactive web UI (`http://localhost:5555`) to view and edit database records. |
-| `npm run db:seed` | Seeds the database with default initial data using `prisma/seed.ts`. |
+| `npm run db:seed` | Creates a demo account with a year of invoices, payments, expenses and quotes (`prisma/demo.ts`), once. On a database that is not on this machine it asks for `-- --password <password>`. |
 
 Workspace/team migrations are additive and should be rehearsed on staging before enforcing non-null organization ownership:
 

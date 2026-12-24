@@ -12,11 +12,91 @@ Related: [runbooks/release-certification.md](runbooks/release-certification.md)
 [../SECURITY.md](../SECURITY.md) (secrets), [`.env.example`](../.env.example)
 (every variable).
 
+## Go-live checklist
+
+Everything the owner does before the first customer, in this order. Values go
+into **Vercel → Project → Settings → Environment Variables → Production**
+unless the table says otherwise; a change needs a new deployment. What each
+variable does is in [`.env.example`](../.env.example), and how the app behaves
+without it in [INTEGRATIONS.md](INTEGRATIONS.md#summary). `$URL` is the public
+address, for example `https://app.example.com`.
+
+### 1. Required
+
+| What | Where to get it | Where to put it | Check |
+|---|---|---|---|
+| PostgreSQL 16 or newer | A managed provider, in the same region as the Vercel functions (for Indonesia: Singapore). Turn on daily backups and restore one ([runbook](runbooks/backup-restore.md)) | `DATABASE_URL`: the pooled address. GitHub secret `PRODUCTION_DATABASE_URL`: the direct one | `curl $URL/api/health/ready` answers `200` with `"db":"ok"` |
+| Vercel project | vercel.com, on a plan that allows cron jobs every minute (not Hobby) | GitHub environment `production`: see [Production prerequisites](#production-prerequisites) | The `deploy` job passes **Check deployment secrets** |
+| Domain | Your registrar, then Vercel → Domains | `NEXTAUTH_URL=$URL` | `$URL` opens over HTTPS |
+| Session secret | `openssl rand -base64 32` | `NEXTAUTH_SECRET` | Register and sign in |
+| Cron secret | `openssl rand -base64 32` | `CRON_SECRET` | `curl -H "Authorization: Bearer $CRON_SECRET" $URL/api/cron/reminders` answers `200`, without the header `401` |
+| Workspace isolation | — | `WORKSPACE_AUTH_MODE=enforce`. A database with users from before workspaces needs the [backfill](WORKSPACE_RBAC.md#migration-sequence) first | Sign in; the workspace opens |
+| Encryption key | `openssl rand -base64 32`. Keep a copy outside Vercel: without it, stored secrets are lost | `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` | **Account** offers two-step verification |
+| Platform administrator | Sign in, open `$URL/api/auth/session`, copy `user.id` | `ADMIN_USER_IDS` | The menu shows the administration pages |
+| Company details | — | `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `COMPANY_CONTACT_EMAIL` | `$URL/privacy` shows no highlighted placeholder for them |
+
+### 2. Email, payments and shared limits
+
+Without these the app runs, but it cannot email, take online payments, or share
+rate limits between instances.
+
+| What | Where to get it | Where to put it | Check |
+|---|---|---|---|
+| Resend | resend.com: verify your sending domain (SPF, DKIM), then create an API key | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Register a new account: the confirmation arrives |
+| Resend webhook | Resend → Webhooks: `$URL/api/webhooks/resend`, all email events | `RESEND_WEBHOOK_SECRET` | Send an invoice; it changes to delivered |
+| Upstash Redis | upstash.com, or Vercel → Storage | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | The logs have no warning about process memory |
+| Midtrans | dashboard.midtrans.com → Settings → Access Keys. Sandbox first, then production | `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | The page behind an invoice link offers payment |
+| Midtrans notifications | Midtrans → Settings → Configuration → Payment Notification URL: `$URL/api/payments/midtrans/notification` | — | Pay a sandbox invoice; it becomes paid. Then test a partial refund and a cancelled card payment, which only the provider stub has covered |
+| Stripe | dashboard.stripe.com → Developers → API keys. Test mode first | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | A USD invoice link offers payment |
+| Stripe webhook | Stripe → Webhooks: `$URL/api/payments/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created` | `STRIPE_WEBHOOK_SECRET` | Pay in test mode; the invoice becomes paid |
+
+> **Decide first who receives the money.** There is one Midtrans and one Stripe
+> account for the whole deployment, so every online payment of every workspace
+> arrives at the operator. That is right when you run the app for your own
+> business. Offering it to others means collecting money for them, which needs
+> a payout process and may need a licence. Leave both providers unset until
+> this is settled; workspaces can still record payments by hand.
+
+### 3. Optional
+
+| What | Where to get it | Where to put it | Check |
+|---|---|---|---|
+| AI features | Google AI Studio or platform.openai.com. Set a spending limit there | `GEMINI_API_KEY` or `OPENAI_API_KEY` (both: failover); `AI_ASSISTANT_DAILY_LIMIT` | Ask the assistant a question |
+| Google sign-in | Google Cloud Console → Credentials → OAuth client, redirect address `$URL/api/auth/callback/google` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The sign-in page offers Google |
+| WhatsApp reminders | Meta Business: a WhatsApp number, a system user token, and the approved template in both languages ([texts](INTEGRATIONS.md#whatsapp)) | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_REMINDER_TEMPLATE` | Send one to your own number. This has never run against a real account |
+| WhatsApp webhook | Meta → WhatsApp → Configuration: `$URL/api/webhooks/whatsapp`, field `messages` | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Meta accepts the address |
+| Error tracking | sentry.io, a Next.js project | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENV=production`, `NEXT_PUBLIC_SENTRY_ENV=production` | The release shows up in Sentry |
+| Product analytics | posthog.com | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | Events arrive after you accept analytics |
+| Alerts for you | A Slack or Discord incoming webhook | `SLACK_WEBHOOK_URL`, `DISCORD_WEBHOOK_URL` | The next uptime alert arrives |
+
+### 4. Decisions and texts
+
+1. **Tax.** New Indonesian workspaces start with PPN 11%, which each workspace
+   can change. Have a tax adviser confirm the rate and how it is shown.
+2. **Legal texts.** Follow [Company details and legal texts](#company-details-and-legal-texts).
+3. **Retention.** The privacy policy promises deletion periods, which hold only
+   once `RETENTION_ENABLED=true`. Follow
+   [Enabling the retention purge](#enabling-the-retention-purge).
+4. **Company logo.** `scripts/generate-brand-images.mjs` made the icons; replace
+   them if you have a logo.
+
+### 5. The release itself
+
+1. Rehearse the migrations on a copy of the production database
+   ([Database migrations](#database-migrations)).
+2. Run `staging-certification` with sandbox keys
+   ([runbook](runbooks/release-certification.md)).
+3. Merge to `main`. The workflow releases, migrates and deploys.
+4. Go through [After every production deploy](#after-every-production-deploy).
+5. As a new customer, on a phone: register, create an invoice, send it to
+   yourself, pay it with a small real amount, refund it.
+
 ## Environments
 
 | Environment | Runs on | Database | Configuration |
 |---|---|---|---|
-| Local | `npm run dev` (port 1234), Node 24 (`.nvmrc`) | Your PostgreSQL via `DATABASE_URL`; `npx prisma migrate dev` | `.env` copied from `.env.example` |
+| Local, one command | `npm run local` (port 1234), Node 24 (`.nvmrc`) | PGlite in `.local/db`, migrated and filled with demo data | `.env` made from `.env.example` with new secrets |
+| Local, own database | `npm run dev` (port 1234) | Your PostgreSQL via `DATABASE_URL`; `npx prisma migrate dev` | `.env` copied from `.env.example` |
 | E2E / CI | `next start` on an `npm run e2e:build` build, started by `playwright.config.ts` | In-memory PGlite (`npm run e2e:db`) | Fixed values from the e2e harness; no `.env`, no provider accounts. See [E2E_TESTING.md](E2E_TESTING.md) |
 | Staging | A Vercel deployment at the URL in the `STAGING_NEXTAUTH_URL` secret | Staging PostgreSQL (`STAGING_DATABASE_URL`) | GitHub environment `staging` (`STAGING_*` secrets) for CI checks; the Vercel project's environment variables for the app itself |
 | Production | Vercel, deployed by the `deploy` job | Managed PostgreSQL; migrated by the `deploy` job | Vercel project environment variables for the app; GitHub environment `production` (`PRODUCTION_DATABASE_URL`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, created by the repository owner; see [Production prerequisites](#production-prerequisites)) for the `deploy` job |
@@ -100,7 +180,7 @@ the same run.
    and `npm run test:doc-checks` (tests for the two docs check scripts)
 6. `npm run typecheck` and `npm run typecheck:e2e`
 7. `npm run test`
-8. `npm run test:integration` (PGlite)
+8. `npm run test:integration`, on PGlite and on PostgreSQL 16
 9. `npm run build`
 
 It uploads `QA-report/` and `test-results/` as evidence.
