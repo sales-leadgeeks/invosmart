@@ -503,7 +503,7 @@ test(
 
     // /app/settings/api: API key management is OWNER/ADMIN only.
     await page.goto("/app/settings/api");
-    await expect(page.getByText("Hanya OWNER atau ADMIN yang dapat mengelola API key workspace.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Buat API key" })).toHaveCount(0);
+    await expect(page.getByText("Only owners and admins can manage API keys.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create API key" })).toHaveCount(0);
   },
 );

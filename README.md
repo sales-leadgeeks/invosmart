@@ -165,7 +165,7 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | **Quotes** | `/api/quotes`, `/api/quotes/[id]` (+ `/status`, `/decision`, `/convert`, `/send-email`, `/pdf`) | session API, workspace-scoped |
 | **Public share** | `/api/share/*`: checkout, quote answers, and invoice, quote, receipt and statement PDFs, authorised by a signed link, no session | [SECURITY.md](./SECURITY.md#public-links), [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#payments) |
 | **Workspaces & team** | `/api/workspaces/*` (settings, tax rates, webhooks, members, invitations, API keys, notifications, reminder rules), `/api/workspace-invitations/[token]/accept` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md) |
-| **Customer API v1** | `/api/v1/invoices/*`, `/api/v1/clients/*`, `/api/openapi.json` | [docs/API.md](./docs/API.md) |
+| **Customer API v1** | `/api/v1/*` (invoices, clients, payments, quotes, templates, recurring invoices, reminders), `/api/openapi.json` | [docs/API.md](./docs/API.md) |
 | **Receipts** | `/api/receipts/*` | |
 | **AI / optimizer** | `/api/ai/*`, `/api/ai-optimizer/*`, `/api/opt/*`, `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
 | **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*`, `/api/dev/perf/summary` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |

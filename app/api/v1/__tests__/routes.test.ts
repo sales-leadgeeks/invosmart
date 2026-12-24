@@ -32,7 +32,7 @@ vi.mock("@/lib/api-v1/redis", () => ({
 
 vi.mock("@/lib/api-v1/auth", () => ({
   authorizeApiRequest: authorizeApiRequestMock,
-  apiWorkspaceScope: (value: typeof identity) => ({ organizationId: value.workspaceId }),
+  hasApiScope: (value: typeof identity, scope: string) => (value.scopes as readonly string[]).includes(scope),
   resolveApiActorUserId: vi.fn(async () => "user-a"),
 }));
 
@@ -135,7 +135,7 @@ describe("versioned public API", () => {
     expect(body.meta).toEqual({ nextCursor: null, hasMore: false, limit: 1 });
     expect(response.headers.get("x-request-id")).toBe("req-test");
     expect(db.invoice.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { organizationId: "org-a" },
+      where: { AND: expect.arrayContaining([{ organizationId: "org-a" }]) },
     }));
   });
 
@@ -283,7 +283,7 @@ describe("versioned public API", () => {
     });
     expect(body.meta.nextCursor).toBeNull();
     expect(db.client.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { organizationId: "org-a" },
+      where: { AND: expect.arrayContaining([{ organizationId: "org-a" }]) },
     }));
   });
 });

@@ -60,7 +60,7 @@ test(
     await expect(page.getByRole("heading", { name: "You are offline" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 
-    await page.context().addCookies([{ name: "invosmart.locale", value: "id", url: page.url() }]);
+    await page.context().addCookies([{ name: "invosmart.locale", value: "id", url: new URL(page.url()).origin }]);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Anda sedang offline" })).toBeVisible();
 

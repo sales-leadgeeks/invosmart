@@ -1,4 +1,9 @@
+import type { InvoiceReminderRule } from "@prisma/client";
 import { z } from "zod";
+
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+import type { DbTx } from "@/lib/db";
+import { notFoundError } from "@/lib/errors";
 
 import { REMINDER_CHANNELS } from "./channels";
 
@@ -17,4 +22,35 @@ const fields = z
   .strict();
 
 export const ReminderRuleSchema = fields.extend({ enabled: fields.shape.enabled.default(true) });
-export const ReminderRuleUpdateSchema = fields.partial();
+export const ReminderRuleUpdateSchema = fields.partial().refine((input) => Object.keys(input).length > 0, "Nothing to change");
+
+type RuleDb = Pick<DbTx, "invoiceReminderRule">;
+type RuleActor = { organizationId: string; userId: string; ipAddress?: string | null; source?: string };
+
+const audit = (action: string, { organizationId, userId, ipAddress, source }: RuleActor, { id, name, offsetDays, channels, enabled }: InvoiceReminderRule) =>
+  void logAuditEvent({ tenantId: organizationId, userId, action, entity: "ReminderRule", entityId: id, ipAddress, details: { name, offsetDays, channels, enabled, source } });
+
+const findRule = async (db: RuleDb, { organizationId }: RuleActor, id: string) => {
+  const rule = await db.invoiceReminderRule.findFirst({ where: { id, organizationId } });
+  if (!rule) throw notFoundError("Reminder rule");
+  return rule;
+};
+
+export const createReminderRule = async (db: RuleDb, actor: RuleActor, input: z.output<typeof ReminderRuleSchema>) => {
+  const rule = await db.invoiceReminderRule.create({ data: { organizationId: actor.organizationId, ...input } });
+  audit("REMINDER_RULE_CREATE", actor, rule);
+  return rule;
+};
+
+export const updateReminderRule = async (db: RuleDb, actor: RuleActor, id: string, input: z.output<typeof ReminderRuleUpdateSchema>) => {
+  await findRule(db, actor, id);
+  const rule = await db.invoiceReminderRule.update({ where: { id }, data: input });
+  audit("REMINDER_RULE_UPDATE", actor, rule);
+  return rule;
+};
+
+export const deleteReminderRule = async (db: RuleDb, actor: RuleActor, id: string): Promise<void> => {
+  const rule = await findRule(db, actor, id);
+  await db.invoiceReminderRule.delete({ where: { id } });
+  audit("REMINDER_RULE_DELETE", actor, rule);
+};

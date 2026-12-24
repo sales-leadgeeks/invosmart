@@ -21,6 +21,7 @@ vi.mock("@/server/auth", () => ({ authOptions: {} }));
 vi.mock("@/lib/db", () => ({ db: { apiKey: apiKeyDb } }));
 vi.mock("@/lib/workspaces", () => ({
   resolveWorkspaceContext: resolveWorkspaceMock,
+  workspaceScope: ({ organizationId }: { organizationId: string }) => ({ organizationId }),
   hasWorkspacePermission: (role: string, permission: string) =>
     permission === "manage_workspace" && (role === "OWNER" || role === "ADMIN"),
 }));
@@ -93,7 +94,7 @@ describe("workspace API key management routes", () => {
     const body = await response.json();
 
     expect(response.status).toBe(201);
-    expect(body.token).toMatch(/^inv_live_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$/);
+    expect(body.data.token).toMatch(/^inv_live_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$/);
     expect(body.data).not.toHaveProperty("secretHash");
     expect(apiKeyDb.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
@@ -103,7 +104,7 @@ describe("workspace API key management routes", () => {
       }),
     }));
     const createCall = apiKeyDb.create.mock.calls[0][0] as { data: { secretHash: string; prefix: string } };
-    expect(createCall.data.secretHash).toBe(hashApiKeySecret(body.token.slice(`${createCall.data.prefix}_`.length)));
+    expect(createCall.data.secretHash).toBe(hashApiKeySecret(body.data.token.slice(`${createCall.data.prefix}_`.length)));
     expect(auditMock).toHaveBeenCalledWith(expect.objectContaining({ action: "API_KEY_CREATE", tenantId: "org-a" }));
     expect(generated).toBeDefined();
   });

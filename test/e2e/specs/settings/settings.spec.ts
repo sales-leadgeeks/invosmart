@@ -27,7 +27,7 @@
 //   not editable (SET-04 asserts that).
 // - /app/settings/performance: h1 "AI predictive optimization", panel h2
 //   "Predictive Prefetch" with a role=switch.
-// - /app/settings/api: link "Unduh OpenAPI JSON" -> /api/openapi.json (public,
+// - /app/settings/api: link "OpenAPI document" -> /api/openapi.json (public,
 //   OpenAPI 3.0.3 "InvoSmart API"); the page does not print the workspace name:
 //   ApiKeyManager is bound to resolveWorkspaceContext(userId) (the active
 //   workspace) and lists GET /api/workspaces/<activeId>/api-keys.
@@ -249,27 +249,17 @@ test.describe("settings and profile", () => {
       expect(document.info.title).toBe("InvoSmart API");
       expect(Object.keys(document.paths)).toContain("/invoices");
 
-      const listKeysOf = (organizationId: string) => isApi("GET", `/api/workspaces/${organizationId}/api-keys`);
-
-      const [secondList] = await Promise.all([
-        page.waitForResponse(listKeysOf(second.organizationId)),
-        page.goto("/app/settings/api"),
-      ]);
-      expect(secondList.status()).toBe(200);
-      await expect(page.getByRole("heading", { level: 1, name: "Dokumentasi API" })).toBeVisible();
-      await expect(page.getByRole("link", { name: /Unduh OpenAPI JSON/ })).toHaveAttribute("href", "/api/openapi.json");
-      await expect(page.getByRole("heading", { level: 2, name: "Kelola API key" })).toBeVisible();
-      await expect(page.getByText(secondKey.name as string, { exact: true })).toBeVisible();
-      await expect(page.getByText(personalKey.name as string, { exact: true })).toHaveCount(0);
+      await page.goto("/app/settings/api");
+      await expect(page.getByRole("heading", { level: 1, name: "API" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "OpenAPI document" })).toHaveAttribute("href", "/api/openapi.json");
+      await expect(page.getByRole("heading", { level: 2, name: "API keys" })).toBeVisible();
+      await expect(page.getByRole("listitem").filter({ hasText: secondKey.name as string })).toBeVisible();
+      await expect(page.getByText(personalKey.name as string)).toHaveCount(0);
 
       await factory.switchWorkspace(personal);
-      const [personalList] = await Promise.all([
-        page.waitForResponse(listKeysOf(personal)),
-        page.reload(),
-      ]);
-      expect(personalList.status()).toBe(200);
-      await expect(page.getByText(personalKey.name as string, { exact: true })).toBeVisible();
-      await expect(page.getByText(secondKey.name as string, { exact: true })).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByRole("listitem").filter({ hasText: personalKey.name as string })).toBeVisible();
+      await expect(page.getByText(secondKey.name as string)).toHaveCount(0);
     },
   );
 });

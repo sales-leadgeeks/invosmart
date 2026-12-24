@@ -1,159 +1,134 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
-import { csrfFetch } from "@/lib/security/csrf-client";
+import type { ApiKey } from "@prisma/client";
+import { Copy, KeyRound, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-type ApiKeyRecord = {
-  id: string;
-  name: string;
-  prefix: string;
-  scopes: string[];
-  expiresAt: string | null;
-  revokedAt: string | null;
-  lastUsedAt: string | null;
-  createdAt: string;
-};
+import { Button } from "@/components/ui/Button";
+import { Badge, Card, CardBody, CardHeader, EmptyState } from "@/components/ui/Card";
+import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
+import { Dialog } from "@/components/ui/Dialog";
+import { useToast } from "@/context/ToastContext";
+import { useCopy } from "@/hooks/useCopy";
+import { apiRequest, describeError } from "@/lib/api/client";
+import type { apiKeyFields } from "@/lib/api-keys";
+import { useTranslation } from "@/lib/i18n";
 
-const scopes = [
-  ["invoices:read", "Read invoices"],
-  ["invoices:write", "Create, update, and delete invoices"],
-  ["clients:read", "Read clients"],
-  ["clients:write", "Create, update, and delete clients"],
-] as const;
+import { ApiKeyDialog } from "./ApiKeyDialog";
 
-export function ApiKeyManager({
-  organizationId,
-  canManage,
-}: {
-  organizationId: string | null;
-  canManage: boolean;
-}) {
-  const [keys, setKeys] = useState<ApiKeyRecord[]>([]);
-  const [name, setName] = useState("");
-  const [selectedScopes, setSelectedScopes] = useState<string[]>(["invoices:read", "clients:read"]);
-  const [expiresAt, setExpiresAt] = useState("");
-  const [token, setToken] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+type ApiKeyView = Pick<ApiKey, keyof typeof apiKeyFields>;
+type Open = { kind: "create" } | { kind: "token"; token: string } | { kind: "revoke"; key: ApiKeyView } | null;
+
+export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys: ApiKeyView[] }) {
+  const { t, format } = useTranslation();
+  const { notify } = useToast();
+  const router = useRouter();
+  const copy = useCopy();
+  const [open, setOpen] = useState<Open>(null);
   const [busy, setBusy] = useState(false);
+  // One moment for the whole visit, so a key does not change state while it is on screen.
+  const [now] = useState(() => Date.now());
+  const base = `/api/workspaces/${workspaceId}/api-keys`;
+  const close = () => setOpen(null);
 
-  const loadKeys = useCallback(async () => {
-    if (!organizationId || !canManage) return;
-    const response = await fetch(`/api/workspaces/${organizationId}/api-keys`, { cache: "no-store" });
-    if (!response.ok) return;
-    const body = (await response.json()) as { data?: ApiKeyRecord[] };
-    setKeys(body.data ?? []);
-  }, [canManage, organizationId]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing mount/sync effect newly flagged by eslint-plugin-react-hooks 7.1; refactor tracked separately
-    void loadKeys();
-  }, [loadKeys]);
-
-  const toggleScope = (scope: string) => {
-    setSelectedScopes((current) =>
-      current.includes(scope) ? current.filter((value) => value !== scope) : [...current, scope],
-    );
-  };
-
-  const createKey = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!organizationId || !name.trim() || selectedScopes.length === 0) return;
+  const revoke = async (key: ApiKeyView) => {
     setBusy(true);
-    setMessage(null);
-    setToken(null);
     try {
-      const response = await csrfFetch(`/api/workspaces/${organizationId}/api-keys`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          scopes: selectedScopes,
-          expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59.999Z`).toISOString() : null,
-        }),
-      });
-      const body = (await response.json()) as { token?: string; error?: string };
-      if (!response.ok) {
-        setMessage(typeof body.error === "string" ? body.error : "Unable to create API key.");
-        return;
-      }
-      setToken(body.token ?? null);
-      setName("");
-      setExpiresAt("");
-      await loadKeys();
+      await apiRequest(`${base}/${key.id}`, { method: "DELETE" });
+      notify({ title: t("api.revoked"), variant: "success" });
+      close();
+      router.refresh();
+    } catch (failure) {
+      notify({ title: describeError(failure, t), variant: "error" });
     } finally {
       setBusy(false);
     }
   };
 
-  const revokeKey = async (keyId: string) => {
-    if (!organizationId || !window.confirm("Revoke this API key? Existing integrations will stop working.")) return;
-    setBusy(true);
-    try {
-      await csrfFetch(`/api/workspaces/${organizationId}/api-keys/${keyId}`, { method: "DELETE" });
-      await loadKeys();
-    } finally {
-      setBusy(false);
-    }
+  const add = (
+    <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setOpen({ kind: "create" })}>
+      {t("api.create")}
+    </Button>
+  );
+
+  const state = (key: ApiKeyView) => {
+    if (key.revokedAt) return { tone: "neutral", label: t("api.stateRevoked") } as const;
+    if (key.expiresAt && new Date(key.expiresAt).getTime() <= now) return { tone: "warning", label: t("api.stateExpired") } as const;
+    return { tone: "success", label: t("api.stateActive") } as const;
   };
-
-  if (!organizationId) {
-    return <p className="rounded-xl border border-warning/20 bg-warning/10 p-4 text-sm text-warning">Pilih workspace aktif sebelum membuat API key.</p>;
-  }
-
-  if (!canManage) {
-    return <p className="rounded-xl border border-overlay/10 bg-overlay/[0.04] p-4 text-sm text-muted">Hanya OWNER atau ADMIN yang dapat mengelola API key workspace.</p>;
-  }
 
   return (
-    <section className="space-y-5">
-      <div>
-        <p className="text-xs uppercase tracking-[0.3em] text-muted">Workspace credentials</p>
-        <h2 className="mt-2 text-2xl font-semibold text-text">Kelola API key</h2>
-        <p className="mt-2 text-sm text-muted">Secret ditampilkan satu kali. Simpan di secret manager dan jangan kirim ke browser.</p>
-      </div>
+    <Card>
+      <CardHeader title={t("api.keys")} description={t("api.keysDescription")} actions={keys.length > 0 ? add : undefined} />
+      {keys.length === 0 ? (
+        <EmptyState icon={<KeyRound aria-hidden />} title={t("api.empty")} description={t("api.emptyDescription")} action={add} />
+      ) : (
+        <CardBody>
+          <ul className="divide-y divide-line">
+            {keys.map((key) => {
+              const { tone, label } = state(key);
+              return (
+                <li key={key.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      {key.name} <Badge tone={tone}>{label}</Badge>
+                    </p>
+                    <p className="mt-1 break-words text-sm text-muted">
+                      <code>{key.prefix}_…</code> · {(key.scopes as string[]).join(", ")}
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      {[
+                        t("api.createdOn", { date: format.date(new Date(key.createdAt)) }),
+                        key.lastUsedAt ? t("api.lastUsed", { date: format.dateTime(new Date(key.lastUsedAt)) }) : t("api.neverUsed"),
+                        key.expiresAt ? t("api.expiresOn", { date: format.date(new Date(key.expiresAt)) }) : t("api.noExpiry"),
+                      ].join(" · ")}
+                    </p>
+                  </div>
+                  {key.revokedAt ? null : (
+                    <Button size="sm" variant="danger" aria-label={t("api.revokeNamed", { name: key.name })} onClick={() => setOpen({ kind: "revoke", key })}>
+                      {t("api.revoke")}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </CardBody>
+      )}
 
-      <form onSubmit={createKey} className="glass-surface space-y-4 rounded-[24px] border border-overlay/10 bg-overlay/[0.04] p-6">
-        <label className="block text-sm text-muted">
-          Nama key
-          <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} className="mt-2 w-full rounded-xl border border-overlay/10 bg-black/20 px-3 py-2 text-text outline-none focus:border-primary" placeholder="Billing automation" />
-        </label>
-        <fieldset className="space-y-2">
-          <legend className="text-sm text-muted">Scopes</legend>
-          {scopes.map(([scope, description]) => (
-            <label key={scope} className="flex items-start gap-3 text-sm text-muted">
-              <input type="checkbox" checked={selectedScopes.includes(scope)} onChange={() => toggleScope(scope)} className="mt-1" />
-              <span><code className="text-accent-ink">{scope}</code><span className="ml-2 text-muted">{description}</span></span>
-            </label>
-          ))}
-        </fieldset>
-        <label className="block text-sm text-muted">
-          Expiry (optional)
-          <input type="date" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} className="mt-2 block rounded-xl border border-overlay/10 bg-black/20 px-3 py-2 text-text" />
-        </label>
-        <button disabled={busy || !name.trim() || selectedScopes.length === 0} className="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-bg disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Membuat…" : "Buat API key"}</button>
-      </form>
-
-      {token ? (
-        <div className="rounded-xl border border-success/25 bg-success/10 p-4 text-sm text-success">
-          <p className="font-medium">Salin secret ini sekarang — tidak akan ditampilkan lagi.</p>
-          <code className="mt-3 block break-all rounded-lg bg-black/20 p-3 text-xs">{token}</code>
-        </div>
+      {open?.kind === "create" ? (
+        <ApiKeyDialog
+          onClose={close}
+          onSave={async (body) => {
+            const { token } = await apiRequest<{ token: string }>(base, { method: "POST", body });
+            setOpen({ kind: "token", token });
+            router.refresh();
+          }}
+        />
       ) : null}
-      {message ? <p className="text-sm text-danger">{message}</p> : null}
-
-      <div className="space-y-3">
-        {keys.map((key) => (
-          <article key={key.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-overlay/10 bg-overlay/[0.03] p-4">
-            <div>
-              <p className="font-medium text-text">{key.name}</p>
-              <p className="mt-1 text-xs text-muted"><code>{key.prefix}_…</code> · {key.scopes.join(", ")}</p>
-              <p className="mt-1 text-xs text-muted">{key.revokedAt ? "Revoked" : key.expiresAt ? `Expires ${new Date(key.expiresAt).toLocaleDateString()}` : "No expiry"}</p>
-            </div>
-            {!key.revokedAt ? <button type="button" disabled={busy} onClick={() => void revokeKey(key.id)} className="rounded-lg border border-danger/25 px-3 py-2 text-xs text-danger hover:border-danger/50 disabled:opacity-50">Revoke</button> : <span className="text-xs text-muted">Revoked</span>}
-          </article>
-        ))}
-        {keys.length === 0 ? <p className="text-sm text-muted">Belum ada API key untuk workspace ini.</p> : null}
-      </div>
-    </section>
+      {open?.kind === "token" ? (
+        <Dialog open onClose={close} title={t("api.tokenTitle")} description={t("api.tokenDescription")} footer={<Button onClick={close}>{t("common.close")}</Button>}>
+          <div className="flex flex-col gap-3">
+            <code className="block break-all rounded-lg border border-line bg-bg p-3 text-sm">{open.token}</code>
+            <Button variant="secondary" icon={<Copy className="size-4" aria-hidden />} onClick={() => void copy(open.token)}>
+              {t("common.copy")}
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
+      <ConfirmActionDialog
+        open={open?.kind === "revoke"}
+        title={t("api.revokeTitle")}
+        description={open?.kind === "revoke" ? t("api.revokeDescription", { name: open.key.name }) : ""}
+        confirmLabel={t("api.revoke")}
+        confirmTone="destructive"
+        loading={busy}
+        onClose={close}
+        onConfirm={() => {
+          if (open?.kind === "revoke") void revoke(open.key);
+        }}
+      />
+    </Card>
   );
 }

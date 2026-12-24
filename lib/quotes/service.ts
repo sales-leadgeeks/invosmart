@@ -248,7 +248,7 @@ export const parseQuoteListQuery = (params: SearchParams): QuoteListQuery => {
   return { ...parseListQuery(params, SORTS, { sort: "created", dir: "desc" }), state: state && QUOTE_STATES.includes(state) ? state : null };
 };
 
-const stateWhere = (state: QuoteState, today: string): Prisma.QuoteWhereInput => {
+export const quoteStateWhere = (state: QuoteState, today: string): Prisma.QuoteWhereInput => {
   if (state === "EXPIRED") return { status: "SENT", validUntil: { lt: today } };
   if (state === "SENT") return { status: "SENT", OR: [{ validUntil: null }, { validUntil: { gte: today } }] };
   return { status: state };
@@ -266,12 +266,12 @@ export const listQuotes = async (db: Pick<DbTx, "quote">, organizationId: string
       : { [{ created: "createdAt", number: "number", client: "client", total: "total" }[query.sort]]: query.dir };
   const [quotes, groups, expired] = await Promise.all([
     db.quote.findMany({
-      where: query.state ? { AND: [where, stateWhere(query.state, today)] } : where,
+      where: query.state ? { AND: [where, quoteStateWhere(query.state, today)] } : where,
       orderBy: [orderBy, { id: query.dir }],
       ...pageWindow(query),
     }),
     db.quote.groupBy({ by: ["status"], where, _count: { _all: true } }),
-    db.quote.count({ where: { AND: [where, stateWhere("EXPIRED", today)] } }),
+    db.quote.count({ where: { AND: [where, quoteStateWhere("EXPIRED", today)] } }),
   ]);
   const counts = Object.fromEntries([...QUOTE_STATES, "ALL"].map((state) => [state, 0])) as QuoteCounts;
   for (const { status, _count } of groups) {

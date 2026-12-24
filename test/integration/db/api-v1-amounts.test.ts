@@ -26,7 +26,7 @@ const connect = async () => {
   );
   expect(response.status).toBe(201);
   signInAs(null);
-  const authorization = `Bearer ${(await response.json()).token}`;
+  const authorization = `Bearer ${(await response.json()).data.token}`;
   return {
     ...workspace,
     post: (body: unknown) =>

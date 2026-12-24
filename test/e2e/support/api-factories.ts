@@ -332,7 +332,7 @@ export async function createTemplate(
 // Workspace administration
 // ---------------------------------------------------------------------------
 
-export type ApiKeyScope = "invoices:read" | "invoices:write" | "clients:read" | "clients:write";
+export type ApiKeyScope = `${"invoices" | "clients" | "payments" | "quotes" | "templates" | "recurring" | "reminders"}:${"read" | "write"}`;
 
 /**
  * POST /api/workspaces/<id>/api-keys (201). The raw `token` is returned once.
@@ -344,7 +344,7 @@ export async function createApiKey(
   organizationId: string,
   input: { name?: string; scopes?: ApiKeyScope[]; expiresInDays?: number } = {},
 ): Promise<{ key: Json & { id: string; prefix: string; scopes: ApiKeyScope[] }; token: string }> {
-  const body = await expectJson<{ data: Json & { id: string; prefix: string; scopes: ApiKeyScope[] }; token: string }>(
+  const { data } = await expectJson<{ data: Json & { id: string; prefix: string; scopes: ApiKeyScope[]; token: string } }>(
     await apiRequest(request, "POST", `/api/workspaces/${encodeURIComponent(organizationId)}/api-keys`, {
       data: {
         name: input.name ?? `E2E key ${randomTag()}`,
@@ -355,7 +355,7 @@ export async function createApiKey(
     201,
     "POST /api/workspaces/[id]/api-keys",
   );
-  return { key: body.data, token: body.token };
+  return { key: data, token: data.token };
 }
 
 /**

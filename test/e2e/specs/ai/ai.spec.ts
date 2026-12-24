@@ -156,7 +156,7 @@ test.describe("AI invoice composer (/app/ai-invoice)", () => {
       expect(response.status()).toBe(422);
       expect(await response.json()).toMatchObject({ code: "AI_ANSWER_INVALID" });
 
-      await expect(page.getByRole("alert").filter({ hasText: "could not be read as an invoice" })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "The AI answer could not be read" })).toBeVisible();
       expect(await stub.requests(COMPLETIONS)).toHaveLength(1);
       // The prompt stays, so it can be improved; nothing was saved.
       await expect(aiPrompt(page)).toHaveValue(/malformed draft please$/);

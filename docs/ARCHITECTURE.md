@@ -106,7 +106,7 @@ flowchart LR
 - **Amounts**: currency and amount are re-verified against the invoice on every event (`verifyAmountAndCurrency`). Stripe minor units are handled in `lib/payments/money.ts`.
 
 ### Customer API v1
-- **Authentication**: bearer API keys `inv_live_<prefix>_<secret>` (`lib/api-keys.ts`). Only a SHA-256 hash of the secret is stored. Each key belongs to one workspace and has scopes `invoices:read|write` and `clients:read|write`. New keys get read-only scopes by default. Keys are managed through `app/api/workspaces/[id]/api-keys/*`, which requires `manage_workspace`.
+- **Authentication**: bearer API keys `inv_live_<prefix>_<secret>` (`lib/api-keys.ts`). Only a SHA-256 hash of the secret is stored. Each key belongs to one workspace and has a read and a write scope per resource (`lib/api-scopes.ts`). New keys get read-only scopes by default. Keys are managed through `app/api/workspaces/[id]/api-keys/*`, which requires `manage_workspace`.
 - **Write idempotency**: writes accept `Idempotency-Key` (`lib/api-v1/idempotency.ts`).
 - **Rate limits**: per key, 120 requests/min by default (`lib/api-v1/rate-limit.ts:15`).
 - **Contract**: the OpenAPI document is generated from `lib/openapi.ts` and served at `/api/openapi.json`. Details are in [API.md](./API.md).

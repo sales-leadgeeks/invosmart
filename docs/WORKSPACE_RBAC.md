@@ -63,7 +63,7 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Invitations | list, create | ✅ | ✅ ² | ❌ | ❌ | `app/api/workspaces/[id]/invitations/route.ts:28` (`manage_members`) |
 | Invitations | accept | n/a | n/a | n/a | n/a | `app/api/workspace-invitations/[token]/accept/route.ts:25`: any signed-in user whose session email matches the invitation |
 | Invitations | revoke | — | — | — | — | no endpoint (`revokedAt` exists in the schema) |
-| API keys | list, view, create, edit, revoke | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/api-keys/route.ts:54`, `api-keys/[keyId]/route.ts:55` (`manage_workspace`) |
+| API keys | list, view, create, revoke | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/api-keys/route.ts`, `api-keys/[keyId]/route.ts` (`manage_workspace`) |
 | Slack / notification settings | view, create, edit, delete | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/notifications/route.ts:21`, `notifications/[endpointId]/route.ts:18,32` (`manage_workspace`) |
 | Audit log | Read workspace audit log (own workspace only) | ✅ | ✅ | ❌ | ❌ | `app/api/admin/audit-logs/route.ts:16` (`canManageWorkspace`, i.e. `manage_workspace`; denied → `403`; query scoped to the workspace at `:39-41`) |
 | Reports, AI insight, optimizer views | view, export reports | ✅ | ✅ | ✅ | ✅ | `app/app/reports/page.tsx`, `app/api/reports/[report]/export`, `app/api/insight/revenue`, `app/api/ai/invoice-insight` (`read`); `app/api/opt/experiments`, `opt/auto/logs` (`canReadWorkspace`) |
@@ -116,7 +116,7 @@ Mutating operations use the central permission matrix (see [Resource × action m
 - `/api/workspaces/[id]/invitations` issues redacted invitation records and returns the raw one-time token only to the trusted creator; `/api/workspace-invitations/[token]/accept` claims it atomically.
 - `/api/workspaces/[id]/notifications` stores encrypted Slack endpoint configuration without returning webhook credentials.
 - `/api/workspaces/[id]/reminder-rules` (GET, POST) and `/reminder-rules/[ruleId]` (PATCH, DELETE) manage reminder policies, while `/api/cron/reminders` materializes unique due occurrences every five minutes.
-- `/api/workspaces/[id]/api-keys` (GET, POST) and `/api-keys/[keyId]` (GET, PATCH, DELETE) manage customer API credentials. The raw secret is returned once, at creation. See [API.md](./API.md).
+- `/api/workspaces/[id]/api-keys` (GET, POST) and `/api-keys/[keyId]` (GET, DELETE) manage customer API credentials. The raw secret is returned once, at creation. See [API.md](./API.md).
 - `/api/workspaces/[id]/notifications/[endpointId]` (PATCH, DELETE) updates or removes a notification endpoint.
 - `/api/admin/audit-logs` (GET) returns the active workspace's audit entries, filtered by `action`, `entity`, `userId` and date range. Despite the `/admin/` path it is workspace-scoped, not platform-admin. A `tenantId` other than the active workspace returns `403`.
 - `/api/cron/reminder-delivery` (GET, POST; `CRON_SECRET` bearer) dispatches due reminder deliveries.

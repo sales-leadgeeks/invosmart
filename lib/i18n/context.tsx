@@ -61,13 +61,15 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }: I18nP
       .then((body: { data?: { locale?: unknown } } | null) => {
         const saved = body?.data?.locale;
         // A language chosen while this request ran wins over the saved one.
-        if (active && isValidLocale(saved) && !readLocaleCookie()) apply(saved);
+        if (!active || !isValidLocale(saved) || readLocaleCookie()) return;
+        if (saved === initialLocale) writeLocaleCookie(saved);
+        else apply(saved);
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [apply, userId]);
+  }, [apply, initialLocale, userId]);
 
   const setLocale = useCallback(
     async (next: Locale) => {

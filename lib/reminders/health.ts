@@ -19,6 +19,18 @@ export const parseReminderListQuery = (params: SearchParams): ReminderListQuery 
   return { ...parseListQuery(params, ["scheduled"], { sort: "scheduled", dir: "desc" }), state: state && REMINDER_STATES.includes(state) ? state : null };
 };
 
+export const reminderDeliveryFields = {
+  id: true,
+  channel: true,
+  status: true,
+  attempts: true,
+  nextAttemptAt: true,
+  sentAt: true,
+  deliveredAt: true,
+  errorCode: true,
+  occurrence: { select: { scheduledAt: true, invoice: { select: { id: true, number: true, client: true, status: true } } } },
+} as const;
+
 /** One page of the workspace's reminder deliveries, with counts per state. */
 export const listReminderDeliveries = async (db: Pick<DbTx, "invoiceReminderDelivery">, organizationId: string, query: ReminderListQuery) => {
   const where: Prisma.InvoiceReminderDeliveryWhereInput = {
@@ -32,17 +44,7 @@ export const listReminderDeliveries = async (db: Pick<DbTx, "invoiceReminderDeli
       where: query.state ? { AND: [where, { status: { in: [...STATUSES[query.state]] } }] } : where,
       orderBy: [{ occurrence: { scheduledAt: query.dir } }, { id: query.dir }],
       ...pageWindow(query),
-      select: {
-        id: true,
-        channel: true,
-        status: true,
-        attempts: true,
-        nextAttemptAt: true,
-        sentAt: true,
-        deliveredAt: true,
-        errorCode: true,
-        occurrence: { select: { scheduledAt: true, invoice: { select: { id: true, number: true, client: true, status: true } } } },
-      },
+      select: reminderDeliveryFields,
     }),
     db.invoiceReminderDelivery.groupBy({ by: ["status"], where, _count: { _all: true } }),
   ]);

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
-import { verifyApiKey, type ApiKeyScope } from "@/lib/api-keys";
+import { verifyApiKey } from "@/lib/api-keys";
+import type { ApiKeyScope } from "@/lib/api-scopes";
 import { db } from "@/lib/db";
 import { getClientIp } from "@/lib/security";
 
@@ -144,10 +145,6 @@ export const authorizeApiRequest = async (
 
   return { ok: true, context: { requestId, identity, rateLimit } };
 };
-
-export const apiWorkspaceScope = (identity: ApiKeyIdentity) => ({
-  organizationId: identity.workspaceId,
-});
 
 /**
  * Invoice/client rows retain a required `userId` for backwards compatibility.

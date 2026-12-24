@@ -39,7 +39,8 @@ describe("API-04 expired API key", () => {
 
     const created = await createKey(organization.id, new Date(Date.now() + 60 * 60_000).toISOString());
     expect(created.status).toBe(201);
-    const { token, data } = (await created.json()) as { token: string; data: { id: string } };
+    const { data } = (await created.json()) as { data: { id: string; token: string } };
+    const { token } = data;
     await waitFor(() => db.auditLog.findFirst({ where: { entityId: data.id, action: "API_KEY_CREATE" } }));
 
     // Positive control: the same key works while it is valid.

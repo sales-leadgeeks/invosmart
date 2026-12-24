@@ -285,7 +285,7 @@ Invoice email delivery (`POST /api/invoices/[id]/send-email`) has no table of it
 
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
-| `ApiKey` | A credential for `/api/v1`. Only the short public `prefix` and a SHA-256 `secretHash` are stored. Scopes come from `invoices:read`, `invoices:write`, `clients:read` and `clients:write` (`lib/api-keys.ts`). New keys default to read-only. | `prefix` is unique. `createdById` → `User`. | Workspace | Active / expired / revoked, implied by `expiresAt` and `revokedAt` |
+| `ApiKey` | A credential for `/api/v1`. Only the short public `prefix` and a SHA-256 `secretHash` are stored. Scopes come from `lib/api-scopes.ts`. New keys default to read-only. | `prefix` is unique. `createdById` → `User`. | Workspace | Active / expired / revoked, implied by `expiresAt` and `revokedAt` |
 
 Idempotency keys and rate-limit windows for `/api/v1` are kept in Upstash Redis, not PostgreSQL (see [API.md](./API.md)).
 

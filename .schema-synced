@@ -1,0 +1,1189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String   @id @default(cuid())
+  name                  String?
+  email                 String   @unique
+  password              String?
+  logoUrl               String?
+  primaryColor          String?
+  fontFamily            String?
+  brandingSyncWithTheme Boolean  @default(false)
+  useThemeForPdf        Boolean  @default(false)
+  themePrimary          String?  @default("#6366F1")
+  themeAccent           String?  @default("#22D3EE")
+  themeMode             String?  @default("dark")
+  defaultCurrency       String   @default("IDR")
+  locale                String   @default("en")
+  /// Server-side hint only; access is always revalidated through Membership.
+  activeOrganizationId  String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  invoices           Invoice[]
+  recurringInvoices  RecurringInvoice[]
+  quotes             Quote[]
+  auditLogs          AuditLog[]
+  clients            Client[]
+  invoiceTemplates   InvoiceTemplate[]
+  memberships        Membership[]
+  sentInvitations    WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
+  createdApiKeys     ApiKey[]              @relation("ApiKeyCreator")
+  /// Notification categories the user turned off (lib/notifications).
+  mutedNotifications Json                  @default("[]")
+  notifications      Notification[]
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+model Organization {
+  id              String   @id @default(cuid())
+  name            String
+  logoUrl         String?
+  primaryColor    String?
+  fontFamily      String?
+  defaultCurrency String   @default("IDR")
+  /// IANA zone for document dates, numbering periods and schedules.
+  timeZone        String   @default("Asia/Jakarta")
+  /// Default for new documents: prices already include tax.
+  taxInclusive    Boolean  @default(false)
+  /// Language of PDFs and emails for recipients; Client.documentLocale overrides it.
+  documentLocale  String   @default("en")
+  /// Business identity printed on documents.
+  address         String?
+  taxId           String?
+  email           String?
+  phone           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  taxRates              TaxRate[]
+  memberships           Membership[]
+  invoices              Invoice[]
+  recurringInvoices     RecurringInvoice[]
+  quotes                Quote[]
+  clients               Client[]
+  invoiceTemplates      InvoiceTemplate[]
+  invitations           WorkspaceInvitation[]
+  notificationEndpoints WorkspaceNotificationEndpoint[]
+  reminderRules         InvoiceReminderRule[]
+  reminderOccurrences   InvoiceReminderOccurrence[]
+  apiKeys               ApiKey[]
+  notifications         Notification[]
+  webhookEndpoints      WebhookEndpoint[]
+  expenseCategories     ExpenseCategory[]
+  expenses              Expense[]
+
+  @@index([createdAt])
+}
+
+/// One event for one member (lib/notifications). Text is made from `type` and
+/// `data` when it is shown, in the reader's language.
+model Notification {
+  id             String    @id @default(cuid())
+  organizationId String
+  userId         String
+  type           String
+  data           Json      @default("{}")
+  href           String
+  /// Names the event, so processing it twice does not notify twice.
+  key            String
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, organizationId, createdAt])
+  @@index([createdAt])
+}
+
+/// A customer's URL that receives signed events (lib/webhooks).
+model WebhookEndpoint {
+  id                       String    @id @default(cuid())
+  organizationId           String
+  url                      String
+  description              String?
+  /// Subscribed event types.
+  events                   Json
+  enabled                  Boolean   @default(true)
+  /// Set when deliveries kept failing or the receiver answered 410 Gone.
+  disabledReason           String?
+  secretCiphertext         String
+  /// Signs next to the new secret until it expires, so receivers can switch.
+  previousSecretCiphertext String?
+  previousSecretExpiresAt  DateTime?
+  lastSuccessAt            DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([organizationId])
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+/// The outbox: written in the transaction of the event, sent by the cron job.
+model WebhookDelivery {
+  id            String                @id @default(cuid())
+  endpointId    String
+  /// Sent as `webhook-id`; the same on every attempt.
+  eventId       String
+  eventType     String
+  payload       Json
+  status        WebhookDeliveryStatus @default(PENDING)
+  attempts      Int                   @default(0)
+  /// When it is due. Claiming moves it forward, so a crashed worker's delivery comes back.
+  nextAttemptAt DateTime?             @default(now())
+  lastStatus    Int?
+  lastError     String?
+  deliveredAt   DateTime?
+  createdAt     DateTime              @default(now())
+
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@unique([endpointId, eventId])
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt])
+  @@index([createdAt])
+}
+
+/// Taxes a workspace can charge. Documents copy name and rate (Invoice.taxes),
+/// so changing or archiving a rate never changes an existing document.
+model TaxRate {
+  id             String    @id @default(cuid())
+  organizationId String
+  name           String
+  /// Basis points: 1100 is 11%.
+  rateBps        Int
+  /// Applied to new documents unless another choice is made.
+  isDefault      Boolean   @default(false)
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, archivedAt])
+}
+
+/// Last number handed out per workspace, document kind and period
+/// (lib/numbering.ts). Rows are only ever incremented.
+model NumberSequence {
+  /// Organization id, or "user:<id>" for pre-workspace rows.
+  scope     String
+  kind      String
+  period    String
+  lastValue Int
+  updatedAt DateTime @updatedAt
+
+  @@id([scope, kind, period])
+}
+
+model Membership {
+  id             String        @id @default(cuid())
+  organizationId String
+  userId         String
+  role           WorkspaceRole @default(MEMBER)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId, role])
+}
+
+model ApiKey {
+  id             String    @id @default(cuid())
+  organizationId String
+  createdById    String
+  name           String
+  prefix         String
+  secretHash     String
+  scopes         String[]
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  lastUsedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation("ApiKeyCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@unique([prefix], map: "api_key_prefix")
+  @@index([organizationId, revokedAt])
+  @@index([organizationId, createdAt])
+}
+
+model WorkspaceInvitation {
+  id             String        @id @default(cuid())
+  organizationId String
+  email          String
+  role           WorkspaceRole @default(MEMBER)
+  tokenHash      String        @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  invitedById    String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("WorkspaceInvitationInviter", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, email])
+  @@index([organizationId, expiresAt])
+}
+
+model WorkspaceNotificationEndpoint {
+  id               String   @id @default(cuid())
+  organizationId   String
+  type             String
+  secretCiphertext String
+  enabled          Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, type])
+  @@index([organizationId, enabled])
+}
+
+model InvoiceReminderRule {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  offsetDays     Int
+  channels       Json
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  occurrences  InvoiceReminderOccurrence[]
+
+  @@index([organizationId, enabled])
+}
+
+model InvoiceReminderOccurrence {
+  id             String    @id @default(cuid())
+  organizationId String
+  invoiceId      String
+  ruleId         String
+  occurrenceKey  String    @unique
+  scheduledAt    DateTime
+  status         String    @default("PENDING")
+  attempts       Int       @default(0)
+  sentAt         DateTime?
+  providerRef    String?
+  error          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice                   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  rule         InvoiceReminderRule       @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  deliveries   InvoiceReminderDelivery[]
+
+  @@index([organizationId, scheduledAt, status])
+  @@index([invoiceId, ruleId])
+}
+
+enum InvoiceReminderDeliveryStatus {
+  PENDING
+  PROCESSING
+  RETRY
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model InvoiceReminderDelivery {
+  id            String                        @id @default(cuid())
+  occurrenceId  String
+  channel       String
+  status        InvoiceReminderDeliveryStatus @default(PENDING)
+  attempts      Int                           @default(0)
+  nextAttemptAt DateTime?
+  claimedAt     DateTime?
+  sentAt        DateTime?
+  providerRef   String?
+  errorCode     String?
+  errorMessage  String?
+  /// What the provider reported after accepting the message.
+  deliveredAt   DateTime?
+  /// Times a member asked to send it again; part of the provider's idempotency key.
+  redrives      Int                           @default(0)
+  createdAt     DateTime                      @default(now())
+  updatedAt     DateTime                      @updatedAt
+
+  occurrence InvoiceReminderOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+
+  @@unique([occurrenceId, channel], map: "invoice_reminder_delivery_occurrence_channel")
+  @@index([status, nextAttemptAt])
+  @@index([occurrenceId, status])
+  @@index([providerRef])
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  number        String
+  client        String
+  items         Json          @map("lineItems")
+  subtotal      BigInt        @map("subtotalMinor")
+  tax           BigInt        @map("taxMinor")
+  total         BigInt        @map("totalMinor")
+  /// Prices already include tax.
+  taxInclusive  Boolean       @default(false)
+  /// Charged taxes: [{ name, rateBps, base, amount }].
+  taxes         Json          @default("[]")
+  /// PERCENT (value in basis points) or AMOUNT (value in minor units).
+  discountType  String?
+  discountValue BigInt?
+  discount      BigInt        @default(0) @map("discountMinor")
+  /// Kept equal to the Payment rows (net of refunds) and CreditNote rows by
+  /// lib/invoices/ledger.ts.
+  paid          BigInt        @default(0) @map("paidMinor")
+  credited      BigInt        @default(0) @map("creditedMinor")
+  status        InvoiceStatus @default(DRAFT)
+  issuedAt      DateTime
+  dueAt         DateTime?
+  paidAt        DateTime?
+  voidedAt      DateTime?
+  voidReason    String?
+  emailedAt     DateTime?
+  emailLog      Json?
+  notes         String?
+  currency      String        @default("IDR")
+
+  userId         String
+  user           User          @relation(fields: [userId], references: [id])
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  clientId       String?
+  client_rel     Client?       @relation(fields: [clientId], references: [id])
+
+  /// The schedule and the occurrence date it was made for.
+  recurringId String?
+  recurring   RecurringInvoice? @relation(fields: [recurringId], references: [id], onDelete: SetNull)
+  recurringOn String?
+  /// Waiting to be emailed by the cron job; cleared once sent or given up.
+  sendPending Boolean           @default(false)
+
+  /// The accepted quote this invoice was made from. A quote is invoiced once.
+  quoteId String? @unique
+  quote   Quote?  @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments            Payment[]
+  paymentAttempts     PaymentAttempt[]
+  reminderOccurrences InvoiceReminderOccurrence[]
+  creditNotes         CreditNote[]
+  events              InvoiceEvent[]
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyItems    Json @default("[]") @map("items") @ignore
+  legacySubtotal Int  @default(0) @map("subtotal") @ignore
+  legacyTax      Int  @default(0) @map("tax") @ignore
+  legacyTotal    Int  @default(0) @map("total") @ignore
+
+  @@unique([organizationId, number], map: "invoice_organization_number")
+  @@unique([recurringId, recurringOn], map: "invoice_recurring_occurrence")
+  @@index([organizationId, createdAt])
+  @@index([clientId])
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, issuedAt])
+  @@index([organizationId, dueAt])
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  UNPAID
+  OVERDUE
+  VOID
+}
+
+enum RecurringStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+/// A schedule that creates invoices (lib/recurring). Dates are calendar dates
+/// ("YYYY-MM-DD") in the workspace's time zone.
+model RecurringInvoice {
+  id             String  @id @default(cuid())
+  organizationId String
+  userId         String
+  clientId       String?
+  client         String
+  items          Json
+  subtotal       BigInt  @map("subtotalMinor")
+  tax            BigInt  @map("taxMinor")
+  total          BigInt  @map("totalMinor")
+  taxInclusive   Boolean @default(false)
+  taxes          Json    @default("[]")
+  discountType   String?
+  discountValue  BigInt?
+  discount       BigInt  @default(0) @map("discountMinor")
+  currency       String
+  notes          String?
+
+  /// WEEK, MONTH or YEAR, every `interval` of them, counted from `startOn`.
+  unit      String
+  interval  Int
+  startOn   String
+  endOn     String?
+  dueInDays Int?
+  autoSend  Boolean         @default(false)
+  status    RecurringStatus @default(ACTIVE)
+  /// Occurrences already created or skipped; the next one is number `position`.
+  position  Int             @default(0)
+  nextOn    String?
+  lastError String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+  client_rel   Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  invoices     Invoice[]
+
+  @@index([status, nextOn])
+  @@index([organizationId, createdAt])
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+}
+
+/// An offer the client answers through a signed link (lib/quotes). Dates are
+/// calendar dates in the workspace's time zone; a sent quote past `validUntil`
+/// is expired.
+model Quote {
+  id             String  @id @default(cuid())
+  organizationId String
+  userId         String
+  clientId       String?
+  number         String
+  client         String
+  items          Json
+  subtotal       BigInt  @map("subtotalMinor")
+  tax            BigInt  @map("taxMinor")
+  total          BigInt  @map("totalMinor")
+  taxInclusive   Boolean @default(false)
+  taxes          Json    @default("[]")
+  discountType   String?
+  discountValue  BigInt?
+  discount       BigInt  @default(0) @map("discountMinor")
+  currency       String
+  notes          String?
+
+  status        QuoteStatus @default(DRAFT)
+  issuedOn      String
+  validUntil    String?
+  /// Counts content changes, so a client can only accept what they have read.
+  revision      Int         @default(1)
+  sentAt        DateTime?
+  sentTo        String?
+  decidedAt     DateTime?
+  /// The name the client gave, or null when a member recorded the answer.
+  decidedBy     String?
+  declineReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+  client_rel   Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  invoice      Invoice?
+
+  @@unique([organizationId, number])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@index([clientId])
+}
+
+/// Reduces what is owed on an issued invoice without changing the invoice.
+model CreditNote {
+  id             String   @id @default(cuid())
+  organizationId String?
+  invoiceId      String
+  number         String
+  currency       String
+  amount         BigInt   @map("amountMinor")
+  tax            BigInt   @map("taxMinor")
+  /// The credited part of each invoice tax: [{ name, rateBps, base, amount }].
+  taxes          Json     @default("[]")
+  reason         String
+  issuedAt       DateTime
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, number], map: "credit_note_organization_number")
+  @@index([invoiceId])
+  @@index([organizationId, issuedAt])
+}
+
+/// What happened to an invoice, written in the transaction that did it. The
+/// audit log is separate: it is best effort and expires.
+model InvoiceEvent {
+  id        String   @id @default(cuid())
+  invoiceId String
+  type      String
+  /// Null for the system: webhooks, cron, the client.
+  actorId   String?
+  data      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId, createdAt])
+}
+
+model OptimizationLog {
+  id             String             @id @default(cuid())
+  route          String
+  change         String
+  impact         String
+  confidence     Float              @default(0.7)
+  status         OptimizationStatus @default(PENDING)
+  actor          String             @default("system")
+  notes          String?
+  rollback       Boolean            @default(false)
+  deltaImpact    Float              @default(0)
+  evalConfidence Float              @default(0.7)
+  policyStatus   PolicyStatus       @default(ALLOWED)
+  policyReason   String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  explanations ExplanationLog[]
+}
+
+enum OptimizationStatus {
+  PENDING
+  APPLIED
+  REJECTED
+}
+
+model ExplanationLog {
+  id               String       @id @default(cuid())
+  recommendationId String
+  route            String
+  why              String
+  context          String?
+  dataBasis        Json
+  confidence       Float
+  policyStatus     PolicyStatus @default(ALLOWED)
+  trustScore       Float        @default(0)
+  actor            String       @default("system")
+  createdAt        DateTime     @default(now())
+  metadata         Json?
+
+  recommendation OptimizationLog @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+}
+
+enum PolicyStatus {
+  ALLOWED
+  REVIEW
+  BLOCKED
+}
+
+model LearningProfile {
+  route             String    @id
+  successRate       Float     @default(0)
+  avgImpact         Float     @default(0)
+  confidenceWeight  Float     @default(0.7)
+  totalEvaluations  Int       @default(0)
+  lastLcpP95        Float     @default(0)
+  lastInpP95        Float     @default(0)
+  lastApiLatencyP95 Float     @default(0)
+  lastErrorRate     Float     @default(0)
+  lastEval          DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model AgentEventLog {
+  id               String   @id @default(cuid())
+  traceId          String
+  eventType        String
+  sourceAgent      String
+  targetAgent      String?
+  priority         Int
+  summary          String
+  payload          Json
+  recommendationId String?
+  createdAt        DateTime @default(now())
+
+  @@index([traceId])
+  @@index([recommendationId])
+}
+
+model AgentPriority {
+  id         String   @id @default(cuid())
+  agent      String
+  weight     Float
+  confidence Float    @default(0.5)
+  rationale  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([agent])
+  @@index([agent])
+}
+
+model RecoveryLog {
+  id               String   @id @default(cuid())
+  agent            String
+  action           String
+  reason           String?
+  traceId          String?
+  trustScoreBefore Float?
+  trustScoreAfter  Float?
+  metadata         Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([agent])
+  @@index([createdAt])
+}
+
+model FederationMetrics {
+  id                   String   @id @default(cuid())
+  cycleId              String
+  tenantId             String
+  participants         Int
+  averageTrust         Float
+  medianTrust          Float
+  trustStdDeviation    Float
+  highestTenant        String?
+  highestTrust         Float?
+  lowestTenant         String?
+  lowestTrust          Float?
+  averageLatencyMs     Float?
+  aggregatedPriorities Json
+  summary              String?
+  networkHealth        String   @default("healthy")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@unique([cycleId, tenantId])
+}
+
+/// One row per inbound federation event that passed signature verification
+/// and the freshness window. signatureHash (SHA-256 of the signature) is the
+/// replay key: the signature covers type/tenantId/timestamp/payload but not
+/// `id`, so a replay with a fresh id still collides here.
+model FederationInboundEvent {
+  id                 String   @id @default(cuid())
+  eventId            String
+  tenantId           String
+  type               String
+  signatureAlgorithm String
+  signatureHash      String   @unique
+  eventTimestamp     DateTime
+  receivedAt         DateTime @default(now())
+  accepted           Boolean
+
+  @@index([eventId])
+  @@index([tenantId, receivedAt])
+  @@index([receivedAt])
+}
+
+enum ExperimentAxis {
+  HOOK
+  CAPTION
+  CTA
+  SCHEDULE
+}
+
+enum ExperimentStatus {
+  running
+  paused
+  stopped
+  completed
+}
+
+enum AutoActionType {
+  AUTOPUBLISH
+  SCHEDULE_UPDATE
+  AUTO_REVERT
+  AUTO_CTA_TUNE
+}
+
+enum AutoActionStatus {
+  applied
+  reverted
+  failed
+}
+
+model ContentExperiment {
+  id              Int              @id @default(autoincrement())
+  organizationId  String?
+  contentId       Int
+  axis            ExperimentAxis
+  status          ExperimentStatus @default(running)
+  startAt         DateTime         @default(now())
+  endAt           DateTime?
+  winnerVariantId Int?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  variants      ContentVariant[]
+  winnerVariant ContentVariant?  @relation("ExperimentWinner", fields: [winnerVariantId], references: [id])
+  autoActions   AiAutoAction[]   @relation("ExperimentAutoActions")
+
+  @@index([organizationId, contentId, axis])
+}
+
+model ContentVariant {
+  id            Int      @id @default(autoincrement())
+  experimentId  Int
+  variantKey    String
+  payload       Json
+  aiExplanation String?
+  confidence    Float?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  experiment     ContentExperiment   @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  metrics        VariantMetric[]
+  autoActions    AiAutoAction[]      @relation("VariantAutoActions")
+  wonExperiments ContentExperiment[] @relation("ExperimentWinner")
+
+  @@unique([experimentId, variantKey])
+  @@index([experimentId])
+}
+
+model VariantMetric {
+  id          Int      @id @default(autoincrement())
+  variantId   Int
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+  conversions Int      @default(0)
+  dwellMs     Int      @default(0)
+  ctr         Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  variant ContentVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId])
+}
+
+model AiAutoAction {
+  id             Int              @id @default(autoincrement())
+  organizationId String?
+  actionType     AutoActionType
+  contentId      Int?
+  experimentId   Int?
+  variantId      Int?
+  reason         String?
+  confidence     Float?
+  status         AutoActionStatus @default(applied)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  experiment ContentExperiment? @relation("ExperimentAutoActions", fields: [experimentId], references: [id])
+  variant    ContentVariant?    @relation("VariantAutoActions", fields: [variantId], references: [id])
+
+  @@index([organizationId, actionType, createdAt])
+}
+
+model GlobalContentSignal {
+  id             Int            @id @default(autoincrement())
+  organizationId String?
+  axis           ExperimentAxis
+  window         String
+  signal         Json
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([organizationId, axis, window], map: "organizationId_axis_window")
+  @@index([organizationId, axis, window])
+}
+
+model Payment {
+  id               String   @id @default(cuid())
+  invoiceId        String
+  attemptId        String?
+  paidAmount       BigInt   @map("paidAmountMinor")
+  refundedAmount   BigInt   @default(0) @map("refundedAmountMinor")
+  paidCurrency     String   @default("IDR")
+  paidAt           DateTime
+  method           String?
+  note             String?
+  gatewayProvider  String?
+  gatewayPaymentId String?
+  gatewayStatus    String?
+  gatewayMetadata  Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  invoice  Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  attempt  PaymentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  receipts Receipt[]
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyPaidAmount     Int @default(0) @map("paidAmount") @ignore
+  legacyRefundedAmount Int @default(0) @map("refundedAmount") @ignore
+
+  @@unique([gatewayProvider, gatewayPaymentId], map: "payment_gateway_provider_external_id")
+  @@index([invoiceId])
+  @@index([attemptId])
+}
+
+enum PaymentAttemptStatus {
+  PENDING
+  AUTHORIZED
+  SETTLED
+  EXPIRED
+  CANCELLED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentEventType {
+  PENDING
+  AUTHORIZED
+  SETTLED
+  EXPIRED
+  CANCELLED
+  FAILED
+  REFUNDED
+}
+
+model PaymentAttempt {
+  id                String               @id @default(cuid())
+  invoiceId         String
+  provider          String
+  idempotencyKey    String
+  providerOrderId   String?
+  providerSessionId String?
+  providerPaymentId String?
+  providerToken     String?
+  checkoutUrl       String?
+  amount            BigInt               @map("amountMinor")
+  currency          String
+  status            PaymentAttemptStatus @default(PENDING)
+  expiresAt         DateTime?
+  metadata          Json?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  invoice  Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  events   PaymentEvent[]
+  payments Payment[]
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyAmount Int @default(0) @map("amount") @ignore
+
+  @@unique([provider, idempotencyKey], map: "payment_attempt_provider_idempotency_key")
+  @@unique([provider, providerOrderId], map: "payment_attempt_provider_order_id")
+  @@index([invoiceId, provider, status])
+  @@index([provider, providerSessionId])
+}
+
+model PaymentEvent {
+  id              String               @id @default(cuid())
+  attemptId       String
+  provider        String
+  providerEventId String
+  eventType       PaymentEventType
+  status          PaymentAttemptStatus
+  amount          BigInt?              @map("amountMinor")
+  currency        String?
+  payload         Json?
+  createdAt       DateTime             @default(now())
+
+  attempt PaymentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyAmount Int? @map("amount") @ignore
+
+  @@unique([provider, providerEventId], map: "payment_event_provider_event_id")
+  @@index([attemptId, createdAt])
+}
+
+enum ReceiptPosition {
+  bottom_left
+  bottom_right
+  center
+}
+
+model Receipt {
+  id                      String          @id @default(cuid())
+  paymentId               String
+  /// Workspace of the paid invoice; receipt numbers are unique within it.
+  organizationId          String?
+  receiptNo               String
+  verifyToken             String          @db.VarChar(64)
+  positionPreset          ReceiptPosition
+  stampCompanySealEnabled Boolean         @default(false)
+  stampPaidEnabled        Boolean         @default(true)
+  signatureEnabled        Boolean         @default(false)
+  createdAt               DateTime        @default(now())
+
+  payment Payment           @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  audits  ReceiptAuditLog[]
+
+  @@unique([organizationId, receiptNo], map: "receipt_organization_number")
+  @@index([paymentId])
+}
+
+model ReceiptAuditLog {
+  id        String   @id @default(cuid())
+  receiptId String
+  action    String
+  actor     String
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  receipt Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@index([receiptId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([action])
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model Client {
+  id             String   @id @default(cuid())
+  userId         String
+  organizationId String?
+  name           String
+  email          String?
+  phone          String?
+  address        String?
+  company        String?
+  taxId          String?
+  currency       String   @default("IDR")
+  notes          String?
+  /// Language of documents and emails for this client; null follows the workspace.
+  documentLocale String?
+  /// Part of every portal link; raising it ends the links that exist.
+  portalVersion  Int      @default(1)
+  /// "bounced" or "complained": automatic email stops until the address changes.
+  emailProblem   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization      Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  invoices          Invoice[]
+  recurringInvoices RecurringInvoice[]
+  quotes            Quote[]
+  invoiceTemplates  InvoiceTemplate[]
+  expenses          Expense[]
+
+  @@unique([organizationId, email], map: "client_organization_email")
+  @@index([userId])
+  @@index([organizationId])
+  @@index([organizationId, createdAt])
+}
+
+/// What expenses are grouped by. The first use of a workspace creates the
+/// defaults (lib/expenses/categories.ts).
+model ExpenseCategory {
+  id             String    @id @default(cuid())
+  organizationId String
+  /// Identifies a default category; the UI translates its name.
+  key            String?
+  /// Name of a category the workspace added.
+  name           String?
+  /// Hidden from the form; expenses that use it keep it.
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  expenses     Expense[]
+
+  @@unique([organizationId, key], map: "expense_category_organization_key")
+}
+
+/// Money the workspace spent.
+model Expense {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// A calendar date, as printed on the receipt.
+  spentOn        DateTime @db.Date
+  vendor         String
+  categoryId     String
+  clientId       String?
+  currency       String   @default("IDR")
+  /// What was paid, tax included.
+  amount         BigInt   @map("amountMinor")
+  /// The tax that is part of `amount`.
+  tax            BigInt   @default(0) @map("taxMinor")
+  note           String?
+  /// "manual" or "scan" (read from a receipt photo).
+  source         String   @default("manual")
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // NoAction is checked after the cascade, so deleting a workspace works.
+  category     ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  client       Client?         @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, spentOn])
+  @@index([categoryId])
+  @@index([clientId])
+}
+
+model InvoiceTemplate {
+  id             String        @id @default(cuid())
+  name           String
+  client         String
+  items          Json          @map("lineItems")
+  subtotal       BigInt        @map("subtotalMinor")
+  tax            BigInt        @map("taxMinor")
+  total          BigInt        @map("totalMinor")
+  /// Prices already include tax.
+  taxInclusive   Boolean       @default(false)
+  /// Charged taxes: [{ name, rateBps, base, amount }].
+  taxes          Json          @default("[]")
+  /// PERCENT (value in basis points) or AMOUNT (value in minor units).
+  discountType   String?
+  discountValue  BigInt?
+  discount       BigInt        @default(0) @map("discountMinor")
+  currency       String        @default("IDR")
+  notes          String?
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  clientId       String?
+  client_rel     Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyItems    Json @default("[]") @map("items") @ignore
+  legacySubtotal Int  @default(0) @map("subtotal") @ignore
+  legacyTax      Int  @default(0) @map("tax") @ignore
+  legacyTotal    Int  @default(0) @map("total") @ignore
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([clientId])
+}
+
+model FeatureFlag {
+  id            String   @id @default(cuid())
+  key           String   @unique
+  name          String
+  description   String?
+  enabled       Boolean  @default(true)
+  targetTenants Json?
+  targetUsers   Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([key])
+  @@index([enabled])
+}
+
+/// A named lease for scheduled jobs, so overlapping cron invocations skip
+/// instead of running twice. Claimed by setting claimedUntil in the future
+/// with a conditional update; released by clearing it.
+model CronLease {
+  name         String    @id
+  claimedUntil DateTime?
+  lastRunAt    DateTime?
+  updatedAt    DateTime  @updatedAt
+}
+
+/// Singleton row (id "singleton") holding the cron-driven autonomy loop schedule
+/// and the scaler state that used to live in process memory (ADR 016).
+/// Starts paused: a platform admin resumes it from DevTools.
+model AutonomyLoopState {
+  id              String    @id @default("singleton")
+  paused          Boolean   @default(true)
+  nextRunAt       DateTime?
+  lastRunAt       DateTime?
+  lastIntervalMs  Int?
+  lastConcurrency Int?
+  lastTelemetry   Json?
+  lastSummary     String?
+  lastResult      Json?
+  claimedUntil    DateTime?
+  updatedAt       DateTime  @updatedAt
+}
+
+model UptimeCheck {
+  id         String   @id @default(cuid())
+  url        String
+  name       String?
+  statusCode Int
+  latencyMs  Float
+  status     String   @default("UP")
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([url])
+  @@index([status])
+  @@index([createdAt])
+}

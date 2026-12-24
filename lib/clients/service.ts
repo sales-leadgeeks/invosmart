@@ -99,7 +99,7 @@ export const updateClient = async (
   db: Pick<DbTx, "client">,
   actor: InvoiceActor,
   id: string,
-  input: Omit<z.output<typeof ClientUpdateSchema>, "id">,
+  input: Partial<Omit<z.output<typeof ClientUpdateSchema>, "id">>,
 ) => {
   const existing = await findClient(db, actor, id);
   await assertEmailFree(db, actor, input.email, id);
@@ -114,7 +114,7 @@ export const updateClient = async (
 export const deleteClient = async (db: Pick<DbTx, "client" | "invoice">, actor: InvoiceActor, id: string): Promise<void> => {
   const client = await findClient(db, actor, id);
   if ((await db.invoice.count({ where: { clientId: id } })) > 0) {
-    throw new DomainError("CLIENT_HAS_INVOICES", "Cannot delete client with existing invoices.");
+    throw new DomainError("CLIENT_HAS_INVOICES", "Cannot delete client with existing invoices.", 409);
   }
   await db.client.delete({ where: { id } });
   audit(AuditAction.CLIENT_DELETE, actor, client);

@@ -1,19 +1,22 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { API_KEY_SCOPES, type ApiKeyScope } from "@/lib/api-scopes";
 import { db } from "@/lib/db";
 
-/** Scopes supported by the first public API release. */
-export const API_KEY_SCOPES = [
-  "invoices:read",
-  "invoices:write",
-  "clients:read",
-  "clients:write",
-] as const;
-
-export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
-
-/** New keys default to read-only access until the creator opts into writes. */
-export const DEFAULT_API_KEY_SCOPES = ["invoices:read", "clients:read"] as const;
+/** What managers may see of a key: everything except the digest of its secret. */
+export const apiKeyFields = {
+  id: true,
+  organizationId: true,
+  createdById: true,
+  name: true,
+  prefix: true,
+  scopes: true,
+  expiresAt: true,
+  revokedAt: true,
+  lastUsedAt: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 /**
  * The public portion of a token is deliberately short and non-secret. It is

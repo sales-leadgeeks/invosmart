@@ -90,7 +90,8 @@ test(
 
     const keep = await factory.createReminderRule(org, { name: "E2E WS-15 keep", offsetDays: 1, channels: ["EMAIL"], enabled: false });
     const rule = await factory.createReminderRule(org, { name: "E2E WS-15 rule", offsetDays: -3, channels: ["EMAIL"], enabled: true });
-    expect((await list()).map((r) => r.id)).toEqual([keep.id, rule.id]);
+    // In the order they are sent: before the due date first.
+    expect((await list()).map((r) => r.id)).toEqual([rule.id, keep.id]);
 
     const patched = await api.patch(`${base}/${rule.id}`, { data: { name: "E2E WS-15 renamed", offsetDays: -7, enabled: false } });
     expect(patched.status()).toBe(200);
