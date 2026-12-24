@@ -9,9 +9,8 @@
 // - snap.js comes from getSnapScriptUrl(NEXT_PUBLIC_MIDTRANS_CLIENT_KEY): the
 //   "SB-Mid" key selects https://app.sandbox.midtrans.com/snap/snap.js, which the
 //   `guards` fixture maps to the stub's fake /snap.js.
-// - The server Snap client (lib/payments/midtrans.ts) picks isProduction from
-//   NODE_ENV, which is "production" under `next start`, so the create call goes
-//   to the stub's /snap-production/v1 path despite the sandbox key (see PAY-01).
+// - The server Snap client (lib/payments/midtrans.ts) follows the prefix of its
+//   key in the same way, so the create call goes to the stub's /snap-sandbox/v1.
 // - Notification (app/api/payments/midtrans/notification/route.ts): signature
 //   sha512(order_id + status_code + gross_amount + server key) (403 when wrong),
 //   attempt looked up by order_id (404 unknown), amount and currency verified
@@ -52,11 +51,6 @@ test.describe("payments: Midtrans checkout", () => {
       tag: "@smoke",
       annotation: [
         ...covers("/app/invoices/[id]", "/api/payments/midtrans/create", "/api/payments/[attemptId]"),
-        {
-          type: "product-bug",
-          description:
-            "Snap environment mismatch: the browser loads the sandbox snap.js (SB-Mid client key) but the server calls the PRODUCTION Snap API because lib/payments/midtrans.ts sets isProduction from NODE_ENV (production under next start). The stub received /snap-production/v1/transactions with a sandbox (SB-) server key.",
-        },
       ],
     },
     async ({ persona, factory, api, stub, guards }) => {
@@ -87,12 +81,8 @@ test.describe("payments: Midtrans checkout", () => {
 
       await page.goto(`/app/invoices/${invoice.id}`);
       await expect(invoiceHeading(page, invoice.number)).toBeVisible();
-      await expect
-        .poll(() => page.evaluate(() => typeof (window as unknown as { snap?: { pay?: unknown } }).snap?.pay), {
-          message: "fake snap.js loaded through the guards mapping",
-        })
-        .toBe("function");
-      expect(guards.snapRequests).toEqual(["https://app.sandbox.midtrans.com/snap/snap.js"]);
+      // The popup script is only loaded for someone who wants to take a payment.
+      expect(guards.snapRequests).toEqual([]);
 
       const createResponse = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/payments/midtrans/create" && r.request().method() === "POST",
@@ -108,13 +98,13 @@ test.describe("payments: Midtrans checkout", () => {
       // snap.pay(token) ran with the stub's token and its onSuccess routed back.
       await expect(page).toHaveURL(new RegExp(`/app/invoices/${invoice.id}\\?payment=success$`));
       expect(await page.evaluate(() => (window as unknown as { __e2eSnapTokens: string[] }).__e2eSnapTokens)).toEqual([created.token]);
+      expect(guards.snapRequests).toEqual(["https://app.sandbox.midtrans.com/snap/snap.js"]);
 
       const calls = snapTransactionRequests(await stub.requests());
       expect(calls).toHaveLength(1);
       const [call] = calls;
-      // The plan expected /snap-sandbox (sandbox key). The app sends the actual
-      // path below; see the product-bug annotation.
-      expect(call.path).toBe("/snap-production/v1/transactions");
+      // A production build with a sandbox key calls the sandbox.
+      expect(call.path).toBe("/snap-sandbox/v1/transactions");
       expect(call.headers.authorization).toBe(`Basic ${Buffer.from(`${E2E_SECRETS.MIDTRANS_SERVER_KEY}:`).toString("base64")}`);
       const body = call.json as MidtransSnapBody;
       expect(body.transaction_details).toEqual({ order_id: created.orderId, gross_amount: invoice.total });

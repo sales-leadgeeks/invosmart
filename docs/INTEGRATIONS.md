@@ -143,8 +143,9 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - `app/api/payments/midtrans/notification/route.ts`
   - `lib/security/csp.ts`: Snap script and frame hosts
 - **Env**: `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`,
-  `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`. A client key starting with `SB-Mid`
-  selects the sandbox hosts; anything else selects production.
+  `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`. Keys starting with `SB-Mid` select the
+  sandbox, anything else production: the server key for the API, the client key
+  for the popup. Always take both from the same environment.
 - **Webhook**: `POST /api/payments/midtrans/notification`. Set it as the
   notification URL in the Midtrans dashboard. It is exempt from CSRF.
   - Verification: SHA-512 of `order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY`
