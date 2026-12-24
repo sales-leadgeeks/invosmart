@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildCacheKey, setCachedThemeSuggestion } from "@/lib/cache/theme-suggestions";
@@ -19,6 +20,12 @@ vi.mock("@/lib/ai", async (importOriginal) => ({
 }));
 
 vi.mock("@/lib/redis", () => ({ getRedis: () => ({ get: redisGetMock, set: redisSetMock, pipeline: () => { throw new Error("no counter"); } }) }));
+
+const suggest = (brandName = "Acme Studio") =>
+  new NextRequest("http://localhost/api/ai/theme-suggest", {
+    method: "POST",
+    body: JSON.stringify({ brandName, preferredMode: "dark" }),
+  });
 
 describe("POST /api/ai/theme-suggest", () => {
   beforeEach(() => {
@@ -51,14 +58,11 @@ describe("POST /api/ai/theme-suggest", () => {
       ],
     });
 
-    const request = new Request("http://localhost/api/ai/theme-suggest", {
-      method: "POST",
-      body: JSON.stringify({ brandName: "Acme Studio", preferredMode: "dark" }),
-    });
+    const request = suggest();
 
     redisGetMock.mockResolvedValueOnce(null);
 
-    const response = await POST(request);
+    const response = await POST(request, { params: Promise.resolve({}) });
 
     expect(response.status).toBe(200);
     const body = await response.json();
@@ -84,10 +88,7 @@ describe("POST /api/ai/theme-suggest", () => {
       description: "Diambil dari cache",
     });
 
-    const request = new Request("http://localhost/api/ai/theme-suggest", {
-      method: "POST",
-      body: JSON.stringify({ brandName: "Acme Studio", preferredMode: "dark" }),
-    });
+    const request = suggest();
 
     redisGetMock.mockResolvedValueOnce({
       primary: "#123456",
@@ -96,12 +97,28 @@ describe("POST /api/ai/theme-suggest", () => {
       description: "Diambil dari cache",
     });
 
-    const response = await POST(request);
+    const response = await POST(request, { params: Promise.resolve({}) });
     const body = await response.json();
 
     expect(response.status).toBe(200);
     expect(body.cached).toBe(true);
     expect(body.data).toMatchObject({ label: "Cached Theme" });
     expect(createMock).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["the provider fails", () => createMock.mockRejectedValueOnce(new Error("Gemini API error 403: key AIza-secret")), 502, "AI_UNAVAILABLE"],
+    ["the answer has no colours", () => createMock.mockResolvedValueOnce({ choices: [{ message: { content: "{}" } }] }), 422, "AI_ANSWER_INVALID"],
+    ["no key is set", () => (process.env.OPENAI_API_KEY = ""), 503, "AI_NOT_CONFIGURED"],
+  ])("answers with a stable code when %s, never with the provider's text", async (_case, arrange, status, code) => {
+    const { POST } = await import("@/app/api/ai/theme-suggest/route");
+    getServerSessionMock.mockResolvedValueOnce({ user: { id: "user-1" } });
+    arrange();
+
+    const response = await POST(suggest("Uncached Brand"), { params: Promise.resolve({}) });
+    const text = await response.text();
+
+    expect(response.status).toBe(status);
+    expect(JSON.parse(text).code).toBe(code);
+    expect(text).not.toMatch(/Gemini|AIza/);
   });
 });
