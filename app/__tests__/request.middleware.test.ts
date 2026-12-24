@@ -33,6 +33,16 @@ describe("request id", () => {
   });
 });
 
+describe("caching of API answers", () => {
+  it.each([
+    ["GET", "/api/invoices", "private, no-store"],
+    ["GET", "/api/openapi.json", null],
+    ["GET", "/app/invoices", null],
+  ])("%s %s: %s", async (method, path, expected) => {
+    expect((await run(path, {}, method)).headers.get("cache-control")).toBe(expected);
+  });
+});
+
 describe("matcher", () => {
   const pages = new RegExp(`^${config.matcher[2]}$`);
 

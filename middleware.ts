@@ -16,6 +16,8 @@ type ResponseCookies = {
   set: (name: string, value: string, options?: Record<string, unknown>) => void;
 };
 
+const PUBLIC_API_DESCRIPTION = "/api/openapi.json";
+
 /** Lets the request through with an id that the app logs and the caller sees. */
 const passThrough = (req: NextRequest): NextResponse => {
   const headers = new Headers(req.headers);
@@ -71,6 +73,12 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
   }
 
   const response = passThrough(req);
+
+  // Client and invoice data: no copy in the browser's disk cache or a proxy.
+  // Answers to other methods are never cached anyway.
+  if (method === "GET" && pathname.startsWith("/api/") && pathname !== PUBLIC_API_DESCRIPTION) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
 
   // Ensure CSRF cookie is set on outgoing responses when missing
   const responseCookies = (response as unknown as { cookies: ResponseCookies }).cookies;
