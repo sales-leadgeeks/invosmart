@@ -4,7 +4,8 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Db } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
 import type { InvoiceActor } from "@/lib/invoices/service";
-import { CurrencySchema, LocaleUpdateSchema, TaxRefSchema } from "@/lib/schemas";
+import { PublicUrlSchema } from "@/lib/net/safe-request";
+import { CurrencySchema, HexColorSchema, LocaleUpdateSchema, TaxRefSchema } from "@/lib/schemas";
 
 const isTimeZone = (value: string): boolean => {
   try {
@@ -34,6 +35,9 @@ export const WorkspaceSettingsSchema = z
     taxId: optionalText(40),
     email: z.string().trim().toLowerCase().email().nullable(),
     phone: optionalText(40),
+    logoUrl: PublicUrlSchema.nullable(),
+    primaryColor: HexColorSchema,
+    fontFamily: z.enum(["sans", "serif", "mono"]),
   })
   .partial()
   .strict();
@@ -58,6 +62,9 @@ const settingsSelect = {
   taxId: true,
   email: true,
   phone: true,
+  logoUrl: true,
+  primaryColor: true,
+  fontFamily: true,
   taxRates: {
     where: { archivedAt: null },
     orderBy: { createdAt: "asc" },

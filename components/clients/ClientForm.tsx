@@ -101,8 +101,8 @@ export function ClientForm({ initial }: { initial: ClientFormInitial }) {
             </SelectField>
             <SelectField label={t("clients.form.language")} hint={t("clients.form.languageHint")} {...bind("documentLocale")}>
               <option value="">{t("clients.form.languageDefault")}</option>
-              <option value="id">Bahasa Indonesia</option>
-              <option value="en">English</option>
+              <option value="id">{t("settings.language.id")}</option>
+              <option value="en">{t("settings.language.en")}</option>
             </SelectField>
             <TextField label={t("clients.form.taxId")} optionalLabel={optional} maxLength={40} autoComplete="off" {...bind("taxId")} />
             <TextAreaField className="sm:col-span-2" label={t("clients.form.address")} optionalLabel={optional} maxLength={500} rows={3} {...bind("address")} />

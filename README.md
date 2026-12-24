@@ -171,7 +171,7 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | **AI / optimizer** | `/api/ai/*`, `/api/ai-optimizer/*`, `/api/opt/*`, `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
 | **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*`, `/api/dev/perf/summary` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |
 | **Reminders & notifications** | `/api/reminders/*` (deliveries, retry), `/api/notifications/*` (own list, unread count, preferences) | [docs/runbooks/reminder-delivery.md](./docs/runbooks/reminder-delivery.md) |
-| **User settings** | `/api/user/{locale,theme,branding}` | |
+| **User settings** | `/api/user/{locale,theme}` | |
 | **Cron** | `/api/cron/{uptime,reminders,reminder-delivery,recurring-invoices,autonomy}` (Vercel Cron, every 5 min; `/api/cron/webhooks` every minute; `CRON_SECRET`; the autonomy loop ships paused), `/api/cron/retention` (daily 03:00 UTC data-retention purge, gated by `RETENTION_ENABLED`) | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) |
 | **Webhooks** | `/api/payments/stripe/webhook`, `/api/payments/midtrans/notification`, `/api/webhooks/resend`, `/api/webhooks/whatsapp` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |
 | **Health** | `/api/health/live` (shallow), `/api/health/ready` (adds a database ping); `/api/health` and `/api/health?db=1` answer the same (the latter is the uptime cron's default probe) | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) |

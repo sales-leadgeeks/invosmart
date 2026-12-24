@@ -44,41 +44,22 @@
   },
   "nav": {
     "dashboard": "Dashboard",
-    "dashboardDesc": "Performance overview & activity",
     "clients": "Clients",
-    "clientsDesc": "Manage your customers",
-    "manualInvoice": "Manual Invoice",
-    "manualInvoiceDesc": "Create professional invoices manually",
     "aiGenerator": "AI Generator",
-    "aiGeneratorDesc": "Use AI to generate invoice drafts",
     "profile": "Account",
-    "profileDesc": "Manage account identity and security",
     "theme": "Theme",
-    "themeDesc": "Personalize application colors",
     "branding": "Branding",
-    "brandingDesc": "Your brand colors, logo, and fonts",
-    "performance": "Performance",
-    "performanceDesc": "Configure adaptive AI prefetching",
     "language": "Language",
-    "languageDesc": "Select application display language",
     "mainNavigation": "Main navigation",
     "aiInsights": "AI Insights",
-    "aiInsightsDesc": "Automatic financial insights from AI",
     "receipts": "Receipts",
-    "receiptsDesc": "Create and verify receipts",
     "help": "Help",
-    "activeAccount": "Active account",
-    "expandSidebar": "Expand sidebar",
-    "collapseSidebar": "Collapse sidebar",
-    "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
     "templates": "Invoice Templates",
-    "templatesDesc": "Manage and use recurring invoice templates",
     "sectionWork": "Work",
     "sectionReports": "Reports",
     "sectionSettings": "Settings",
     "newInvoice": "New invoice",
-    "newInvoiceShort": "New",
     "workspaceSettings": "Workspace",
     "team": "Team",
     "api": "API keys",
@@ -101,16 +82,13 @@
   },
   "settings": {
     "language": {
-      "title": "Language Settings",
-      "subtitle": "Interface Language",
-      "description": "Choose your preferred display language for the application. Your choice will be saved to your account.",
+      "description": "The language of the app for you. Documents and emails to clients have their own setting.",
       "en": "English",
-      "id": "Indonesian (Bahasa Indonesia)",
-      "savedSuccess": "Language preference updated successfully.",
-      "savedError": "Failed to update language preference.",
-      "saveButton": "Save Preference",
-      "activeLanguage": "Active Language",
-      "categoryLabel": "Language Settings"
+      "id": "Indonesian",
+      "legend": "Language",
+      "save": "Save language",
+      "saved": "Language saved",
+      "notSaved": "This device uses the new language, but it could not be saved to your account. Try again."
     }
   },
   "invoices": {
@@ -123,23 +101,16 @@
       "void": "Void"
     },
     "title": "Invoices",
-    "invoiceNumber": "Invoice #",
-    "client": "Client",
     "total": "Total",
     "subtotal": "Subtotal",
-    "tax": "Tax",
-    "date": "Date",
     "dueDate": "Due Date",
     "notes": "Notes",
-    "items": "Items",
     "actions": {
       "more": "More actions",
       "takePayment": "Take payment",
       "sendEmail": "Send by email",
       "markSent": "Mark as sent",
       "markSentDescription": "Use this when you delivered the invoice yourself. No email is sent.",
-      "markPaid": "Mark as paid",
-      "markPaidDescription": "Use this when you received the money outside InvoSmart. No payment is charged.",
       "statusUpdated": "Status updated",
       "downloadPdf": "Open PDF",
       "saveTemplate": "Save as template",
@@ -192,7 +163,6 @@
     "paid": "Paid",
     "credited": "Credited",
     "balanceDue": "Balance due",
-    "overpaid": "Overpaid",
     "payments": "Payments",
     "creditNotes": "Credit notes",
     "creditNoteNumber": "Credit note",
@@ -1549,7 +1519,6 @@
     "hidePassword": "Hide password",
     "backToSignIn": "Back to sign in",
     "switchLanguage": "Bahasa Indonesia",
-    "loading": "Loading…",
     "validation": {
       "name": "Enter a name of at least 2 characters",
       "email": "Enter a valid email address",
@@ -1747,5 +1716,48 @@
       "button": "Reset the password",
       "notYou": "If this was you, there is nothing to do. If not, reset the password now and turn two-factor on again."
     }
+  },
+  "theme": {
+    "description": "How InvoSmart looks for you. Clients see your branding, not this.",
+    "mode": "Mode",
+    "modes": {
+      "dark": "Dark",
+      "light": "Light"
+    },
+    "presets": "Colors",
+    "colors": {
+      "indigo": "Indigo",
+      "ocean": "Ocean",
+      "emerald": "Emerald",
+      "violet": "Violet",
+      "amber": "Amber",
+      "rose": "Rose"
+    },
+    "color": "Main color",
+    "colorCode": "Color code",
+    "colorHint": "Six digits, for example #1e3a8a.",
+    "colorInvalid": "Enter a color code such as #1e3a8a.",
+    "suggest": "Suggest a color with AI",
+    "save": "Save theme",
+    "saveHint": "This device already shows your changes. Save them to see them wherever you log in.",
+    "saved": "Theme saved"
+  },
+  "branding": {
+    "description": "How invoices, quotes and receipts from {name} look.",
+    "logo": "Logo address",
+    "logoHint": "A link to a PNG or JPEG image, up to 2 MB.",
+    "logoInvalid": "Enter a public address that starts with https://.",
+    "color": "Main color",
+    "useThemeColor": "Use my theme color",
+    "font": "Document font",
+    "fonts": {
+      "sans": "Sans serif (Helvetica)",
+      "serif": "Serif (Times)",
+      "mono": "Monospace (Courier)"
+    },
+    "save": "Save branding",
+    "saved": "Branding saved",
+    "preview": "Preview",
+    "previewHint": "The top of a document. Existing documents use the new branding too."
   }
 }

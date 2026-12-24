@@ -25,7 +25,7 @@ const render = (initialTheme?: ThemeShape) =>
 const signIn = (id: string) =>
   vi.mocked(useSession).mockReturnValue({ data: { user: { id }, expires: "" }, status: "authenticated", update: vi.fn() });
 
-const light: ThemeShape = { primary: "#0f766e", accent: "#f59e0b", mode: "light" };
+const light: ThemeShape = { primary: "#0f766e", mode: "light" };
 
 describe("ThemeContext", () => {
   beforeEach(() => {
@@ -42,10 +42,10 @@ describe("ThemeContext", () => {
   it("applies new colors and remembers them in the cookie the server reads", () => {
     const { result } = render();
 
-    act(() => void result.current.updateTheme({ primary: "#123456", accent: "#654321" }));
+    act(() => result.current.updateTheme({ primary: "#123456" }));
 
-    expect(result.current).toMatchObject({ primary: "#123456", accent: "#654321" });
-    expect(themeCookie()).toEqual({ primary: "#123456", accent: "#654321", mode: "dark" });
+    expect(result.current).toMatchObject({ primary: "#123456" });
+    expect(themeCookie()).toEqual({ primary: "#123456", mode: "dark" });
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.style.getPropertyValue("--color-primary")).not.toBe("");
   });
@@ -53,7 +53,7 @@ describe("ThemeContext", () => {
   it("switches to the light mode", () => {
     const { result } = render();
 
-    act(() => void result.current.updateTheme({ mode: "light" }));
+    act(() => result.current.updateTheme({ mode: "light" }));
 
     expect(result.current.mode).toBe("light");
     expect(document.documentElement.dataset.theme).toBe("light");

@@ -88,7 +88,7 @@ describe("i18n Framework (lib/i18n/)", () => {
     it("translates English keys correctly", () => {
       expect(getTranslation("en", "common.save")).toBe("Save");
       expect(getTranslation("en", "common.cancel")).toBe("Cancel");
-      expect(getTranslation("en", "settings.language.title")).toBe("Language Settings");
+      expect(getTranslation("en", "settings.language.save")).toBe("Save language");
       expect(getTranslation("en", "invoices.status.paid")).toBe("Paid");
       expect(getTranslation("en", "invoices.status.unpaid")).toBe("Unpaid");
       expect(getTranslation("en", "invoices.status.draft")).toBe("Draft");
@@ -101,7 +101,7 @@ describe("i18n Framework (lib/i18n/)", () => {
     it("translates Indonesian keys correctly", () => {
       expect(getTranslation("id", "common.save")).toBe("Simpan");
       expect(getTranslation("id", "common.cancel")).toBe("Batal");
-      expect(getTranslation("id", "settings.language.title")).toBe("Pengaturan Bahasa");
+      expect(getTranslation("id", "settings.language.save")).toBe("Simpan bahasa");
       expect(getTranslation("id", "invoices.status.paid")).toBe("Lunas");
       expect(getTranslation("id", "invoices.status.unpaid")).toBe("Belum Lunas");
       expect(getTranslation("id", "invoices.status.draft")).toBe("Draf");

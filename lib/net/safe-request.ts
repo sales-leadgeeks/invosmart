@@ -3,6 +3,8 @@ import http from "node:http";
 import https from "node:https";
 import { isIP } from "node:net";
 
+import { z } from "zod";
+
 import { E2E_PROVIDER_BASE_URL_ENV, parseE2eProviderBaseUrl } from "@/lib/payments/e2e-provider-base";
 
 import { isPublicAddress } from "./public-address";
@@ -44,6 +46,19 @@ export const parsePublicUrl = (value: string): URL => {
   }
   return url;
 };
+
+/** `parsePublicUrl` for input that is stored. */
+export const PublicUrlSchema = z
+  .string()
+  .trim()
+  .max(2_000)
+  .superRefine((value, context) => {
+    try {
+      parsePublicUrl(value);
+    } catch (error) {
+      context.addIssue({ code: "custom", message: error instanceof UnsafeUrlError ? error.message : "The URL is not valid" });
+    }
+  });
 
 type SocketLookup = NonNullable<https.RequestOptions["lookup"]>;
 

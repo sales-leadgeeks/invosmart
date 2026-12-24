@@ -9,11 +9,9 @@ const config: Config = {
       colors: {
         // Brand
         primary: channels("primary"),
-        accent: channels("accent"),
         "primary-fill": channels("primary-fill"),
         "on-primary": channels("on-primary"),
         "primary-ink": channels("primary-ink"),
-        "accent-ink": channels("accent-ink"),
         // Neutrals
         bg: channels("bg"),
         surface: channels("surface"),

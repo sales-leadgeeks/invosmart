@@ -1,107 +1,70 @@
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildCacheKey, setCachedThemeSuggestion } from "@/lib/cache/theme-suggestions";
+import { POST } from "@/app/api/ai/theme-suggest/route";
 
-const getServerSessionMock = vi.fn();
-const createMock = vi.fn();
-const redisGetMock = vi.fn();
-const redisSetMock = vi.fn();
+const mocks = vi.hoisted(() => ({ session: vi.fn(), create: vi.fn() }));
 
-vi.mock("next-auth", () => ({
-  getServerSession: (...args: unknown[]) => getServerSessionMock(...args),
-}));
-
+vi.mock("next-auth", () => ({ getServerSession: mocks.session }));
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
-
+vi.mock("@/lib/workspaces", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/workspaces")>()),
+  resolveWorkspaceContextForRequest: async () => ({ userId: "user-1", organizationId: "org-1", role: "MEMBER", membership: null }),
+}));
+vi.mock("@/lib/workspace-settings", () => ({
+  getWorkspaceSettings: async () => ({ name: "Kopi Tiga" }),
+  requireOrganization: ({ organizationId }: { organizationId: string }) => organizationId,
+}));
 vi.mock("@/lib/ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai")>()),
-  createClient: () => ({ chat: { completions: { create: createMock } } }),
+  createClient: () => ({ chat: { completions: { create: mocks.create } } }),
 }));
 
-vi.mock("@/lib/redis", () => ({ getRedis: () => ({ get: redisGetMock, set: redisSetMock, pipeline: () => { throw new Error("no counter"); } }) }));
+const suggest = (body: unknown, locale = "id") =>
+  POST(
+    new NextRequest("http://localhost/api/ai/theme-suggest", {
+      method: "POST",
+      headers: { "accept-language": locale },
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({}) },
+  );
+
+const answer = (content: string) => mocks.create.mockResolvedValueOnce({ choices: [{ message: { content } }] });
 
 describe("POST /api/ai/theme-suggest", () => {
   beforeEach(() => {
-    getServerSessionMock.mockReset();
-    createMock.mockReset();
-    redisGetMock.mockReset();
-    redisSetMock.mockReset();
-    redisGetMock.mockResolvedValue(null);
-    process.env.OPENAI_API_KEY = "test-key";
-    process.env.GEMINI_API_KEY = "";
+    vi.stubEnv("OPENAI_API_KEY", "test-key");
+    mocks.create.mockReset();
+    mocks.session.mockResolvedValue({ user: { id: "user-1" } });
   });
 
-  it("menghasilkan rekomendasi tema ketika respons AI valid", async () => {
-    const { POST } = await import("@/app/api/ai/theme-suggest/route");
+  it("suggests one color for the active workspace, in the reader's language", async () => {
+    answer('```json\n{"primary":"#5E81AC","label":"Biru teduh","description":"Tenang dan mudah dibaca."}\n```');
 
-    getServerSessionMock.mockResolvedValueOnce({ user: { id: "user-1" } });
-
-    createMock.mockResolvedValueOnce({
-      choices: [
-        {
-          message: {
-            content: JSON.stringify({
-              primary: "#5E81AC",
-              accent: "#88C0D0",
-              label: "Nordic Calm",
-              description: "Palet lembut dengan nuansa Nordik yang profesional.",
-            }),
-          },
-        },
-      ],
-    });
-
-    const request = new Request("http://localhost/api/ai/theme-suggest", {
-      method: "POST",
-      body: JSON.stringify({ brandName: "Acme Studio", preferredMode: "dark" }),
-    });
-
-    redisGetMock.mockResolvedValueOnce(null);
-
-    const response = await POST(request);
+    const response = await suggest({ mode: "dark" });
 
     expect(response.status).toBe(200);
-    const body = await response.json();
-
-    expect(body.data).toMatchObject({
-      primary: "#5e81ac",
-      accent: "#88c0d0",
-      label: "Nordic Calm",
-    });
-    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(await response.json()).toEqual({ data: { primary: "#5e81ac", label: "Biru teduh", description: "Tenang dan mudah dibaca." } });
+    const [{ messages }] = mocks.create.mock.calls[0];
+    expect(messages[0].content).toContain("in Indonesian");
+    expect(messages[1].content).toContain("Kopi Tiga");
   });
 
-  it("menggunakan cache ketika tersedia", async () => {
-    const { POST } = await import("@/app/api/ai/theme-suggest/route");
+  it("explains an answer it cannot use", async () => {
+    answer('{"primary":"blue","label":"Blue","description":"A color."}');
+    const response = await suggest({ mode: "light" });
+    expect(response.status).toBe(422);
+    expect((await response.json()).code).toBe("AI_ANSWER_INVALID");
+  });
 
-    getServerSessionMock.mockResolvedValueOnce({ user: { id: "user-1" } });
-
-    const cacheKey = buildCacheKey("Acme Studio", "dark", undefined);
-    await setCachedThemeSuggestion(cacheKey, {
-      primary: "#123456",
-      accent: "#654321",
-      label: "Cached Theme",
-      description: "Diambil dari cache",
-    });
-
-    const request = new Request("http://localhost/api/ai/theme-suggest", {
-      method: "POST",
-      body: JSON.stringify({ brandName: "Acme Studio", preferredMode: "dark" }),
-    });
-
-    redisGetMock.mockResolvedValueOnce({
-      primary: "#123456",
-      accent: "#654321",
-      label: "Cached Theme",
-      description: "Diambil dari cache",
-    });
-
-    const response = await POST(request);
-    const body = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(body.cached).toBe(true);
-    expect(body.data).toMatchObject({ label: "Cached Theme" });
-    expect(createMock).not.toHaveBeenCalled();
+  it("says so when AI is not configured, and asks for a session and a valid mode", async () => {
+    expect((await suggest({ mode: "sepia" })).status).toBe(400);
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("GEMINI_API_KEY", "");
+    expect((await suggest({ mode: "dark" })).status).toBe(503);
+    mocks.session.mockResolvedValue(null);
+    expect((await suggest({ mode: "dark" })).status).toBe(401);
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 });

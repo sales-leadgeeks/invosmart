@@ -332,14 +332,14 @@ test.describe("invoices: detail, status, delete", () => {
 
   test(
     "INV-07 with branding saved, the PDF still downloads with non-empty bytes",
-    { annotation: covers("/api/user/branding", "/api/invoices/[id]/pdf") },
+    { annotation: covers("/api/workspaces/[id]", "/api/invoices/[id]/pdf") },
     async ({ isolatedUser }) => {
       test.slow();
-      const { api, factory } = isolatedUser;
+      const { api, factory, user } = isolatedUser;
       const invoice = await factory.createInvoice({ status: "SENT" });
 
       const branding = { primaryColor: "#1E3A8A", fontFamily: "serif" };
-      const saved = await api.put("/api/user/branding", { data: branding });
+      const saved = await api.patch(`/api/workspaces/${user.workspace.organizationId}`, { data: branding });
       expect(saved.status()).toBe(200);
       // The route lower-cases the colour.
       expect((await saved.json()).data).toMatchObject({ primaryColor: "#1e3a8a", fontFamily: "serif" });

@@ -1,12 +1,12 @@
 /**
- * Theme colors. A person picks two brand colors and a mode; everything that has
- * to stay readable is derived here, so any choice keeps WCAG AA contrast.
+ * Theme colors. A person picks a brand color and a mode; everything that has to
+ * stay readable is derived here, so any choice keeps WCAG AA contrast.
  * Pure: the server renders the variables on <html>, the client updates them.
  */
 export type ThemeMode = "light" | "dark";
-export type ThemeShape = { primary: string; accent: string; mode: ThemeMode };
+export type ThemeShape = { primary: string; mode: ThemeMode };
 
-export const DEFAULT_THEME: ThemeShape = { primary: "#6366f1", accent: "#22d3ee", mode: "dark" };
+export const DEFAULT_THEME: ThemeShape = { primary: "#6366f1", mode: "dark" };
 export const THEME_COOKIE = "invosmart.theme";
 
 /** Page background per mode, also the browser UI color. */
@@ -15,6 +15,9 @@ export const MODE_BACKGROUND: Record<ThemeMode, string> = { dark: "#0e1016", lig
 type Rgb = [number, number, number];
 
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+/** A complete hex color. Three digits do not count, so a form can tell "#abc" on its way to "#abcdef" apart. */
+export const isHexColor = (value: string): boolean => /^#[0-9a-f]{6}$/i.test(value.trim());
 
 export const normalizeHex = (value: string | null | undefined, fallback: string): string => {
   const match = HEX.exec(value?.trim() ?? "");
@@ -56,32 +59,27 @@ const ensureContrast = (color: Rgb, against: Rgb, target: Rgb, ratio: number): R
 const SURFACES: Record<ThemeMode, Rgb> = { dark: [31, 35, 45], light: [241, 245, 249] };
 
 /** CSS variables as space-separated channels, for `rgb(var(--x) / alpha)`. */
-export const themeVariables = ({ primary, accent, mode }: ThemeShape): Record<string, string> => {
+export const themeVariables = ({ primary, mode }: ThemeShape): Record<string, string> => {
   const channels = (rgb: Rgb) => rgb.join(" ");
   const primaryRgb = toRgb(primary);
-  const accentRgb = toRgb(accent);
   const readable = mode === "dark" ? WHITE : BLACK;
   // Filled buttons: keep the brand color and pick black or white text; when
   // neither reaches AA, darken the fill for white text.
   const onPrimary = contrastRatio(primaryRgb, BLACK) >= 4.5 ? BLACK : WHITE;
   return {
     "--color-primary": channels(primaryRgb),
-    "--color-accent": channels(accentRgb),
     "--color-primary-fill": channels(onPrimary === WHITE ? ensureContrast(primaryRgb, WHITE, BLACK, 4.6) : primaryRgb),
     "--color-on-primary": channels(onPrimary),
     "--color-primary-ink": channels(ensureContrast(primaryRgb, SURFACES[mode], readable, 4.6)),
-    "--color-accent-ink": channels(ensureContrast(accentRgb, SURFACES[mode], readable, 4.6)),
   };
 };
 
-export const serializeTheme = ({ primary, accent, mode }: ThemeShape): string =>
-  [mode, primary.slice(1), accent.slice(1)].join(".");
+export const serializeTheme = ({ primary, mode }: ThemeShape): string => `${mode}.${primary.slice(1)}`;
 
 export const parseTheme = (value: string | null | undefined): ThemeShape => {
-  const [mode, primary, accent] = (value ?? "").split(".");
+  const [mode, primary] = (value ?? "").split(".");
   return {
     mode: mode === "light" ? "light" : "dark",
     primary: normalizeHex(primary, DEFAULT_THEME.primary),
-    accent: normalizeHex(accent, DEFAULT_THEME.accent),
   };
 };
