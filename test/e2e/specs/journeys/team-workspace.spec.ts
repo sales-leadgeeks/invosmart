@@ -73,7 +73,7 @@ test(
     const invited = await ownerWorkspaces.invite(member.user.email, "MEMBER");
     expect(invited.status()).toBe(201);
     const link = (await ownerWorkspaces.inviteLink.textContent())!.trim();
-    expect(new URL(link).searchParams.get("token")).toBe(((await invited.json()) as { token: string }).token);
+    expect(new URL(link).searchParams.get("token")).toBe(((await invited.json()) as { data: { token: string } }).data.token);
 
     // 3. The member accepts at the link.
     const memberPage = await (await _newBrowserContext(await member.api.request.storageState())).newPage();

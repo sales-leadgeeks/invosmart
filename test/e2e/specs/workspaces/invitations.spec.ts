@@ -5,7 +5,7 @@
 //
 // Verified against the code:
 // - POST /api/workspaces/[id]/invitations (manage_members; an ADMIN may not
-//   invite an ADMIN -> 403) returns the redacted record plus the raw `token`
+//   invite an ADMIN -> 403) returns the record with the raw `token`
 //   once; GET lists id/email/role/expiresAt/acceptedAt/revokedAt/createdAt only.
 //   /app/workspaces/[id] shows the accept link once, in a dialog.
 // - /app/workspace-invitations/accept?token=... names the workspace and the
@@ -45,7 +45,7 @@ test(
     await workspace.gotoDetail(org.organizationId, org.organization.name);
     const created = await workspace.invite(invitee.user.email, "MEMBER");
     expect(created.status()).toBe(201);
-    const { token } = (await created.json()) as { token: string };
+    const { token } = ((await created.json()) as { data: { token: string } }).data;
     expect(token.length).toBeGreaterThan(20);
 
     // The raw token is shown once, as the accept link.

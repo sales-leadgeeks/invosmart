@@ -37,10 +37,10 @@ async function invite(ownerWorkspace: Awaited<ReturnType<typeof createUserWithWo
     routeParams({ id: ownerWorkspace.organization.id }),
   );
   expect(res.status).toBe(201);
-  const body = (await res.json()) as { token: string; data: { id: string } };
+  const { data } = (await res.json()) as { data: { id: string; token: string } };
   // The create audit entry is fire-and-forget; let it land before moving on.
-  await waitFor(() => db.auditLog.findFirst({ where: { entityId: body.data.id, action: "WORKSPACE_INVITATION_CREATE" } }));
-  return body;
+  await waitFor(() => db.auditLog.findFirst({ where: { entityId: data.id, action: "WORKSPACE_INVITATION_CREATE" } }));
+  return { data, token: data.token };
 }
 
 const accept = (token: string) =>
