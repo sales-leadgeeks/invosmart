@@ -9,7 +9,7 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 | Signal | Emitted from | Where to look | Who is alerted |
 |---|---|---|---|
 | Unhandled client render error | `app/global-error.tsx` calls `Sentry.captureException` | Sentry project | Nobody by code. Alert rules live in Sentry's UI and are not in the repository |
-| Client / server SDK errors and traces | `sentry.client.config.ts`, `sentry.server.config.ts`, `instrumentation.ts` (traces sampled at 0.1 / 0.1 / 0.2) | Sentry project, release `invo-smart@<version>` (`lib/release.ts`) | Same as above |
+| Client / server SDK errors and traces | `instrumentation-client.ts`, `sentry.server.config.ts` (traces sampled at 0.1 / 0.1 / 0.2) | Sentry project, release `invo-smart@<version>` (`lib/release.ts`) | Same as above |
 | Route spans | `withSpan` in `lib/tracing.ts` (used by 9 route files), adds an `x-trace-id` response header | Sentry traces | None |
 | Web vitals and navigation timing | `lib/rum.ts` -> `trackEvent("web_vital" / "navigation_timing")` -> PostHog (browser) | PostHog events `web_vital`, `navigation_timing` | None |
 | Product and AI server events | `captureServerEvent` (`lib/server-telemetry.ts`): `invoice_created`, `invoice_updated`, `invoice_paid`, `invoice_deleted`, `invoice_pdf_generated`, `ai_*`, `ai_policy_violation` | PostHog events | None |
@@ -27,17 +27,13 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 
 ## Sentry
 
-- **Files:** `sentry.client.config.ts`, `sentry.server.config.ts`, `instrumentation.ts`, `next.config.ts` (wrapped with `withSentryConfig`), `app/global-error.tsx`, `lib/tracing.ts`.
+- **Files:** `instrumentation-client.ts` (browser), `sentry.server.config.ts` (server, loaded once by `instrumentation.ts` `register()`), `instrumentation.ts` (also exports `onRequestError`, which reports errors from server components, route handlers and middleware), `next.config.ts` (wrapped with `withSentryConfig`), `app/global-error.tsx`, `lib/tracing.ts`.
 - **Env** (see [.env.example](../.env.example)): `SENTRY_DSN` (server), `NEXT_PUBLIC_SENTRY_DSN` (browser), `NEXT_PUBLIC_SENTRY_ENV` / `SENTRY_ENV` (environment name; default `NODE_ENV`), `ENABLE_TELEMETRY` and `NEXT_PUBLIC_ENABLE_TELEMETRY` (set `false` to disable). With no DSN, `enabled` is `false` and nothing is sent. `SENTRY_AUTH_TOKEN`, `SENTRY_ORG_SLUG`, `SENTRY_PROJECT_SLUG` are read by the AI optimizer (`lib/ai/optimizer.ts`) to pull issue metrics, not by the SDK.
 - **Release tag:** `invo-smart@<NEXT_PUBLIC_APP_VERSION>` (`lib/release.ts`, default `v1.0.0`). Check "the Sentry release for new errors" after each deploy ([DEPLOYMENT.md](./DEPLOYMENT.md#after-every-production-deploy)).
-- **Sampling:** traces 0.1 in the client and server configs, 0.2 in `instrumentation.ts`. Client config also sets `replaysSessionSampleRate` 0.05 and `replaysOnErrorSampleRate` 1.0.
-- **PII posture.** No `sendDefaultPii` option, no `beforeSend` and no scrubbing are configured anywhere in the repository, so the SDK defaults apply (default PII collection is off in `@sentry/nextjs` 8.x, but request URLs, headers the SDK keeps, and error messages are still sent). Do not put secrets or customer data in thrown error messages. `captureException` is called explicitly in only one place (`app/global-error.tsx`).
+- **Sampling:** traces 0.1 in the browser and on the server. Session replay is not enabled.
+- **PII posture.** No `sendDefaultPii` option, no `beforeSend` and no scrubbing are configured anywhere in the repository, so the SDK defaults apply (default PII collection is off, but request URLs, headers the SDK keeps, and error messages are still sent). Do not put secrets or customer data in thrown error messages. `captureException` is called explicitly in only one place (`app/global-error.tsx`).
 - **CSP:** `connect-src` allows `https://*.ingest.sentry.io` (`lib/security/csp.ts`). A self-hosted or regional Sentry host needs a CSP change.
 
-> **Gap:** `instrumentation.ts` calls `Sentry.init` itself and the two `sentry.*.config.ts` files also call it; whether the SDK ends up initialised once or twice per runtime was not verified. `instrumentation.ts` does not export `onRequestError`, so unhandled errors inside Next.js route handlers and server components are not reported through the Next.js request-error hook; only errors that reach the SDK's own instrumentation, plus `global-error.tsx`, are captured. There is no `app/error.tsx` segment boundary.
->
-> **Gap:** replay sample rates are configured but no replay integration is added in `sentry.client.config.ts`, so session replay is probably inactive. Confirm in Sentry before relying on it.
->
 > **Gap:** no source-map upload configuration (`org`, `project`, `authToken` options for `withSentryConfig`) is present in `next.config.ts`; stack traces may be minified.
 >
 > **Gap:** Sentry alert rules, ownership and the Sentry project name are not documented.
@@ -106,7 +102,7 @@ What exists: unstructured `console.error` / `console.warn` calls (about 59 in `a
 These close the largest gaps above, in order of value:
 
 1. Set `UPTIME_MONITORED_ENDPOINTS` in production and add an external probe.
-2. Add alert rules in Sentry and record them here; add `onRequestError` to `instrumentation.ts`.
+2. Add alert rules in Sentry and record them here.
 3. Add a threshold and recovery message to uptime alerts.
 4. Add a reminder-delivery health signal ([runbooks/reminder-delivery.md](./runbooks/reminder-delivery.md)).
 5. Record backup and restore ownership ([runbooks/backup-restore.md](./runbooks/backup-restore.md)).

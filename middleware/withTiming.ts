@@ -26,9 +26,7 @@ export const withTiming = <TArgs extends unknown[]>(
       status = response.status;
       return response;
     } catch (error) {
-      if (typeof Sentry.captureException === "function") {
-        Sentry.captureException(error);
-      }
+      Sentry.captureException(error);
       throw error;
     } finally {
       const duration = Date.now() - startedAt;

@@ -4,7 +4,7 @@ import { FederationBus, generateFederationKeyPair } from "@/lib/federation/bus";
 import type { FederationEvent } from "@/lib/federation/protocol";
 
 describe("Empirical Challenge Suite — M3 Edge Cases & Cryptographic Boundary Tests", () => {
-  it("EMPIRICAL: Malformed PEM Private Key handles initialization and errors gracefully", () => {
+  it("EMPIRICAL: Malformed PEM Private Key handles initialization and errors gracefully", async () => {
     const invalidPrivateKey = "-----BEGIN PRIVATE KEY-----\nINVALID_BASE64_DATA\n-----END PRIVATE KEY-----";
     const bus = new FederationBus({
       tenantId: "tenant-bad-key",
@@ -13,7 +13,7 @@ describe("Empirical Challenge Suite — M3 Edge Cases & Cryptographic Boundary T
     });
 
     // Attempting to publish should throw an error during sign()
-    expect(
+    await expect(
       bus.publish({
         type: "telemetry_sync",
         payload: { tenantId: "tenant-bad-key", trustScore: 70, priorities: [], sanitized: true },

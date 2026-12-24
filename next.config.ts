@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { withSentryConfig as sentryConfigFn } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { buildContentSecurityPolicy } from "./lib/security/csp";
 
 const nextConfig: NextConfig = {
@@ -10,9 +10,6 @@ const nextConfig: NextConfig = {
   compress: true,
   images: {
     formats: ["image/avif", "image/webp"],
-  },
-  experimental: {
-    optimizeCss: true,
   },
   async headers() {
     return [
@@ -63,9 +60,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-const appliedConfig =
-  typeof sentryConfigFn === "function"
-    ? sentryConfigFn(nextConfig)
-    : nextConfig;
-
-export default appliedConfig;
+export default withSentryConfig(nextConfig, { silent: true });

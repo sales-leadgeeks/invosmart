@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
 const emailField = z
-  .string({ required_error: "Email wajib diisi." })
+  .string({ error: "Email wajib diisi." })
   .trim()
   .min(1, "Email wajib diisi.")
   .toLowerCase()
@@ -11,13 +11,13 @@ const emailField = z
 export const LoginSchema = z.object({
   email: emailField,
   password: z
-    .string({ required_error: "Password wajib diisi." })
+    .string({ error: "Password wajib diisi." })
     .min(6, "Password minimal 6 karakter."),
 });
 
 export const RegisterSchema = LoginSchema.extend({
   name: z
-    .string({ required_error: "Nama wajib diisi." })
+    .string({ error: "Nama wajib diisi." })
     .trim()
     .min(2, "Nama minimal 2 karakter.")
     .max(200, "Nama maksimal 200 karakter."),

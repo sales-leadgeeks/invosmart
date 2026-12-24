@@ -10,15 +10,9 @@ vi.mock("next-auth", () => ({
 
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
 
-vi.mock("openai", () => ({
-  __esModule: true,
-  default: vi.fn(() => ({
-    chat: {
-      completions: {
-        create: createMock,
-      },
-    },
-  })),
+vi.mock("@/lib/ai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai")>()),
+  createClient: () => ({ chat: { completions: { create: createMock } } }),
 }));
 
 describe("POST /api/invoices/ai", () => {

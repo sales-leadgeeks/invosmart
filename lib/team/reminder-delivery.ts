@@ -1,6 +1,3 @@
-import { render } from "@react-email/render";
-
-import { InvoiceEmail } from "@/emails/InvoiceEmail";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { db as defaultDb } from "@/lib/db";
 import {
@@ -8,7 +5,9 @@ import {
   classifyEmailFailure,
   createInvoiceShareToken,
 } from "@/lib/invoice-delivery";
+import { buildInvoiceEmail } from "@/lib/email/invoice-email";
 import { resend } from "@/lib/email/resend";
+import { DEFAULT_LOCALE } from "@/lib/i18n/core";
 import { trackEvent } from "@/lib/telemetry";
 import { decryptWorkspaceSecret } from "@/lib/team/secrets";
 import { sendSlackWebhook } from "@/lib/team/slack";
@@ -263,22 +262,22 @@ export const sendReminderEmail: ReminderProvider = async ({ occurrence, delivery
   const paymentUrl = new URL(viewUrl);
   paymentUrl.searchParams.set("action", "pay");
 
-  const html = await render(
-    InvoiceEmail({
-      invoiceNumber: invoice.number,
-      clientName: invoice.client_rel?.name || invoice.client,
-      issuerName: invoice.user?.name || "Your Company",
-      items: parseInvoiceItems(invoice.items),
-      subtotal: invoice.subtotal,
-      tax: invoice.tax,
-      total: invoice.total,
-      currency: invoice.currency,
-      dueAt: asDate(invoice.dueAt),
-      notes: invoice.notes,
-      viewUrl,
-      paymentUrl: paymentUrl.toString(),
-    }),
-  );
+  const email = buildInvoiceEmail({
+    kind: "reminder",
+    locale: DEFAULT_LOCALE,
+    invoiceNumber: invoice.number,
+    clientName: invoice.client_rel?.name || invoice.client,
+    issuerName: invoice.user?.name || "Your Company",
+    items: parseInvoiceItems(invoice.items),
+    subtotal: invoice.subtotal,
+    tax: invoice.tax,
+    total: invoice.total,
+    currency: invoice.currency,
+    dueAt: asDate(invoice.dueAt),
+    notes: invoice.notes,
+    viewUrl,
+    paymentUrl: paymentUrl.toString(),
+  });
 
   const attempt = Math.max(1, delivery.attempts);
   try {
@@ -286,8 +285,9 @@ export const sendReminderEmail: ReminderProvider = async ({ occurrence, delivery
       {
         from: process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev",
         to: recipient,
-        subject: `Invoice #${invoice.number} reminder from ${invoice.user?.name || "Your Company"}`,
-        html,
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
         tags: [
           { name: "invoice_id", value: invoice.id },
           { name: "reminder_occurrence", value: occurrence.occurrenceKey },

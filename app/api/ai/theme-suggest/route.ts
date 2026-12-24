@@ -17,7 +17,7 @@ import { canReadWorkspace, resolveWorkspaceContextForRequest } from "@/lib/works
 
 const requestSchema = z.object({
   brandName: z
-    .string({ required_error: "Nama brand wajib diisi" })
+    .string({ error: "Nama brand wajib diisi" })
     .trim()
     .min(2, "Nama brand minimal 2 karakter")
     .max(120, "Nama brand maksimal 120 karakter"),

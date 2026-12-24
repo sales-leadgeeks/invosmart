@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { invoiceMock, sendMock, sessionMock, renderMock, auditMock } = vi.hoisted(() => ({
+const { invoiceMock, sendMock, sessionMock, auditMock } = vi.hoisted(() => ({
   invoiceMock: {
     findUnique: vi.fn(),
     update: vi.fn(),
   },
   sendMock: vi.fn(),
   sessionMock: vi.fn(),
-  renderMock: vi.fn(),
   auditMock: vi.fn(),
 }));
 
@@ -15,7 +14,6 @@ vi.mock("@/lib/db", () => ({ db: { invoice: invoiceMock } }));
 vi.mock("@/lib/email/resend", () => ({ resend: { emails: { send: sendMock } } }));
 vi.mock("next-auth", () => ({ getServerSession: sessionMock }));
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
-vi.mock("@react-email/render", () => ({ render: renderMock }));
 vi.mock("@/lib/audit/auditLogger", () => ({
   logAuditEvent: auditMock,
   AuditAction: { INVOICE_EMAIL_ACCEPTED: "INVOICE_EMAIL_ACCEPTED", INVOICE_EMAIL_FAILED: "INVOICE_EMAIL_FAILED" },
@@ -53,7 +51,6 @@ describe("POST /api/invoices/[id]/send-email", () => {
     sessionMock.mockResolvedValue({ user: { id: "user-1" } });
     invoiceMock.findUnique.mockResolvedValue(invoice());
     invoiceMock.update.mockResolvedValue({});
-    renderMock.mockResolvedValue("<html>invoice</html>");
   });
 
   it("marks a draft SENT only after Resend returns a provider message id", async () => {
@@ -73,6 +70,9 @@ describe("POST /api/invoices/[id]/send-email", () => {
       data: expect.objectContaining({ status: "SENT" }),
     }));
     expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      subject: "Invoice #INV-001 from Issuer",
+      html: expect.stringContaining("INV-001"),
+      text: expect.stringContaining("https://app.example.test/share/inv-1?token="),
       tags: expect.arrayContaining([{ name: "invoice_id", value: "inv-1" }]),
     }), expect.objectContaining({ idempotencyKey: expect.stringContaining("inv-1") }));
   });

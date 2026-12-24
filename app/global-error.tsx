@@ -12,9 +12,7 @@ type GlobalErrorProps = {
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   useEffect(() => {
-    if (typeof Sentry.captureException === "function") {
-      Sentry.captureException(error);
-    }
+    Sentry.captureException(error);
   }, [error]);
 
   return (

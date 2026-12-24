@@ -213,8 +213,9 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 - **Code**: `lib/ai.ts`, used by `/api/invoices/ai`, `/api/receipts/ai-scan`,
   `/api/ai/invoice-insight`, `/api/ai/theme-suggest`, `/api/ai/explain` and
   `lib/ai/*`.
-- **Env**: `GEMINI_API_KEY`, `OPENAI_API_KEY`, `AI_REQUEST_TIMEOUT_MS`
-  (optional, default 20000).
+- **Env**: `GEMINI_API_KEY`, `OPENAI_API_KEY`, `OPENAI_BASE_URL` (optional,
+  for an OpenAI-compatible API), `AI_REQUEST_TIMEOUT_MS` (optional, default
+  20000). Both providers are called over REST; no SDK is installed.
 - **Selection and failover**: when `GEMINI_API_KEY` is set, calls go first to
   Gemini (`gemini-2.5-flash`, REST `generativelanguage.googleapis.com`).
   Otherwise they go to OpenAI (`gpt-4o-mini`). When **both** keys are set, a
@@ -246,8 +247,8 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 ### Sentry
 
 - **Code**:
-  - `sentry.server.config.ts` and `sentry.client.config.ts`: trace sample rate 0.1
-  - `instrumentation.ts`: trace sample rate 0.2, disabled when `ENABLE_TELEMETRY=false`
+  - `sentry.server.config.ts` (loaded by `instrumentation.ts`) and `instrumentation-client.ts`: trace sample rate 0.1
+  - Disabled on the server when `ENABLE_TELEMETRY=false`, in the browser when `NEXT_PUBLIC_ENABLE_TELEMETRY=false`, and in both without a DSN
 - **Env**: `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENV`,
   `NEXT_PUBLIC_SENTRY_ENV`.
 - **Read API**: the AI optimizer reads issue metrics from the Sentry API

@@ -33,7 +33,7 @@ export const SCAN_ROOT_FILES = [
   "middleware.ts",
   "next.config.ts",
   "prisma.config.ts",
-  "sentry.client.config.ts",
+  "instrumentation-client.ts",
   "sentry.server.config.ts",
 ];
 

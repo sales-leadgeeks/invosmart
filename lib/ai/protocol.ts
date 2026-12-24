@@ -31,7 +31,7 @@ export const agentPriority: Record<AgentRole, number> = {
 
 const basePayloadSchema = z.object({
   summary: z.string().min(1, "Ringkasan event wajib diisi"),
-  context: z.record(z.any()).optional(),
+  context: z.record(z.string(), z.any()).optional(),
 });
 
 const recommendationPayloadSchema = basePayloadSchema.extend({

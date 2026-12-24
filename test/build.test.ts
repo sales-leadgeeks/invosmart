@@ -9,7 +9,6 @@ describe("next.js configuration", () => {
       "image/avif",
       "image/webp",
     ]);
-    expect(config.experimental?.optimizeCss).toBe(true);
   });
 
   it("defines immutable cache headers for static assets", async () => {

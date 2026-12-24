@@ -23,9 +23,7 @@ if (globals.__integrationAmbientDatabaseUrl === undefined) {
 
 Object.assign(process.env, buildIntegrationEnv(databaseUrl, stubUrl));
 
-// One client for the whole fork (files run one after another): a stray
-// fire-and-forget write from a previous file reuses this client instead of
-// opening a second connection, which pglite-server -m 1 would refuse.
+// One client per file; files run one after another, each in its own fork.
 // Errors no longer drop the connection: pglite-server.mjs filters PGlite's
 // duplicate ReadyForQuery after an ErrorResponse (electric-sql/pglite#958).
 const createClient = () => new PrismaClient({ datasources: { db: { url: databaseUrl } } });
@@ -52,5 +50,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // PGlite is a single backend session, so Prisma's named prepared statements
+  // outlive this connection and would collide with the next file's (42P05).
+  await client.$executeRawUnsafe("DEALLOCATE ALL");
   await client.$disconnect();
 });

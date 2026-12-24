@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import AppDashboardPage from "@/app/app/page";
 import ProfilePage from "@/app/app/profile/page";

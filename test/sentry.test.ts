@@ -10,7 +10,7 @@ describe("sentry configuration", () => {
   const sentry = (await import("@sentry/nextjs")) as unknown as { init?: { mockClear?: () => void }; captureException?: unknown };
   (sentry.init as unknown as { mockClear?: () => void } )?.mockClear?.();
 
-    await import("../sentry.client.config");
+    await import("../instrumentation-client");
 
     expect(sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({

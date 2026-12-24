@@ -17,7 +17,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 | # | Item | Status | Notes |
 |---|---|---|---|
 | 1 | Migrations apply to an empty database without drift; replay check blocks PRs; e2e uses `migrate` | `done` | Two ordering faults repaired by inserted, guarded migrations; no historical file edited. Reconciliation steps: [DATABASE.md §3.4.1](./DATABASE.md#341-reconciling-an-existing-database). Client emails are now unique per workspace only |
-| 2 | Vulnerable dependencies cleared; audit step in CI | `todo` | |
+| 2 | Vulnerable dependencies cleared; audit step in CI | `done` | `npm audit --omit=dev`: 56 findings to 0. Next 15.5.31, Zod 4, Sentry 11, Vitest 5; the OpenAI SDK, react-email and critters are replaced by in-repo code or removed. See [SECURITY.md](../SECURITY.md#dependencies) |
 | 3 | PDFs use the invoice currency | `todo` | |
 | 4 | Totals are grouped by currency, never mixed | `todo` | |
 | 5 | Amounts hold cents (minor units), with a value-preserving migration | `todo` | |

@@ -10,9 +10,10 @@
    it belongs to the primary. Every provider call is bounded by
    AI_REQUEST_TIMEOUT_MS (default 20000).
 
-   The Gemini implementation uses the public Generative Language REST endpoint and
-   adapts the response to the expected shape. This keeps route files small and
-   allows switching providers by setting environment variables.
+   Both adapters call the provider's REST endpoint with fetch (OPENAI_BASE_URL
+   overrides the OpenAI host); Gemini's response is adapted to the expected
+   shape. This keeps route files small and allows switching providers by
+   setting environment variables.
 */
 
 type ChatMessagePart =
@@ -144,7 +145,7 @@ export const createGeminiAdapter = (apiKey: string): AiAdapter => ({
             parts: toGeminiParts(msg.content),
           }));
 
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
           const body: Record<string, unknown> = {
             contents,
@@ -158,7 +159,8 @@ export const createGeminiAdapter = (apiKey: string): AiAdapter => ({
           try {
             res = await fetch(url, {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              // In a header, not the URL, so the key never lands in a request log.
+              headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
               body: JSON.stringify(body),
               signal,
             });
@@ -190,72 +192,49 @@ export const createGeminiAdapter = (apiKey: string): AiAdapter => ({
   },
 });
 
-/* Minimal internal types to avoid allowing `any` while keeping the adapter
-   lightweight. We only require a client with the shape
-   `client.chat.completions.create(args, options)` that returns the expected
-   choices array. */
-interface OpenAIClientLike {
+const OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1";
+
+const openAiBaseUrl = () => (process.env.OPENAI_BASE_URL?.trim() || OPENAI_DEFAULT_BASE_URL).replace(/\/+$/, "");
+
+export const createOpenAiAdapter = (apiKey: string): AiAdapter => ({
+  provider: "openai",
   chat: {
     completions: {
-      create(args: ChatCompletionsCreateArgs, options?: { signal?: AbortSignal }): Promise<ChatCompletionsResult>;
-    };
-  };
-}
+      create: (args) =>
+        withTimeout("openai", async (signal) => {
+          let res: Response;
+          try {
+            res = await fetch(`${openAiBaseUrl()}/chat/completions`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+              body: JSON.stringify(args),
+              signal,
+            });
+          } catch (error) {
+            throw new AiProviderError("OpenAI API network error", { provider: "openai", kind: "network", cause: error });
+          }
 
-export const createOpenAiAdapter = (apiKey: string): AiAdapter => {
-  // Lazy: the OpenAI package is imported the first time the adapter is used,
-  // which keeps createClient synchronous and avoids a load-time import.
-  let realClient: OpenAIClientLike | null = null;
+          if (!res.ok) {
+            const text = await res.text();
+            throw new AiProviderError(`OpenAI API error ${res.status}: ${text}`, {
+              provider: "openai",
+              kind: "http",
+              status: res.status,
+            });
+          }
 
-  const getRealClient = async (): Promise<OpenAIClientLike> => {
-    if (realClient) return realClient;
-    const openaiModule = await import("openai");
-    // The OpenAI package may export the client as default or named export.
-    const OpenAIClient = (openaiModule as unknown as { default?: new (opts: { apiKey?: string }) => unknown }).default
-      ?? (openaiModule as unknown);
-    // Instantiate and coerce to our minimal client shape. We use `unknown` ->
-    // `OpenAIClientLike` cast to avoid introducing `any` while acknowledging
-    // the runtime shape may differ between package versions.
-    const instance = new (OpenAIClient as unknown as new (opts: { apiKey?: string }) => unknown)({ apiKey });
-    realClient = instance as unknown as OpenAIClientLike;
-    return realClient;
-  };
-
-  return {
-    provider: "openai",
-    chat: {
-      completions: {
-        create: (args) =>
-          withTimeout("openai", async (signal) => {
-            const client = await getRealClient();
-            return client.chat.completions.create(args, { signal });
-          }),
-      },
+          return (await res.json()) as ChatCompletionsResult;
+        }),
     },
-  };
-};
-
-const TIMEOUT_ERROR_NAMES = new Set(["AbortError", "TimeoutError", "APIConnectionTimeoutError"]);
+  },
+});
 
 /** Why `error` is worth one retry on the other provider, or null when it is not. */
 const failoverReason = (error: unknown): string | null => {
-  if (error instanceof AiProviderError && (error.kind === "timeout" || error.kind === "network")) {
-    return error.kind;
-  }
-
-  // AiProviderError (http) and OpenAI SDK APIError both carry `status`.
-  const status = (error as { status?: unknown } | null)?.status;
-  if (typeof status === "number") {
-    return status === 408 || status === 429 || status >= 500 ? `http_${status}` : null;
-  }
-
-  const name = (error as { name?: unknown } | null)?.name;
-  if (typeof name === "string") {
-    if (TIMEOUT_ERROR_NAMES.has(name)) return "timeout";
-    if (name === "APIConnectionError") return "network";
-  }
-
-  return null;
+  if (!(error instanceof AiProviderError)) return null;
+  if (error.kind !== "http") return error.kind;
+  const { status } = error;
+  return status === 408 || status === 429 || (status !== undefined && status >= 500) ? `http_${status}` : null;
 };
 
 const configuredAdapter = (provider: AiProvider): AiAdapter | null => {

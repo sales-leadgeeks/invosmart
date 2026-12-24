@@ -287,6 +287,21 @@ Rotate this key quarterly, and immediately if it may have leaked. The steps
 for the deploy side are in
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#rotating-the-notification-key).
 
+## Dependencies
+
+`npm audit --omit=dev --audit-level=high` runs on every pull request
+(`build-and-test`) and fails on a high or critical advisory in a production
+dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
+
+- `package.json` `overrides` pin patched versions where the direct dependency
+  still asks for a vulnerable range: `postcss` for `next` (build time only),
+  `deepmerge-ts` and `effect` for `@prisma/config` (read by the Prisma CLI).
+  Remove an override once the parent package requires a patched version.
+- An advisory without a fix is accepted only with an entry here that says what
+  reaches the vulnerable code. There are none today.
+- Development-only packages (test runner, linters, semantic-release) are not
+  part of the gate; they never run in the deployed app.
+
 ## Data privacy
 
 ### Personal data held
@@ -318,7 +333,7 @@ for the deploy side are in
   (`lib/federation/protocol.ts`) removes the keys `rawEvents`, `pii`,
   `secrets`, `authToken`, `accessToken` and `session` at any depth. It is a
   key denylist, so PII stored under any other key name is not removed.
-- **Sentry**: error events (`sentry.*.config.ts`, `instrumentation.ts`).
+- **Sentry**: error events (`instrumentation.ts`, `sentry.server.config.ts`, `instrumentation-client.ts`).
   `sendDefaultPii` is not enabled and no user is attached to events.
 - **PostHog**: product analytics; no `identify()` call with user details
   exists in the app code.

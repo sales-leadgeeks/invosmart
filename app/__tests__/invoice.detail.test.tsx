@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { InvoiceStatus } from "@prisma/client";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";

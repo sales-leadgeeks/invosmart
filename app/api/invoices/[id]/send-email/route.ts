@@ -1,12 +1,12 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { render } from "@react-email/render";
 
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
+import { buildInvoiceEmail } from "@/lib/email/invoice-email";
 import { resend } from "@/lib/email/resend";
-import { InvoiceEmail } from "@/emails/InvoiceEmail";
 import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
+import { DEFAULT_LOCALE } from "@/lib/i18n/core";
 import { enforceHttps } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
 import { canWriteWorkspace, resolveWorkspaceContextForRequest } from "@/lib/workspaces";
@@ -153,22 +153,22 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
     const attempt = retryState.nextAttempt;
 
-    const html = await render(
-      InvoiceEmail({
-        invoiceNumber: invoice.number,
-        clientName: invoice.client_rel?.name || invoice.client,
-        issuerName: invoice.user.name || "Your Company",
-        items: parsedItems,
-        subtotal: invoice.subtotal,
-        tax: invoice.tax,
-        total: invoice.total,
-        currency: invoice.currency,
-        dueAt: invoice.dueAt,
-        notes: invoice.notes,
-        viewUrl,
-        paymentUrl: paymentUrl.toString(),
-      }),
-    );
+    const email = buildInvoiceEmail({
+      kind: "invoice",
+      locale: DEFAULT_LOCALE,
+      invoiceNumber: invoice.number,
+      clientName: invoice.client_rel?.name || invoice.client,
+      issuerName: invoice.user.name || "Your Company",
+      items: parsedItems,
+      subtotal: invoice.subtotal,
+      tax: invoice.tax,
+      total: invoice.total,
+      currency: invoice.currency,
+      dueAt: invoice.dueAt,
+      notes: invoice.notes,
+      viewUrl,
+      paymentUrl: paymentUrl.toString(),
+    });
 
     const fromEmail = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
     let result: Awaited<ReturnType<typeof resend.emails.send>>;
@@ -176,8 +176,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
       result = await resend.emails.send({
         from: fromEmail,
         to: recipientEmail,
-        subject: `Invoice #${invoice.number} from ${invoice.user.name || "Your Company"}`,
-        html,
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
         tags: [
           { name: "invoice_id", value: invoice.id },
           { name: "invoice_attempt", value: String(attempt) },

@@ -82,7 +82,7 @@ export const modelUpdatePayloadSchema = z.object({
 
 export type ModelUpdatePayload = z.infer<typeof modelUpdatePayloadSchema>;
 
-const payloadMap: Record<FederationEventType, z.ZodTypeAny> = {
+const payloadMap: Record<FederationEventType, z.ZodType<{ tenantId: string }>> = {
   telemetry_sync: telemetrySyncPayloadSchema,
   priority_share: prioritySharePayloadSchema,
   trust_aggregate: trustAggregatePayloadSchema,
