@@ -7,11 +7,6 @@ const MAX_ATTEMPTS = 5;
 const MAX_BACKOFF_MS = 60_000;
 const MAX_RETRY_AFTER_MS = 30_000;
 
-export const DEFAULT_SLACK_WEBHOOK_TIMEOUT_MS = DEFAULT_TIMEOUT_MS;
-export const DEFAULT_SLACK_WEBHOOK_MAX_ATTEMPTS = DEFAULT_MAX_ATTEMPTS;
-
-export type SlackWebhookPayload = Record<string, unknown>;
-
 export type SlackWebhookErrorCode =
   | "not-configured"
   | "invalid-url"
@@ -288,7 +283,3 @@ export async function sendSlackWebhook(
   // fallback in case the implementation is changed in the future.
   return lastFailure ?? failure("network-error", "Slack webhook request failed");
 }
-
-/** Alias phrasing used by notification-oriented integrations. */
-export const notifySlack = sendSlackWebhook;
-export const sendSlackNotification = sendSlackWebhook;

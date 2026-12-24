@@ -93,8 +93,6 @@ export const InvoiceFormSchema = z.object({
   currency: CurrencySchema,
 });
 
-export type InvoiceForm = z.infer<typeof InvoiceFormSchema>;
-
 export const InvoiceStatusEnum = z.enum([
   "DRAFT",
   "SENT",
@@ -115,16 +113,10 @@ export const parseInvoiceStatus = (value: unknown): InvoiceStatusValue => {
   return parsed.success ? parsed.data : InvoiceStatusEnum.enum.DRAFT;
 };
 
-export const isInvoiceStatusValue = (
-  value: unknown,
-): value is InvoiceStatusValue => InvoiceStatusEnum.safeParse(value).success;
-
 export const InvoiceCreateSchema = InvoiceFormSchema.extend({
   status: InvoiceStatusInput.default("DRAFT"),
   issuedAt: z.string().datetime().optional(),
 });
-
-export type InvoiceCreateInput = z.infer<typeof InvoiceCreateSchema>;
 
 export const InvoiceUpdateSchema = InvoiceFormSchema.extend({
   id: z.string(),
@@ -133,8 +125,6 @@ export const InvoiceUpdateSchema = InvoiceFormSchema.extend({
   /** Required to change the content of an invoice that is no longer a draft. */
   revisionReason: z.string().trim().min(1).max(300).optional(),
 });
-
-export type InvoiceUpdateInput = z.infer<typeof InvoiceUpdateSchema>;
 
 export const InvoiceStatusUpdateSchema = z.object({ status: InvoiceStatusInput }).strict();
 
@@ -204,8 +194,6 @@ export const ThemeUpdateSchema = z.object({
   themeMode: z.enum(["light", "dark"]).optional(),
 });
 
-export type ThemeUpdateInput = z.infer<typeof ThemeUpdateSchema>;
-
 export const ThemeSuggestionSchema = z.object({
   primary: z
     .string()
@@ -223,8 +211,6 @@ export const ThemeSuggestionSchema = z.object({
     .max(240, "Deskripsi tema maksimal 240 karakter."),
   mode: z.enum(["light", "dark"]).optional(),
 });
-
-export type ThemeSuggestion = z.infer<typeof ThemeSuggestionSchema>;
 
 /** Empty text from a form or an integration means "not set". */
 const optionalText = (max: number) =>
@@ -254,14 +240,10 @@ export const ClientCreateSchema = z.object({
 export const ClientUpdateSchema = ClientCreateSchema.extend({ id: z.string() });
 
 export const SupportedLocales = ["en", "id"] as const;
-export type SupportedLocale = (typeof SupportedLocales)[number];
 
 export const LocaleUpdateSchema = z.object({
   locale: z.enum(["en", "id"]),
 });
-
-export type LocaleUpdateInput = z.infer<typeof LocaleUpdateSchema>;
-
 
 const templateFields = {
   client: InvoiceFormSchema.shape.client,

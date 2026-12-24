@@ -7,7 +7,6 @@ type TelemetryProperties = Record<string, unknown> | undefined;
 type PosthogClient = {
   init?: (key: string, options?: Record<string, unknown>) => void;
   capture?: (event: string, props?: TelemetryProperties) => void;
-  flush?: () => void;
   reset?: () => void;
   get_distinct_id?: () => string | undefined;
 };
@@ -144,23 +143,6 @@ export async function trackEvent(name: string, props?: TelemetryProperties) {
   if (!initialized || !posthogClient) return;
 
   posthogClient.capture?.(name, props);
-}
-
-export async function flushTelemetry() {
-  if (!initialized || !posthogClient) return;
-
-  const maybeFlush = posthogClient.flush;
-  if (typeof maybeFlush === "function") {
-    try {
-      maybeFlush();
-    } catch {
-      // ignore
-    }
-  }
-}
-
-export function telemetryStatus() {
-  return { initialized, enabled: isTelemetryEnabled(), key } as const;
 }
 
 export function getTelemetryDistinctId() {

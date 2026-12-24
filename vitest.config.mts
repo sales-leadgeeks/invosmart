@@ -23,6 +23,7 @@ export default defineConfig({
     ],
   },
   test: {
+    name: "unit",
     // Component tests (.tsx) run in jsdom; a .ts test that needs a DOM says so
     // with a `@vitest-environment jsdom` comment.
     environment: "node",
@@ -42,10 +43,6 @@ export default defineConfig({
     ],
     sequence: {
       concurrent: false,
-    },
-    coverage: {
-      reporter: ["text", "html"],
-      reportsDirectory: "coverage",
     },
   },
 });

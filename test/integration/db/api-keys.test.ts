@@ -21,7 +21,7 @@ const createKey = (organizationId: string, expiresAt: string) =>
   );
 
 const v1List = (token: string) =>
-  listV1Invoices(request("/api/v1/invoices", { headers: { authorization: `Bearer ${token}` } }));
+  listV1Invoices(request("/api/v1/invoices", { headers: { authorization: `Bearer ${token}` } }), routeParams({}));
 
 describe("API-04 expired API key", () => {
   it("the API refuses to create a key that is already expired", async () => {

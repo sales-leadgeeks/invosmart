@@ -160,7 +160,7 @@ describe("WS-14 compat legacy-row fallback", () => {
     return { user, organization, legacy };
   }
 
-  const list = () => listInvoices(request("/api/invoices"));
+  const list = () => listInvoices(request("/api/invoices"), routeParams({}));
 
   it("enforce: a user without membership is denied", async () => {
     process.env.WORKSPACE_AUTH_MODE = "enforce";

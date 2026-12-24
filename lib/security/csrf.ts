@@ -7,7 +7,6 @@
  */
 
 export const CSRF_HEADER_NAME = "x-csrf-token";
-export const CSRF_HEADER = CSRF_HEADER_NAME;
 
 /**
  * Name of the pre-fix cookie. It was issued HttpOnly, so browsers that still
@@ -196,5 +195,3 @@ export function verifyCsrfToken(req: Request): boolean {
 
   return validateCsrfToken(cookieToken, headerToken);
 }
-
-export const verifyCsrfRequest = verifyCsrfToken;

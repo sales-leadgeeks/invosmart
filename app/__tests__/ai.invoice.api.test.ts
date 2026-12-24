@@ -15,10 +15,14 @@ vi.mock("@/lib/ai", async (importOriginal) => ({
   createClient: () => ({ chat: { completions: { create: createMock } } }),
 }));
 
+import { db } from "@/lib/db";
+import { actAsMember } from "@/test/helpers/member";
+
 describe("POST /api/invoices/ai", () => {
   beforeEach(() => {
     getServerSessionMock.mockReset();
     createMock.mockReset();
+    actAsMember(db);
   process.env.OPENAI_API_KEY = "test-key";
   process.env.GEMINI_API_KEY = "";
   });

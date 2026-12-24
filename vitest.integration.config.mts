@@ -16,6 +16,7 @@ export default defineConfig({
     },
   },
   test: {
+    name: "integration",
     environment: "node",
     include: ["test/integration/db/**/*.test.ts"],
     globalSetup: ["./test/integration/db/harness/global-setup.ts"],

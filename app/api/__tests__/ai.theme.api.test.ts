@@ -20,10 +20,14 @@ vi.mock("@/lib/ai", async (importOriginal) => ({
 
 vi.mock("@/lib/redis", () => ({ getRedis: () => ({ get: redisGetMock, set: redisSetMock, pipeline: () => { throw new Error("no counter"); } }) }));
 
+import { db } from "@/lib/db";
+import { actAsMember } from "@/test/helpers/member";
+
 describe("POST /api/ai/theme-suggest", () => {
   beforeEach(() => {
     getServerSessionMock.mockReset();
     createMock.mockReset();
+    actAsMember(db);
     redisGetMock.mockReset();
     redisSetMock.mockReset();
     redisGetMock.mockResolvedValue(null);

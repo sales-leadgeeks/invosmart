@@ -7,8 +7,8 @@ import { DomainError } from "@/lib/errors";
 import type { InvoiceActor } from "@/lib/invoices/service";
 import { logger } from "@/lib/logger";
 
-import { authorizeApiRequest, hasApiScope, resolveApiActorUserId } from "./auth";
-import { apiError, apiNoContent, apiSuccess, type ApiErrorCode, type ApiResponseInit } from "./http";
+import { authorizeApiRequest, hasApiScope } from "./auth";
+import { apiError, type ApiErrorCode, apiNoContent, type ApiResponseInit, apiSuccess, getRequestId } from "./http";
 import { executeIdempotently } from "./idempotency";
 import { ApiAmountError } from "./invoices";
 import { decodeCursor, encodeCursor, parseLimit } from "./pagination";
@@ -70,17 +70,16 @@ const toFailure = (error: unknown, init: ApiResponseInit): Response => {
 export const apiRoute =
   <Params extends object = object>({ scopes, bucket }: ApiRouteOptions, handler: (context: ApiRouteContext<Params>) => Promise<ApiResult>) =>
   async (request: NextRequest, routeContext: { params: Promise<Params> }): Promise<Response> => {
-    const auth = await authorizeApiRequest(request, scopes[0], bucket);
-    if (!auth.ok) return auth.response;
-    const { identity, requestId, rateLimit } = auth.context;
-    const init: ApiResponseInit = { requestId, headers: rateLimitHeaders(rateLimit) };
-    if (!scopes.every((scope) => hasApiScope(identity, scope))) {
-      return apiError("FORBIDDEN", "API key scope does not allow this operation", { ...init, status: 403 }, { required: scopes });
-    }
+    let init: ApiResponseInit = { requestId: getRequestId(request) };
     try {
-      const userId = await resolveApiActorUserId(identity);
-      if (!userId) throw new Error("The API key has no owner");
-      const organizationId = identity.workspaceId;
+      const auth = await authorizeApiRequest(request, scopes[0], bucket);
+      if (!auth.ok) return auth.response;
+      const { identity, requestId, rateLimit } = auth.context;
+      init = { requestId, headers: rateLimitHeaders(rateLimit) };
+      if (!scopes.every((scope) => hasApiScope(identity, scope))) {
+        return apiError("FORBIDDEN", "API key scope does not allow this operation", { ...init, status: 403 }, { required: scopes });
+      }
+      const { workspaceId: organizationId, userId } = identity;
       const result = await handler({
         request,
         params: ((await (routeContext as typeof routeContext | undefined)?.params) ?? {}) as Params,
