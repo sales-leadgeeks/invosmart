@@ -1,8 +1,10 @@
 // Starts the integration layer's own pglite-server (via serve.mjs, schema
 // applied before readiness) and the provider stub, then injects their URLs.
 // Only child processes started here are stopped in teardown.
-import { spawn, type ChildProcess } from "node:child_process";
+// With INTEGRATION_POSTGRES_PORT it uses a real PostgreSQL instead (see env.ts).
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
+import { PrismaClient } from "@prisma/client";
 import type { GlobalSetupContext } from "vitest/node";
 
 import { createStub } from "../../../e2e/support/provider-stub/server.mjs";
@@ -11,6 +13,9 @@ import {
   assertLoopbackStubUrl,
   integrationDatabaseUrl,
   integrationDbPort,
+  POSTGRES_DATABASE,
+  postgresPort,
+  postgresUrl,
 } from "./env";
 
 declare module "vitest" {
@@ -55,7 +60,38 @@ const stopChild = (child: ChildProcess) =>
     child.kill("SIGTERM");
   });
 
+/** An empty database with every migration, on the server of INTEGRATION_POSTGRES_PORT. */
+const preparePostgres = async (port: number): Promise<string> => {
+  const admin = new PrismaClient({ datasourceUrl: postgresUrl(port, "postgres") });
+  try {
+    await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${POSTGRES_DATABASE}" WITH (FORCE)`);
+    await admin.$executeRawUnsafe(`CREATE DATABASE "${POSTGRES_DATABASE}"`);
+  } finally {
+    await admin.$disconnect();
+  }
+  const url = postgresUrl(port);
+  const { status, stderr } = spawnSync("npx", ["--no-install", "prisma", "migrate", "deploy"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
+  });
+  if (status !== 0) throw new Error(`prisma migrate deploy failed:\n${stderr}`);
+  return url;
+};
+
 export default async function setup({ provide }: GlobalSetupContext) {
+  const realPort = postgresPort();
+  if (realPort !== null) {
+    const databaseUrl = await preparePostgres(realPort);
+    const stub = createStub({ port: 0 });
+    const { url: stubUrl } = await stub.listen();
+    console.log(`[integration] PostgreSQL on port ${realPort}, provider stub at ${stubUrl}`);
+    provide("integrationDatabaseUrl", databaseUrl);
+    provide("integrationDbPort", realPort);
+    provide("integrationStubUrl", stubUrl);
+    return () => stub.close();
+  }
+
   const dbPort = integrationDbPort();
   const databaseUrl = integrationDatabaseUrl(dbPort);
   assertIntegrationDatabaseUrl(databaseUrl, dbPort);
