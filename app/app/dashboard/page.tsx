@@ -15,7 +15,7 @@ import { balanceDue } from "@/lib/invoices/ledger";
 import { countInvoicesByStatus } from "@/lib/invoices/list";
 import { loadAppPage } from "@/lib/invoices/page-data";
 import { outstandingByCurrency, paymentsByCurrency } from "@/lib/invoices/revenue";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, type MoneyTotal } from "@/lib/money";
 import { availableCheckoutProviders } from "@/lib/payments/checkout";
 
 import { SetupChecklist } from "./SetupChecklist";
@@ -46,10 +46,12 @@ export default async function DashboardPage() {
       {t("nav.newInvoice")}
     </ButtonLink>
   ) : null;
+  const money = (totals: MoneyTotal[]) => <MoneyTotals totals={totals} emptyCurrency={currency} />;
   const tiles = [
-    { label: t("dashboard.receivedThisMonth"), href: "/app/receipts", totals: received },
-    { label: t("dashboard.outstanding"), href: "/app/invoices?status=SENT", totals: outstanding },
-    { label: t("dashboard.overdue"), href: "/app/invoices?status=OVERDUE", totals: overdue, note: t("dashboard.invoiceCount", { count: counts.OVERDUE }) },
+    { label: t("dashboard.receivedThisMonth"), href: "/app/receipts", value: money(received) },
+    { label: t("dashboard.outstanding"), href: "/app/invoices?status=SENT", value: money(outstanding) },
+    { label: t("dashboard.overdue"), href: "/app/invoices?status=OVERDUE", value: money(overdue), note: t("dashboard.invoiceCount", { count: counts.OVERDUE }) },
+    { label: t("dashboard.drafts"), href: "/app/invoices?status=DRAFT", value: format.number(counts.DRAFT) },
   ];
 
   return (
@@ -68,33 +70,23 @@ export default async function DashboardPage() {
         />
       ) : null}
 
-      <dl className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {tiles.map(({ label, href, totals, note }) => (
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {tiles.map(({ label, href, value, note }) => (
           <Card key={label}>
             <CardBody>
-              <dt className="text-sm text-muted">
-                <Link href={href} className="underline-offset-2 hover:underline">
-                  {label}
-                </Link>
-              </dt>
-              <dd className="mt-1 text-base font-semibold sm:text-xl">
-                <MoneyTotals totals={totals} emptyCurrency={currency} />
-              </dd>
-              {note ? <dd className="mt-0.5 text-xs text-muted">{note}</dd> : null}
+              <dl>
+                <dt className="text-sm text-muted">
+                  <Link href={href} className="underline-offset-2 hover:underline">
+                    {label}
+                  </Link>
+                </dt>
+                <dd className="mt-1 text-base font-semibold tabular-nums sm:text-xl">{value}</dd>
+                {note ? <dd className="mt-0.5 text-xs text-muted">{note}</dd> : null}
+              </dl>
             </CardBody>
           </Card>
         ))}
-        <Card>
-          <CardBody>
-            <dt className="text-sm text-muted">
-              <Link href="/app/invoices?status=DRAFT" className="underline-offset-2 hover:underline">
-                {t("dashboard.drafts")}
-              </Link>
-            </dt>
-            <dd className="mt-1 text-base font-semibold sm:text-xl tabular-nums">{format.number(counts.DRAFT)}</dd>
-          </CardBody>
-        </Card>
-      </dl>
+      </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Card className="min-w-0">
