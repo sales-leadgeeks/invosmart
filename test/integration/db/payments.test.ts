@@ -1,4 +1,5 @@
-// PAY-INT-01 (settlement replay) and PAY-INT-02 ("competing-webhooks").
+// PAY-INT-01 (settlement replay), PAY-INT-02 ("competing-webhooks"), PAY-INT-03
+// (refunds, cancellations and disputes at Midtrans) and PAY-INT-04 (the invoice changed).
 // Webhooks are forged with the providers' real signature algorithms and the
 // e2e secrets, and posted to the route handlers in-process.
 // @covers: /api/payments/midtrans/notification, /api/payments/stripe/webhook (route handlers called in-process; scripts/e2e-coverage-check.mjs)
@@ -6,6 +7,8 @@ import { describe, expect, it } from "vitest";
 
 import { POST as midtransNotification } from "@/app/api/payments/midtrans/notification/route";
 import { POST as stripeWebhook } from "@/app/api/payments/stripe/webhook/route";
+import { recordPayment } from "@/lib/invoices/ledger";
+import { deleteInvoice } from "@/lib/invoices/service";
 import { toStripeAmount } from "@/lib/payments/money";
 import { signMidtrans, signStripe } from "../../e2e/support/webhooks";
 
@@ -274,5 +277,133 @@ describe("PAY-INT-02 competing-webhooks", () => {
     // The settlement and the duplicate-settlement (refund required) rows are both tenanted.
     await paymentAudits(invoice.id, 2);
     await expectAuditsInWorkspace(invoice.id, organization.id, ["PAYMENT_RECEIVED", "DUPLICATE_PAYMENT_REFUND_REQUIRED"]);
+  });
+});
+
+/** One signed Midtrans notification about the payment of `attempt`. */
+const notify = (attempt: { providerOrderId: string | null }, transactionId: string, status: string, fields: Record<string, unknown> = {}, statusCode = "200") => {
+  const orderId = attempt.providerOrderId!;
+  const grossAmount = `${TOTAL}.00`;
+  return postMidtrans({
+    order_id: orderId,
+    status_code: statusCode,
+    gross_amount: grossAmount,
+    currency: "IDR",
+    transaction_id: transactionId,
+    transaction_status: status,
+    transaction_time: "2026-12-31 18:00:00",
+    fraud_status: "accept",
+    payment_type: "credit_card",
+    signature_key: signMidtrans({ orderId, statusCode, grossAmount }),
+    ...fields,
+  });
+};
+
+const midtransPayment = async () => {
+  const context = await paymentInvoice();
+  const attempt = await midtransAttempt(context.invoice.id);
+  return { ...context, attempt, transactionId: `mid-tx-${uid()}` };
+};
+
+describe("PAY-INT-03 what Midtrans reports after a payment", () => {
+  it("reads its times as Jakarta time", async () => {
+    const { invoice, attempt, transactionId } = await midtransPayment();
+    expect((await notify(attempt, transactionId, "settlement", { settlement_time: "2026-12-31 23:30:00" })).status).toBe(200);
+    expect((await ledger(invoice.id)).payments[0].paidAt.toISOString()).toBe("2026-12-31T16:30:00.000Z");
+  });
+
+  it("takes the refunded total from each notification instead of adding it up", async () => {
+    const { invoice, attempt, transactionId } = await midtransPayment();
+    await notify(attempt, transactionId, "settlement");
+    const refunds = [{ refund_chargeback_id: 1, refund_amount: "5000.00" }];
+    await notify(attempt, transactionId, "partial_refund", { refund_amount: "5000.00", refunds });
+    // Sent again once the bank confirms the same refund.
+    await notify(attempt, transactionId, "partial_refund", { refund_amount: "5000.00", refunds: [{ ...refunds[0], bank_confirmed_at: "2027-01-02 09:00:00" }] });
+    expect((await ledger(invoice.id)).payments[0].refundedAmount).toBe(5_000);
+
+    await notify(attempt, transactionId, "partial_refund", { refund_amount: "12000.00", refunds: [...refunds, { refund_chargeback_id: 2, refund_amount: "7000.00" }] });
+    const after = await ledger(invoice.id);
+    expect(after.payments[0].refundedAmount).toBe(12_000);
+    expect(after.invoice.status).toBe("PAID");
+
+    // Without the list, the amount beside it is the total as well.
+    await notify(attempt, transactionId, "partial_refund", { refund_amount: "20000.00" });
+    expect((await ledger(invoice.id)).payments[0].refundedAmount).toBe(20_000);
+    await notify(attempt, transactionId, "refund", { refund_amount: `${TOTAL}.00` });
+    expect((await ledger(invoice.id)).invoice).toMatchObject({ status: "UNPAID", paid: 0 });
+  });
+
+  it("takes a card payment back that was cancelled before it settled", async () => {
+    const { invoice, attempt, transactionId } = await midtransPayment();
+    await notify(attempt, transactionId, "capture");
+    expect((await ledger(invoice.id)).invoice.status).toBe("PAID");
+    // Another payment page for the same order was closed: nothing happened to this one.
+    await notify(attempt, `mid-tx-${uid()}`, "cancel");
+    expect((await ledger(invoice.id)).invoice.status).toBe("PAID");
+
+    await notify(attempt, transactionId, "cancel");
+    const after = await ledger(invoice.id);
+    expect(after.invoice).toMatchObject({ status: "UNPAID", paid: 0 });
+    expect(after.payments).toMatchObject([{ refundedAmount: TOTAL }]);
+    expect(after.attempts[0].status).toBe("REFUNDED");
+  });
+
+  it("does not settle on a status code that says the money has not moved", async () => {
+    const { invoice, attempt, transactionId } = await midtransPayment();
+    expect(await (await notify(attempt, transactionId, "settlement", {}, "201")).json()).toMatchObject({ ignored: true });
+    expect((await ledger(invoice.id)).invoice.status).toBe("SENT");
+  });
+
+  it("asks a person to look when a card payment is disputed", async () => {
+    const { user, invoice, attempt, transactionId } = await midtransPayment();
+    await notify(attempt, transactionId, "settlement");
+    await notify(attempt, transactionId, "chargeback");
+    await notify(attempt, transactionId, "chargeback");
+    expect(await db.notification.findMany({ where: { userId: user.id, type: "paymentDisputed" } })).toMatchObject([{ data: { number: invoice.number } }]);
+    expect((await ledger(invoice.id)).invoice.status).toBe("PAID");
+  });
+
+  it("does the same for a Stripe dispute", async () => {
+    const { user, invoice } = await paymentInvoice();
+    const attempt = await stripeAttempt(invoice.id);
+    const paymentIntent = `pi_${uid()}`;
+    await postStripe(stripeEvent(attempt, { paymentIntent }));
+    const dispute = JSON.stringify({
+      id: `evt_${uid()}`,
+      object: "event",
+      type: "charge.dispute.created",
+      data: { object: { id: `dp_${uid()}`, object: "dispute", payment_intent: paymentIntent } },
+    });
+    expect((await postStripe(dispute)).status).toBe(200);
+    expect(await db.notification.count({ where: { userId: user.id, type: "paymentDisputed" } })).toBe(1);
+  });
+});
+
+describe("PAY-INT-04 an invoice that changed while the client was paying", () => {
+  it("records nothing in another currency and asks for a refund", async () => {
+    const { user, invoice } = await paymentInvoice();
+    const attempt = await stripeAttempt(invoice.id);
+    await db.invoice.update({ where: { id: invoice.id }, data: { currency: "USD", total: 100_000 } });
+    expect((await postStripe(stripeEvent(attempt, { paymentIntent: `pi_${uid()}` }))).status).toBe(200);
+    const after = await ledger(invoice.id);
+    expect(after.payments).toEqual([]);
+    expect(after.invoice).toMatchObject({ status: "SENT", paid: 0 });
+    expect(after.attempts[0].metadata).toMatchObject({ duplicateSettlement: { reason: "currency_changed", refundRequired: true } });
+    expect(await db.notification.count({ where: { userId: user.id, type: "paymentReview" } })).toBe(1);
+  });
+
+  it("records the money and tells the team when it is more than was still owed", async () => {
+    const { user, organization, invoice } = await paymentInvoice();
+    const attempt = await stripeAttempt(invoice.id);
+    await recordPayment(db, { userId: user.id, organizationId: organization.id }, invoice.id, { amount: 50_000, paidAt: new Date(), method: "cash" });
+    await postStripe(stripeEvent(attempt, { paymentIntent: `pi_${uid()}` }));
+    expect((await ledger(invoice.id)).invoice).toMatchObject({ status: "PAID", paid: TOTAL + 50_000 });
+    expect(await db.notification.count({ where: { userId: user.id, type: "paymentReview" } })).toBe(1);
+  });
+
+  it("is not deleted through the API while a payment page is open", async () => {
+    const { user, organization, invoice } = await paymentInvoice();
+    await stripeAttempt(invoice.id);
+    await expect(deleteInvoice(db, { userId: user.id, organizationId: organization.id, source: "api-v1" }, invoice.id)).rejects.toMatchObject({ code: "INVOICE_HAS_PAYMENTS", status: 409 });
   });
 });

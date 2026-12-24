@@ -421,7 +421,19 @@
     "CONFIRMATION_MISMATCH": "Ketik alamat email akun Anda untuk mengonfirmasi.",
     "OWNS_SHARED_WORKSPACES": "Anda memiliki workspace yang dipakai orang lain. Alihkan atau tutup lebih dulu.",
     "ALREADY_OWNER": "Anggota ini sudah menjadi pemilik workspace.",
-    "MEMBERSHIP_NOT_FOUND": "Orang ini bukan anggota lagi."
+    "MEMBERSHIP_NOT_FOUND": "Orang ini bukan anggota lagi.",
+    "PAYMENT_NOT_CONFIGURED": "Penyedia pembayaran ini belum diatur di server ini.",
+    "INVOICE_ALREADY_PAID": "Invoice ini sudah dibayar.",
+    "PAYMENT_CURRENCY_UNSUPPORTED": "Penyedia pembayaran ini tidak mendukung mata uang invoice.",
+    "PAYMENT_PROVIDER_FAILED": "Penyedia pembayaran tidak menjawab. Coba lagi sebentar lagi.",
+    "ALREADY_MEMBER": "Orang ini sudah menjadi anggota workspace.",
+    "INVITATION_PENDING": "Sudah ada undangan terbuka untuk alamat ini.",
+    "INVITATION_NOT_FOUND": "Undangan ini sudah tidak berlaku.",
+    "ADMIN_NEEDS_OWNER": "Hanya pemilik yang dapat menjadikan seseorang admin.",
+    "OWNER_ROLE_FIXED": "Peran pemilik tidak dapat diubah. Alihkan kepemilikannya lebih dulu.",
+    "INVITATION_OTHER_EMAIL": "Undangan ini untuk alamat email lain. Masuk dengan alamat itu.",
+    "INVITATION_USED": "Undangan ini sudah dipakai.",
+    "INVITATION_EXPIRED": "Undangan ini sudah kedaluwarsa atau ditarik. Minta undangan baru."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -823,7 +835,8 @@
     "types": {
       "paymentReceived": "{client} membayar {amount} untuk {number}",
       "paymentRefunded": "{amount} dari {number} dikembalikan kepada {client}",
-      "paymentReview": "Periksa pembayaran {number}: {client} mungkin membayar dua kali",
+      "paymentReview": "Periksa pembayaran {number}: {client} mungkin membayar terlalu banyak atau keliru",
+      "paymentDisputed": "{client} menyanggah pembayaran {number} melalui banknya",
       "quoteAccepted": "{client} menyetujui penawaran {number} ({amount})",
       "quoteDeclined": "{client} menolak penawaran {number}",
       "invoiceOverdue": "{number} untuk {client} sudah jatuh tempo: {amount}",

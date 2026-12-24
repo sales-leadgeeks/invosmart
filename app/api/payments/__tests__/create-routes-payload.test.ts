@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
+  process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-test';
+  process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-client-test';
   process.env.STRIPE_SECRET_KEY = 'sk_test_create_route_payload';
   return {
     db: {
       invoice: { findFirst: vi.fn() },
-      paymentAttempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+      paymentAttempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     },
     getServerSession: vi.fn(),
     createTransaction: vi.fn(),
@@ -17,8 +19,9 @@ vi.mock('@/lib/db', () => ({ db: mocks.db }));
 vi.mock('next-auth', () => ({ getServerSession: mocks.getServerSession }));
 vi.mock('@/server/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/workspaces', () => ({
-  resolveWorkspaceContextForRequest: vi.fn(async () => ({ organizationId: 'org-1' })),
-  canWriteWorkspace: vi.fn(() => true),
+  resolveWorkspaceContextForRequest: vi.fn(async () => ({ organizationId: 'org-1', role: 'MEMBER' })),
+  hasWorkspacePermission: vi.fn(() => true),
+  workspaceScope: () => ({ organizationId: 'org-1' }),
 }));
 vi.mock('@/lib/payments/midtrans', () => ({
   midtransSnap: { createTransaction: mocks.createTransaction },
@@ -133,7 +136,7 @@ describe('create routes send correct line items', () => {
     const response = await midtransCreate(post('/api/payments/midtrans/create'));
 
     expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ error: 'Midtrans only supports IDR invoices' });
+    expect(await response.json()).toEqual({ error: 'Midtrans only supports IDR invoices', code: 'PAYMENT_CURRENCY_UNSUPPORTED' });
     expect(mocks.db.paymentAttempt.create).not.toHaveBeenCalled();
     expect(mocks.createTransaction).not.toHaveBeenCalled();
   });
@@ -152,7 +155,7 @@ describe('create routes send correct line items', () => {
     const response = await stripeCreate(post('/api/payments/stripe/create-session'));
 
     expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ error: 'Unsupported invoice currency: XYZ' });
+    expect(await response.json()).toEqual({ error: 'Unsupported invoice currency: XYZ', code: 'PAYMENT_CURRENCY_UNSUPPORTED' });
     expect(mocks.db.paymentAttempt.create).not.toHaveBeenCalled();
     expect(mocks.createSession).not.toHaveBeenCalled();
   });

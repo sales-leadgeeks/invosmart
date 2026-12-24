@@ -1,36 +1,22 @@
-import { getServerSession } from "next-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { authOptions } from "@/server/auth";
+import { readJson, workspaceRoute } from "@/lib/api/workspace-route";
 import { db } from "@/lib/db";
-import { hasWorkspacePermission, resolveWorkspaceContext } from "@/lib/workspaces";
+import { notFoundError } from "@/lib/errors";
 
-type RouteContext = { params: Promise<{ id: string; endpointId: string }> };
-const enabledSchema = z.object({ enabled: z.boolean() });
+type Params = { id: string; endpointId: string };
+const options = { permission: "manage_workspace", bucket: "notification-endpoints", maxRequests: 30, workspaceParam: "id" } as const;
 
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { id, endpointId } = await params;
-  const context = await resolveWorkspaceContext(session.user.id, id);
-  if (!context || context.organizationId !== id) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
-  if (!hasWorkspacePermission(context.role, "manage_workspace")) return NextResponse.json({ error: "Workspace settings denied" }, { status: 403 });
-  const parsed = enabledSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  const updated = await db.workspaceNotificationEndpoint.updateMany({ where: { id: endpointId, organizationId: id }, data: { enabled: parsed.data.enabled } });
-  if (updated.count !== 1) return NextResponse.json({ error: "Notification endpoint not found" }, { status: 404 });
+export const PATCH = workspaceRoute<Params>(options, async ({ request, params }) => {
+  const data = await readJson(request, z.object({ enabled: z.boolean() }));
+  const { count } = await db.workspaceNotificationEndpoint.updateMany({ where: { id: params.endpointId, organizationId: params.id }, data });
+  if (count === 0) throw notFoundError("Notification endpoint");
   return NextResponse.json({ success: true });
-}
+});
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { id, endpointId } = await params;
-  const context = await resolveWorkspaceContext(session.user.id, id);
-  if (!context || context.organizationId !== id) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
-  if (!hasWorkspacePermission(context.role, "manage_workspace")) return NextResponse.json({ error: "Workspace settings denied" }, { status: 403 });
-  const deleted = await db.workspaceNotificationEndpoint.deleteMany({ where: { id: endpointId, organizationId: id } });
-  if (deleted.count !== 1) return NextResponse.json({ error: "Notification endpoint not found" }, { status: 404 });
+export const DELETE = workspaceRoute<Params>(options, async ({ params }) => {
+  const { count } = await db.workspaceNotificationEndpoint.deleteMany({ where: { id: params.endpointId, organizationId: params.id } });
+  if (count === 0) throw notFoundError("Notification endpoint");
   return NextResponse.json({ success: true });
-}
+});

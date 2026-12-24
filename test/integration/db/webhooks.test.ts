@@ -100,6 +100,24 @@ describe("HOOK-INT-01 from event to delivery", () => {
   });
 });
 
+describe("HOOK-INT-04 many deliveries", () => {
+  it("takes turns between workspaces, and keeps going until nothing is due", async () => {
+    const [busy, quiet] = [await workspace(), await workspace()];
+    signInAs(busy.user);
+    const many = await endpoint(busy.id);
+    signInAs(quiet.user);
+    const few = await endpoint(quiet.id);
+    for (let index = 0; index < 6; index += 1) await issue(busy.actor);
+    await issue(quiet.actor);
+
+    expect(await dispatchWebhooks(db, { limit: 4 })).toMatchObject({ succeeded: 4 });
+    expect(await received(few.hook)).toHaveLength(2);
+    expect(await received(many.hook)).toHaveLength(2);
+    expect(await dispatchWebhooks(db, { limit: 4, budgetMs: 10_000 })).toMatchObject({ succeeded: 10 });
+    expect(await received(many.hook)).toHaveLength(12);
+  });
+});
+
 describe("HOOK-INT-02 failure", () => {
   it("retries with growing waits and the same id, then succeeds", async () => {
     const { id, actor } = await workspace();

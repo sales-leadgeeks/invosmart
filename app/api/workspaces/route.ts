@@ -1,8 +1,10 @@
 import { getServerSession } from "next-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authOptions } from "@/server/auth";
+import { accountRoute } from "@/lib/api/account-route";
+import { readJson } from "@/lib/api/workspace-route";
 import { db } from "@/lib/db";
 import { CurrencySchema } from "@/lib/schemas";
 import { newWorkspaceSettings } from "@/lib/workspace-provisioning";
@@ -54,36 +56,26 @@ export async function GET() {
   });
 }
 
-export async function POST(request: NextRequest) {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) return unauthorized();
-
-  const parsed = workspaceSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
-
+/** Creates a workspace that the caller owns, and switches to it. */
+export const POST = accountRoute("workspace-create", async ({ request, actor }) => {
+  const { name, defaultCurrency } = await readJson(request, workspaceSchema);
   const created = await db.$transaction(async (tx) => {
-    const organization = await tx.organization.create({
-      data: { name: parsed.data.name, ...newWorkspaceSettings(parsed.data.defaultCurrency) },
-    });
+    const organization = await tx.organization.create({ data: { name, ...newWorkspaceSettings(defaultCurrency) } });
     const membership = await tx.membership.create({
-      data: { organizationId: organization.id, userId, role: "OWNER" },
+      data: { organizationId: organization.id, userId: actor.userId, role: "OWNER" },
       include: { organization: true },
     });
-    await tx.user.update({ where: { id: userId }, data: { activeOrganizationId: organization.id } });
+    await tx.user.update({ where: { id: actor.userId }, data: { activeOrganizationId: organization.id } });
     return membership;
   });
-
   void logAuditEvent({
     tenantId: created.organizationId,
-    userId,
+    userId: actor.userId,
     action: "WORKSPACE_CREATE",
     entity: "Organization",
     entityId: created.organizationId,
-    details: { name: created.organization.name },
+    ipAddress: actor.ipAddress,
+    details: { name },
   });
-
   return NextResponse.json({ data: created }, { status: 201 });
-}
+});

@@ -9,6 +9,7 @@ import { GET as sharedPdf } from "@/app/api/share/invoices/[id]/pdf/route";
 import { GET as sharedReceipt } from "@/app/api/share/invoices/[id]/receipts/[receiptId]/route";
 import { openPortal, portalLink } from "@/lib/clients/portal";
 import { loadStatement } from "@/lib/clients/statement";
+import { balanceDue, refreshInvoiceBalance } from "@/lib/invoices/ledger";
 import { createInvoiceShareToken } from "@/lib/invoice-delivery";
 import { refreshInvoiceBalance } from "@/lib/invoices/ledger";
 import { clearRateLimiters } from "@/lib/rate-limit";
@@ -97,6 +98,34 @@ describe("PORT-INT-02 the statement", () => {
 
     const year = await loadStatement(db, { organizationId: organization.id }, client.id, { currency: "IDR", from: "2026-01-01", to: "2026-12-31" }, ZONE);
     expect([year.opening, year.closing]).toEqual([0, 650_000]);
+  });
+
+  it("ends where the invoices do after a refund, with and without a credit note", async () => {
+    const { client, owner, invoice, organization } = await account();
+    const closing = async () => {
+      const { closing: owed } = await loadStatement(db, { organizationId: organization.id }, client.id, { currency: "IDR", from: "2026-01-01", to: "2026-12-31" }, ZONE);
+      const invoices = await db.invoice.findMany({ where: { clientId: client.id } });
+      expect(owed).toBe(invoices.reduce((sum, row) => sum + balanceDue(row), 0));
+      return owed;
+    };
+    const refresh = (id: string) => db.$transaction((tx) => refreshInvoiceBalance(tx, id));
+    const goodwill = await invoice({ status: "SENT", total: 30_000, issuedAt: at("2026-03-01") });
+    await pay(goodwill.id, 30_000, at("2026-03-02"), 5_000);
+    await refresh(goodwill.id);
+    expect(await closing()).toBe(0);
+
+    const corrected = await invoice({ status: "SENT", total: 30_000, issuedAt: at("2026-03-01") });
+    await pay(corrected.id, 30_000, at("2026-03-02"), 5_000);
+    await db.creditNote.create({
+      data: { invoiceId: corrected.id, organizationId: organization.id, number: "CN-202603-002", amount: 5_000, tax: 0, taxes: [], currency: "IDR", reason: "Discount", issuedAt: at("2026-03-04"), createdById: owner.userId },
+    });
+    await refresh(corrected.id);
+    expect(await closing()).toBe(0);
+
+    const returned = await invoice({ status: "SENT", total: 30_000, issuedAt: at("2026-03-01") });
+    await pay(returned.id, 30_000, at("2026-03-02"), 30_000);
+    await refresh(returned.id);
+    expect(await closing()).toBe(30_000);
   });
 
   it("is a PDF for the link and for members, and 404 for everyone else", async () => {

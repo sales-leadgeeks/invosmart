@@ -11,13 +11,13 @@
  *  2. The invoice row is locked before its status and Payment rows are read, so
  *     what another settlement, a manual payment or a void committed is seen.
  *  3. A Payment of this attempt is a replay. Money for an invoice that an
- *     online payment already settled, or that is void, is a duplicate that has
- *     to be refunded. Everything else is recorded, also when the invoice was
+ *     online payment already settled, that is void, or that now has another
+ *     currency, has to be refunded. Everything else is recorded, also when the invoice was
  *     marked paid by hand: that needs a person to look at it.
  */
 import type { DbTx, PaymentRow } from '@/lib/db';
 import { publish } from '@/lib/events/publish';
-import { refreshInvoiceBalance } from '@/lib/invoices/ledger';
+import { overpaid, refreshInvoiceBalance } from '@/lib/invoices/ledger';
 
 import { lockInvoice } from './locks';
 
@@ -42,6 +42,8 @@ export async function settleInvoiceOnce(
     attemptId: string;
     invoiceId: string;
     gatewayPaymentId: string;
+    /** What the client was charged in. */
+    currency: string;
     createPayment: () => Promise<PaymentRow>;
   },
 ): Promise<SettlementOutcome> {
@@ -66,6 +68,12 @@ export async function settleInvoiceOnce(
     await askForReview();
     return { kind: 'duplicate', reason: 'invoice_void', settledPaymentId: null };
   }
+  // The invoice was changed to another currency after this checkout started:
+  // the amounts cannot be compared, so nothing on it is settled by this money.
+  if (invoice.currency !== input.currency) {
+    await askForReview();
+    return { kind: 'duplicate', reason: 'currency_changed', settledPaymentId: null };
+  }
   if (status === 'PAID') {
     const payments = await tx.payment.findMany({ where: { invoiceId: input.invoiceId } });
     // A payment recorded by hand, or one refunded in full, is no proof that the
@@ -78,10 +86,11 @@ export async function settleInvoiceOnce(
   }
 
   const payment = await input.createPayment();
-  await refreshInvoiceBalance(tx, input.invoiceId, {
+  const settled = await refreshInvoiceBalance(tx, input.invoiceId, {
     event: { type: 'PAYMENT_RECORDED', amount: payment.paidAmount, method: payment.gatewayProvider },
   });
-  if (status === 'PAID') await askForReview();
+  // Paid by hand before, or more than was still owed.
+  if (status === 'PAID' || overpaid(settled) > 0) await askForReview();
   return { kind: 'recorded', payment, manualReview: status === 'PAID' };
 }
 
@@ -95,7 +104,7 @@ export const DUPLICATE_SETTLEMENT_KEY = 'duplicateSettlement';
 export const REVIEW_REQUIRED_KEY = 'reviewRequired';
 
 export type DuplicateSettlementMarker = {
-  reason: 'invoice_already_settled' | 'invoice_void';
+  reason: 'invoice_already_settled' | 'invoice_void' | 'currency_changed';
   refundRequired: boolean;
   settledPaymentId: string | null;
   providerEventId: string;

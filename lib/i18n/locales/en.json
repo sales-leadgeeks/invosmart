@@ -421,7 +421,19 @@
     "CONFIRMATION_MISMATCH": "Type the email address of your account to confirm.",
     "OWNS_SHARED_WORKSPACES": "You own a workspace that others use. Transfer or close it first.",
     "ALREADY_OWNER": "This member already owns the workspace.",
-    "MEMBERSHIP_NOT_FOUND": "This person is no longer a member."
+    "MEMBERSHIP_NOT_FOUND": "This person is no longer a member.",
+    "PAYMENT_NOT_CONFIGURED": "This payment provider is not set up on this server.",
+    "INVOICE_ALREADY_PAID": "This invoice is already paid.",
+    "PAYMENT_CURRENCY_UNSUPPORTED": "This payment provider does not support the currency of the invoice.",
+    "PAYMENT_PROVIDER_FAILED": "The payment provider did not answer. Try again in a moment.",
+    "ALREADY_MEMBER": "This person is already a member of the workspace.",
+    "INVITATION_PENDING": "There already is an open invitation for this address.",
+    "INVITATION_NOT_FOUND": "This invitation is no longer open.",
+    "ADMIN_NEEDS_OWNER": "Only the owner can make somebody an admin.",
+    "OWNER_ROLE_FIXED": "The owner's role cannot be changed. Transfer the ownership first.",
+    "INVITATION_OTHER_EMAIL": "This invitation is for another email address. Sign in with that one.",
+    "INVITATION_USED": "This invitation was already used.",
+    "INVITATION_EXPIRED": "This invitation has expired or was withdrawn. Ask for a new one."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -823,7 +835,8 @@
     "types": {
       "paymentReceived": "{client} paid {amount} for {number}",
       "paymentRefunded": "{amount} of {number} was refunded to {client}",
-      "paymentReview": "Check a payment for {number}: {client} may have paid twice",
+      "paymentReview": "Check a payment for {number}: {client} may have paid too much or by mistake",
+      "paymentDisputed": "{client} disputes a payment for {number} with their bank",
       "quoteAccepted": "{client} accepted quote {number} ({amount})",
       "quoteDeclined": "{client} declined quote {number}",
       "invoiceOverdue": "{number} for {client} is overdue: {amount}",

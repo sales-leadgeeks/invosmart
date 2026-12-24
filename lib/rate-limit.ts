@@ -24,7 +24,9 @@ const LIMITS: Record<string, number> = {
   export: 20,
   "invoice-pdf": 60,
   "invoice-send-email": 30,
+  "quote-send-email": 30,
   receipts: 60,
+  "workspace-create": 10,
   // Routes that ask for the current password again
   "account-password": 10,
 };

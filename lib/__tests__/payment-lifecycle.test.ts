@@ -105,7 +105,7 @@ describe('payment lifecycle', () => {
     expect(calculateRefundedAmount({
       paidAmount: 1000,
       currentRefundedAmount: 0,
-      incrementalRefundAmount: 250,
+      cumulativeRefundedAmount: 250,
     })).toBe(250);
     expect(calculateRefundedAmount({
       paidAmount: 1000,

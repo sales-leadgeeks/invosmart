@@ -117,8 +117,9 @@ export async function findOrCreatePaymentAttempt({
     // Expiry is persisted before a retry can create another attempt. This
     // also makes a stale pending checkout visible to reconciliation jobs.
     if (ACTIVE_PAYMENT_ATTEMPT_STATUSES.includes(activeAttempt.status)) {
-      await db.paymentAttempt.update({
-        where: { id: activeAttempt.id },
+      // Only while it still is open: the payment may have arrived since the read.
+      await db.paymentAttempt.updateMany({
+        where: { id: activeAttempt.id, status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES } },
         data: { status: PAYMENT_ATTEMPT_STATUS.EXPIRED },
       });
     }

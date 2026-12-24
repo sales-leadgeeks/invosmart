@@ -14,6 +14,7 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   paymentReceived: Banknote,
   paymentRefunded: Undo2,
   paymentReview: AlertTriangle,
+  paymentDisputed: AlertTriangle,
   quoteAccepted: BadgeCheck,
   quoteDeclined: FileX2,
   invoiceOverdue: Clock3,
