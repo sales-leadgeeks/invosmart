@@ -113,8 +113,14 @@ export enum WorkspaceRole {
 }
 
 class InvoiceEventDelegate {
-  create = vi.fn();
-  findMany = vi.fn();
+  create = vi.fn(async () => ({ id: "event-1", createdAt: new Date() }));
+  findMany = vi.fn(async () => []);
+}
+
+/** Nobody listens unless a test says so. */
+class SubscriberDelegate {
+  findMany = vi.fn(async () => []);
+  createMany = vi.fn(async () => ({ count: 0 }));
 }
 
 class CreditNoteDelegate {
@@ -197,6 +203,9 @@ export class PrismaClient {
   apiKey = new ApiKeyDelegate();
   invoice = new InvoiceDelegate();
   invoiceEvent = new InvoiceEventDelegate();
+  notification = new SubscriberDelegate();
+  webhookEndpoint = new SubscriberDelegate();
+  webhookDelivery = new SubscriberDelegate();
   creditNote = new CreditNoteDelegate();
   auditLog = new AuditLogDelegate();
   client = new ClientDelegate();

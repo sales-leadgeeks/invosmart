@@ -98,7 +98,9 @@
     "skipToContent": "Langsung ke konten",
     "invoices": "Invoice",
     "recurring": "Berulang",
-    "quotes": "Penawaran"
+    "quotes": "Penawaran",
+    "webhooks": "Webhook",
+    "reminders": "Pengingat"
   },
   "settings": {
     "language": {
@@ -213,7 +215,8 @@
       "CREDITED": "Nota kredit dibuat",
       "PAID": "Lunas",
       "REOPENED": "Dibuka kembali",
-      "VOIDED": "Dibatalkan"
+      "VOIDED": "Dibatalkan",
+      "OVERDUE": "Melewati jatuh tempo"
     },
     "number": "Nomor",
     "search": "Cari nomor, klien, atau email",
@@ -312,7 +315,9 @@
     "address": "Alamat",
     "taxId": "NPWP",
     "email": "Email kontak",
-    "phone": "Telepon"
+    "phone": "Telepon",
+    "saveIdentity": "Simpan data usaha",
+    "identityInvalid": "Periksa alamat email lalu coba lagi."
   },
   "errors": {
     "NETWORK_ERROR": "Tidak terhubung ke server. Periksa jaringan Anda lalu coba lagi.",
@@ -373,7 +378,15 @@
     "QUOTE_CHANGED": "Penawaran berubah sejak Anda membukanya. Muat ulang halaman dan baca kembali.",
     "QUOTE_EXPIRED": "Penawaran ini sudah kedaluwarsa.",
     "QUOTE_NOT_ACCEPTED": "Hanya penawaran yang disetujui yang bisa menjadi invoice.",
-    "INVALID_PERIOD": "Pilih periode yang benar."
+    "INVALID_PERIOD": "Pilih periode yang benar.",
+    "ENCRYPTION_NOT_CONFIGURED": "Enkripsi untuk rahasia workspace belum diatur di server ini (WORKSPACE_NOTIFICATION_ENCRYPTION_KEY).",
+    "WEBHOOK_NOT_FOUND": "Webhook sudah tidak ada.",
+    "DELIVERY_NOT_FOUND": "Pengiriman sudah tidak ada.",
+    "WEBHOOK_DISABLED": "Aktifkan webhook dulu.",
+    "TOO_MANY_WEBHOOKS": "Satu workspace bisa memiliki 10 webhook.",
+    "REMINDER_NOT_FOUND": "Pengingat sudah tidak ada.",
+    "REMINDER_NOT_FAILED": "Hanya pengingat yang gagal untuk invoice terbuka yang bisa dikirim lagi.",
+    "REMINDER_RULE_NOT_FOUND": "Aturan sudah tidak ada."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -602,7 +615,11 @@
       "save": "Simpan klien",
       "nameRequired": "Isi nama",
       "emailInvalid": "Isi alamat email yang benar"
-    }
+    },
+    "emailBounced": "Email ke alamat ini tidak sampai",
+    "emailComplained": "Klien ini menandai email sebagai spam",
+    "emailProblemHint": "Pengingat otomatis lewat email dihentikan sementara. Perbaiki alamatnya, atau kirim invoice secara manual: setelah ada yang sampai, pengingat berjalan lagi.",
+    "emailComplainedHint": "Pengingat otomatis lewat email dihentikan sampai alamatnya diganti."
   },
   "recurring": {
     "title": "Invoice berulang",
@@ -731,5 +748,170 @@
     "deleteTitle": "Hapus penawaran {number}?",
     "deleteDescription": "Tautan klien tidak berfungsi lagi. Tindakan ini tidak bisa dibatalkan.",
     "deleted": "Penawaran dihapus"
+  },
+  "notifications": {
+    "title": "Notifikasi",
+    "bellUnread": "{count} notifikasi belum dibaca",
+    "unread": "Belum dibaca",
+    "markAllRead": "Tandai semua dibaca",
+    "loadFailed": "Notifikasi tidak bisa dimuat",
+    "empty": "Tidak ada yang baru",
+    "emptyDescription": "Pembayaran, jawaban penawaran, invoice jatuh tempo, dan masalah muncul di sini.",
+    "viewAll": "Semua notifikasi",
+    "newest": "Terbaru",
+    "older": "Lebih lama",
+    "preferences": "Beri tahu saya tentang",
+    "preferencesSaved": "Preferensi disimpan",
+    "categories": {
+      "payments": "Pembayaran",
+      "quotes": "Jawaban penawaran",
+      "overdue": "Invoice jatuh tempo",
+      "problems": "Masalah",
+      "team": "Tim"
+    },
+    "categoryHints": {
+      "payments": "Klien membayar online, atau pembayaran dikembalikan.",
+      "quotes": "Klien menyetujui atau menolak penawaran.",
+      "overdue": "Invoice melewati tanggal jatuh tempo.",
+      "problems": "Email yang tidak sampai, jadwal yang gagal, dan pembayaran yang perlu diperiksa.",
+      "team": "Seseorang bergabung ke workspace. Hanya untuk pemilik dan admin."
+    },
+    "types": {
+      "paymentReceived": "{client} membayar {amount} untuk {number}",
+      "paymentRefunded": "{amount} dari {number} dikembalikan kepada {client}",
+      "paymentReview": "Periksa pembayaran {number}: {client} mungkin membayar dua kali",
+      "quoteAccepted": "{client} menyetujui penawaran {number} ({amount})",
+      "quoteDeclined": "{client} menolak penawaran {number}",
+      "invoiceOverdue": "{number} untuk {client} sudah jatuh tempo: {amount}",
+      "invoicesOverdue": "{count} invoice kini jatuh tempo",
+      "reminderFailed": "Pengingat {number} untuk {client} tidak bisa dikirim",
+      "emailBounced": "Email ke {client} tidak sampai. Periksa alamatnya.",
+      "recurringFailed": "Jadwal untuk {client} perlu diperiksa",
+      "webhookDisabled": "Webhook {name} dimatikan setelah gagal berulang kali",
+      "memberJoined": "{name} bergabung ke workspace"
+    }
+  },
+  "webhooks": {
+    "title": "Webhook",
+    "description": "Kirim peristiwa bertanda tangan ke sistem Anda saat ada yang terjadi di workspace ini.",
+    "add": "Tambah webhook",
+    "edit": "Ubah webhook",
+    "empty": "Belum ada webhook",
+    "emptyDescription": "Tambahkan URL untuk menerima peristiwa seperti invoice.paid saat terjadi.",
+    "url": "URL",
+    "urlHint": "Alamat https publik.",
+    "urlInvalid": "Isi alamat https publik",
+    "note": "Catatan",
+    "events": "Peristiwa",
+    "eventsRequired": "Pilih minimal satu peristiwa",
+    "enabled": "Kirim peristiwa ke URL ini",
+    "saved": "Webhook disimpan",
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "disabledFailing": "Dimatikan karena pengiriman gagal terus selama beberapa hari. Perbaiki penerimanya, lalu aktifkan lewat Ubah.",
+    "disabledGone": "Dimatikan karena penerima menjawab bahwa alamat ini sudah tidak ada.",
+    "lastSuccess": "Terakhir terkirim pada {date}",
+    "noSuccess": "Belum ada yang terkirim",
+    "deliveries": "Pengiriman",
+    "deliveriesDescription": "50 peristiwa terakhir. Pengiriman yang gagal dicoba lagi selama sekitar tiga hari.",
+    "noDeliveries": "Belum ada peristiwa.",
+    "attempts": "Percobaan: {count}",
+    "nextAttempt": "Percobaan berikutnya: {date}",
+    "refresh": "Muat ulang",
+    "sendAgain": "Kirim lagi",
+    "retryQueued": "Masuk antrean. Dikirim dalam satu menit.",
+    "sendTest": "Kirim peristiwa uji",
+    "testQueued": "Peristiwa uji masuk antrean. Dikirim dalam satu menit.",
+    "rotate": "Ganti secret",
+    "rotateTitle": "Ganti signing secret?",
+    "rotateDescription": "Anda mendapat secret baru. Peristiwa ditandatangani dengan kedua secret selama 24 jam, sehingga penerima bisa beralih tanpa kehilangan peristiwa.",
+    "secretTitle": "Signing secret",
+    "secretDescription": "Salin sekarang. Secret tidak ditampilkan lagi.",
+    "deleteTitle": "Hapus webhook ini?",
+    "deleteDescription": "Peristiwa tidak lagi dikirim ke sana, dan catatan pengirimannya dihapus.",
+    "deleted": "Webhook dihapus",
+    "statuses": {
+      "PENDING": "Menunggu",
+      "SUCCEEDED": "Terkirim",
+      "FAILED": "Gagal"
+    }
+  },
+  "slack": {
+    "reminder": "Pengingat dikirim: invoice {number} untuk {client}, sisa {amount}, jatuh tempo {date}.",
+    "connected": "Terhubung",
+    "webhookUrl": "URL incoming webhook",
+    "webhookHint": "Dari aplikasi Slack Anda di bagian Incoming Webhooks. Disimpan terenkripsi dan tidak ditampilkan lagi.",
+    "invalidUrl": "Isi URL incoming webhook Slack",
+    "connect": "Hubungkan",
+    "replace": "Ganti",
+    "saved": "Slack terhubung",
+    "disconnect": "Putuskan",
+    "disconnectTitle": "Putuskan Slack?",
+    "disconnectDescription": "Aturan yang memakai Slack melewatinya sampai Anda menghubungkannya lagi.",
+    "disconnected": "Slack diputuskan"
+  },
+  "reminders": {
+    "title": "Pengingat",
+    "description": "Pengingat otomatis untuk invoice yang belum lunas, dan apa yang terjadi pada setiap pengingat.",
+    "deliveries": "Pengingat terkirim",
+    "empty": "Belum ada pengingat",
+    "emptyNoRules": "Tambahkan aturan, dan klien akan diingatkan tentang invoice terbuka secara otomatis.",
+    "emptyDescription": "Yang pertama muncul di sini saat invoice mencapai hari sebuah aturan.",
+    "channel": "Saluran",
+    "scheduled": "Direncanakan",
+    "retry": "Kirim lagi",
+    "retryAll": "Kirim ulang semua yang gagal ({count})",
+    "queued": "Pengingat dalam antrean: {count}",
+    "rules": "Aturan",
+    "addRule": "Tambah aturan",
+    "editRule": "Ubah aturan",
+    "editNamed": "Ubah aturan: {name}",
+    "deleteNamed": "Hapus aturan: {name}",
+    "noRules": "Belum ada aturan. Klien tidak diingatkan secara otomatis.",
+    "ruleSaved": "Aturan disimpan",
+    "ruleDeleted": "Aturan dihapus",
+    "deleteTitle": "Hapus aturan ini?",
+    "deleteDescription": "Tidak ada lagi pengingat untuk aturan ini, dan riwayatnya dihapus.",
+    "when": "Kapan",
+    "before": "Sebelum jatuh tempo",
+    "after": "Setelah jatuh tempo",
+    "onDueDate": "Pada tanggal jatuh tempo",
+    "daysBefore": "{count} hari sebelum jatuh tempo",
+    "daysAfter": "{count} hari setelah jatuh tempo",
+    "days": "Hari",
+    "daysInvalid": "Isi 1 sampai 365",
+    "timeHint": "Pengingat dikirim pukul 09.00 menurut zona waktu workspace. Invoice yang lunas atau dibatalkan dilewati.",
+    "channelRequired": "Pilih minimal satu saluran",
+    "enabled": "Aturan aktif",
+    "channels": {
+      "EMAIL": "Email",
+      "WHATSAPP": "WhatsApp",
+      "SLACK": "Slack"
+    },
+    "channelHints": {
+      "EMAIL": "Ke alamat email klien.",
+      "WHATSAPP": "Ke nomor telepon klien. Hanya untuk klien yang setuju menerima pesan.",
+      "SLACK": "Ke channel tim Anda, bukan ke klien."
+    },
+    "states": {
+      "waiting": "Menunggu",
+      "sent": "Terkirim",
+      "delivered": "Diterima",
+      "failed": "Gagal",
+      "skipped": "Dilewati"
+    },
+    "reasons": {
+      "missing_recipient": "Klien tidak punya alamat email.",
+      "missing_phone": "Klien tidak punya nomor telepon yang valid.",
+      "recipient_bounced": "Email ke alamat ini tidak sampai.",
+      "recipient_complained": "Klien menandai email sebagai spam.",
+      "not_configured": "Saluran ini belum diatur di server ini.",
+      "not_on_whatsapp": "Nomor ini tidak bisa menerima pesan WhatsApp ini.",
+      "slack_not_connected": "Slack belum terhubung.",
+      "paid_invoice": "Invoice sudah diselesaikan lebih dulu.",
+      "other": "Tidak terkirim ({code})."
+    },
+    "dayBefore": "1 hari sebelum jatuh tempo",
+    "dayAfter": "1 hari setelah jatuh tempo"
   }
 }

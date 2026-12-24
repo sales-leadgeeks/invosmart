@@ -10,6 +10,7 @@ import { canManageWorkspace, resolveWorkspaceContext } from "@/lib/workspaces";
 import { authOptions } from "@/server/auth";
 
 import { GeneralSettings } from "./GeneralSettings";
+import { IdentitySettings } from "./IdentitySettings";
 import { TaxSettings } from "./TaxSettings";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +31,10 @@ export default async function WorkspaceSettingsPage() {
       <PageHeader title={t("workspaceSettings.title")} description={t("workspaceSettings.description", { name: settings.name })} />
       {canManageWorkspace(workspace) ? (
         <div className="grid items-start gap-5 xl:grid-cols-2">
-          <GeneralSettings settings={settings} timeZones={Intl.supportedValuesOf("timeZone")} />
+          <div className="flex min-w-0 flex-col gap-5">
+            <GeneralSettings settings={settings} timeZones={Intl.supportedValuesOf("timeZone")} />
+            <IdentitySettings settings={settings} />
+          </div>
           <TaxSettings settings={settings} />
         </div>
       ) : (

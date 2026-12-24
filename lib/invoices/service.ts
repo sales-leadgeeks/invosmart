@@ -6,12 +6,13 @@ import type { Db, DbTx, InvoiceRow } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
 import { isInvoiceOverdue } from "@/lib/invoices";
 import { assertClientInScope, documentColumns, readDocumentContent, readLineItems } from "@/lib/invoices/documents";
+import { publish } from "@/lib/events/publish";
+import { recordInvoiceEvent, webhookInvoice } from "@/lib/invoices/events";
 import {
   balanceDue,
   insertManualPayment,
   isOpenStatus,
   lockInvoiceInScope,
-  recordInvoiceEvent,
   refreshInvoiceBalance,
   removeManualPayments,
 } from "@/lib/invoices/ledger";
@@ -80,8 +81,8 @@ export const insertInvoice = async (
       ...(actor.organizationId ? { organizationId: actor.organizationId } : {}),
     },
   });
-  await recordInvoiceEvent(tx, invoice.id, "CREATED", { actorId: actor.userId, source: actor.source });
-  if (status === "SENT") await recordInvoiceEvent(tx, invoice.id, "ISSUED", { actorId: actor.userId });
+  await recordInvoiceEvent(tx, invoice, "CREATED", { actorId: actor.userId, source: actor.source });
+  if (status === "SENT") await recordInvoiceEvent(tx, invoice, "ISSUED", { actorId: actor.userId });
   return invoice;
 };
 
@@ -228,14 +229,12 @@ const applyInvoiceUpdate = async (db: DbTx, actor: InvoiceActor, id: string, inp
   };
   let updated = Object.keys(data).length > 0 ? await db.invoice.update({ where: { id }, data }) : existing;
   if (revised) {
-    await recordInvoiceEvent(db, id, "REVISED", {
-      actorId: actor.userId,
-      reason: input.revisionReason,
-      previousTotal: existing.total,
-      previousCurrency: existing.currency,
-    });
     // A lower total can be covered by what was already paid.
-    updated = await refreshInvoiceBalance(db, id, { actorId: actor.userId, now });
+    updated = await refreshInvoiceBalance(db, id, {
+      actorId: actor.userId,
+      now,
+      event: { type: "REVISED", reason: input.revisionReason, previousTotal: existing.total, previousCurrency: existing.currency },
+    });
   }
   if (input.status !== undefined) updated = await changeStatus(db, actor, updated, input.status, now);
   // Moving the due date also moves an open invoice in or out of OVERDUE.
@@ -275,13 +274,14 @@ const changeStatus = async (tx: DbTx, actor: InvoiceActor, invoice: InvoiceRow, 
   let current = invoice;
   if (from === "DRAFT") {
     current = await tx.invoice.update({ where: { id: invoice.id }, data: { status: next === "PAID" ? "SENT" : next } });
-    await recordInvoiceEvent(tx, invoice.id, "ISSUED", { actorId: actor.userId });
+    await recordInvoiceEvent(tx, current, "ISSUED", { actorId: actor.userId });
   }
   if (next === "PAID") {
     const amount = balanceDue(current);
     if (amount > 0) return (await insertManualPayment(tx, actor, current, { amount, paidAt: now, method: "other" }, now)).invoice;
-    await recordInvoiceEvent(tx, invoice.id, "PAID", { actorId: actor.userId });
-    return tx.invoice.update({ where: { id: invoice.id }, data: { status: "PAID", paidAt: now } });
+    const paid = await tx.invoice.update({ where: { id: invoice.id }, data: { status: "PAID", paidAt: now } });
+    await recordInvoiceEvent(tx, paid, "PAID", { actorId: actor.userId });
+    return paid;
   }
   if (from === "PAID") {
     current = await removeManualPayments(tx, actor, invoice);
@@ -304,6 +304,11 @@ export const deleteInvoice = async (db: Db, actor: InvoiceActor, id: string): Pr
     const hasRecords = (await tx.payment.count({ where: { invoiceId: id } })) + (await tx.creditNote.count({ where: { invoiceId: id } }));
     if (hasRecords > 0) throw new DomainError("INVOICE_HAS_PAYMENTS", "The invoice has payments or credit notes", 409);
     await tx.invoice.delete({ where: { id } });
+    if (invoice.organizationId) {
+      await publish(tx, invoice.organizationId, [
+        { id: `evt_deleted_${id}`, webhook: { type: "invoice.deleted", data: { invoice: webhookInvoice(invoice) } } },
+      ]);
+    }
     return invoice;
   });
   void captureServerEvent("invoice_deleted", { invoiceId: id });

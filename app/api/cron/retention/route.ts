@@ -83,6 +83,8 @@ async function handle(request: NextRequest) {
               auditLogsDeleted: 0,
               ipAddressesCleared: 0,
               reminderOccurrencesDeleted: 0,
+              notificationsDeleted: 0,
+              webhookDeliveriesDeleted: 0,
               batches: 0,
               truncated: false,
             },

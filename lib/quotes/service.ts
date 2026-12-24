@@ -5,9 +5,11 @@ import { AuditEntity, logAuditEvent } from "@/lib/audit/auditLogger";
 import { addDays, endOfDay, parseCalendarDate, toCalendarDate } from "@/lib/dates";
 import type { Db, DbTx, InvoiceRow, QuoteRow } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
+import { publish } from "@/lib/events/publish";
 import { assertClientInScope, documentColumns, readDocumentContent } from "@/lib/invoices/documents";
 import { insertInvoice, invoiceScope, recordInvoiceCreated, type InvoiceActor } from "@/lib/invoices/service";
 import { firstParam, pageInfo, pageWindow, parseListQuery, type ListQuery, type SearchParams } from "@/lib/lists";
+import { toMajorUnits } from "@/lib/money";
 import { nextDocumentNumber } from "@/lib/numbering";
 import { InvoiceFormSchema } from "@/lib/schemas";
 import { getDocumentDefaults } from "@/lib/tax";
@@ -47,6 +49,39 @@ const requireOrganization = ({ organizationId }: InvoiceActor): string => {
   if (!organizationId) throw new DomainError("WORKSPACE_REQUIRED", "Quotes need a workspace", 409);
   return organizationId;
 };
+
+const webhookQuote = (quote: QuoteRow) => ({
+  quote: {
+    id: quote.id,
+    number: quote.number,
+    status: quote.status,
+    client: quote.client,
+    clientId: quote.clientId,
+    currency: quote.currency,
+    total: toMajorUnits(quote.total, quote.currency),
+    issuedOn: quote.issuedOn,
+    validUntil: quote.validUntil,
+    decidedAt: quote.decidedAt?.toISOString() ?? null,
+    declineReason: quote.declineReason,
+  },
+});
+
+/** Tells other systems about a quote, and the team when the client answered. */
+const publishQuote = (tx: DbTx, quote: QuoteRow, event: "sent" | "accepted" | "declined", byClient = false) =>
+  publish(tx, quote.organizationId, [
+    {
+      id: `evt_quote_${quote.id}_${event}_${quote.revision}`,
+      webhook: { type: `quote.${event}`, data: webhookQuote(quote) },
+      notification:
+        byClient && event !== "sent"
+          ? {
+              type: event === "accepted" ? "quoteAccepted" : "quoteDeclined",
+              href: `/app/quotes/${quote.id}`,
+              data: { number: quote.number, client: quote.client, amount: quote.total, currency: quote.currency },
+            }
+          : undefined,
+    },
+  ]);
 
 const audit = (action: string, quote: QuoteRow, actor: Pick<InvoiceActor, "ipAddress" | "source"> & { userId?: string }, details: Record<string, unknown> = {}) =>
   void logAuditEvent({
@@ -123,7 +158,9 @@ export const markQuoteSent = async (db: Db, actor: InvoiceActor, id: string, sen
     // Emailed again after the client answered: the answer stands.
     if (existing.status !== "DRAFT" && existing.status !== "SENT") return existing;
     if (existing.status === "SENT" && !sentTo) return existing;
-    return tx.quote.update({ where: { id }, data: { status: "SENT", sentAt: now, ...(sentTo ? { sentTo } : {}) } });
+    const sent = await tx.quote.update({ where: { id }, data: { status: "SENT", sentAt: now, ...(sentTo ? { sentTo } : {}) } });
+    await publishQuote(tx, sent, "sent");
+    return sent;
   });
   audit("QUOTE_SENT", updated, actor, sentTo ? { to: sentTo } : {});
   return updated;
@@ -143,10 +180,12 @@ type Decision = { decision: (typeof DECISIONS)[number]; reason?: string | null }
 
 const decide = async (tx: DbTx, quote: QuoteRow, { decision, reason: why }: Decision, decidedBy: string | null, now: Date) => {
   if (quote.status !== "SENT") throw new DomainError("QUOTE_NOT_OPEN", "This quote is not waiting for an answer", 409);
-  return tx.quote.update({
+  const decided = await tx.quote.update({
     where: { id: quote.id },
     data: { status: decision, decidedAt: now, decidedBy, declineReason: decision === "DECLINED" ? why || null : null },
   });
+  await publishQuote(tx, decided, decision === "ACCEPTED" ? "accepted" : "declined", decidedBy !== null);
+  return decided;
 };
 
 /** A member records the client's answer. Also possible after the quote expired. */

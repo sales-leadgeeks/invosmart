@@ -1,4 +1,5 @@
 import { readLineItems } from "@/lib/invoices/documents";
+import { balanceDue } from "@/lib/invoices/ledger";
 import { documentLocale, documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
 import type { InvoiceDocument } from "@/lib/invoices/pdf";
 import { formatMoney } from "@/lib/money";
@@ -22,6 +23,8 @@ export type InvoiceEmailInput = {
   taxes: TaxLine[];
   taxInclusive: boolean;
   total: number;
+  /** Payments and credit so far, and what is left; none for a fresh invoice. */
+  settlement?: { paid: number; credited: number; balance: number };
   currency: string;
   dueAt?: Date | null;
   notes?: string | null;
@@ -43,6 +46,7 @@ export const invoiceEmailContent = (invoice: InvoiceDocument) => ({
   taxes: readTaxLines(invoice),
   taxInclusive: invoice.taxInclusive,
   total: invoice.total,
+  settlement: { paid: invoice.paid, credited: invoice.credited, balance: balanceDue(invoice) },
   currency: invoice.currency,
   dueAt: invoice.dueAt,
   notes: invoice.notes,
@@ -78,6 +82,15 @@ export const buildInvoiceEmail = (input: InvoiceEmailInput): InvoiceEmail => {
       rows: input.items.map((item, index) => [item.name, String(item.qty), money(item.price), money(lines[index])]),
     });
   }
+  const { paid = 0, credited = 0, balance = 0 } = input.settlement ?? {};
+  const settled =
+    paid > 0 || credited > 0
+      ? [
+          ...(paid > 0 ? [{ label: t("invoices.paid"), value: `-${money(paid)}` }] : []),
+          ...(credited > 0 ? [{ label: t("invoices.credited"), value: `-${money(credited)}` }] : []),
+          { label: t("invoices.balanceDue"), value: money(balance), strong: true },
+        ]
+      : [];
   blocks.push({
     kind: "summary",
     rows: [
@@ -88,6 +101,7 @@ export const buildInvoiceEmail = (input: InvoiceEmailInput): InvoiceEmail => {
         value: money(tax.amount),
       })),
       { label: t("invoices.total"), value: money(input.total), strong: true },
+      ...settled,
     ],
   });
   if (input.notes) blocks.push({ kind: "note", label: t("invoices.notes"), text: input.notes });

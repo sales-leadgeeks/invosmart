@@ -155,7 +155,7 @@ test(
     await expect(guest.getByText(draft.number)).toHaveCount(0);
     await expect(guest.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
-    const file = guest.waitForEvent("popup");
+    const file = visitor.waitForEvent("request", (request) => new URL(request.url()).pathname.endsWith("/statement"));
     await guest.getByRole("button", { name: "Download statement" }).click();
     const statementUrl = (await file).url();
     expect(statementUrl).toContain(`/api/share/clients/${client.id}/statement?`);

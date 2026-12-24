@@ -1,5 +1,5 @@
 import type { DbTx, InvoiceRow } from "@/lib/db";
-import type { InvoiceEventType } from "@/lib/invoices/ledger";
+import type { InvoiceEventType } from "@/lib/invoices/events";
 
 export type TimelineEntry = {
   id: string;

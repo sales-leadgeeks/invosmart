@@ -10,7 +10,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { toCalendarDate, toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
-import { markUserOverdueInvoices } from "@/lib/invoices";
+import { markOverdueInvoices } from "@/lib/invoices";
 import { balanceDue } from "@/lib/invoices/ledger";
 import { countInvoicesByStatus } from "@/lib/invoices/list";
 import { loadAppPage } from "@/lib/invoices/page-data";
@@ -22,9 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DashboardPage() {
-  const { t, format, scope, settings, session, userId, organizationId, can } = await loadAppPage();
+  const { t, format, scope, settings, session, can } = await loadAppPage();
   const now = new Date();
-  await markUserOverdueInvoices(db, userId, now, organizationId);
+  await markOverdueInvoices(db, scope, now);
   const monthStart = toInstant(`${toCalendarDate(now, settings.timeZone).slice(0, 8)}01`, settings.timeZone);
 
   const [counts, received, outstanding, overdue, overdueInvoices, recentInvoices] = await Promise.all([

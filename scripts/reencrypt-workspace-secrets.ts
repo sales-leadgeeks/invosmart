@@ -1,5 +1,5 @@
 /**
- * Re-encrypt every workspace notification secret (Slack webhook URL) with the
+ * Re-encrypt every workspace secret (Slack webhook URLs, webhook signing secrets) with the
  * active WORKSPACE_NOTIFICATION_ENCRYPTION_KEY, in the v2 format. Run after a
  * key rotation (SECURITY.md "Secrets"); the old key must still be listed in
  * WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING.

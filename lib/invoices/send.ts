@@ -13,7 +13,8 @@ import {
   type InvoiceDeliveryLogEntry,
 } from "@/lib/invoice-delivery";
 import { documentRelations } from "@/lib/invoices/issuer";
-import { lockInvoiceInScope, recordInvoiceEvent } from "@/lib/invoices/ledger";
+import { recordInvoiceEvent } from "@/lib/invoices/events";
+import { lockInvoiceInScope } from "@/lib/invoices/ledger";
 import { invoiceScope, type InvoiceActor } from "@/lib/invoices/service";
 
 export type SendInvoiceResult =
@@ -89,7 +90,7 @@ export const sendInvoice = async (db: Db, actor: InvoiceActor, id: string, to?: 
     // Read again under the lock: a delivery webhook may have written the log.
     const current = await lockInvoiceInScope(tx, actor, id);
     const issue = result.ok && current.status === "DRAFT";
-    await tx.invoice.update({
+    const updated = await tx.invoice.update({
       where: { id },
       data: {
         emailLog: appendInvoiceDeliveryLog(current.emailLog, entry),
@@ -97,8 +98,8 @@ export const sendInvoice = async (db: Db, actor: InvoiceActor, id: string, to?: 
         ...(issue ? { status: "SENT" } : {}),
       },
     });
-    if (issue) await recordInvoiceEvent(tx, id, "ISSUED", { actorId: actor.userId });
-    if (result.ok) await recordInvoiceEvent(tx, id, "EMAILED", { actorId: actor.userId, to: recipient });
+    if (issue) await recordInvoiceEvent(tx, updated, "ISSUED", { actorId: actor.userId });
+    if (result.ok) await recordInvoiceEvent(tx, updated, "EMAILED", { actorId: actor.userId, to: recipient });
   });
   void logAuditEvent({
     tenantId: actor.organizationId,

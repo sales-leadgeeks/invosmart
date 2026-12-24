@@ -38,7 +38,8 @@ const fakeDb = (rows: Row[], options: { concurrentIds?: string[] } = {}) => {
       return { count: 1 };
     },
   );
-  const db = { workspaceNotificationEndpoint: { findMany, updateMany } } as unknown as ReencryptClient;
+  const empty = { findMany: async () => [], updateMany: async () => ({ count: 0 }) };
+  const db = { workspaceNotificationEndpoint: { findMany, updateMany }, webhookEndpoint: empty } as unknown as ReencryptClient;
   return { db, table, findMany, updateMany };
 };
 

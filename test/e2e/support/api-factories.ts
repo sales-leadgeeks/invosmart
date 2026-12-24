@@ -5,6 +5,9 @@
 // Every request carries a fresh `x-forwarded-for` (rate-limit isolation) and
 // the CSRF header, except the forged provider webhooks, which are sent the way
 // the provider sends them (signature only; the middleware exempts them).
+import { addDays, endOfDay, toCalendarDate } from "../../../lib/dates";
+import type { ReminderChannel } from "../../../lib/reminders/channels";
+import { reminderTime } from "../../../lib/reminders/schedule";
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 
@@ -359,10 +362,22 @@ export async function createApiKey(
  * POST /api/workspaces/<id>/reminder-rules (201). `offsetDays` is relative to
  * the due date (negative = before); the default is 3 days before.
  */
+/**
+ * A due date whose reminder, `offsetDays` from it, became due within the last
+ * day: reminders go out at 09:00 in the workspace's time zone, and new
+ * workspaces are in Jakarta.
+ */
+export const dueForReminder = (offsetDays: number, now = new Date()): Date => {
+  const zone = "Asia/Jakarta";
+  const today = toCalendarDate(now, zone);
+  const day = reminderTime(endOfDay(today, zone), 0, zone) <= now ? today : addDays(today, -1);
+  return endOfDay(addDays(day, -offsetDays), zone);
+};
+
 export async function createReminderRule(
   request: APIRequestContext,
   organizationId: string,
-  input: { name?: string; offsetDays?: number; channels?: Array<"EMAIL" | "SLACK">; enabled?: boolean } = {},
+  input: { name?: string; offsetDays?: number; channels?: ReminderChannel[]; enabled?: boolean } = {},
 ): Promise<Json & { id: string; offsetDays: number; channels: string[] }> {
   const body = await expectJson<{ data: Json & { id: string; offsetDays: number; channels: string[] } }>(
     await apiRequest(request, "POST", `/api/workspaces/${encodeURIComponent(organizationId)}/reminder-rules`, {

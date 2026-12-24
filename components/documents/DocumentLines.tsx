@@ -31,7 +31,7 @@ export function DocumentLines({ items, currency }: { items: LineInput[]; currenc
           return (
             <Tr key={index}>
               <Td className="whitespace-pre-line">
-                {item.name}
+                <span className="block">{item.name}</span>
                 {/* On phones the columns that are hidden below fold into one line. */}
                 <span className="block text-xs text-muted sm:hidden">
                   {[`${item.qty} × ${price}`, discount && `${t("documents.discount")} ${discount}`, taxes].filter(Boolean).join(" · ")}

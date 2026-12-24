@@ -13,6 +13,7 @@ import type { InvoiceStatusValue } from "@/lib/schemas";
 import { captureServerEvent } from "@/lib/server-telemetry";
 import { getDocumentDefaults, readTaxLines } from "@/lib/tax";
 
+import { recordInvoiceEvent, type InvoiceEventType } from "@/lib/invoices/events";
 import type { InvoiceActor } from "./service";
 
 /**
@@ -41,27 +42,6 @@ export const balanceDue = ({ status, total, paid, credited }: Balance): number =
 export const overpaid = ({ status, total, paid, credited }: Balance): number =>
   status === "DRAFT" ? 0 : Math.max(0, paid + credited - total);
 
-export type InvoiceEventType =
-  | "CREATED"
-  | "ISSUED"
-  | "REVISED"
-  | "EMAILED"
-  | "REMINDED"
-  | "PAYMENT_RECORDED"
-  | "PAYMENT_REMOVED"
-  | "REFUNDED"
-  | "CREDITED"
-  | "PAID"
-  | "REOPENED"
-  | "VOIDED";
-
-export const recordInvoiceEvent = (
-  tx: Pick<DbTx, "invoiceEvent">,
-  invoiceId: string,
-  type: InvoiceEventType,
-  { actorId = null, ...data }: { actorId?: string | null } & Record<string, Prisma.InputJsonValue | null | undefined> = {},
-) => tx.invoiceEvent.create({ data: { invoiceId, type, actorId, data: data as Prisma.InputJsonObject } });
-
 const isEffective = (payment: Pick<PaymentRow, "paidAmount" | "refundedAmount">) => payment.refundedAmount < payment.paidAmount;
 
 /** Recorded by a person, not confirmed by a payment provider. */
@@ -72,7 +52,16 @@ export const isManualPayment = (payment: Pick<PaymentRow, "gatewayProvider" | "a
 export const refreshInvoiceBalance = async (
   tx: DbTx,
   invoiceId: string,
-  { actorId = null, now = new Date() }: { actorId?: string | null; now?: Date } = {},
+  {
+    actorId = null,
+    now = new Date(),
+    event,
+  }: {
+    actorId?: string | null;
+    now?: Date;
+    /** What caused the change; recorded before the PAID or REOPENED that follows from it. */
+    event?: { type: InvoiceEventType } & Record<string, Prisma.InputJsonValue | null | undefined>;
+  } = {},
 ): Promise<InvoiceRow> => {
   const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId } });
   const payments = await tx.payment.findMany({ where: { invoiceId }, orderBy: { paidAt: "asc" } });
@@ -100,8 +89,12 @@ export const refreshInvoiceBalance = async (
       paidAt: status === "PAID" ? (becamePaid ? (effective.at(-1)?.paidAt ?? now) : invoice.paidAt) : null,
     },
   });
-  if (becamePaid) await recordInvoiceEvent(tx, invoiceId, "PAID", { actorId });
-  if (invoice.status === "PAID" && status !== "PAID") await recordInvoiceEvent(tx, invoiceId, "REOPENED", { actorId });
+  if (event) {
+    const { type, ...data } = event;
+    await recordInvoiceEvent(tx, updated, type, { actorId, ...data });
+  }
+  if (becamePaid) await recordInvoiceEvent(tx, updated, "PAID", { actorId });
+  if (invoice.status === "PAID" && status !== "PAID") await recordInvoiceEvent(tx, updated, "REOPENED", { actorId });
   return updated;
 };
 
@@ -159,8 +152,8 @@ export const insertManualPayment = async (tx: DbTx, actor: InvoiceActor, invoice
       note: input.note || null,
     },
   });
-  await recordInvoiceEvent(tx, invoice.id, "PAYMENT_RECORDED", { actorId: actor.userId, amount: input.amount, method: input.method });
-  return { payment, invoice: await refreshInvoiceBalance(tx, invoice.id, { actorId: actor.userId, now }) };
+  const event = { type: "PAYMENT_RECORDED" as const, amount: input.amount, method: input.method };
+  return { payment, invoice: await refreshInvoiceBalance(tx, invoice.id, { actorId: actor.userId, now, event }) };
 };
 
 export const recordPayment = async (db: Db, actor: InvoiceActor, invoiceId: string, input: PaymentInput, now = new Date()) => {
@@ -189,8 +182,8 @@ export const removePayment = async (db: Db, actor: InvoiceActor, invoiceId: stri
     if (!payment) throw notFoundError("Payment");
     await assertRemovable(tx, payment);
     await tx.payment.delete({ where: { id: payment.id } });
-    await recordInvoiceEvent(tx, invoiceId, "PAYMENT_REMOVED", { actorId: actor.userId, amount: payment.paidAmount });
-    return { payment, invoice: await refreshInvoiceBalance(tx, invoiceId, { actorId: actor.userId }) };
+    const event = { type: "PAYMENT_REMOVED" as const, amount: payment.paidAmount };
+    return { payment, invoice: await refreshInvoiceBalance(tx, invoiceId, { actorId: actor.userId, event }) };
   });
   audit(actor, invoice, "PAYMENT_REMOVED", { paymentId, amount: payment.paidAmount });
   return invoice;
@@ -201,10 +194,9 @@ export const removeManualPayments = async (tx: DbTx, actor: InvoiceActor, invoic
   const payments = (await tx.payment.findMany({ where: { invoiceId: invoice.id } })).filter(isEffective);
   for (const payment of payments) await assertRemovable(tx, payment);
   await tx.payment.deleteMany({ where: { id: { in: payments.map(({ id }) => id) } } });
-  for (const payment of payments) {
-    await recordInvoiceEvent(tx, invoice.id, "PAYMENT_REMOVED", { actorId: actor.userId, amount: payment.paidAmount });
-  }
-  return refreshInvoiceBalance(tx, invoice.id, { actorId: actor.userId });
+  if (payments.length === 0) return refreshInvoiceBalance(tx, invoice.id, { actorId: actor.userId });
+  const amount = payments.reduce((sum, payment) => sum + payment.paidAmount, 0);
+  return refreshInvoiceBalance(tx, invoice.id, { actorId: actor.userId, event: { type: "PAYMENT_REMOVED", amount } });
 };
 
 export const CreditNoteInputSchema = z
@@ -243,8 +235,8 @@ export const createCreditNote = async (
         createdById: actor.userId,
       },
     });
-    await recordInvoiceEvent(tx, invoiceId, "CREDITED", { actorId: actor.userId, amount, number, reason });
-    return { creditNote, invoice: await refreshInvoiceBalance(tx, invoiceId, { actorId: actor.userId, now }) };
+    const event = { type: "CREDITED" as const, amount, number, reason };
+    return { creditNote, invoice: await refreshInvoiceBalance(tx, invoiceId, { actorId: actor.userId, now, event }) };
   });
   audit(actor, result.invoice, "CREDIT_NOTE_CREATED", { creditNoteId: result.creditNote.id, creditNote: result.creditNote.number, amount, reason });
   return result;
@@ -262,8 +254,9 @@ export const voidInvoice = async (db: Db, actor: InvoiceActor, invoiceId: string
     }
     // A checkout that is already open can still be paid; the webhook then flags
     // that money for a refund (lib/payments/settlement.ts).
-    await recordInvoiceEvent(tx, invoiceId, "VOIDED", { actorId: actor.userId, reason });
-    return tx.invoice.update({ where: { id: invoiceId }, data: { status: "VOID", voidedAt: now, voidReason: reason } });
+    const voided = await tx.invoice.update({ where: { id: invoiceId }, data: { status: "VOID", voidedAt: now, voidReason: reason } });
+    await recordInvoiceEvent(tx, voided, "VOIDED", { actorId: actor.userId, reason });
+    return voided;
   });
   audit(actor, updated, "INVOICE_VOIDED", { reason });
   return updated;

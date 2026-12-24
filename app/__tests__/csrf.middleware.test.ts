@@ -103,12 +103,13 @@ describe("Signature-verified CSRF exemption (webhooks and share checkout)", () =
     "/api/payments/stripe/webhook",
     "/api/payments/midtrans/notification",
     "/api/webhooks/resend",
+    "/api/webhooks/whatsapp",
     "/api/share/checkout",
     "/api/share/quote-decision",
     "/api/federation/events",
   ];
 
-  it("lists exactly the three webhook paths, the two share-link actions and federation ingest, frozen", () => {
+  it("lists exactly the four webhook paths, the two share-link actions and federation ingest, frozen", () => {
     expect([...CSRF_EXEMPT_WEBHOOK_PATHS]).toEqual(exempt);
     expect(Object.isFrozen(CSRF_EXEMPT_WEBHOOK_PATHS)).toBe(true);
   });

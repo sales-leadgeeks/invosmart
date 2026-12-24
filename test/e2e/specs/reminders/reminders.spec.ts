@@ -11,15 +11,12 @@
 //   cookie does not authorize a cron. Vercel calls the crons with GET
 //   (vercel.json); every call here is a GET.
 // - GET /api/cron/reminders (GET only) walks EVERY enabled rule of EVERY
-//   workspace and creates an occurrence for each SENT/UNPAID/OVERDUE invoice
-//   of that workspace whose scheduledAt = dueAt + offsetDays * 24h (UTC epoch
-//   ms, lib/team/reminders.ts getReminderOccurrenceAt; no calendar/timezone
-//   rounding) lies in (now - 24h, now]. occurrenceKey is unique, so a re-run
-//   creates nothing new. The invoice here is due now + 3d - 1h, so with the
-//   factory's default rule (offsetDays -3, EMAIL) scheduledAt is now - 1h:
-//   inside the window regardless of the UTC/Asia-Jakarta date.
-// - GET /api/cron/reminder-delivery (lib/team/reminder-delivery.ts
-//   dispatchReminderDeliveries) takes due PENDING/RETRY/PROCESSING occurrences
+//   workspace and creates an occurrence for each open invoice whose reminder,
+//   09:00 workspace time on the due date plus offsetDays, is due
+//   (lib/reminders/schedule.ts). occurrenceKey is unique, so a re-run creates
+//   nothing new. dueForReminder() picks a due date that works at any hour.
+// - GET /api/cron/reminder-delivery (lib/reminders/deliver.ts
+//   dispatchReminders) takes due PENDING/RETRY/PROCESSING occurrences
 //   (all workspaces), upserts one delivery per (occurrence, channel), claims
 //   it and sends through Resend (RESEND_BASE_URL = stub) with
 //   to = client_rel.email, subject "Invoice #<number> reminder from <name>",
@@ -31,6 +28,7 @@
 //   client email and never at global counts. Rules here are EMAIL-only and
 //   live in a fresh isolated workspace (Slack endpoints only exist in
 //   rule-less workspaces, WS-09).
+import { dueForReminder } from "../../support/api-factories";
 import { createReminderOccurrenceKey } from "../../../../lib/team/reminders";
 import { expect, test, type Api, type ApiUser, type StubRequest } from "../../fixtures";
 import { E2E_SECRETS } from "../../playwright.env";
@@ -41,8 +39,6 @@ const covers = (...routes: string[]) => routes.map((description) => ({ type: "co
 const CRON_REMINDERS = "/api/cron/reminders";
 const CRON_DELIVERY = "/api/cron/reminder-delivery";
 const BEARER = { authorization: `Bearer ${E2E_SECRETS.CRON_SECRET}` };
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 
 type ResendEmail = {
   to: string | string[];
@@ -82,7 +78,7 @@ async function setUpReminder({ api, factory, user }: ApiUser, tag: string) {
     clientId: client.id,
     client: client.name,
     status: "SENT",
-    dueAt: new Date(Date.now() + 3 * DAY_MS - HOUR_MS),
+    dueAt: dueForReminder(-3),
   });
   expect(invoice.status).toBe("SENT");
   expect(invoice.clientId).toBe(client.id);

@@ -21,10 +21,12 @@ test(
     await page.goto("/app/settings/workspace");
     await expect(page.getByText(/^PPN\s*11%$/)).toBeVisible();
 
-    await page.getByLabel("Address").fill("Jl. Merdeka 1\nJakarta");
     await page.getByLabel("Time zone").selectOption("Asia/Makassar");
-    await page.getByRole("button", { name: "Save", exact: true }).first().click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Workspace settings saved", { exact: true })).toBeVisible();
+    await page.getByLabel("Address").fill("Jl. Merdeka 1\nJakarta");
+    await page.getByRole("button", { name: "Save business details" }).click();
+    await expect.poll(async () => (await (await api.get(`/api/workspaces/${user.workspace.organizationId}`)).json()).data.address).toBeTruthy();
     const { data } = await (await api.get(`/api/workspaces/${user.workspace.organizationId}`)).json();
     expect(data).toMatchObject({ address: "Jl. Merdeka 1\nJakarta", timeZone: "Asia/Makassar" });
 

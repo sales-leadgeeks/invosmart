@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BellRing,
   Building2,
   CalendarClock,
   FileCheck2,
@@ -15,6 +16,7 @@ import {
   SwatchBook,
   UserRound,
   UsersRound,
+  Webhook,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,6 +42,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/app/invoices", label: "nav.invoices", icon: FileText },
       { href: "/app/quotes", label: "nav.quotes", icon: FileCheck2 },
       { href: "/app/invoices/recurring", label: "nav.recurring", icon: CalendarClock },
+      { href: "/app/reminders", label: "nav.reminders", icon: BellRing },
       { href: "/app/clients", label: "nav.clients", icon: UsersRound },
       { href: "/app/invoices/templates", label: "nav.templates", icon: LayoutTemplate },
       { href: "/app/receipts", label: "nav.receipts", icon: Receipt },
@@ -60,6 +63,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/app/workspaces", label: "nav.team", icon: UsersRound },
       { href: "/app/settings/branding", label: "nav.branding", icon: SwatchBook },
       { href: "/app/settings/api", label: "nav.api", icon: KeyRound, permission: "manage_workspace" },
+      { href: "/app/settings/webhooks", label: "nav.webhooks", icon: Webhook, permission: "manage_workspace" },
       { href: "/app/profile", label: "nav.profile", icon: UserRound },
       { href: "/app/settings/theme", label: "nav.theme", icon: Palette },
       { href: "/app/settings/language", label: "nav.language", icon: Languages },

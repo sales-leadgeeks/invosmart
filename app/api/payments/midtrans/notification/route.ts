@@ -23,7 +23,7 @@ import {
   type ReviewRequiredMarker,
 } from '@/lib/payments/settlement';
 import { lockInvoice, lockPaymentAttempt } from '@/lib/payments/locks';
-import { recordInvoiceEvent, refreshInvoiceBalance } from '@/lib/invoices/ledger';
+import { refreshInvoiceBalance } from '@/lib/invoices/ledger';
 
 type NotificationPayload = Record<string, unknown>;
 
@@ -333,10 +333,8 @@ export async function POST(request: Request) {
               gatewayMetadata: toJsonValue(notification),
             },
           });
-          if (refundedAmount > payment.refundedAmount) {
-            await recordInvoiceEvent(tx, txAttempt.invoiceId, 'REFUNDED', { amount: refundedAmount - payment.refundedAmount });
-          }
-          await refreshInvoiceBalance(tx, txAttempt.invoiceId);
+          const refunded = refundedAmount - payment.refundedAmount;
+          await refreshInvoiceBalance(tx, txAttempt.invoiceId, refunded > 0 ? { event: { type: 'REFUNDED', amount: refunded } } : {});
         }
 
         return {

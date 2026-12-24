@@ -11,7 +11,7 @@ import { getInvoiceCurrencies } from "@/lib/analytics";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
-import { markUserOverdueInvoices } from "@/lib/invoices";
+import { markOverdueInvoices } from "@/lib/invoices";
 import { balanceDue } from "@/lib/invoices/ledger";
 import { listInvoices, parseInvoiceListQuery } from "@/lib/invoices/list";
 import { loadAppPage } from "@/lib/invoices/page-data";
@@ -27,9 +27,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function InvoicesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [{ t, scope, settings, userId, organizationId, can }, params] = await Promise.all([loadAppPage(), searchParams]);
+  const [{ t, scope, settings, can }, params] = await Promise.all([loadAppPage(), searchParams]);
   const query = parseInvoiceListQuery(params);
-  await markUserOverdueInvoices(db, userId, new Date(), organizationId);
+  await markOverdueInvoices(db, scope);
   const [{ invoices, counts, pagination }, currencies, client] = await Promise.all([
     listInvoices(db, scope, query, settings.timeZone),
     getInvoiceCurrencies(scope),

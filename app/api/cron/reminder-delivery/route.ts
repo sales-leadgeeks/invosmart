@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireCronAuthorization } from "@/lib/cron-auth";
-import { dispatchReminderDeliveries } from "@/lib/team/reminder-delivery";
+import { db } from "@/lib/db";
+import { dispatchReminders } from "@/lib/reminders/deliver";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /** Dispatches due invoice reminder deliveries with provider-neutral retries. */
 export async function GET(request: NextRequest) {
@@ -13,7 +15,7 @@ export async function GET(request: NextRequest) {
   try {
     const rawLimit = Number(new URL(request.url).searchParams.get("limit") ?? "50");
     const limit = Number.isFinite(rawLimit) ? Math.trunc(rawLimit) : 50;
-    const summary = await dispatchReminderDeliveries({ limit });
+    const summary = await dispatchReminders(db, { limit });
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),

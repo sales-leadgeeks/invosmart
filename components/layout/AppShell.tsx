@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
 import { useToast } from "@/context/ToastContext";
@@ -241,10 +242,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {can("write") && pathname !== "/app/invoices/new" ? (
-              <ButtonLink href="/app/invoices/new" size="sm" icon={<Plus className="size-4" aria-hidden />} className="hidden sm:inline-flex">
+              <ButtonLink href="/app/invoices/new" size="sm" icon={<Plus className="size-4" aria-hidden />} className="max-sm:hidden">
                 {t("nav.newInvoice")}
               </ButtonLink>
             ) : null}
+            <NotificationBell />
             <AccountMenu />
           </div>
         </header>

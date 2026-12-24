@@ -98,7 +98,9 @@
     "skipToContent": "Skip to content",
     "invoices": "Invoices",
     "recurring": "Recurring",
-    "quotes": "Quotes"
+    "quotes": "Quotes",
+    "webhooks": "Webhooks",
+    "reminders": "Reminders"
   },
   "settings": {
     "language": {
@@ -213,7 +215,8 @@
       "CREDITED": "Credit note created",
       "PAID": "Fully paid",
       "REOPENED": "Reopened",
-      "VOIDED": "Voided"
+      "VOIDED": "Voided",
+      "OVERDUE": "Became overdue"
     },
     "number": "Number",
     "search": "Search by number, client or email",
@@ -312,7 +315,9 @@
     "address": "Address",
     "taxId": "Tax ID (NPWP)",
     "email": "Contact email",
-    "phone": "Phone"
+    "phone": "Phone",
+    "saveIdentity": "Save business details",
+    "identityInvalid": "Check the email address and try again."
   },
   "errors": {
     "NETWORK_ERROR": "No connection to the server. Check your network and try again.",
@@ -373,7 +378,15 @@
     "QUOTE_CHANGED": "The quote changed since you opened it. Reload the page and read it again.",
     "QUOTE_EXPIRED": "This quote has expired.",
     "QUOTE_NOT_ACCEPTED": "Only an accepted quote can become an invoice.",
-    "INVALID_PERIOD": "Choose a valid period."
+    "INVALID_PERIOD": "Choose a valid period.",
+    "ENCRYPTION_NOT_CONFIGURED": "Encryption for workspace secrets is not set up on this server (WORKSPACE_NOTIFICATION_ENCRYPTION_KEY).",
+    "WEBHOOK_NOT_FOUND": "The webhook no longer exists.",
+    "DELIVERY_NOT_FOUND": "The delivery no longer exists.",
+    "WEBHOOK_DISABLED": "Turn the webhook on first.",
+    "TOO_MANY_WEBHOOKS": "A workspace can have 10 webhooks.",
+    "REMINDER_NOT_FOUND": "The reminder no longer exists.",
+    "REMINDER_NOT_FAILED": "Only a failed reminder for an open invoice can be sent again.",
+    "REMINDER_RULE_NOT_FOUND": "The rule no longer exists."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -602,7 +615,11 @@
       "save": "Save client",
       "nameRequired": "Enter a name",
       "emailInvalid": "Enter a valid email address"
-    }
+    },
+    "emailBounced": "Email to this address does not arrive",
+    "emailComplained": "This client marked an email as spam",
+    "emailProblemHint": "Automatic reminders by email are paused. Correct the address, or send an invoice by hand: once one arrives, reminders continue.",
+    "emailComplainedHint": "Automatic reminders by email are paused until the address changes."
   },
   "recurring": {
     "title": "Recurring invoices",
@@ -731,5 +748,170 @@
     "deleteTitle": "Delete quote {number}?",
     "deleteDescription": "The client's link stops working. This cannot be undone.",
     "deleted": "Quote deleted"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellUnread": "{count} unread notifications",
+    "unread": "Unread",
+    "markAllRead": "Mark all as read",
+    "loadFailed": "Notifications could not be loaded",
+    "empty": "Nothing new",
+    "emptyDescription": "Payments, quote answers, overdue invoices and problems appear here.",
+    "viewAll": "All notifications",
+    "newest": "Newest",
+    "older": "Older",
+    "preferences": "Tell me about",
+    "preferencesSaved": "Preferences saved",
+    "categories": {
+      "payments": "Payments",
+      "quotes": "Quote answers",
+      "overdue": "Overdue invoices",
+      "problems": "Problems",
+      "team": "Team"
+    },
+    "categoryHints": {
+      "payments": "A client paid online, or a payment was refunded.",
+      "quotes": "A client accepted or declined a quote.",
+      "overdue": "An invoice passed its due date.",
+      "problems": "Email that did not arrive, failed schedules and payments to check.",
+      "team": "Someone joined the workspace. Owners and admins only."
+    },
+    "types": {
+      "paymentReceived": "{client} paid {amount} for {number}",
+      "paymentRefunded": "{amount} of {number} was refunded to {client}",
+      "paymentReview": "Check a payment for {number}: {client} may have paid twice",
+      "quoteAccepted": "{client} accepted quote {number} ({amount})",
+      "quoteDeclined": "{client} declined quote {number}",
+      "invoiceOverdue": "{number} for {client} is overdue: {amount}",
+      "invoicesOverdue": "{count} invoices are now overdue",
+      "reminderFailed": "A reminder for {number} to {client} could not be delivered",
+      "emailBounced": "Email to {client} does not arrive. Check the address.",
+      "recurringFailed": "The schedule for {client} needs attention",
+      "webhookDisabled": "The webhook {name} was turned off after repeated failures",
+      "memberJoined": "{name} joined the workspace"
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "description": "Send signed events to your own systems when something happens in this workspace.",
+    "add": "Add webhook",
+    "edit": "Edit webhook",
+    "empty": "No webhooks yet",
+    "emptyDescription": "Add a URL to receive events such as invoice.paid as they happen.",
+    "url": "URL",
+    "urlHint": "A public https address.",
+    "urlInvalid": "Enter a public https address",
+    "note": "Note",
+    "events": "Events",
+    "eventsRequired": "Choose at least one event",
+    "enabled": "Send events to this URL",
+    "saved": "Webhook saved",
+    "on": "On",
+    "off": "Off",
+    "disabledFailing": "Turned off because deliveries kept failing for days. Fix the receiver, then turn it on under Edit.",
+    "disabledGone": "Turned off because the receiver answered that this address is gone.",
+    "lastSuccess": "Last delivered on {date}",
+    "noSuccess": "Nothing delivered yet",
+    "deliveries": "Deliveries",
+    "deliveriesDescription": "The last 50 events. Failed deliveries are tried again for about three days.",
+    "noDeliveries": "No events yet.",
+    "attempts": "Attempts: {count}",
+    "nextAttempt": "Next attempt: {date}",
+    "refresh": "Refresh",
+    "sendAgain": "Send again",
+    "retryQueued": "Queued. It is sent within a minute.",
+    "sendTest": "Send test event",
+    "testQueued": "Test event queued. It is sent within a minute.",
+    "rotate": "Replace secret",
+    "rotateTitle": "Replace the signing secret?",
+    "rotateDescription": "You get a new secret. Events are signed with both secrets for 24 hours, so your receiver can switch without missing any.",
+    "secretTitle": "Signing secret",
+    "secretDescription": "Copy it now. It is not shown again.",
+    "deleteTitle": "Delete this webhook?",
+    "deleteDescription": "No more events are sent to it, and its delivery log is removed.",
+    "deleted": "Webhook deleted",
+    "statuses": {
+      "PENDING": "Waiting",
+      "SUCCEEDED": "Delivered",
+      "FAILED": "Failed"
+    }
+  },
+  "slack": {
+    "reminder": "Reminder going out: invoice {number} for {client}, {amount} open, due {date}.",
+    "connected": "Connected",
+    "webhookUrl": "Incoming webhook URL",
+    "webhookHint": "From your Slack app under Incoming Webhooks. It is stored encrypted and not shown again.",
+    "invalidUrl": "Enter a Slack incoming webhook URL",
+    "connect": "Connect",
+    "replace": "Replace",
+    "saved": "Slack connected",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect Slack?",
+    "disconnectDescription": "Rules that use Slack skip it until you connect again.",
+    "disconnected": "Slack disconnected"
+  },
+  "reminders": {
+    "title": "Reminders",
+    "description": "Automatic reminders for open invoices, and what happened to each one.",
+    "deliveries": "Sent reminders",
+    "empty": "No reminders yet",
+    "emptyNoRules": "Add a rule, and clients are reminded of open invoices on their own.",
+    "emptyDescription": "The first ones appear here when an invoice reaches the day of a rule.",
+    "channel": "Channel",
+    "scheduled": "Planned for",
+    "retry": "Send again",
+    "retryAll": "Send all failed again ({count})",
+    "queued": "Reminders queued: {count}",
+    "rules": "Rules",
+    "addRule": "Add rule",
+    "editRule": "Edit rule",
+    "editNamed": "Edit rule: {name}",
+    "deleteNamed": "Delete rule: {name}",
+    "noRules": "No rules yet. Clients are not reminded automatically.",
+    "ruleSaved": "Rule saved",
+    "ruleDeleted": "Rule deleted",
+    "deleteTitle": "Delete this rule?",
+    "deleteDescription": "No more reminders are sent for it, and its history is removed.",
+    "when": "When",
+    "before": "Before the due date",
+    "after": "After the due date",
+    "onDueDate": "On the due date",
+    "daysBefore": "{count} days before the due date",
+    "daysAfter": "{count} days after the due date",
+    "days": "Days",
+    "daysInvalid": "Enter 1 to 365",
+    "timeHint": "Reminders go out at 09:00 in the workspace's time zone. Paid and void invoices are left out.",
+    "channelRequired": "Choose at least one channel",
+    "enabled": "Rule is on",
+    "channels": {
+      "EMAIL": "Email",
+      "WHATSAPP": "WhatsApp",
+      "SLACK": "Slack"
+    },
+    "channelHints": {
+      "EMAIL": "To the client's email address.",
+      "WHATSAPP": "To the client's phone number. Only for clients who agreed to receive messages.",
+      "SLACK": "To your team's channel, not to the client."
+    },
+    "states": {
+      "waiting": "Waiting",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "reasons": {
+      "missing_recipient": "The client has no email address.",
+      "missing_phone": "The client has no valid phone number.",
+      "recipient_bounced": "Email to this address does not arrive.",
+      "recipient_complained": "The client marked an email as spam.",
+      "not_configured": "This channel is not set up on this server.",
+      "not_on_whatsapp": "The number cannot receive this WhatsApp message.",
+      "slack_not_connected": "Slack is not connected.",
+      "paid_invoice": "The invoice was settled first.",
+      "other": "Not delivered ({code})."
+    },
+    "dayBefore": "1 day before the due date",
+    "dayAfter": "1 day after the due date"
   }
 }

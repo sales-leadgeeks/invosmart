@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
+import { publish } from "@/lib/events/publish";
 import { hashInvitationToken, verifyInvitationToken } from "@/lib/team/invitations";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
@@ -39,7 +40,7 @@ export async function POST(_request: Request, { params }: RouteContext) {
       });
       if (claimed.count !== 1) throw new Error("INVITATION_ALREADY_CLAIMED");
 
-      return tx.membership.upsert({
+      const membership = await tx.membership.upsert({
         where: {
           organizationId_userId: {
             organizationId: invitation.organizationId,
@@ -52,8 +53,21 @@ export async function POST(_request: Request, { params }: RouteContext) {
           role: invitation.role,
         },
         update: { role: invitation.role },
-        include: { organization: true },
+        include: { organization: true, user: { select: { name: true, email: true } } },
       });
+      await publish(tx, invitation.organizationId, [
+        {
+          id: `joined_${invitation.id}`,
+          notification: {
+            type: "memberJoined",
+            href: `/app/workspaces/${invitation.organizationId}`,
+            data: { name: membership.user.name || membership.user.email },
+            exceptUserId: userId,
+            managersOnly: true,
+          },
+        },
+      ]);
+      return membership;
     });
 
     void logAuditEvent({

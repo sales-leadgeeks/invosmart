@@ -25,7 +25,8 @@ vi.mock("next/headers", () => ({
     throw new Error("page must not read cookies to self-fetch");
   },
 }));
-vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }), redirect: mocks.redirect, notFound: mocks.notFound }));
 vi.mock("@/lib/db", () => ({
   db: { client: { findFirst: mocks.findClient }, payment: { findMany: mocks.payments }, creditNote: { findMany: async () => [] } },
 }));

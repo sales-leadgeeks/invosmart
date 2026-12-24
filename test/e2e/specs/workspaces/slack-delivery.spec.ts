@@ -23,15 +23,14 @@
 // (POST upserts the single SLACK endpoint, 200, redacted response),
 // lib/team/slack.ts (https hooks.slack.com / hooks.slack-gov.com only),
 // app/api/cron/reminders + reminder-delivery (GET with Bearer CRON_SECRET),
-// lib/team/reminder-delivery.ts auditDelivery() (details.channel/status).
+// lib/reminders/deliver.ts auditDelivery() (details.channel/status).
+import { dueForReminder } from "../../support/api-factories";
 import { createReminderOccurrenceKey } from "../../../../lib/team/reminders";
 import { expect, test, type Api, type Factory } from "../../fixtures";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
 const WORKSPACE_NAME = "E2E staging Slack";
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 
 type Endpoint = Record<string, unknown> & { id: string; type: string; enabled: boolean };
 type Rule = { id: string };
@@ -120,7 +119,7 @@ test.describe("staging: Slack delivery", { tag: "@staging" }, () => {
         let invoiceId: string | undefined;
         try {
           const invoice = await factory.createInvoice(
-            { status: "SENT", dueAt: new Date(Date.now() + 3 * DAY_MS - HOUR_MS) },
+            { status: "SENT", dueAt: dueForReminder(-3) },
             { organizationId },
           );
           invoiceId = invoice.id;

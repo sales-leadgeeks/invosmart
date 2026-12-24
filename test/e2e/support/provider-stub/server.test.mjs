@@ -55,6 +55,13 @@ test("midtrans sandbox and production paths are distinct and recorded", async ()
   assert.deepEqual(await (await fetch(`${url}/__requests`)).json(), []);
 });
 
+test("whatsapp and customer webhooks", async () => {
+  const message = { messaging_product: "whatsapp", to: "6281234567890", type: "template", template: { name: "t", language: { code: "id" } } };
+  assert.match((await (await post("/whatsapp/v26.0/1000/messages", message)).json()).messages[0].id, /^wamid\./);
+  assert.equal((await post("/whatsapp/v26.0/1000/messages", { ...message, to: "0812" })).status, 400);
+  assert.equal((await post("/hooks/any", { type: "invoice.paid" })).status, 200);
+});
+
 test("resend and posthog", async () => {
   assert.ok((await (await post("/resend/emails")).json()).id);
   assert.deepEqual(await (await post("/posthog/capture/")).json(), {});

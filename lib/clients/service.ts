@@ -101,9 +101,11 @@ export const updateClient = async (
   id: string,
   input: Omit<z.output<typeof ClientUpdateSchema>, "id">,
 ) => {
-  await findClient(db, actor, id);
+  const existing = await findClient(db, actor, id);
   await assertEmailFree(db, actor, input.email, id);
-  const client = await withConflict(db.client.update({ where: { id }, data: input }));
+  // A new address starts with a clean record.
+  const emailProblem = input.email !== undefined && input.email !== existing.email ? { emailProblem: null } : {};
+  const client = await withConflict(db.client.update({ where: { id }, data: { ...input, ...emailProblem } }));
   audit(AuditAction.CLIENT_UPDATE, actor, client);
   return client;
 };

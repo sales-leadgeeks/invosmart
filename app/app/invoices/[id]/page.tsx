@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { DocumentLines } from "@/components/documents/DocumentLines";
 import { TotalsList } from "@/components/documents/TotalsList";
+import { AutoRefresh } from "@/components/payments/AutoRefresh";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Card, CardBody, CardHeader, Notice, PageHeader } from "@/components/ui/Card";
 import { getClientIp } from "@/lib/audit/auditLogger";
@@ -99,9 +100,10 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
           />
         }
       />
-      {payment === "success" || payment === "pending" ? (
+      {(payment === "success" || payment === "pending") && invoice.status !== "PAID" ? (
         <Notice tone="info" className="mb-5">
           {t("payments.confirming")}
+          <AutoRefresh />
         </Notice>
       ) : null}
       {payment === "cancelled" ? (

@@ -1,5 +1,5 @@
-// Re-encrypts every WorkspaceNotificationEndpoint.secretCiphertext with the
-// active key (scripts/reencrypt-workspace-secrets.ts, `npm run secrets:reencrypt`).
+// Re-encrypts every WorkspaceNotificationEndpoint and WebhookEndpoint
+// .secretCiphertext with the active key (scripts/reencrypt-workspace-secrets.ts, `npm run secrets:reencrypt`).
 // Used after a key rotation (SECURITY.md "Secrets"), and to move v1 blobs to v2.
 //
 // Safety:
@@ -28,20 +28,21 @@ export const REENCRYPT_PAGE_SIZE = 200;
 
 export type ReencryptEndpointRow = { id: string; secretCiphertext: string };
 
-export type ReencryptClient = {
-  workspaceNotificationEndpoint: {
-    findMany: (args: {
-      where: { id?: { gt: string } };
-      orderBy: { id: "asc" };
-      take: number;
-      select: { id: true; secretCiphertext: true };
-    }) => Promise<ReencryptEndpointRow[]>;
-    updateMany: (args: {
-      where: { id: string; secretCiphertext: string };
-      data: { secretCiphertext: string };
-    }) => Promise<{ count: number }>;
-  };
+type ReencryptTable = {
+  findMany: (args: {
+    where: { id?: { gt: string } };
+    orderBy: { id: "asc" };
+    take: number;
+    select: { id: true; secretCiphertext: true };
+  }) => Promise<ReencryptEndpointRow[]>;
+  updateMany: (args: {
+    where: { id: string; secretCiphertext: string };
+    data: { secretCiphertext: string };
+  }) => Promise<{ count: number }>;
 };
+
+/** Every table with a `secretCiphertext`. */
+export type ReencryptClient = { workspaceNotificationEndpoint: ReencryptTable; webhookEndpoint: ReencryptTable };
 
 export type ReencryptResult = {
   apply: boolean;
@@ -88,48 +89,50 @@ export async function reencryptEndpoints({
     result.failedIds.push(id);
   };
 
-  let cursor: string | undefined;
-  for (;;) {
-    const rows = await db.workspaceNotificationEndpoint.findMany({
-      where: cursor ? { id: { gt: cursor } } : {},
-      orderBy: { id: "asc" },
-      take: pageSize,
-      select: { id: true, secretCiphertext: true },
-    });
-    if (rows.length === 0) break;
-    cursor = rows[rows.length - 1].id;
+  for (const table of [db.workspaceNotificationEndpoint, db.webhookEndpoint]) {
+    let cursor: string | undefined;
+    for (;;) {
+      const rows = await table.findMany({
+        where: cursor ? { id: { gt: cursor } } : {},
+        orderBy: { id: "asc" },
+        take: pageSize,
+        select: { id: true, secretCiphertext: true },
+      });
+      if (rows.length === 0) break;
+      cursor = rows[rows.length - 1].id;
 
-    for (const row of rows) {
-      result.scanned += 1;
-      const format = describeWorkspaceSecret(row.secretCiphertext);
-      if (format?.version === "v2" && format.fingerprint === activeFingerprint) {
-        result.skipped += 1;
-        continue;
-      }
+      for (const row of rows) {
+        result.scanned += 1;
+        const format = describeWorkspaceSecret(row.secretCiphertext);
+        if (format?.version === "v2" && format.fingerprint === activeFingerprint) {
+          result.skipped += 1;
+          continue;
+        }
 
-      try {
-        const plaintext = decryptWorkspaceSecret(row.secretCiphertext);
-        const next = encryptWorkspaceSecret(plaintext);
-        if (decryptWorkspaceSecret(next) !== plaintext) {
+        try {
+          const plaintext = decryptWorkspaceSecret(row.secretCiphertext);
+          const next = encryptWorkspaceSecret(plaintext);
+          if (decryptWorkspaceSecret(next) !== plaintext) {
+            fail(row.id);
+            continue;
+          }
+          if (!apply) {
+            result.reencrypted += 1;
+            continue;
+          }
+          const updated = await table.updateMany({
+            where: { id: row.id, secretCiphertext: row.secretCiphertext },
+            data: { secretCiphertext: next },
+          });
+          if (updated.count === 0) result.skippedConcurrent += 1;
+          else result.reencrypted += 1;
+        } catch {
           fail(row.id);
-          continue;
         }
-        if (!apply) {
-          result.reencrypted += 1;
-          continue;
-        }
-        const updated = await db.workspaceNotificationEndpoint.updateMany({
-          where: { id: row.id, secretCiphertext: row.secretCiphertext },
-          data: { secretCiphertext: next },
-        });
-        if (updated.count === 0) result.skippedConcurrent += 1;
-        else result.reencrypted += 1;
-      } catch {
-        fail(row.id);
       }
-    }
 
-    if (rows.length < pageSize) break;
+      if (rows.length < pageSize) break;
+    }
   }
 
   return result;

@@ -38,7 +38,9 @@ describe('settleInvoiceOnce', () => {
     const create = vi.fn(async () => payment());
 
     expect(await settle(tx, create)).toEqual({ kind: 'recorded', payment: payment(), manualReview: false });
-    expect(refresh).toHaveBeenCalledWith(tx, 'invoice-1');
+    expect(refresh).toHaveBeenCalledWith(tx, 'invoice-1', {
+      event: { type: 'PAYMENT_RECORDED', amount: payment().paidAmount, method: payment().gatewayProvider },
+    });
   });
 
   it('locks the invoice before it reads anything a concurrent settlement could change', async () => {

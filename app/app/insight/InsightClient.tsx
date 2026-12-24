@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Bar,
@@ -130,8 +130,11 @@ export function InsightClient({ summary, revenueInsight }: InsightClientProps) {
     }
   }, [notify, summary]);
 
+  // Once per visit: a refresh of the page data must not pay for another answer.
+  const requested = useRef(false);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing mount/sync effect newly flagged by eslint-plugin-react-hooks 7.1; refactor tracked separately
+    if (requested.current) return;
+    requested.current = true;
     void fetchInsight();
   }, [fetchInsight]);
 

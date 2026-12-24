@@ -16,7 +16,8 @@
  *     marked paid by hand: that needs a person to look at it.
  */
 import type { DbTx, PaymentRow } from '@/lib/db';
-import { recordInvoiceEvent, refreshInvoiceBalance } from '@/lib/invoices/ledger';
+import { publish } from '@/lib/events/publish';
+import { refreshInvoiceBalance } from '@/lib/invoices/ledger';
 
 import { lockInvoice } from './locks';
 
@@ -49,19 +50,38 @@ export async function settleInvoiceOnce(
   const own = await tx.payment.findFirst({ where: { attemptId: input.attemptId } });
   if (own) return own.gatewayPaymentId === input.gatewayPaymentId ? { kind: 'replay', payment: own } : { kind: 'conflict' };
 
-  const { status } = await tx.invoice.findUniqueOrThrow({ where: { id: input.invoiceId }, select: { status: true } });
-  if (status === 'VOID') return { kind: 'duplicate', reason: 'invoice_void', settledPaymentId: null };
+  const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: input.invoiceId } });
+  const { status } = invoice;
+  // Someone has to decide about money that nothing was owed for.
+  const askForReview = async () => {
+    if (!invoice.organizationId) return;
+    await publish(tx, invoice.organizationId, [
+      {
+        id: `review_${input.attemptId}`,
+        notification: { type: 'paymentReview', href: `/app/invoices/${invoice.id}`, data: { number: invoice.number, client: invoice.client } },
+      },
+    ]);
+  };
+  if (status === 'VOID') {
+    await askForReview();
+    return { kind: 'duplicate', reason: 'invoice_void', settledPaymentId: null };
+  }
   if (status === 'PAID') {
     const payments = await tx.payment.findMany({ where: { invoiceId: input.invoiceId } });
     // A payment recorded by hand, or one refunded in full, is no proof that the
     // client paid twice.
     const online = payments.find((payment) => payment.gatewayProvider && payment.refundedAmount < payment.paidAmount);
-    if (online) return { kind: 'duplicate', reason: 'invoice_already_settled', settledPaymentId: online.id };
+    if (online) {
+      await askForReview();
+      return { kind: 'duplicate', reason: 'invoice_already_settled', settledPaymentId: online.id };
+    }
   }
 
   const payment = await input.createPayment();
-  await recordInvoiceEvent(tx, input.invoiceId, 'PAYMENT_RECORDED', { amount: payment.paidAmount, method: payment.gatewayProvider });
-  await refreshInvoiceBalance(tx, input.invoiceId);
+  await refreshInvoiceBalance(tx, input.invoiceId, {
+    event: { type: 'PAYMENT_RECORDED', amount: payment.paidAmount, method: payment.gatewayProvider },
+  });
+  if (status === 'PAID') await askForReview();
   return { kind: 'recorded', payment, manualReview: status === 'PAID' };
 }
 

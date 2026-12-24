@@ -1,6 +1,7 @@
 import { addDays, endOfDay, toCalendarDate, toInstant } from "@/lib/dates";
 import type { Db, RecurringInvoiceRow } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
+import { publish } from "@/lib/events/publish";
 import { readDocumentContent } from "@/lib/invoices/documents";
 import { sendInvoice } from "@/lib/invoices/send";
 import { insertInvoice, recordInvoiceCreated, type InvoiceActor } from "@/lib/invoices/service";
@@ -58,6 +59,18 @@ const createNext = (db: Db, scheduleId: string, now: Date) =>
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 300);
 
+/** Shown on the schedule, and once per occasion as a notification. */
+const reportFailure = async (db: Db, scheduleId: string, problem: string, occasion: string) => {
+  const [schedule] = await db.recurringInvoice.updateManyAndReturn({ where: { id: scheduleId }, data: { lastError: problem } });
+  if (!schedule) return;
+  await publish(db, schedule.organizationId, [
+    {
+      id: `recurring_${scheduleId}_${occasion}`,
+      notification: { type: "recurringFailed", href: `/app/invoices/recurring/${scheduleId}`, data: { client: schedule.client } },
+    },
+  ]);
+};
+
 /** Emails invoices of auto-send schedules; a temporary failure is tried again by a later run. */
 const sendPending = async (db: Db, summary: RecurringRunSummary) => {
   const pending = await db.invoice.findMany({
@@ -86,7 +99,7 @@ const sendPending = async (db: Db, summary: RecurringRunSummary) => {
     }
     if (problem) {
       summary.sendFailed += 1;
-      if (invoice.recurringId) await db.recurringInvoice.updateMany({ where: { id: invoice.recurringId }, data: { lastError: problem } });
+      if (invoice.recurringId) await reportFailure(db, invoice.recurringId, problem, `${invoice.id}`);
     }
     if (done) await db.invoice.updateMany({ where: { id: invoice.id }, data: { sendPending: false } });
   }
@@ -119,7 +132,7 @@ export const runRecurringInvoices = async (db: Db, now = new Date()): Promise<Re
       // One broken schedule must not stop the others; its page shows why.
       summary.failed += 1;
       console.error(`[recurring] schedule ${id} failed:`, error);
-      await db.recurringInvoice.updateMany({ where: { id }, data: { lastError: errorText(error) } });
+      await reportFailure(db, id, errorText(error), toCalendarDate(now, "UTC"));
     }
   }
   await sendPending(db, summary);

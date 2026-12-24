@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { readJson, workspaceRoute } from "@/lib/api/workspace-route";
 import { db } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
-import { markUserOverdueInvoices } from "@/lib/invoices";
+import { markOverdueInvoices } from "@/lib/invoices";
 import { listInvoices, parseInvoiceListQuery } from "@/lib/invoices/list";
 import { receivedByCurrency } from "@/lib/invoices/revenue";
 import { createInvoice } from "@/lib/invoices/service";
@@ -23,7 +23,7 @@ const getInvoices = workspaceRoute({ permission: "read", bucket: "invoices" }, a
   const params = request.nextUrl.searchParams;
   assertStatusFilter(params.get("status"));
   const query = parseInvoiceListQuery(Object.fromEntries(params));
-  await markUserOverdueInvoices(db, actor.userId, new Date(), actor.organizationId);
+  await markOverdueInvoices(db, scope);
 
   const { timeZone } = await getDocumentDefaults(db, actor.organizationId);
   const [{ invoices, counts, pagination }, revenue] = await Promise.all([

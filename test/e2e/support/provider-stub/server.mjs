@@ -1,4 +1,5 @@
-// Provider stub for e2e runs: Stripe, Midtrans, Resend, OpenAI-compatible, PostHog.
+// Provider stub for e2e runs: Stripe, Midtrans, Resend, WhatsApp, OpenAI-compatible,
+// PostHog, and a receiver for the app's own webhooks.
 // Plain node:http, bound to 127.0.0.1 only. No real provider is ever contacted.
 import http from "node:http";
 import fs from "node:fs";
@@ -193,6 +194,18 @@ export function createStub({ port = 0 } = {}) {
     if (method === "POST" && pathname === "/resend/emails") {
       return send(res, rule?.status ?? 200, { id: `email_e2e_${++seq}` });
     }
+
+    // WhatsApp Cloud API: POST /{version}/{phone number id}/messages
+    if (method === "POST" && /^\/whatsapp\/v[\d.]+\/\d+\/messages$/.test(pathname)) {
+      const to = String(json?.to ?? "");
+      if (json?.messaging_product !== "whatsapp" || json?.type !== "template" || !/^\d{8,15}$/.test(to)) {
+        return send(res, 400, { error: { message: "(#100) Invalid parameter", type: "OAuthException", code: 100 } });
+      }
+      return send(res, 200, { messaging_product: "whatsapp", contacts: [{ input: to, wa_id: to }], messages: [{ id: `wamid.e2e_${++seq}` }] });
+    }
+
+    // A customer's webhook receiver
+    if (method === "POST" && pathname.startsWith("/hooks/")) return send(res, rule?.status ?? 200, { received: true });
 
     if (method === "POST" && pathname === "/openai/v1/chat/completions") {
       const header = req.headers["x-e2e-fixture"];

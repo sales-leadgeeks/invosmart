@@ -27,15 +27,18 @@ model User {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  invoices          Invoice[]
-  recurringInvoices RecurringInvoice[]
-  quotes            Quote[]
-  auditLogs         AuditLog[]
-  clients           Client[]
-  invoiceTemplates  InvoiceTemplate[]
-  memberships       Membership[]
-  sentInvitations   WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
-  createdApiKeys    ApiKey[]              @relation("ApiKeyCreator")
+  invoices           Invoice[]
+  recurringInvoices  RecurringInvoice[]
+  quotes             Quote[]
+  auditLogs          AuditLog[]
+  clients            Client[]
+  invoiceTemplates   InvoiceTemplate[]
+  memberships        Membership[]
+  sentInvitations    WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
+  createdApiKeys     ApiKey[]              @relation("ApiKeyCreator")
+  /// Notification categories the user turned off (lib/notifications).
+  mutedNotifications Json                  @default("[]")
+  notifications      Notification[]
 }
 
 enum WorkspaceRole {
@@ -78,7 +81,87 @@ model Organization {
   reminderRules         InvoiceReminderRule[]
   reminderOccurrences   InvoiceReminderOccurrence[]
   apiKeys               ApiKey[]
+  notifications         Notification[]
+  webhookEndpoints      WebhookEndpoint[]
 
+  @@index([createdAt])
+}
+
+/// One event for one member (lib/notifications). Text is made from `type` and
+/// `data` when it is shown, in the reader's language.
+model Notification {
+  id             String    @id @default(cuid())
+  organizationId String
+  userId         String
+  type           String
+  data           Json      @default("{}")
+  href           String
+  /// Names the event, so processing it twice does not notify twice.
+  key            String
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, organizationId, createdAt])
+  @@index([createdAt])
+}
+
+/// A customer's URL that receives signed events (lib/webhooks).
+model WebhookEndpoint {
+  id                       String    @id @default(cuid())
+  organizationId           String
+  url                      String
+  description              String?
+  /// Subscribed event types.
+  events                   Json
+  enabled                  Boolean   @default(true)
+  /// Set when deliveries kept failing or the receiver answered 410 Gone.
+  disabledReason           String?
+  secretCiphertext         String
+  /// Signs next to the new secret until it expires, so receivers can switch.
+  previousSecretCiphertext String?
+  previousSecretExpiresAt  DateTime?
+  lastSuccessAt            DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([organizationId])
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+/// The outbox: written in the transaction of the event, sent by the cron job.
+model WebhookDelivery {
+  id            String                @id @default(cuid())
+  endpointId    String
+  /// Sent as `webhook-id`; the same on every attempt.
+  eventId       String
+  eventType     String
+  payload       Json
+  status        WebhookDeliveryStatus @default(PENDING)
+  attempts      Int                   @default(0)
+  /// When it is due. Claiming moves it forward, so a crashed worker's delivery comes back.
+  nextAttemptAt DateTime?             @default(now())
+  lastStatus    Int?
+  lastError     String?
+  deliveredAt   DateTime?
+  createdAt     DateTime              @default(now())
+
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@unique([endpointId, eventId])
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt])
   @@index([createdAt])
 }
 
@@ -248,6 +331,10 @@ model InvoiceReminderDelivery {
   providerRef   String?
   errorCode     String?
   errorMessage  String?
+  /// What the provider reported after accepting the message.
+  deliveredAt   DateTime?
+  /// Times a member asked to send it again; part of the provider's idempotency key.
+  redrives      Int                           @default(0)
   createdAt     DateTime                      @default(now())
   updatedAt     DateTime                      @updatedAt
 
@@ -256,6 +343,7 @@ model InvoiceReminderDelivery {
   @@unique([occurrenceId, channel], map: "invoice_reminder_delivery_occurrence_channel")
   @@index([status, nextAttemptAt])
   @@index([occurrenceId, status])
+  @@index([providerRef])
 }
 
 model Invoice {
@@ -931,6 +1019,8 @@ model Client {
   documentLocale String?
   /// Part of every portal link; raising it ends the links that exist.
   portalVersion  Int      @default(1)
+  /// "bounced" or "complained": automatic email stops until the address changes.
+  emailProblem   String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AutoRefresh } from "@/components/payments/AutoRefresh";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { SharedDocument } from "@/components/share/SharedDocument";
 import { FileLink } from "@/components/ui/Button";
@@ -85,6 +86,7 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
       {notice ? (
         <CardBody className="border-t border-line">
           <Notice tone="info">{t(notice)}</Notice>
+          {payment === "cancelled" ? null : <AutoRefresh />}
         </CardBody>
       ) : null}
       {defaultProvider ? (

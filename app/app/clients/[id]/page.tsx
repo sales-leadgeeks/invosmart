@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { StatementForm } from "@/components/clients/StatementForm";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui/Card";
+import { Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { portalLink } from "@/lib/clients/portal";
@@ -71,6 +71,11 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           ) : null
         }
       />
+      {client.emailProblem ? (
+        <Notice tone="warning" className="mb-5" title={t(client.emailProblem === "complained" ? "clients.emailComplained" : "clients.emailBounced")}>
+          {t(client.emailProblem === "complained" ? "clients.emailComplainedHint" : "clients.emailProblemHint")}
+        </Notice>
+      ) : null}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <dl className="grid gap-4 sm:grid-cols-2">

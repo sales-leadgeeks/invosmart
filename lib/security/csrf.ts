@@ -58,6 +58,7 @@ const CSRF_EXEMPT_WEBHOOK_SET: ReadonlySet<string> = new Set([
   "/api/payments/stripe/webhook",
   "/api/payments/midtrans/notification",
   "/api/webhooks/resend",
+  "/api/webhooks/whatsapp",
   "/api/share/checkout",
   "/api/share/quote-decision",
   "/api/federation/events",
