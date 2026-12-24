@@ -4,11 +4,19 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 
 import { refreshToken } from "@/lib/auth/session";
+import { signInWithPassword } from "@/lib/auth/sign-in";
 import { db } from "@/lib/db";
-import { verify } from "@/lib/hash";
-import { LoginSchema } from "@/lib/schemas";
 import { createUserWithPersonalWorkspace, isUniqueConstraintError } from "@/lib/workspaces";
 import { getClientIp, logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
+
+/** next-auth does not hand its events the request; null outside of one. */
+const currentIpAddress = async (): Promise<string | null> => {
+  try {
+    return getClientIp({ headers: await headers() } as Request);
+  } catch {
+    return null;
+  }
+};
 
 const providers: NextAuthOptions["providers"] = [
   Credentials({
@@ -16,45 +24,10 @@ const providers: NextAuthOptions["providers"] = [
     credentials: {
       email: { label: "Email", type: "email" },
       password: { label: "Password", type: "password" },
+      code: { label: "Code", type: "text" },
     },
-    async authorize(credentials) {
-      const parsed = LoginSchema.safeParse({
-        email: credentials?.email ?? "",
-        password: credentials?.password ?? "",
-      });
-
-      if (!parsed.success) {
-        void logAuditEvent({
-          action: AuditAction.AUTH_LOGIN_FAILURE,
-          entity: AuditEntity.AUTH,
-          details: { reason: "invalid_input", email: credentials?.email ?? null },
-        });
-        return null;
-      }
-
-      const { email, password } = parsed.data;
-
-      const user = await db.user.findUnique({
-        where: { email },
-      });
-
-      if (!(await verify(password, user?.password)) || !user) {
-        void logAuditEvent({
-          userId: user?.id,
-          action: AuditAction.AUTH_LOGIN_FAILURE,
-          entity: AuditEntity.AUTH,
-          details: { reason: user?.password ? "invalid_password" : "user_not_found", email },
-        });
-        return null;
-      }
-
-      return {
-        id: user.id,
-        email: user.email,
-        name: user.name ?? undefined,
-        sessionVersion: user.sessionVersion,
-      };
-    },
+    // An error message ends up in next-auth's answer; signInWithPassword only throws codes.
+    authorize: async (credentials) => signInWithPassword(db, credentials, await currentIpAddress()),
   }),
 ];
 
@@ -199,15 +172,6 @@ const handleGoogleSignIn = async ({
       code: typeof code === "string" ? code : undefined,
     });
     return loginErrorRedirect(GOOGLE_SIGNIN_ERRORS.failed);
-  }
-};
-
-/** next-auth does not hand its events the request; null outside of one. */
-const currentIpAddress = async (): Promise<string | null> => {
-  try {
-    return getClientIp({ headers: await headers() } as Request);
-  } catch {
-    return null;
   }
 };
 

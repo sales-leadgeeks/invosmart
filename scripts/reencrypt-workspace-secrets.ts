@@ -1,6 +1,6 @@
 /**
- * Re-encrypt every workspace notification secret (Slack webhook URL) with the
- * active WORKSPACE_NOTIFICATION_ENCRYPTION_KEY, in the v2 format. Run after a
+ * Re-encrypt every workspace notification secret (Slack webhook URL) and every
+ * two-factor secret with the active WORKSPACE_NOTIFICATION_ENCRYPTION_KEY, in the v2 format. Run after a
  * key rotation (SECURITY.md "Secrets"); the old key must still be listed in
  * WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING.
  *
@@ -15,6 +15,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 
+import { twoFactorSecretTable } from "../lib/auth/two-factor-secrets";
 import { ReencryptGuardError, reencryptEndpoints, type ReencryptClient } from "../lib/team/reencrypt-secrets";
 import { describeDatabaseTarget } from "../lib/workspace-backfill";
 
@@ -40,16 +41,23 @@ async function main() {
 
   const db = new PrismaClient();
   try {
-    const result = await reencryptEndpoints({ db: db as unknown as ReencryptClient, apply });
-    console.log(`scanned: ${result.scanned}`);
-    console.log(`${apply ? "reencrypted" : "would reencrypt"}: ${result.reencrypted}`);
-    console.log(`skipped (already v2 under the active key): ${result.skipped}`);
-    console.log(`skipped_concurrent: ${result.skippedConcurrent}`);
-    console.log(`failed: ${result.failed}`);
-    for (const id of result.failedIds) {
-      console.error(`  failed id: ${id}`);
+    const sources: Record<string, ReencryptClient> = {
+      "workspace notifications": db as unknown as ReencryptClient,
+      "two-factor": { workspaceNotificationEndpoint: twoFactorSecretTable(db) },
+    };
+    for (const [name, source] of Object.entries(sources)) {
+      const result = await reencryptEndpoints({ db: source, apply });
+      console.log(`${name}:`);
+      console.log(`scanned: ${result.scanned}`);
+      console.log(`${apply ? "reencrypted" : "would reencrypt"}: ${result.reencrypted}`);
+      console.log(`skipped (already v2 under the active key): ${result.skipped}`);
+      console.log(`skipped_concurrent: ${result.skippedConcurrent}`);
+      console.log(`failed: ${result.failed}`);
+      for (const id of result.failedIds) {
+        console.error(`  failed id: ${id}`);
+      }
+      if (result.failed > 0) process.exitCode = 1;
     }
-    if (result.failed > 0) process.exitCode = 1;
   } catch (error) {
     if (error instanceof ReencryptGuardError) {
       console.error(error.message);

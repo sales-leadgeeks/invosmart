@@ -70,6 +70,55 @@ On a deployment without email (`RESEND_API_KEY` or `RESEND_FROM_EMAIL` missing)
 nobody is asked to confirm anything, and the pages say that a forgotten password
 cannot be reset.
 
+### Two-factor sign-in
+
+`lib/auth/two-factor.ts` and `lib/auth/totp.ts` (RFC 6238: SHA-1, 6 digits, 30
+seconds). Accounts with a password can turn it on at `/app/profile`; Google
+accounts use Google's two-step verification.
+
+- **Setting up** needs the password, so a stolen session cannot lock the owner
+  out, and takes effect once a code from the app has matched. The QR code is
+  drawn on the server and never leaves the app.
+- **Codes** are accepted for the current step and one step before or after. The
+  step of the last accepted code is stored, so no code works twice, not even in
+  two simultaneous sign-ins.
+- **Recovery codes**: ten codes of 80 random bits, shown once. Only SHA-256
+  hashes are stored, and using a code deletes it. New codes replace the old ones.
+- **The secret** is encrypted with AES-256-GCM (`lib/team/secrets.ts`) under
+  `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`. Without that key two-factor cannot be
+  turned on and the account page says so. If the key is lost, app codes are
+  refused and recovery codes still work.
+- **Turning it off** and renewing recovery codes need the password. The owner is
+  told by email when two-factor is turned on or off.
+- **A password reset keeps it on.** The one exception is an account whose
+  address had never been confirmed: opening the link is then the first proof of
+  who owns the address, and whoever set up two-factor before may be a stranger.
+- Somebody who lost both the phone and the recovery codes needs an operator, who
+  checks who they are and then runs:
+  `UPDATE "User" SET "twoFactorSecret" = NULL, "twoFactorEnabledAt" = NULL, "twoFactorLastStep" = NULL WHERE "id" = '…';`
+
+### Sign-in throttling
+
+`lib/auth/login-throttle.ts`, counted like the other
+[rate limits](#rate-limiting), before the password is checked:
+
+| Counts | Limit |
+|---|---|
+| Attempts from one browser or IP address on one account | 10 per 15 minutes; starts over after a successful sign-in |
+| Attempts on one account from everyone except its known browsers | 50 per 15 minutes |
+| Attempts from one IP address on any account | 100 per 15 minutes |
+| Two-factor codes on one account, except from its known browsers | 10 per hour |
+
+- Over a limit the answer is "too many attempts", also for an address without an
+  account. No account is ever locked: each limit ends with its window.
+- A successful sign-in, and a password reset, leave a signed cookie that marks
+  the browser as known to that account (`lib/auth/known-device.ts`). A known
+  browser has its own count, so strangers who guess a password from many
+  addresses cannot keep the owner out. The cookie grants nothing else and is
+  void after "sign out everywhere" or a password change.
+- Somebody under such an attack on a browser they never used can reset the
+  password by email and sign in at once, or wait until the attack pauses.
+
 ### Emailed links
 
 `lib/auth/tokens.ts`. A link carries 256 random bits; the database holds only
@@ -78,7 +127,7 @@ their SHA-256 hash, the purpose, the address and the expiry.
 | Link | Works for | Effect |
 |---|---|---|
 | Confirm address | 24 hours | Marks the address as confirmed. If it is a new address, also changes the account to it; that needs the session of that account, so a mistyped address cannot hand it to a stranger, and the old address is told |
-| Reset password | 1 hour | Sets the password, ends every session, voids every other link of the account and tells the owner by email |
+| Reset password | 1 hour | Sets the password, ends every session, marks the browser as known, voids every other link of the account and tells the owner by email |
 
 - Using a link deletes it, so it works once; of two concurrent uses one wins.
 - Opening the page does not use the link, because mail scanners open links.
@@ -141,7 +190,7 @@ Double-submit cookie, enforced in `middleware.ts` with helpers from
 - The cookie is `__Host-csrf-token` in production (Secure, `Path=/`, no
   Domain) and `csrf-token-v2` elsewhere. It is readable by same-origin
   JavaScript by design (`lib/security/csrf-client.ts` echoes it), `SameSite=Lax`.
-  The middleware issues it on any `/app/*` or `/api/*` response that lacks it.
+  The middleware issues it on any `/app/*`, `/auth/*` or `/api/*` response that lacks it.
 - Exemptions:
   - `/api/auth/*` (NextAuth has its own CSRF token).
   - Signature-verified endpoints, exact path and `POST` only: the three
@@ -301,7 +350,7 @@ values in the Vercel project settings and staging values in the GitHub
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Checkout, webhook verification | Rotate in the Stripe dashboard first, then redeploy |
 | `MIDTRANS_SERVER_KEY` | Snap API and webhook signatures | Same as above, in the Midtrans dashboard |
 | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` | Email sending, webhook verification | Same as above, in Resend |
-| `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING` | AES-256-GCM encryption of workspace Slack webhook URLs (`lib/team/secrets.ts`) | Keep the old key in the keyring and re-encrypt; see [Notification key rotation](#notification-key-rotation) |
+| `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING` | AES-256-GCM encryption of workspace Slack webhook URLs and two-factor secrets (`lib/team/secrets.ts`) | Keep the old key in the keyring and re-encrypt; see [Notification key rotation](#notification-key-rotation) |
 | `FEDERATION_TOKEN_SECRET`, `FEDERATION_PRIVATE_KEY` | Federation signatures and peer auth | Coordinate with every peer |
 | `GOOGLE_CLIENT_SECRET`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `SENTRY_AUTH_TOKEN`, `POSTHOG_API_KEY`, `UPSTASH_REDIS_REST_TOKEN` | Third-party access | Rotate at the provider |
 
@@ -311,7 +360,7 @@ it on Vercel or with live provider keys, and `release:certify` rejects it.
 ### Notification key rotation
 
 Workspace Slack webhook URLs (`WorkspaceNotificationEndpoint.secretCiphertext`)
-are encrypted with AES-256-GCM (`lib/team/secrets.ts`) in one of two formats:
+and two-factor secrets (`User.twoFactorSecret`) are encrypted with AES-256-GCM (`lib/team/secrets.ts`) in one of two formats:
 
 - `v1:<iv>:<tag>:<ciphertext>`: legacy. The key is not recorded, so the
   reader tries the active key, then each keyring key.
@@ -346,8 +395,8 @@ unsafe: that build cannot decrypt `v2` endpoints.
 2. Deploy. Existing endpoints keep working through the keyring.
 3. Run `npm run secrets:reencrypt` (dry run) and then
    `npm run secrets:reencrypt -- --apply` with the production `DATABASE_URL`
-   and the same key variables. The script re-encrypts every endpoint with the
-   active key, verifies each new value before writing, never overwrites a
+   and the same key variables. The script re-encrypts every endpoint and
+   two-factor secret with the active key, verifies each new value before writing, never overwrites a
    secret changed while it runs (`skipped_concurrent`), and prints counts and
    failing ids only. Re-run it until `failed` and `skipped_concurrent` are 0.
 4. Remove the old key from the keyring on the next deploy.
@@ -377,7 +426,7 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
 
 | Model | Personal data | Purpose |
 |---|---|---|
-| `User` | `name`, `email`, bcrypt `password` hash | Accounts and login |
+| `User` | `name`, `email`, bcrypt `password` hash, encrypted two-factor secret | Accounts and login |
 | `AccountToken` | `email` an account link was sent to | Confirming addresses, password reset |
 | `Client` | `name`, `email`, `phone`, `address` | Invoice recipients |
 | `Invoice` | `client` (name), `items`, `notes`, `emailLog` | Billing and delivery history |
@@ -448,7 +497,8 @@ logged to the console and dropped. No code path updates or deletes audit rows.
 Logged actions (`AuditAction`): invoice create, update, delete and automatic
 overdue; client create, update and delete; register, login success, login
 failure and logout; password change, reset request and reset, address
-confirmation and change, name change, and signing out everywhere (these belong
+confirmation and change, name change, two-factor on, off and new recovery
+codes, and signing out everywhere (these belong
 to the person, not to a workspace, so `tenantId` is empty); AI auto-actions, auto-reverts and recovery rollbacks;
 invoice email accepted, delivered, delayed, failed, bounced, complained and
 suppressed. Payment webhooks log received, refunded,

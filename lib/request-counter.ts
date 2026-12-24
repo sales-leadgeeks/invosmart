@@ -73,6 +73,14 @@ export const countRequest = async (
   return countLocal(key, limit, windowMs, now);
 };
 
+/** Starts the count of `key` over. A count that cannot be reached ends by itself. */
+export const forgetRequests = async (key: string, windowMs: number = DEFAULT_WINDOW_MS, now: number = Date.now()): Promise<void> => {
+  entries.delete(key);
+  await getRedis()
+    ?.del(redisKey(key, windowMs, now))
+    .catch(() => undefined);
+};
+
 export const isOverLimit = ({ remaining }: RequestCount): boolean => remaining < 0;
 
 export const clearRequestCounts = () => entries.clear();

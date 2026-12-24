@@ -28,9 +28,14 @@ model User {
   updatedAt             DateTime @updatedAt
 
   /// When the owner of the address last proved it is theirs: a link we emailed, or Google.
-  emailVerifiedAt DateTime?
+  emailVerifiedAt    DateTime?
   /// Copied into every session token; raising it signs out all sessions.
-  sessionVersion  Int       @default(0)
+  sessionVersion     Int       @default(0)
+  /// Authenticator secret, encrypted (lib/team/secrets.ts). Set before twoFactorEnabledAt while setting up.
+  twoFactorSecret    String?
+  twoFactorEnabledAt DateTime?
+  /// Time step of the last code used, so no code works twice.
+  twoFactorLastStep  Int?
 
   invoices         Invoice[]
   auditLogs        AuditLog[]
@@ -40,6 +45,7 @@ model User {
   sentInvitations  WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
   createdApiKeys   ApiKey[]              @relation("ApiKeyCreator")
   accountTokens    AccountToken[]
+  recoveryCodes    RecoveryCode[]
 }
 
 enum AccountTokenPurpose {
@@ -62,6 +68,19 @@ model AccountToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, purpose])
+}
+
+/// Signs in once without the authenticator app. Using a code deletes it.
+model RecoveryCode {
+  id        String   @id @default(cuid())
+  userId    String
+  /// SHA-256 of the code, which is shown once.
+  codeHash  String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
 }
 
 enum WorkspaceRole {

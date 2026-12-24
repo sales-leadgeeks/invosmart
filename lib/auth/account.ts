@@ -9,24 +9,27 @@ import type { RegisterInput } from "@/lib/schemas";
 import { createUserWithPersonalWorkspace, isUniqueConstraintError, type WorkspaceDatabase } from "@/lib/workspaces";
 
 import { requireEmailConfigured, sendAccountLink, sendAccountNotice } from "./account-mail";
-import { findToken, linkExpiredError, useUpToken } from "./tokens";
+import { findToken, linkExpiredError, spendToken } from "./tokens";
 
 /** Who is asking, for the audit log and the language of the emails. */
 export type AccountRequest = { ipAddress: string | null; locale: Locale };
 export type AccountActor = AccountRequest & { userId: string };
 
-const audit = (userId: string, action: string, { ipAddress }: AccountRequest, details: Record<string, unknown> = {}) =>
+export const auditAccount = (userId: string, action: string, { ipAddress }: AccountRequest, details: Record<string, unknown> = {}) =>
   void logAuditEvent({ userId, action, entity: AuditEntity.USER, entityId: userId, details, ipAddress });
+
+/** The columns of an account without two-factor. */
+export const TWO_FACTOR_OFF = { twoFactorSecret: null, twoFactorEnabledAt: null, twoFactorLastStep: null } as const;
 
 const accountSelect = { id: true, name: true, email: true, password: true, emailVerifiedAt: true } as const;
 
-const loadAccount = async (db: Db, userId: string) => {
+export const loadAccount = async (db: Db, userId: string) => {
   const account = await db.user.findUnique({ where: { id: userId }, select: accountSelect });
   if (!account) throw notFoundError("Account");
   return account;
 };
 
-const requirePassword = async (account: { password: string | null }, password: string, field: string) => {
+export const requirePassword = async (account: { password: string | null }, password: string, field: string) => {
   if (!account.password) throw new DomainError("ACCOUNT_USES_GOOGLE", "This account signs in with Google and has no password", 409);
   if (!(await verify(password, account.password))) throw new DomainError("WRONG_PASSWORD", "The password is not correct", 403, field);
 };
@@ -78,31 +81,48 @@ export const requestPasswordReset = (db: Db, email: string, request: AccountRequ
       await sendAccountNotice("signInWithGoogle", { to: email, name: user.name, locale: request.locale });
       return;
     }
-    audit(user.id, "AUTH_PASSWORD_RESET_REQUEST", request);
+    auditAccount(user.id, "AUTH_PASSWORD_RESET_REQUEST", request);
     await sendAccountLink(db, user, "RESET_PASSWORD", email, request.locale);
   });
 };
 
-/** Sets a new password through an emailed link and signs out every session. */
-export const resetPassword = async (db: Db, token: string, newPassword: string, request: AccountRequest): Promise<void> => {
+/**
+ * Sets a new password through an emailed link and signs out every session.
+ *
+ * Two-factor stays on, unless this is the first proof that the address belongs
+ * to the person: whoever set the account up before may have registered an
+ * address that is not theirs, and must not keep its owner out.
+ */
+export const resetPassword = async (
+  db: Db,
+  token: string,
+  newPassword: string,
+  request: AccountRequest,
+): Promise<{ id: string; sessionVersion: number }> => {
   // Refuse a bad link before paying for the hash.
   if (!(await findToken(db, token, "RESET_PASSWORD"))) throw linkExpiredError();
   const password = await hash(newPassword);
   const user = await db.$transaction(async (tx) => {
-    const link = await useUpToken(tx, token, "RESET_PASSWORD");
+    const link = await spendToken(tx, token, "RESET_PASSWORD");
     const account = await tx.user.findUniqueOrThrow({ where: { id: link.userId }, select: accountSelect });
     // The address was changed after the email went out.
     if (account.email !== link.email) throw linkExpiredError();
-    await tx.user.update({
-      where: { id: account.id },
-      // Opening the link proves the address, too.
-      data: { password, sessionVersion: { increment: 1 }, emailVerifiedAt: account.emailVerifiedAt ?? new Date() },
-    });
+    const firstProof = account.emailVerifiedAt === null;
     await tx.accountToken.deleteMany({ where: { userId: account.id } });
-    return account;
+    if (firstProof) await tx.recoveryCode.deleteMany({ where: { userId: account.id } });
+    return tx.user.update({
+      where: { id: account.id },
+      data: {
+        password,
+        sessionVersion: { increment: 1 },
+        ...(firstProof ? { emailVerifiedAt: new Date(), ...TWO_FACTOR_OFF } : {}),
+      },
+      select: { ...accountSelect, sessionVersion: true },
+    });
   });
-  audit(user.id, "AUTH_PASSWORD_RESET", request);
+  auditAccount(user.id, "AUTH_PASSWORD_RESET", request);
   afterResponse(() => sendAccountNotice("passwordChanged", { to: user.email, name: user.name, locale: request.locale }));
+  return { id: user.id, sessionVersion: user.sessionVersion };
 };
 
 /** Changes the password of a signed-in person and signs out every session, this one included. */
@@ -114,18 +134,18 @@ export const changePassword = async (db: Db, actor: AccountActor, input: { curre
     db.user.update({ where: { id: account.id }, data: { password, sessionVersion: { increment: 1 } } }),
     db.accountToken.deleteMany({ where: { userId: account.id, purpose: "RESET_PASSWORD" } }),
   ]);
-  audit(account.id, "AUTH_PASSWORD_CHANGE", actor);
+  auditAccount(account.id, "AUTH_PASSWORD_CHANGE", actor);
   afterResponse(() => sendAccountNotice("passwordChanged", { to: account.email, name: account.name, locale: actor.locale }));
 };
 
 export const signOutEverywhere = async (db: Db, actor: AccountActor): Promise<void> => {
   await db.user.update({ where: { id: actor.userId }, data: { sessionVersion: { increment: 1 } } });
-  audit(actor.userId, "AUTH_SESSIONS_REVOKE", actor);
+  auditAccount(actor.userId, "AUTH_SESSIONS_REVOKE", actor);
 };
 
 export const updateAccountName = async (db: Db, actor: AccountActor, name: string): Promise<void> => {
   await db.user.update({ where: { id: actor.userId }, data: { name } });
-  audit(actor.userId, "ACCOUNT_UPDATE", actor, { name });
+  auditAccount(actor.userId, "ACCOUNT_UPDATE", actor, { name });
 };
 
 /** Sends the confirmation link for the current address again, and says when that fails. */
@@ -146,7 +166,7 @@ export const requestEmailChange = async (db: Db, actor: AccountActor, input: { e
   await requirePassword(account, input.password, "password");
   const { email } = input;
   if (email === account.email) throw new DomainError("EMAIL_UNCHANGED", "This is already the address of the account", 400, "email");
-  audit(account.id, "ACCOUNT_EMAIL_CHANGE_REQUEST", actor, { email });
+  auditAccount(account.id, "ACCOUNT_EMAIL_CHANGE_REQUEST", actor, { email });
   afterResponse(async () => {
     const owner = await db.user.findUnique({ where: { email }, select: { name: true } });
     if (owner) await sendAccountNotice("accountExists", { to: email, name: owner.name, locale: actor.locale });
@@ -162,7 +182,7 @@ export const requestEmailChange = async (db: Db, actor: AccountActor, input: { e
 export const confirmEmail = async (db: Db, token: string, request: AccountRequest, signedInUserId: string | null): Promise<void> => {
   const { link, previous } = await db
     .$transaction(async (tx) => {
-      const link = await useUpToken(tx, token, "CONFIRM_EMAIL");
+      const link = await spendToken(tx, token, "CONFIRM_EMAIL");
       const previous = await tx.user.findUniqueOrThrow({ where: { id: link.userId }, select: accountSelect });
       if (link.email !== previous.email && signedInUserId !== link.userId) {
         throw new DomainError("SIGN_IN_TO_CONFIRM", "Sign in to finish changing the address", 401);
@@ -177,9 +197,9 @@ export const confirmEmail = async (db: Db, token: string, request: AccountReques
       throw error;
     });
   if (link.email === previous.email) {
-    audit(link.userId, "AUTH_EMAIL_CONFIRM", request, { email: link.email });
+    auditAccount(link.userId, "AUTH_EMAIL_CONFIRM", request, { email: link.email });
     return;
   }
-  audit(link.userId, "ACCOUNT_EMAIL_CHANGE", request, { from: previous.email, to: link.email });
+  auditAccount(link.userId, "ACCOUNT_EMAIL_CHANGE", request, { from: previous.email, to: link.email });
   afterResponse(() => sendAccountNotice("emailChanged", { to: previous.email, name: previous.name, locale: request.locale }, link.email));
 };

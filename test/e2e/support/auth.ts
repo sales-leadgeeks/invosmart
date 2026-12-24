@@ -89,6 +89,7 @@ export async function getSessionUser(request: APIRequestContext): Promise<Sessio
 export async function loginViaCredentialsApi(
   request: APIRequestContext,
   creds: Credentials,
+  forwardedFor: string = uniqueForwardedFor(),
 ): Promise<SessionUser> {
   const csrfResponse = await request.get("/api/auth/csrf", {
     headers: { "x-forwarded-for": uniqueForwardedFor() },
@@ -100,7 +101,7 @@ export async function loginViaCredentialsApi(
 
   // `json: "true"` makes next-auth answer { url } instead of a Location redirect.
   const callback = await request.post("/api/auth/callback/credentials", {
-    headers: { "x-forwarded-for": uniqueForwardedFor() },
+    headers: { "x-forwarded-for": forwardedFor },
     form: {
       csrfToken,
       email: creds.email,

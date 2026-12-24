@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildAccountEmail, type AccountEmailKind } from "@/lib/email/account-email";
 
-const KINDS: AccountEmailKind[] = ["confirm", "reset", "signInWithGoogle", "accountExists", "passwordChanged", "emailChanged"];
+const KINDS: AccountEmailKind[] = ["confirm", "reset", "signInWithGoogle", "accountExists", "passwordChanged", "emailChanged", "twoFactorEnabled", "twoFactorDisabled"];
 const url = "https://app.test/auth/reset?token=abc";
 
 describe("account emails", () => {

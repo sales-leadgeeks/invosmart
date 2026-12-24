@@ -15,8 +15,12 @@ import { emailError, passwordError } from "@/lib/auth/validation";
 import { useTranslation, type MessageKey } from "@/lib/i18n";
 import { trackEvent } from "@/lib/telemetry";
 
+import { CodeForm } from "./CodeForm";
+
 const ERRORS: Record<string, MessageKey> = {
   CredentialsSignin: "auth.signInErrors.CredentialsSignin",
+  TooManyAttempts: "auth.signInErrors.TooManyAttempts",
+  TwoFactorInvalid: "auth.signInErrors.TwoFactorInvalid",
   GoogleEmailNotVerified: "auth.signInErrors.GoogleEmailNotVerified",
   GooglePasswordAccountExists: "auth.signInErrors.GooglePasswordAccountExists",
   AccessDenied: "auth.signInErrors.AccessDenied",
@@ -34,18 +38,28 @@ type LoginFormProps = {
   googleEnabled: boolean;
 };
 
+type Credentials = { email: string; password: string };
+
 export function LoginForm({ callbackPath, registerHref, error, notice, googleEnabled }: LoginFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const [connecting, setConnecting] = useState(false);
+  /** Set once the password was right and the account asks for a code. */
+  const [waitingForCode, setWaitingForCode] = useState<Credentials | null>(null);
 
-  const submit = async ({ email, password }: Record<"email" | "password", string>) => {
-    const result = await signIn("credentials", { email, password, redirect: false, callbackUrl: callbackPath });
-    if (!result?.ok) return t(errorKey(result?.error));
-    trackEvent("login_success", { method: "credentials" });
-    router.push(callbackPath);
-    router.refresh();
+  const submit = async (credentials: Credentials & { code?: string }) => {
+    const result = await signIn("credentials", { ...credentials, redirect: false, callbackUrl: callbackPath });
+    if (result?.ok) {
+      trackEvent("login_success", { method: "credentials" });
+      router.push(callbackPath);
+      router.refresh();
+      return;
+    }
+    if (result?.error !== "TwoFactorRequired") return t(errorKey(result?.error));
+    setWaitingForCode(credentials);
   };
+
+  if (waitingForCode) return <CodeForm onSubmit={(code) => submit({ ...waitingForCode, code })} onBack={() => setWaitingForCode(null)} />;
 
   return (
     <AuthCard

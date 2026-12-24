@@ -30,6 +30,8 @@ const runLater = async () => {
   for (const work of later.work.splice(0)) await work();
 };
 
+vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, set: () => undefined }) }));
+
 const PASSWORD = "first long password";
 const NEXT_PASSWORD = "second long password";
 const newEmail = () => `int+${uid()}@invosmart.test`;

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 
 import { PageHeader } from "@/components/ui/Card";
+import { isTwoFactorAvailable } from "@/lib/auth/two-factor";
 import { db } from "@/lib/db";
 import { isEmailConfigured } from "@/lib/email/send";
 import { getI18n } from "@/lib/i18n/server";
@@ -12,6 +13,7 @@ import { EmailSettings } from "./EmailSettings";
 import { PasswordSettings } from "./PasswordSettings";
 import { ProfileSettings } from "./ProfileSettings";
 import { SessionSettings, type SignIn } from "./SessionSettings";
+import { TwoFactorSettings } from "./TwoFactorSettings";
 
 const RECENT_SIGN_INS = 5;
 
@@ -41,7 +43,14 @@ export default async function AccountPage() {
   const [account, signIns] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: session.user.id },
-      select: { name: true, email: true, password: true, emailVerifiedAt: true },
+      select: {
+        name: true,
+        email: true,
+        password: true,
+        emailVerifiedAt: true,
+        twoFactorEnabledAt: true,
+        _count: { select: { recoveryCodes: true } },
+      },
     }),
     loadRecentSignIns(session.user.id),
   ]);
@@ -59,6 +68,13 @@ export default async function AccountPage() {
             hasPassword={hasPassword}
             emailConfigured={isEmailConfigured()}
           />
+          {hasPassword ? (
+            <TwoFactorSettings
+              enabledAt={account.twoFactorEnabledAt?.toISOString() ?? null}
+              codesLeft={account._count.recoveryCodes}
+              available={isTwoFactorAvailable()}
+            />
+          ) : null}
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <PasswordSettings hasPassword={hasPassword} email={account.email} />

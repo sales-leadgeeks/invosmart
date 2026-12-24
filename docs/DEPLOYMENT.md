@@ -39,7 +39,8 @@ Production must set every variable marked required in `.env.example`, plus:
 
 ### Rotating the notification key
 
-`WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` encrypts workspace Slack webhook URLs.
+`WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` encrypts workspace Slack webhook URLs
+and two-factor secrets.
 The formats, the one-time enablement of v2 writes and the rotation runbook are
 in [SECURITY.md](../SECURITY.md#notification-key-rotation). The deploy-side
 steps:

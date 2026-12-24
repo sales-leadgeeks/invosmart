@@ -356,7 +356,11 @@
     "EMAIL_UNCHANGED": "Ini sudah menjadi alamat Anda.",
     "EMAIL_IN_USE": "Alamat ini sekarang dipakai akun lain.",
     "SIGN_IN_TO_CONFIRM": "Masuk untuk menyelesaikan penggantian alamat.",
-    "EMAIL_NOT_VERIFIED": "Konfirmasi alamat email Anda sebelum mengirim email ke klien. Anda bisa melakukannya di halaman akun."
+    "EMAIL_NOT_VERIFIED": "Konfirmasi alamat email Anda sebelum mengirim email ke klien. Anda bisa melakukannya di halaman akun.",
+    "WRONG_CODE": "Kode ini salah. Kode berganti setiap 30 detik, jadi masukkan kode yang sedang tampil.",
+    "TWO_FACTOR_NOT_CONFIGURED": "Verifikasi dua langkah belum diatur di server ini.",
+    "TWO_FACTOR_ENABLED": "Verifikasi dua langkah sudah aktif. Muat ulang halaman.",
+    "TWO_FACTOR_NOT_STARTED": "Pengaturan ini sudah tidak berlaku. Tutup jendela ini lalu mulai lagi."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -608,7 +612,9 @@
       "GooglePasswordAccountExists": "Alamat ini sudah punya akun dengan kata sandi. Masuk dengan email dan kata sandi Anda.",
       "AccessDenied": "Akses ditolak. Coba lagi atau gunakan cara masuk lain.",
       "OAuthCallback": "Gagal masuk dengan Google. Coba lagi.",
-      "Unavailable": "Saat ini tidak bisa masuk. Coba lagi sebentar lagi."
+      "Unavailable": "Saat ini tidak bisa masuk. Coba lagi sebentar lagi.",
+      "TooManyAttempts": "Terlalu banyak percobaan. Tunggu 15 menit, lalu coba lagi.",
+      "TwoFactorInvalid": "Kode ini salah atau sudah dipakai. Tunggu kode berikutnya lalu coba lagi."
     },
     "register": {
       "title": "Buat akun Anda",
@@ -645,6 +651,16 @@
       "expiredTitle": "Tautan ini sudah tidak berlaku",
       "expired": "Tautan sudah kedaluwarsa atau sudah dipakai. Jika alamat Anda belum dikonfirmasi, minta tautan baru di halaman akun.",
       "openAccount": "Buka akun Anda"
+    },
+    "twoFactor": {
+      "title": "Masukkan kode Anda",
+      "description": "Buka aplikasi autentikator dan masukkan kode 6 digit untuk InvoSmart.",
+      "code": "Kode",
+      "recoveryDescription": "Masukkan salah satu kode pemulihan yang Anda simpan. Setiap kode hanya bisa dipakai sekali.",
+      "recoveryCode": "Kode pemulihan",
+      "useRecovery": "Gunakan kode pemulihan",
+      "useApp": "Gunakan aplikasi autentikator",
+      "required": "Masukkan kode"
     }
   },
   "account": {
@@ -685,6 +701,34 @@
     "banner": {
       "text": "Konfirmasi alamat email Anda untuk mengirim invoice lewat email. Kami sudah mengirim tautan ke {email}.",
       "send": "Kirim lagi"
+    },
+    "twoFactor": {
+      "title": "Verifikasi dua langkah",
+      "description": "Meminta kode dari aplikasi di ponsel Anda setelah kata sandi.",
+      "on": "Aktif",
+      "off": "Tidak aktif",
+      "since": "Aktif sejak {date}",
+      "notConfigured": "Tidak tersedia: server ini belum memiliki kunci enkripsi untuk menyimpan rahasianya.",
+      "setUp": "Atur verifikasi dua langkah",
+      "passwordDescription": "Masukkan kata sandi Anda untuk melanjutkan.",
+      "continue": "Lanjutkan",
+      "scanTitle": "Tambahkan InvoSmart ke aplikasi Anda",
+      "scan": "Pindai kode ini dengan aplikasi autentikator, misalnya Google Authenticator, 1Password, atau Aegis. Lalu masukkan kode 6 digit yang tampil.",
+      "qrLabel": "Kode QR untuk aplikasi autentikator",
+      "manual": "Tidak bisa memindai? Masukkan kunci ini:",
+      "code": "Kode 6 digit",
+      "turnOn": "Aktifkan",
+      "codesTitle": "Simpan kode pemulihan Anda",
+      "codesDescription": "Jika ponsel Anda hilang, setiap kode bisa dipakai masuk satu kali. Kode hanya ditampilkan sekarang, jadi simpan di tempat yang aman.",
+      "copyCodes": "Salin kode",
+      "downloadCodes": "Unduh",
+      "codesSaved": "Kode sudah saya simpan",
+      "codesLeft": "Sisa kode pemulihan: {count}",
+      "renew": "Kode pemulihan baru",
+      "renewDescription": "Kode pemulihan yang sekarang tidak berlaku lagi. Masukkan kata sandi Anda untuk melanjutkan.",
+      "turnOff": "Matikan",
+      "turnOffDescription": "Untuk masuk hanya akan diperlukan kata sandi. Masukkan kata sandi Anda untuk melanjutkan.",
+      "turnedOff": "Verifikasi dua langkah sudah dimatikan"
     }
   },
   "accountEmail": {
@@ -726,6 +770,18 @@
       "body": "Akun Anda sekarang memakai {email}. Alamat ini tidak bisa lagi dipakai untuk masuk.",
       "button": "Buka InvoSmart",
       "notYou": "Jika itu Anda, tidak perlu melakukan apa-apa. Jika bukan, segera hubungi dukungan."
+    },
+    "twoFactorEnabled": {
+      "subject": "Verifikasi dua langkah sudah aktif",
+      "body": "Akun InvoSmart Anda sekarang meminta kode dari aplikasi autentikator saat Anda masuk.",
+      "button": "Atur ulang kata sandi",
+      "notYou": "Jika itu Anda, tidak perlu melakukan apa-apa. Jika bukan, atur ulang kata sandi sekarang dan hubungi dukungan."
+    },
+    "twoFactorDisabled": {
+      "subject": "Verifikasi dua langkah sudah dimatikan",
+      "body": "Akun InvoSmart Anda tidak lagi meminta kode saat masuk.",
+      "button": "Atur ulang kata sandi",
+      "notYou": "Jika itu Anda, tidak perlu melakukan apa-apa. Jika bukan, atur ulang kata sandi sekarang dan aktifkan lagi verifikasi dua langkah."
     }
   }
 }

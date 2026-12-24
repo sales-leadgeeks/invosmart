@@ -356,7 +356,11 @@
     "EMAIL_UNCHANGED": "This is already your address.",
     "EMAIL_IN_USE": "This address now belongs to another account.",
     "SIGN_IN_TO_CONFIRM": "Sign in to finish changing your address.",
-    "EMAIL_NOT_VERIFIED": "Confirm your email address before you email clients. You can do that on your account page."
+    "EMAIL_NOT_VERIFIED": "Confirm your email address before you email clients. You can do that on your account page.",
+    "WRONG_CODE": "This code is not correct. Codes change every 30 seconds, so enter the current one.",
+    "TWO_FACTOR_NOT_CONFIGURED": "Two-factor is not set up on this server.",
+    "TWO_FACTOR_ENABLED": "Two-factor is already on. Reload the page.",
+    "TWO_FACTOR_NOT_STARTED": "This set-up is no longer valid. Close this window and start again."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -608,7 +612,9 @@
       "GooglePasswordAccountExists": "This address already has an account with a password. Sign in with your email and password.",
       "AccessDenied": "Access was refused. Try again or use another way to sign in.",
       "OAuthCallback": "Signing in with Google did not work. Try again.",
-      "Unavailable": "Signing in is not possible right now. Try again in a moment."
+      "Unavailable": "Signing in is not possible right now. Try again in a moment.",
+      "TooManyAttempts": "Too many attempts. Wait 15 minutes, then try again.",
+      "TwoFactorInvalid": "This code is not correct or was already used. Wait for the next one and try again."
     },
     "register": {
       "title": "Create your account",
@@ -645,6 +651,16 @@
       "expiredTitle": "This link no longer works",
       "expired": "It has expired or was already used. If your address is not confirmed yet, get a new link on your account page.",
       "openAccount": "Open your account"
+    },
+    "twoFactor": {
+      "title": "Enter your code",
+      "description": "Open your authenticator app and enter the 6-digit code for InvoSmart.",
+      "code": "Code",
+      "recoveryDescription": "Enter one of the recovery codes you saved. Each one works once.",
+      "recoveryCode": "Recovery code",
+      "useRecovery": "Use a recovery code",
+      "useApp": "Use the authenticator app",
+      "required": "Enter a code"
     }
   },
   "account": {
@@ -685,6 +701,34 @@
     "banner": {
       "text": "Confirm your email address to send invoices by email. We sent a link to {email}.",
       "send": "Send it again"
+    },
+    "twoFactor": {
+      "title": "Two-factor sign-in",
+      "description": "Asks for a code from an app on your phone after your password.",
+      "on": "On",
+      "off": "Off",
+      "since": "On since {date}",
+      "notConfigured": "Not available: this server has no encryption key for the secrets.",
+      "setUp": "Set up two-factor",
+      "passwordDescription": "Enter your password to continue.",
+      "continue": "Continue",
+      "scanTitle": "Add InvoSmart to your app",
+      "scan": "Scan this code with an authenticator app, such as Google Authenticator, 1Password or Aegis. Then enter the 6-digit code it shows.",
+      "qrLabel": "QR code for the authenticator app",
+      "manual": "Cannot scan it? Enter this key instead:",
+      "code": "6-digit code",
+      "turnOn": "Turn on",
+      "codesTitle": "Save your recovery codes",
+      "codesDescription": "If you lose your phone, each code signs you in once. They are shown only now, so store them somewhere safe.",
+      "copyCodes": "Copy codes",
+      "downloadCodes": "Download",
+      "codesSaved": "I saved the codes",
+      "codesLeft": "Recovery codes left: {count}",
+      "renew": "New recovery codes",
+      "renewDescription": "Your current recovery codes stop working. Enter your password to continue.",
+      "turnOff": "Turn off",
+      "turnOffDescription": "Signing in will only need your password. Enter it to continue.",
+      "turnedOff": "Two-factor is off"
     }
   },
   "accountEmail": {
@@ -726,6 +770,18 @@
       "body": "Your account now uses {email}. This address no longer works for signing in.",
       "button": "Open InvoSmart",
       "notYou": "If this was you, there is nothing to do. If not, contact support right away."
+    },
+    "twoFactorEnabled": {
+      "subject": "Two-factor sign-in is on",
+      "body": "Your InvoSmart account now asks for a code from your authenticator app when you sign in.",
+      "button": "Reset the password",
+      "notYou": "If this was you, there is nothing to do. If not, reset the password now and contact support."
+    },
+    "twoFactorDisabled": {
+      "subject": "Two-factor sign-in is off",
+      "body": "Your InvoSmart account no longer asks for a code when you sign in.",
+      "button": "Reset the password",
+      "notYou": "If this was you, there is nothing to do. If not, reset the password now and turn two-factor on again."
     }
   }
 }

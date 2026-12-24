@@ -38,7 +38,7 @@ export const findToken = (db: TokenDb, token: string, purpose: AccountTokenPurpo
 export const linkExpiredError = () => new DomainError("LINK_EXPIRED", "This link has expired or was already used", 410);
 
 /** Uses a token up. Deleting is the claim: of two concurrent uses only one deletes the row. */
-export const useUpToken = async (tx: TokenDb, token: string, purpose: AccountTokenPurpose) => {
+export const spendToken = async (tx: TokenDb, token: string, purpose: AccountTokenPurpose) => {
   const found = await findToken(tx, token, purpose);
   const claimed = found ? await tx.accountToken.deleteMany({ where: { id: found.id } }) : { count: 0 };
   if (!found || claimed.count !== 1) throw linkExpiredError();

@@ -57,6 +57,7 @@ describe("sign-in form", () => {
 
   it.each([
     ["CredentialsSignin", "The email or password is not correct."],
+    ["TooManyAttempts", "Too many attempts. Wait 15 minutes, then try again."],
     ["GooglePasswordAccountExists", "This address already has an account with a password. Sign in with your email and password."],
     ["PrismaClientKnownRequestError: secret detail", "Signing in is not possible right now. Try again in a moment."],
   ])("explains the error code %s in words", async (error, message) => {
@@ -65,6 +66,27 @@ describe("sign-in form", () => {
     fill("user@example.com", "wrong password");
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("asks for a code when the account has two-factor, and takes a recovery code instead", async () => {
+    signInMock.mockResolvedValueOnce({ ok: false, url: null, error: "TwoFactorRequired", status: 401 } as never);
+    show();
+    fill("user@example.com", "a long enough password");
+    const code = await screen.findByLabelText("Code");
+    expect(code).toHaveAttribute("autocomplete", "one-time-code");
+    expect(code).toHaveFocus();
+
+    signInMock.mockResolvedValueOnce({ ok: false, url: null, error: "TwoFactorInvalid", status: 401 } as never);
+    fireEvent.change(code, { target: { value: "123 456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This code is not correct or was already used.");
+    expect(signInMock).toHaveBeenLastCalledWith("credentials", expect.objectContaining({ email: "user@example.com", password: "a long enough password", code: "123 456" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Use a recovery code" }));
+    signInMock.mockResolvedValueOnce({ ok: true, url: "/app", error: null, status: 200 } as never);
+    fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: "ABCD-EFGH-IJKL-MNOP" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/app/dashboard"));
   });
 
   it("shows the error next-auth put in the address instead of the notice", () => {

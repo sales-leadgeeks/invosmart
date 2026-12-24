@@ -13,7 +13,12 @@ export const NewPasswordSchema = z
   .min(MIN_PASSWORD_LENGTH, `Password must have at least ${MIN_PASSWORD_LENGTH} characters`)
   .refine((value) => new TextEncoder().encode(value).length <= MAX_PASSWORD_BYTES, `Password must be ${MAX_PASSWORD_BYTES} bytes or less`);
 
-export const LoginSchema = z.object({ email: EmailSchema, password: z.string().min(1).max(1_000) });
+export const LoginSchema = z.object({
+  email: EmailSchema,
+  password: z.string().min(1).max(1_000),
+  /** From the authenticator app, or a recovery code. */
+  code: z.string().trim().max(40).optional(),
+});
 
 export const PersonNameSchema = z.string().trim().min(2, "Name must have at least 2 characters").max(200);
 

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { clearRequestCounts, countRequest, isOverLimit } from "@/lib/request-counter";
-import { getClientIp } from "@/lib/security";
+import { getClientIp, networkOf } from "@/lib/security";
 
 /**
  * Requests per minute (or per window in WINDOWS) and bucket. Signed-in routes count per user, so people
@@ -34,13 +34,6 @@ const WINDOWS: Record<string, number> = { "account-password": 15 };
 const DEFAULT_USER_LIMIT = 240;
 const DEFAULT_ADDRESS_LIMIT = 30;
 
-/** One IPv6 customer gets a whole /64, so the addresses inside it count as one. */
-const network = (address: string): string => {
-  const ip = address.replace(/^::ffff:(?=\d+\.)/i, "");
-  if (!ip.includes(":")) return ip;
-  return [...ip.split("::")[0].split(":"), "0", "0", "0", "0"].slice(0, 4).join(":");
-};
-
 type RateLimitOptions = {
   /** Set it on every route that knows who is calling. */
   userId?: string;
@@ -59,7 +52,7 @@ export const rateLimit = async (
   bucket: string,
   { userId, maxRequests }: RateLimitOptions = {},
 ): Promise<Response | null> => {
-  const caller = userId ? `user:${userId}` : `ip:${network(getClientIp(request))}`;
+  const caller = userId ? `user:${userId}` : `ip:${networkOf(getClientIp(request))}`;
   const limit = maxRequests ?? LIMITS[bucket] ?? (userId ? DEFAULT_USER_LIMIT : DEFAULT_ADDRESS_LIMIT);
   const count = await countRequest(`app:${bucket}:${caller}`, limit, (WINDOWS[bucket] ?? 1) * 60_000);
   return isOverLimit(count) ? tooManyRequests(count.resetAt) : null;

@@ -1,8 +1,10 @@
-// ACC-01..07: confirming the address, forgotten passwords, and the account page.
+// ACC-01..09: confirming the address, forgotten passwords, two-factor, and the
+// account page.
 // Rules and edge cases (expiry, races, taken addresses, limits) are covered in
-// test/integration/db/account.test.ts; these are the flows a person goes through.
+// test/integration/db/account.test.ts and two-factor.test.ts; these are the flows a person goes through.
 import type { APIRequestContext, Page } from "@playwright/test";
 
+import { codeAt, fromBase32, stepAt } from "../../../../lib/auth/totp";
 import { expect, test } from "../../fixtures";
 import { LoginPage } from "../../pages/LoginPage";
 import { registerUser, uniqueEmail } from "../../support/api-factories";
@@ -167,6 +169,87 @@ test.describe("account: signed in", () => {
       await page.getByRole("alertdialog").getByRole("button", { name: "Sign out everywhere" }).click();
       await expect(page).toHaveURL(/\/auth\/login\?notice=signed-out$/);
       await expectSignedOut(api.request);
+    },
+  );
+
+  test(
+    "ACC-08 two-factor: set up with the app, sign in with a code and with a recovery code, turn it off",
+    {
+      tag: "@smoke",
+      annotation: covers("/app/profile", "/auth/login", "/api/account/two-factor", "/api/account/two-factor/recovery-codes"),
+    },
+    async ({ isolatedUser }) => {
+      const { page, user } = isolatedUser;
+      const login = new LoginPage(page);
+      const dialog = page.getByRole("dialog");
+      const confirmPassword = async (button: string) => {
+        await dialog.getByLabel("Current password").fill(user.password);
+        await dialog.getByRole("button", { name: button }).click();
+      };
+      const signOut = async () => {
+        await page.getByRole("button", { name: "Account menu" }).click();
+        await page.getByRole("button", { name: "Log Out" }).click();
+        await expect(login.heading).toBeVisible();
+      };
+
+      await page.goto("/app/profile");
+      await page.getByRole("button", { name: "Set up two-factor" }).click();
+      await confirmPassword("Continue");
+      await expect(dialog.getByRole("img", { name: "QR code for the authenticator app" })).toBeVisible();
+      const secret = (await dialog.locator("p.font-mono").innerText()).replace(/\s/g, "");
+      const code = (stepsAhead = 0) => codeAt(fromBase32(secret), stepAt(Date.now()) + stepsAhead);
+      await dialog.getByLabel("6-digit code").fill(code());
+      await dialog.getByRole("button", { name: "Turn on" }).click();
+      await expect(dialog.getByRole("heading", { name: "Save your recovery codes" })).toBeVisible();
+      const recoveryCodes = await dialog.getByRole("listitem").allInnerTexts();
+      expect(recoveryCodes).toHaveLength(10);
+      await dialog.getByRole("button", { name: "I saved the codes" }).click();
+      await expect(page.getByText("Recovery codes left: 10")).toBeVisible();
+
+      await signOut();
+      await login.signIn(user.email, user.password);
+      await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
+      await page.getByLabel("Code", { exact: true }).fill("000000");
+      await login.submit.click();
+      await expect(login.formError).toContainText("This code is not correct or was already used.");
+      // The current code turned two-factor on and is used up; the next one is already accepted.
+      await page.getByLabel("Code", { exact: true }).fill(code(1));
+      await login.submit.click();
+      await expect(page).toHaveURL(/\/app\/dashboard$/);
+
+      await signOut();
+      await login.signIn(user.email, user.password);
+      await page.getByRole("button", { name: "Use a recovery code" }).click();
+      await page.getByLabel("Recovery code").fill(recoveryCodes[0]);
+      await login.submit.click();
+      await expect(page).toHaveURL(/\/app\/dashboard$/);
+
+      await page.goto("/app/profile");
+      await expect(page.getByText("Recovery codes left: 9")).toBeVisible();
+      await page.getByRole("button", { name: "New recovery codes" }).click();
+      await confirmPassword("Continue");
+      await expect(dialog.getByRole("listitem")).toHaveCount(10);
+      await dialog.getByRole("button", { name: "I saved the codes" }).click();
+      await page.getByRole("button", { name: "Turn off", exact: true }).click();
+      await confirmPassword("Turn off");
+      await expect(page.getByRole("button", { name: "Set up two-factor" })).toBeVisible();
+    },
+  );
+
+  test(
+    "ACC-09 ten wrong passwords pause sign-in for that browser with a clear message",
+    { annotation: covers("/auth/login") },
+    async ({ newApiUser, _newBrowserContext }) => {
+      const { user } = await newApiUser("acc09");
+      const page = await (await _newBrowserContext(anonymous)).newPage();
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await expect(loginViaCredentialsApi(page.request, { email: user.email, password: "wrong password" }, "10.200.0.9")).rejects.toThrow(/CredentialsSignin/);
+      }
+      await expect(loginViaCredentialsApi(page.request, user, "10.200.0.9")).rejects.toThrow(/TooManyAttempts/);
+      await page.goto("/auth/login?error=TooManyAttempts");
+      await expect(new LoginPage(page).formError).toHaveText("Too many attempts. Wait 15 minutes, then try again.");
+      // Another address is not affected.
+      await loginViaCredentialsApi(page.request, user);
     },
   );
 });

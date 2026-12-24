@@ -202,6 +202,10 @@ describe("account routes need the CSRF token, with or without a session", () => 
     ["PUT", "/api/account/password"],
     ["DELETE", "/api/account/sessions"],
     ["PATCH", "/api/account"],
+    ["POST", "/api/account/two-factor"],
+    ["PUT", "/api/account/two-factor"],
+    ["DELETE", "/api/account/two-factor"],
+    ["POST", "/api/account/two-factor/recovery-codes"],
   ])("%s %s", (method, path) => {
     process.env.NODE_ENV = "production";
     expect(handleCsrfAndResponse(new NextRequest(`http://localhost:3000${path}`, { method })).status).toBe(403);
