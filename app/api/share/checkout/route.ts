@@ -11,6 +11,7 @@ import { assertLinkSecretConfigured } from '@/lib/signed-links';
 import { logger } from '@/lib/logger';
 import { isStripeConfigured } from '@/lib/payments/stripe';
 import { PAYMENT_PROVIDERS, isInvoicePayable } from '@/lib/payments/lifecycle';
+import { inOpenWorkspace } from '@/lib/workspaces';
 import {
   checkoutCurrencyError,
   createMidtransCheckout,
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const invoice = await db.invoice.findUnique({ where: { id: invoiceId } });
+    const invoice = await db.invoice.findFirst({ where: { id: invoiceId, ...inOpenWorkspace } });
     if (!invoice) return notFound();
 
     if (!isInvoicePayable(invoice.status)) {

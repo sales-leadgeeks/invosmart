@@ -19,7 +19,13 @@ export const RETRY_DELAYS_MS = [5 * MINUTE, 15 * MINUTE, 60 * MINUTE, 6 * 60 * M
 export const LEASE_MS = 10 * MINUTE;
 
 export type DeliverySummary = { scanned: number; sent: number; retried: number; failed: number; skipped: number };
-export type DispatchOptions = { now?: Date; limit?: number; senders?: Partial<Record<ReminderChannel, ReminderSender>> };
+export type DispatchOptions = {
+  now?: Date;
+  limit?: number;
+  senders?: Partial<Record<ReminderChannel, ReminderSender>>;
+  /** Keeps taking batches for this long; by default one batch. */
+  budgetMs?: number;
+};
 
 /** Same delivery, same key; asking a member to send it again makes a new one. */
 export const deliveryIdempotencyKey = (occurrenceKey: string, channel: string, redrives: number): string =>
@@ -103,56 +109,74 @@ const finish = async (db: Db, occurrence: Occurrence, delivery: InvoiceReminderD
   report(occurrence, delivery, status, result.ok ? { providerRef: result.providerRef } : { errorCode: result.code });
 };
 
+/** The oldest due reminder of every workspace, then the second oldest of each, and so on: all are due at nine in the morning. */
+const dueOccurrences = (db: Db, now: Date, limit: number) =>
+  db.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM (
+      SELECT o."id", o."scheduledAt", row_number() OVER (PARTITION BY o."organizationId" ORDER BY o."scheduledAt", o."id") AS "turn"
+      FROM "InvoiceReminderOccurrence" o
+      WHERE o."scheduledAt" <= ${now} AND o."status" IN ('PENDING', 'RETRY')
+        -- Those that only wait for a later retry must not fill the batch.
+        AND (NOT EXISTS (SELECT 1 FROM "InvoiceReminderDelivery" d WHERE d."occurrenceId" = o."id")
+          OR EXISTS (SELECT 1 FROM "InvoiceReminderDelivery" d WHERE d."occurrenceId" = o."id" AND d."status" IN ('PENDING', 'RETRY')
+            AND (d."nextAttemptAt" IS NULL OR d."nextAttemptAt" <= ${now})))
+    ) due
+    ORDER BY "turn", "scheduledAt", "id"
+    LIMIT ${limit}`;
+
+const remind = async (db: Db, occurrence: Occurrence & { rule: { channels: unknown } }, now: Date, senders: NonNullable<DispatchOptions["senders"]>, summary: DeliverySummary): Promise<void> => {
+  await db.invoiceReminderDelivery.createMany({
+    data: readChannels(occurrence.rule.channels).map((channel) => ({ occurrenceId: occurrence.id, channel })),
+    skipDuplicates: true,
+  });
+  const deliveries = await db.invoiceReminderDelivery.findMany({ where: { occurrenceId: occurrence.id, status: { in: ["PENDING", "RETRY"] } }, orderBy: { createdAt: "asc" } });
+  for (const { id } of deliveries) {
+    const delivery = await claimDelivery(db, id, now);
+    if (!delivery) continue;
+    // Read again right before sending: the client may have paid a second ago.
+    const { status } = await db.invoice.findUniqueOrThrow({ where: { id: occurrence.invoice.id }, select: { status: true } });
+    let result: SendResult;
+    if (status === "PAID" || status === "VOID") {
+      result = { ok: false, skipped: true, retryable: false, code: "paid_invoice", message: "The invoice is settled" };
+    } else {
+      try {
+        const channel = delivery.channel as ReminderChannel;
+        const send = senders[channel] ?? REMINDER_SENDERS[channel];
+        result = await send({
+          db,
+          invoice: occurrence.invoice,
+          organizationId: occurrence.organizationId,
+          occurrenceKey: occurrence.occurrenceKey,
+          idempotencyKey: deliveryIdempotencyKey(occurrence.occurrenceKey, channel, delivery.redrives),
+          attempt: delivery.attempts,
+        });
+      } catch (error) {
+        result = { ok: false, code: "unexpected_error", message: error instanceof Error ? error.message : String(error), retryable: true };
+      }
+    }
+    await finish(db, occurrence, delivery, result, now, summary);
+  }
+  await reconcileOccurrence(db, occurrence.id, now);
+};
+
 /** Sends due reminders. Overlapping runs share the work, and each delivery goes out once. */
-export const dispatchReminders = async (db: Db, { now = new Date(), limit = 50, senders = {} }: DispatchOptions = {}): Promise<DeliverySummary> => {
+export const dispatchReminders = async (db: Db, { now = new Date(), limit = 50, senders = {}, budgetMs = 0 }: DispatchOptions = {}): Promise<DeliverySummary> => {
   const summary: DeliverySummary = { scanned: 0, sent: 0, retried: 0, failed: 0, skipped: 0 };
   await recoverStaleClaims(db, now);
-  const occurrences = await db.invoiceReminderOccurrence.findMany({
-    where: {
-      scheduledAt: { lte: now },
-      status: { in: ["PENDING", "RETRY"] },
-      // Those that only wait for a later retry must not fill the batch.
-      OR: [{ deliveries: { none: {} } }, { deliveries: { some: { status: { in: ["PENDING", "RETRY"] }, OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }] } } }],
-    },
-    orderBy: { scheduledAt: "asc" },
-    take: Math.min(Math.max(limit, 1), 250),
-    include: { rule: { select: { channels: true } }, invoice: { include: documentRelations } },
-  });
-  summary.scanned = occurrences.length;
-
-  for (const occurrence of occurrences) {
-    await db.invoiceReminderDelivery.createMany({
-      data: readChannels(occurrence.rule.channels).map((channel) => ({ occurrenceId: occurrence.id, channel })),
-      skipDuplicates: true,
+  const stopAt = Date.now() + budgetMs;
+  const batch = Math.min(Math.max(limit, 1), 250);
+  for (;;) {
+    const ids = (await dueOccurrences(db, now, batch)).map(({ id }) => id);
+    const occurrences = await db.invoiceReminderOccurrence.findMany({
+      where: { id: { in: ids } },
+      include: { rule: { select: { channels: true } }, invoice: { include: documentRelations } },
     });
-    const deliveries = await db.invoiceReminderDelivery.findMany({ where: { occurrenceId: occurrence.id, status: { in: ["PENDING", "RETRY"] } }, orderBy: { createdAt: "asc" } });
-    for (const { id } of deliveries) {
-      const delivery = await claimDelivery(db, id, now);
-      if (!delivery) continue;
-      // Read again right before sending: the client may have paid a second ago.
-      const { status } = await db.invoice.findUniqueOrThrow({ where: { id: occurrence.invoiceId }, select: { status: true } });
-      let result: SendResult;
-      if (status === "PAID" || status === "VOID") {
-        result = { ok: false, skipped: true, retryable: false, code: "paid_invoice", message: "The invoice is settled" };
-      } else {
-        try {
-          const channel = delivery.channel as ReminderChannel;
-          const send = senders[channel] ?? REMINDER_SENDERS[channel];
-          result = await send({
-            db,
-            invoice: occurrence.invoice,
-            organizationId: occurrence.organizationId,
-            occurrenceKey: occurrence.occurrenceKey,
-            idempotencyKey: deliveryIdempotencyKey(occurrence.occurrenceKey, channel, delivery.redrives),
-            attempt: delivery.attempts,
-          });
-        } catch (error) {
-          result = { ok: false, code: "unexpected_error", message: error instanceof Error ? error.message : String(error), retryable: true };
-        }
-      }
-      await finish(db, occurrence, delivery, result, now, summary);
+    summary.scanned += occurrences.length;
+    occurrences.sort((left, right) => ids.indexOf(left.id) - ids.indexOf(right.id));
+    for (const occurrence of occurrences) {
+      await remind(db, occurrence, now, senders, summary);
+      if (budgetMs > 0 && Date.now() >= stopAt) return summary;
     }
-    await reconcileOccurrence(db, occurrence.id, now);
+    if (ids.length < batch || Date.now() >= stopAt) return summary;
   }
-  return summary;
 };

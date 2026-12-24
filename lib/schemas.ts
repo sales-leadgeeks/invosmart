@@ -26,6 +26,9 @@ export const LoginSchema = z.object({
 
 export const PersonNameSchema = z.string().trim().min(2, "Name must have at least 2 characters").max(200);
 
+/** Typed again before something that cannot be undone (confirmIdentity in lib/auth/account.ts). */
+export const ConfirmSchema = z.string().min(1).max(1_000);
+
 export const RegisterSchema = z.object({ name: PersonNameSchema, email: EmailSchema, password: NewPasswordSchema });
 
 export type RegisterInput = z.output<typeof RegisterSchema>;

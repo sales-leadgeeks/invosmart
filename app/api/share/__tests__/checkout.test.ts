@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => {
   process.env.INVOICE_SHARE_SECRET = 'share-checkout-test-secret';
   return {
     attempts: [] as Attempt[],
-    invoice: { findUnique: vi.fn() },
+    invoice: { findFirst: vi.fn() },
     paymentAttempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
     createSession: vi.fn(),
     createTransaction: vi.fn(),
@@ -90,7 +90,7 @@ beforeEach(() => {
   ip = `203.0.113.${ipCounter}`;
   mocks.attempts.length = 0;
 
-  mocks.invoice.findUnique.mockResolvedValue({ ...baseInvoice });
+  mocks.invoice.findFirst.mockResolvedValue({ ...baseInvoice });
 
   // Stateful fake of the PaymentAttempt table, including the
   // (provider, idempotencyKey) unique constraint.
@@ -180,7 +180,7 @@ describe('POST /api/share/checkout', () => {
   });
 
   it('starts a Midtrans checkout for an IDR invoice and returns only provider, token and redirectUrl', async () => {
-    mocks.invoice.findUnique.mockResolvedValue({ ...baseInvoice, currency: 'IDR' });
+    mocks.invoice.findFirst.mockResolvedValue({ ...baseInvoice, currency: 'IDR' });
 
     const response = await POST(post(validBody({ provider: 'midtrans' })));
 
@@ -193,7 +193,7 @@ describe('POST /api/share/checkout', () => {
     const response = await POST(post(validBody({ token: `${token.slice(0, -2)}xx` })));
 
     expect(response.status).toBe(404);
-    expect(mocks.invoice.findUnique).not.toHaveBeenCalled();
+    expect(mocks.invoice.findFirst).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -202,7 +202,7 @@ describe('POST /api/share/checkout', () => {
   ])('answers 404 for a %s token', async (_label, body) => {
     const response = await POST(post(body));
     expect(response.status).toBe(404);
-    expect(mocks.invoice.findUnique).not.toHaveBeenCalled();
+    expect(mocks.invoice.findFirst).not.toHaveBeenCalled();
   });
 
   it('answers 404 for a token minted for another invoice', async () => {
@@ -215,11 +215,11 @@ describe('POST /api/share/checkout', () => {
     const response = await POST(post(validBody({ token: expired })));
 
     expect(response.status).toBe(404);
-    expect(mocks.invoice.findUnique).not.toHaveBeenCalled();
+    expect(mocks.invoice.findFirst).not.toHaveBeenCalled();
   });
 
   it('answers 404 when the invoice does not exist', async () => {
-    mocks.invoice.findUnique.mockResolvedValue(null);
+    mocks.invoice.findFirst.mockResolvedValue(null);
     const response = await POST(post(validBody()));
     expect(response.status).toBe(404);
   });
@@ -233,7 +233,7 @@ describe('POST /api/share/checkout', () => {
     const response = await POST(post({ invoiceId: INVOICE_ID, token, provider: 'stripe' }));
 
     expect(response.status).toBe(503);
-    expect(mocks.invoice.findUnique).not.toHaveBeenCalled();
+    expect(mocks.invoice.findFirst).not.toHaveBeenCalled();
   });
 
   it('answers 503 when Midtrans is not configured', async () => {
@@ -243,7 +243,7 @@ describe('POST /api/share/checkout', () => {
   });
 
   it.each(['DRAFT', 'PAID'])('answers 409 for a %s invoice and creates no attempt', async (status) => {
-    mocks.invoice.findUnique.mockResolvedValue({ ...baseInvoice, status });
+    mocks.invoice.findFirst.mockResolvedValue({ ...baseInvoice, status });
 
     const response = await POST(post(validBody()));
 

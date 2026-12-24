@@ -25,6 +25,8 @@ export type WorkspaceRouteContext<Params> = {
   request: NextRequest;
   params: Params;
   actor: InvoiceActor;
+  /** For what depends on the role beyond the permission of the route. */
+  can: (permission: WorkspacePermission) => boolean;
   scope: ReturnType<typeof workspaceScope>;
   /** Null only for pre-workspace rows in WORKSPACE_AUTH_MODE=compat. */
   organizationId: string | null;
@@ -102,6 +104,7 @@ export const workspaceRoute =
       return await handler({
         request,
         params,
+        can: (permission) => hasWorkspacePermission(workspace.role, permission),
         scope: workspaceScope(workspace),
         organizationId: workspace.organizationId,
         email: session.user?.email ?? null,

@@ -36,6 +36,8 @@ model User {
   twoFactorEnabledAt DateTime?
   /// Time step of the last code used, so no code works twice.
   twoFactorLastStep  Int?
+  /// The account was deleted: personal data is gone, records it created still point here.
+  deletedAt          DateTime?
 
   invoices           Invoice[]
   recurringInvoices  RecurringInvoice[]
@@ -51,6 +53,7 @@ model User {
   notifications      Notification[]
   accountTokens      AccountToken[]
   recoveryCodes      RecoveryCode[]
+  assistantMessages  AssistantMessage[]
 }
 
 enum AccountTokenPurpose {
@@ -96,25 +99,27 @@ enum WorkspaceRole {
 }
 
 model Organization {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   name            String
   logoUrl         String?
   primaryColor    String?
   fontFamily      String?
-  defaultCurrency String   @default("IDR")
+  defaultCurrency String    @default("IDR")
   /// IANA zone for document dates, numbering periods and schedules.
-  timeZone        String   @default("Asia/Jakarta")
+  timeZone        String    @default("Asia/Jakarta")
   /// Default for new documents: prices already include tax.
-  taxInclusive    Boolean  @default(false)
+  taxInclusive    Boolean   @default(false)
   /// Language of PDFs and emails for recipients; Client.documentLocale overrides it.
-  documentLocale  String   @default("en")
+  documentLocale  String    @default("en")
   /// Business identity printed on documents.
   address         String?
   taxId           String?
   email           String?
   phone           String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  /// Closed by its owner: nobody has access, only financial records are left.
+  closedAt        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   taxRates              TaxRate[]
   memberships           Membership[]
@@ -130,10 +135,62 @@ model Organization {
   apiKeys               ApiKey[]
   notifications         Notification[]
   webhookEndpoints      WebhookEndpoint[]
+  assistantMessages     AssistantMessage[]
   expenseCategories     ExpenseCategory[]
   expenses              Expense[]
 
   @@index([createdAt])
+  @@index([closedAt])
+}
+
+/// One message between a member and the assistant (lib/assistant).
+model AssistantMessage {
+  id             String    @id @default(cuid())
+  organizationId String
+  userId         String
+  /// "user" or "assistant".
+  role           String
+  content        String
+  /// Cleared by the member: the text is gone, the row still counts for the daily limit.
+  clearedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action       AssistantAction?
+
+  @@index([organizationId, userId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([createdAt])
+}
+
+enum AssistantActionStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  DISMISSED
+}
+
+/// A change the assistant proposes. It runs once, after the member confirms it.
+model AssistantAction {
+  id        String                @id @default(cuid())
+  messageId String                @unique
+  /// A key of ACTIONS in lib/assistant/actions.ts.
+  kind      String
+  /// Checked and resolved by the server; what will be run.
+  input     Json
+  /// What the member sees before confirming: [{ label, value }].
+  facts     Json
+  status    AssistantActionStatus @default(PENDING)
+  /// Where the result is.
+  href      String?
+  errorCode String?
+  expiresAt DateTime
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  message AssistantMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
 /// One event for one member (lib/notifications). Text is made from `type` and

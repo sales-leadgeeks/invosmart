@@ -12,6 +12,8 @@ import { occurrenceOn } from "./schedule";
 /** Occurrences one schedule may catch up in one run, for example after downtime. */
 const MAX_PER_SCHEDULE = 12;
 const BATCH = 100;
+/** Room to send the emails afterwards; the cron job has a minute. */
+const BUDGET_MS = 20_000;
 
 export type RecurringRunSummary = { created: number; ended: number; failed: number; sent: number; sendFailed: number };
 
@@ -106,35 +108,43 @@ const sendPending = async (db: Db, summary: RecurringRunSummary) => {
   }
 };
 
+/** Creates everything one schedule owes. One broken schedule must not stop the others; its page shows why. */
+const runSchedule = async (db: Db, id: string, now: Date, summary: RecurringRunSummary): Promise<void> => {
+  try {
+    for (let count = 0; count < MAX_PER_SCHEDULE; count += 1) {
+      const result = await createNext(db, id, now);
+      if (!result) break;
+      summary.created += 1;
+      recordInvoiceCreated(result.invoice, actorOf(result.schedule), { recurringId: id });
+      if (result.ended) {
+        summary.ended += 1;
+        break;
+      }
+    }
+  } catch (error) {
+    summary.failed += 1;
+    logger.error("Recurring schedule failed", { scheduleId: id, error });
+    await reportFailure(db, id, errorText(error), toCalendarDate(now, "UTC"));
+  }
+};
+
 /** Idempotent: overlapping runs share the work, and an occurrence is never invoiced twice. */
 export const runRecurringInvoices = async (db: Db, now = new Date()): Promise<RecurringRunSummary> => {
   const summary: RecurringRunSummary = { created: 0, ended: 0, failed: 0, sent: 0, sendFailed: 0 };
   // The date line: no time zone is ahead of UTC+14.
   const latest = toCalendarDate(now, "Pacific/Kiritimati");
-  const due = await db.recurringInvoice.findMany({
-    where: { status: "ACTIVE", nextOn: { lte: latest } },
-    orderBy: [{ nextOn: "asc" }, { id: "asc" }],
-    take: BATCH,
-    select: { id: true },
-  });
-  for (const { id } of due) {
-    try {
-      for (let count = 0; count < MAX_PER_SCHEDULE; count += 1) {
-        const result = await createNext(db, id, now);
-        if (!result) break;
-        summary.created += 1;
-        recordInvoiceCreated(result.invoice, actorOf(result.schedule), { recurringId: id });
-        if (result.ended) {
-          summary.ended += 1;
-          break;
-        }
-      }
-    } catch (error) {
-      // One broken schedule must not stop the others; its page shows why.
-      summary.failed += 1;
-      logger.error("Recurring schedule failed", { scheduleId: id, error });
-      await reportFailure(db, id, errorText(error), toCalendarDate(now, "UTC"));
-    }
+  const stopAt = Date.now() + BUDGET_MS;
+  // By id: a schedule that keeps failing is passed, not tried again in this run.
+  for (let after: string | undefined; ; ) {
+    const due = await db.recurringInvoice.findMany({
+      where: { status: "ACTIVE", nextOn: { lte: latest }, ...(after ? { id: { gt: after } } : {}) },
+      orderBy: { id: "asc" },
+      take: BATCH,
+      select: { id: true },
+    });
+    for (const { id } of due) await runSchedule(db, id, now, summary);
+    after = due.at(-1)?.id;
+    if (due.length < BATCH || Date.now() >= stopAt) break;
   }
   await sendPending(db, summary);
   return summary;

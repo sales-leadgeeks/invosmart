@@ -36,6 +36,7 @@ const settle = async (invoice: { id: string }, amount = 500_000) => {
         attemptId: attempt.id,
         invoiceId: invoice.id,
         gatewayPaymentId,
+        currency: "IDR",
         createPayment: () =>
           tx.payment.create({ data: { invoiceId: invoice.id, attemptId: attempt.id, paidAmount: amount, paidCurrency: "IDR", paidAt: new Date(), method: "qris", gatewayProvider: "midtrans", gatewayPaymentId } }),
       }),

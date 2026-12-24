@@ -6,7 +6,9 @@ export const callbackPath = (value: string | undefined, appOrigin: string | unde
   try {
     const base = new URL(appOrigin || "http://localhost:3000");
     const url = new URL(value, base);
-    return url.origin === base.origin && !url.pathname.startsWith("/api/") ? `${url.pathname}${url.search}` : AFTER_SIGN_IN;
+    // A path that starts with two slashes would be read as another host.
+    const ours = url.origin === base.origin && !url.pathname.startsWith("//") && !url.pathname.startsWith("/api/");
+    return ours ? `${url.pathname}${url.search}` : AFTER_SIGN_IN;
   } catch {
     return AFTER_SIGN_IN;
   }

@@ -158,7 +158,7 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | Domain | Route prefixes | Reference |
 |--------|----------------|-----------|
 | **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md#authentication) |
-| **Account** | `/api/account` (name), `/api/account/password` (+ `/forgot`, `/reset`), `/api/account/email` (+ `/confirm`, `/confirmation`), `/api/account/sessions`, `/api/account/two-factor` (+ `/recovery-codes`) | [SECURITY.md](./SECURITY.md#authentication) |
+| **Account** | `/api/account` (name, delete), `/api/account/export`, `/api/account/password` (+ `/forgot`, `/reset`), `/api/account/email` (+ `/confirm`, `/confirmation`), `/api/account/sessions`, `/api/account/two-factor` (+ `/recovery-codes`) | [SECURITY.md](./SECURITY.md#authentication) |
 | **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`, `/payments`, `/credit-notes`, `/void`, `/duplicate`), `/api/invoices/bulk`, `/api/invoices/recurring/*`, `/api/invoices/export` (`.csv`, or `.xlsx` with `?format=xlsx`), `/api/invoices/import` and `/api/clients/import` (CSV), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
 | **Expenses** | `/api/expenses`, `/api/expenses/[id]`, `/api/expenses/categories/*`, `/api/expenses/export` (`.xlsx`, or `.csv` with `?format=csv`) | session API, workspace-scoped |
 | **Reports** | `/api/reports/[report]/export` (`aging`, `revenue`, `tax`, `cash-flow`, `profit`; `.xlsx`, or `.csv` with `?format=csv`), `/api/insight/revenue` | session API, workspace-scoped |
@@ -168,6 +168,7 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | **Workspaces & team** | `/api/workspaces/*` (settings, tax rates, webhooks, members, invitations, API keys, notifications, reminder rules), `/api/workspace-invitations/[token]/accept` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md) |
 | **Customer API v1** | `/api/v1/*` (invoices, clients, payments, quotes, templates, recurring invoices, reminders), `/api/openapi.json` | [docs/API.md](./docs/API.md) |
 | **Receipts** | `/api/receipts/*` | |
+| **Assistant** | `/api/assistant` (ask, clear), `/api/assistant/actions/[id]` (confirm, cancel) | [SECURITY.md](./SECURITY.md#ai-assistant) |
 | **AI agents** | `/api/ai/*`, `/api/opt/*` (experiments, automated actions), `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
 | **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*` (loop, measurements, recommendations) | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |
 | **Reminders & notifications** | `/api/reminders/*` (deliveries, retry), `/api/notifications/*` (own list, unread count, preferences) | [docs/runbooks/reminder-delivery.md](./docs/runbooks/reminder-delivery.md) |

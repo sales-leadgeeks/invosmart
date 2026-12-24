@@ -140,10 +140,10 @@ export function createStub({ port = 0 } = {}) {
       if (method === "POST") {
         const body = tryJson(await readBody(req));
         if (!body || typeof body !== "object") return send(res, 400, { error: "invalid json" });
-        const { target = "/", status, fixture, count = 1 } = body;
-        if (status === undefined && !fixture) return send(res, 400, { error: "status or fixture required" });
+        const { target = "/", status, fixture, content, count = 1 } = body;
+        if (status === undefined && !fixture && content === undefined) return send(res, 400, { error: "status, fixture or content required" });
         if (fixture && !readFixture(fixture)) return send(res, 400, { error: `unknown fixture ${fixture}` });
-        rules.push({ target, status, fixture, remaining: Number(count) });
+        rules.push({ target, status, fixture, content, remaining: Number(count) });
         return send(res, 200, { queued: true, target, status, fixture, count: Number(count) });
       }
     }
@@ -225,6 +225,8 @@ export function createStub({ port = 0 } = {}) {
     if (method === "POST" && pathname === "/openai/v1/chat/completions") {
       const header = req.headers["x-e2e-fixture"];
       const name = (typeof header === "string" && header) || rule?.fixture || pickFixtureName(json);
+      // A rule can carry the answer itself, so a test can script a conversation.
+      if (rule?.content !== undefined) return send(res, 200, completion(rule.content));
       const fixture = readFixture(name);
       if (!fixture) return send(res, 400, { error: { message: `unknown fixture ${name}` } });
       return send(res, 200, completion(fixture.content));

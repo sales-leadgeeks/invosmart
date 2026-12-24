@@ -18,6 +18,7 @@ const LIMITS: Record<string, number> = {
   // a `retry: true` answer 3 times), and payers behind one NAT share an address.
   "share-checkout": 20,
   // Work that is expensive to serve or that costs money per call
+  "ai-assistant": 10,
   "ai-drafts": 20,
   "ai-explain": 20,
   "ai-optimizer": 10,
@@ -28,7 +29,9 @@ const LIMITS: Record<string, number> = {
   export: 20,
   "invoice-pdf": 60,
   "invoice-send-email": 30,
+  "quote-send-email": 30,
   receipts: 60,
+  "workspace-create": 10,
   // Routes that ask for the current password again
   "account-password": 10,
 };

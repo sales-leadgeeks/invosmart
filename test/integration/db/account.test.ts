@@ -19,7 +19,7 @@ import { hash, verify } from "@/lib/hash";
 import { clearRateLimiters } from "@/lib/rate-limit";
 import { authOptions } from "@/server/auth";
 
-import { createInvoice, createUser, createUserWithWorkspace, db, request, resetStub, routeParams, signInAs, stubRequests, uid, type TestUser } from "./harness/fixtures";
+import { createInvoice, createUser, createUserWithWorkspace, createWorkspace, db, request, resetStub, routeParams, signInAs, stubRequests, uid, type TestUser } from "./harness/fixtures";
 
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
 
@@ -155,6 +155,27 @@ describe("ACC-INT-02 password reset", () => {
     expect(await verify(PASSWORD, after.password)).toBe(false);
     await runLater();
     expect((await mailTo(user.email)).at(-1)!.subject).toBe("Your InvoSmart password was changed");
+  });
+
+  it("ends the access that somebody else set up before the owner first proved the address", async () => {
+    const seed = async (emailVerifiedAt: Date | null) => {
+      const user = await passwordUser({ emailVerifiedAt });
+      const { id: organizationId } = await createWorkspace(user);
+      const owned = { organizationId, createdById: user.id };
+      await db.apiKey.create({ data: { ...owned, name: "Key", prefix: `inv_live_${uid()}`, secretHash: uid(), scopes: ["invoices:read"] } });
+      await db.webhookEndpoint.create({ data: { organizationId, url: "https://hooks.example.test/a", secretCiphertext: "x", events: ["invoice.paid"] } });
+      await db.workspaceInvitation.create({ data: { organizationId, email: newEmail(), tokenHash: uid(), expiresAt: new Date(Date.now() + 60_000), invitedById: user.id } });
+      await askReset(user.email);
+      expect((await useReset(await lastTokenTo(user.email))).status).toBe(200);
+      return {
+        keys: await db.apiKey.count({ where: { organizationId, revokedAt: null } }),
+        webhooks: await db.webhookEndpoint.count({ where: { organizationId, enabled: true } }),
+        invitations: await db.workspaceInvitation.count({ where: { organizationId, revokedAt: null } }),
+      };
+    };
+    expect(await seed(null)).toEqual({ keys: 0, webhooks: 0, invitations: 0 });
+    // Somebody who proved the address before only forgot the password.
+    expect(await seed(new Date())).toEqual({ keys: 1, webhooks: 1, invitations: 1 });
   });
 
   it("keeps earlier links working until one is used, so nobody can break them by asking again", async () => {
@@ -361,6 +382,7 @@ describe("ACC-INT-06 emailing clients needs a confirmed address", () => {
 
     expect(await codeOf(await mail())).toEqual([403, "EMAIL_NOT_VERIFIED"]);
     expect(await codeOf(await rule(["EMAIL"]))).toEqual([403, "EMAIL_NOT_VERIFIED"]);
+    expect(await codeOf(await rule(["WHATSAPP"]))).toEqual([403, "EMAIL_NOT_VERIFIED"]);
     expect((await rule(["SLACK"])).status).toBe(201);
     const { data: paused } = await (await rule(["EMAIL"], false)).json();
     const enable = () =>

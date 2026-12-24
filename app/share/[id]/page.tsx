@@ -12,7 +12,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { verifyInvoiceShareToken } from "@/lib/invoice-delivery";
 import { documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
 import { balanceDue } from "@/lib/invoices/ledger";
-import { loadInvoiceDocument } from "@/lib/invoices/pdf";
+import { loadSharedInvoice } from "@/lib/invoices/pdf";
 import { availableCheckoutProviders, pickShareCheckoutProvider } from "@/lib/payments/checkout";
 import { isInvoicePayable } from "@/lib/payments/lifecycle";
 import { areReceiptsEnabled } from "@/lib/receipts/guards";
@@ -46,7 +46,7 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
   const token = first(query.token);
   if (!token || !verifyInvoiceShareToken(token, id)) notFound();
 
-  const invoice = await loadInvoiceDocument(db, { id });
+  const invoice = await loadSharedInvoice(db, id);
   if (!invoice) notFound();
 
   const [{ t, format }, receipts] = await Promise.all([

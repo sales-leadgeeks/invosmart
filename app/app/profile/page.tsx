@@ -8,7 +8,10 @@ import { db } from "@/lib/db";
 import { isEmailConfigured } from "@/lib/email/send";
 import { getI18n } from "@/lib/i18n/server";
 import { authOptions } from "@/server/auth";
+import { closedRecordYears } from "@/lib/retention/purge";
+import { loadOwnedWorkspaces } from "@/lib/workspace-closing";
 
+import { DataSettings } from "./DataSettings";
 import { EmailSettings } from "./EmailSettings";
 import { PasswordSettings } from "./PasswordSettings";
 import { ProfileSettings } from "./ProfileSettings";
@@ -40,7 +43,7 @@ export default async function AccountPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) redirect("/auth/login");
   const { t } = await getI18n();
-  const [account, signIns] = await Promise.all([
+  const [account, signIns, owned] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: session.user.id },
       select: {
@@ -53,6 +56,7 @@ export default async function AccountPage() {
       },
     }),
     loadRecentSignIns(session.user.id),
+    loadOwnedWorkspaces(db, session.user.id),
   ]);
   const hasPassword = account.password !== null;
 
@@ -79,6 +83,7 @@ export default async function AccountPage() {
         <div className="flex min-w-0 flex-col gap-5">
           <PasswordSettings hasPassword={hasPassword} email={account.email} />
           <SessionSettings signIns={signIns} />
+          <DataSettings identity={{ email: account.email, hasPassword }} {...owned} recordYears={closedRecordYears()} />
         </div>
       </div>
     </>

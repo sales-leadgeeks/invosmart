@@ -105,17 +105,35 @@ const deliver = async (db: Db, id: string, now: Date, summary: WebhookRunSummary
   }
 };
 
+/** The oldest due delivery of every workspace, then the second oldest of each, and so on: a large import of one does not hold up the others. */
+const dueDeliveries = (db: Db, now: Date, limit: number) =>
+  db.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM (
+      SELECT d."id", d."nextAttemptAt", row_number() OVER (PARTITION BY e."organizationId" ORDER BY d."nextAttemptAt", d."id") AS "turn"
+      FROM "WebhookDelivery" d JOIN "WebhookEndpoint" e ON e."id" = d."endpointId"
+      WHERE d."status" = 'PENDING' AND d."nextAttemptAt" <= ${now} AND e."enabled"
+    ) due
+    ORDER BY "turn", "nextAttemptAt", "id"
+    LIMIT ${limit}`;
+
+type RunOptions = {
+  now?: Date;
+  limit?: number;
+  /** Keeps taking batches for this long; by default one batch. */
+  budgetMs?: number;
+};
+
 /** Sends what is due. Overlapping runs share the work. */
-export const dispatchWebhooks = async (db: Db, { now = new Date(), limit = DEFAULT_LIMIT }: { now?: Date; limit?: number } = {}): Promise<WebhookRunSummary> => {
+export const dispatchWebhooks = async (db: Db, { now = new Date(), limit = DEFAULT_LIMIT, budgetMs = 0 }: RunOptions = {}): Promise<WebhookRunSummary> => {
   const summary: WebhookRunSummary = { claimed: 0, succeeded: 0, retried: 0, failed: 0, disabled: 0 };
-  const due = await db.webhookDelivery.findMany({
-    where: { status: "PENDING", nextAttemptAt: { lte: now }, endpoint: { enabled: true } },
-    orderBy: [{ nextAttemptAt: "asc" }, { id: "asc" }],
-    take: limit,
-    select: { id: true },
-  });
-  for (let index = 0; index < due.length; index += CONCURRENCY) {
-    await Promise.all(due.slice(index, index + CONCURRENCY).map(({ id }) => deliver(db, id, now, summary)));
+  const stopAt = Date.now() + budgetMs;
+  for (;;) {
+    const due = await dueDeliveries(db, now, limit);
+    for (let index = 0; index < due.length; index += CONCURRENCY) {
+      await Promise.all(due.slice(index, index + CONCURRENCY).map(({ id }) => deliver(db, id, now, summary)));
+      if (budgetMs > 0 && Date.now() >= stopAt) return summary;
+    }
+    // A sent or claimed delivery is not due any more, so a full batch means there may be more.
+    if (due.length < limit || Date.now() >= stopAt) return summary;
   }
-  return summary;
 };

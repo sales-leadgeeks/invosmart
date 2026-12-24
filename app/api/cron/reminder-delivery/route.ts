@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   try {
     const rawLimit = Number(new URL(request.url).searchParams.get("limit") ?? "50");
     const limit = Number.isFinite(rawLimit) ? Math.trunc(rawLimit) : 50;
-    const summary = await dispatchReminders(db, { limit });
+    const summary = await dispatchReminders(db, { limit, budgetMs: 45_000 });
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),

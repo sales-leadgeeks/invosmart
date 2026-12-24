@@ -23,7 +23,8 @@ export {
   type WorkspaceMembership,
 } from "@/lib/workspace-provisioning";
 
-export type WorkspacePermission = "read" | "write" | "manage_members" | "manage_workspace";
+/** `own_workspace`: hand over or close the workspace. */
+export type WorkspacePermission = "read" | "write" | "manage_members" | "manage_workspace" | "own_workspace";
 
 export type WorkspaceAuthMode = "compat" | "enforce";
 
@@ -50,7 +51,7 @@ export const createUserWithPersonalWorkspace = <
 ): Promise<U & { activeOrganizationId: string | null }> => createUserWithPersonalWorkspaceIn<U>(data, client);
 
 const rolePermissions: Record<WorkspaceRole | "LEGACY", readonly WorkspacePermission[]> = {
-  OWNER: ["read", "write", "manage_members", "manage_workspace"],
+  OWNER: ["read", "write", "manage_members", "manage_workspace", "own_workspace"],
   ADMIN: ["read", "write", "manage_members", "manage_workspace"],
   MEMBER: ["read", "write"],
   VIEWER: ["read"],
@@ -195,6 +196,9 @@ export const resolveWorkspaceContextForRequest = async (
 
   return resolveWorkspaceContext(userId, getRequestedOrganizationId(request), client);
 };
+
+/** Rows whose signed links still open: their workspace is in use, or they are from before workspaces. */
+export const inOpenWorkspace = { OR: [{ organizationId: null }, { organization: { closedAt: null } }] };
 
 /**
  * Build the data filter used by the business resources covered by the first

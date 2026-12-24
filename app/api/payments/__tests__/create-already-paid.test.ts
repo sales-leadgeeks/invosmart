@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
+  process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-test';
+  process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-client-test';
   process.env.STRIPE_SECRET_KEY = 'sk_test_create_already_paid';
   return {
     db: {
       invoice: { findFirst: vi.fn() },
-      paymentAttempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+      paymentAttempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     },
     getServerSession: vi.fn(),
     createTransaction: vi.fn(),
@@ -17,8 +19,9 @@ vi.mock('@/lib/db', () => ({ db: mocks.db }));
 vi.mock('next-auth', () => ({ getServerSession: mocks.getServerSession }));
 vi.mock('@/server/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/workspaces', () => ({
-  resolveWorkspaceContextForRequest: vi.fn(async () => ({ organizationId: 'org-1' })),
-  canWriteWorkspace: vi.fn(() => true),
+  resolveWorkspaceContextForRequest: vi.fn(async () => ({ organizationId: 'org-1', role: 'MEMBER' })),
+  hasWorkspacePermission: vi.fn(() => true),
+  workspaceScope: () => ({ organizationId: 'org-1' }),
 }));
 vi.mock('@/lib/payments/midtrans', () => ({
   midtransSnap: { createTransaction: mocks.createTransaction },
@@ -66,7 +69,7 @@ describe('create routes reject an already paid or unpayable invoice', () => {
     const response = await handler(post(url));
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ error: 'Invoice is already paid' });
+    expect(await response.json()).toEqual({ error: 'Invoice is already paid', code: 'INVOICE_ALREADY_PAID' });
     expect(mocks.db.paymentAttempt.create).not.toHaveBeenCalled();
     expect(mocks.createTransaction).not.toHaveBeenCalled();
     expect(mocks.createSession).not.toHaveBeenCalled();
@@ -81,7 +84,7 @@ describe('create routes reject an already paid or unpayable invoice', () => {
     const response = await handler(post(url));
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ error: 'Invoice is not payable' });
+    expect(await response.json()).toEqual({ error: 'Invoice is not payable', code: 'INVOICE_NOT_PAYABLE' });
     expect(mocks.db.paymentAttempt.findFirst).not.toHaveBeenCalled();
     expect(mocks.db.paymentAttempt.create).not.toHaveBeenCalled();
     expect(mocks.createTransaction).not.toHaveBeenCalled();

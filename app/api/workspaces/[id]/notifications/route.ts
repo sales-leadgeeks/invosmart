@@ -1,66 +1,38 @@
-import { getServerSession } from "next-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { authOptions } from "@/server/auth";
+import { readJson, workspaceRoute } from "@/lib/api/workspace-route";
 import { db } from "@/lib/db";
-import { logger } from "@/lib/logger";
-import { hasWorkspacePermission, resolveWorkspaceContext } from "@/lib/workspaces";
+import { DomainError } from "@/lib/errors";
 import { encryptWorkspaceSecret } from "@/lib/team/secrets";
 import { isValidSlackWebhookUrl } from "@/lib/team/slack";
+import { isWebhookStorageConfigured } from "@/lib/webhooks/service";
 
-type RouteContext = { params: Promise<{ id: string }> };
-const endpointSchema = z.object({
+type Params = { id: string };
+const options = { permission: "manage_workspace", bucket: "notification-endpoints", maxRequests: 30, workspaceParam: "id" } as const;
+/** Everything except the address, which lets anyone post to the channel. */
+const select = { id: true, type: true, enabled: true, createdAt: true, updatedAt: true } as const;
+
+const EndpointSchema = z.object({
   type: z.literal("SLACK"),
-  webhookUrl: z.string().url(),
-  enabled: z.boolean().optional().default(true),
+  webhookUrl: z.string().max(500).refine(isValidSlackWebhookUrl, "A valid Slack incoming webhook is required"),
+  enabled: z.boolean().default(true),
 });
 
-const getAdminContext = async (userId: string, organizationId: string) => {
-  const context = await resolveWorkspaceContext(userId, organizationId);
-  if (!context || context.organizationId !== organizationId) return null;
-  return hasWorkspacePermission(context.role, "manage_workspace") ? context : "forbidden" as const;
-};
+export const GET = workspaceRoute<Params>(options, async ({ params }) =>
+  NextResponse.json({ data: await db.workspaceNotificationEndpoint.findMany({ where: { organizationId: params.id }, select, orderBy: { createdAt: "asc" } }) }),
+);
 
-export async function GET(_request: NextRequest, { params }: RouteContext) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { id } = await params;
-  const context = await resolveWorkspaceContext(session.user.id, id);
-  if (!context || context.organizationId !== id) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
-  const endpoints = await db.workspaceNotificationEndpoint.findMany({
-    where: { organizationId: id },
-    select: { id: true, type: true, enabled: true, createdAt: true, updatedAt: true },
-    orderBy: { createdAt: "asc" },
-  });
-  return NextResponse.json({ data: endpoints });
-}
-
-export async function POST(request: NextRequest, { params }: RouteContext) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { id } = await params;
-  const context = await getAdminContext(session.user.id, id);
-  if (context === "forbidden") return NextResponse.json({ error: "Workspace settings denied" }, { status: 403 });
-  if (!context) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
-
-  const parsed = endpointSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success || !isValidSlackWebhookUrl(parsed.data?.webhookUrl)) {
-    return NextResponse.json({ error: "A valid Slack incoming webhook is required" }, { status: 400 });
-  }
-  let secretCiphertext: string;
-  try {
-    secretCiphertext = encryptWorkspaceSecret(parsed.data.webhookUrl);
-  } catch (error) {
-    logger.error("Notification encryption is not configured", { error });
-    return NextResponse.json({ error: "Notification encryption is not configured" }, { status: 503 });
-  }
-
+/** Sets the channel of the workspace; there is one per kind. */
+export const POST = workspaceRoute<Params>(options, async ({ request, params }) => {
+  const { type, webhookUrl, enabled } = await readJson(request, EndpointSchema);
+  if (!isWebhookStorageConfigured()) throw new DomainError("ENCRYPTION_NOT_CONFIGURED", "Notification encryption is not configured", 503);
+  const values = { secretCiphertext: encryptWorkspaceSecret(webhookUrl), enabled };
   const endpoint = await db.workspaceNotificationEndpoint.upsert({
-    where: { organizationId_type: { organizationId: id, type: parsed.data.type } },
-    create: { organizationId: id, type: parsed.data.type, secretCiphertext, enabled: parsed.data.enabled },
-    update: { secretCiphertext, enabled: parsed.data.enabled },
-    select: { id: true, type: true, enabled: true, createdAt: true, updatedAt: true },
+    where: { organizationId_type: { organizationId: params.id, type } },
+    create: { organizationId: params.id, type, ...values },
+    update: values,
+    select,
   });
   return NextResponse.json({ data: endpoint });
-}
+});

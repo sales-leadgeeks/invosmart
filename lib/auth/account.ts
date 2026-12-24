@@ -1,6 +1,6 @@
 import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
 import { afterResponse } from "@/lib/after-response";
-import type { Db } from "@/lib/db";
+import type { Db, DbTx } from "@/lib/db";
 import { isEmailConfigured } from "@/lib/email/send";
 import { DomainError, notFoundError } from "@/lib/errors";
 import { hash, verify } from "@/lib/hash";
@@ -32,6 +32,16 @@ export const loadAccount = async (db: Db, userId: string) => {
 export const requirePassword = async (account: { password: string | null }, password: string, field: string) => {
   if (!account.password) throw new DomainError("ACCOUNT_USES_GOOGLE", "This account signs in with Google and has no password", 409);
   if (!(await verify(password, account.password))) throw new DomainError("WRONG_PASSWORD", "The password is not correct", 403, field);
+};
+
+/** Asked again before something that cannot be undone: the password, or the address of an account without one. */
+export const confirmIdentity = async (db: Db, userId: string, confirm: string) => {
+  const account = await loadAccount(db, userId);
+  if (account.password) await requirePassword(account, confirm, "confirm");
+  else if (confirm.trim().toLowerCase() !== account.email) {
+    throw new DomainError("CONFIRMATION_MISMATCH", "Enter the email address of the account to confirm", 400, "confirm");
+  }
+  return account;
 };
 
 /**
@@ -87,11 +97,25 @@ export const requestPasswordReset = (db: Db, email: string, request: AccountRequ
 };
 
 /**
+ * Ends what would let whoever set up an account keep reading its workspaces
+ * without signing in: API keys, webhooks, Slack and open invitations. People
+ * who already joined stay, and are listed on the team page.
+ */
+const closeSideDoors = async (tx: DbTx, userId: string) => {
+  const where = { organization: { memberships: { some: { userId, role: "OWNER" as const } } } };
+  const now = new Date();
+  await tx.apiKey.updateMany({ where: { ...where, revokedAt: null }, data: { revokedAt: now } });
+  await tx.webhookEndpoint.updateMany({ where, data: { enabled: false } });
+  await tx.workspaceNotificationEndpoint.updateMany({ where, data: { enabled: false } });
+  await tx.workspaceInvitation.updateMany({ where: { ...where, acceptedAt: null, revokedAt: null }, data: { revokedAt: now } });
+};
+
+/**
  * Sets a new password through an emailed link and signs out every session.
  *
  * Two-factor stays on, unless this is the first proof that the address belongs
  * to the person: whoever set the account up before may have registered an
- * address that is not theirs, and must not keep its owner out.
+ * address that is not theirs, and must neither keep its owner out nor keep access.
  */
 export const resetPassword = async (
   db: Db,
@@ -109,7 +133,10 @@ export const resetPassword = async (
     if (account.email !== link.email) throw linkExpiredError();
     const firstProof = account.emailVerifiedAt === null;
     await tx.accountToken.deleteMany({ where: { userId: account.id } });
-    if (firstProof) await tx.recoveryCode.deleteMany({ where: { userId: account.id } });
+    if (firstProof) {
+      await tx.recoveryCode.deleteMany({ where: { userId: account.id } });
+      await closeSideDoors(tx, account.id);
+    }
     return tx.user.update({
       where: { id: account.id },
       data: {

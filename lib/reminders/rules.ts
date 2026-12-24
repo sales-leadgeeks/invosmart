@@ -37,9 +37,9 @@ const findRule = async (db: RuleDb, { organizationId }: RuleActor, id: string) =
   return rule;
 };
 
-/** A rule that will email clients is one more way to send them mail. */
+/** A rule that messages clients is one more way to reach strangers, and WhatsApp messages cost money. */
 const assertMaySend = async (db: RuleDb, { userId }: RuleActor, { enabled, channels }: { enabled: boolean; channels: unknown }) => {
-  if (enabled && readChannels(channels).includes("EMAIL")) await assertMayEmailClients(db, userId);
+  if (enabled && readChannels(channels).some((channel) => channel !== "SLACK")) await assertMayEmailClients(db, userId);
 };
 
 export const createReminderRule = async (db: RuleDb, actor: RuleActor, input: z.output<typeof ReminderRuleSchema>) => {

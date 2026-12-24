@@ -172,6 +172,18 @@ describe("REM-INT-02 sending", () => {
     expect(await onlyDelivery(invoice.id)).toMatchObject({ status: "SENT", attempts: 2 });
   });
 
+  it("takes turns between workspaces, and keeps going until nothing is due", async () => {
+    const [busy, quiet] = [await setup(), await setup()];
+    await busy.addRule(-2);
+    await busy.addRule(-1);
+    const now = at("2026-06-17");
+    for (const day of ["2026-06-15", "2026-06-16", "2026-06-17"]) await scheduleReminders(db, at(day));
+    expect(await dispatchReminders(db, { now, limit: 2 })).toMatchObject({ scanned: 2 });
+    expect((await onlyDelivery(quiet.invoice.id)).status).toBe("SENT");
+    expect((await dispatchReminders(db, { now, limit: 1, budgetMs: 10_000 })).scanned).toBeGreaterThan(1);
+    expect((await occurrences(busy.invoice.id)).every(({ status }) => status !== "PENDING")).toBe(true);
+  });
+
   it("asks for what is still open after a partial payment", async () => {
     const { actor, invoice, client } = await setup({ channels: ["EMAIL", "WHATSAPP"], phone: "0812-3456-7890" });
     await recordPayment(db, actor, invoice.id, { amount: 200_000, paidAt: at("2026-06-02"), method: "cash" }, at("2026-06-02"));

@@ -9,6 +9,7 @@ import { renderDocumentPdf } from "@/lib/pdf/document";
 import type { PdfIssuer, PdfRecipient } from "@/lib/pdf/header";
 import type { InvoiceStatusValue } from "@/lib/schemas";
 import { readTaxLines } from "@/lib/tax";
+import { inOpenWorkspace } from "@/lib/workspaces";
 
 /** The logo is a URL a member typed; a missing or unreachable one never blocks the PDF. */
 export const loadLogo = async (logoUrl: string | null): Promise<Uint8Array | null> => {
@@ -35,6 +36,10 @@ export const pdfRecipient = ({ client, client_rel: details }: Recipient): PdfRec
 
 export const loadInvoiceDocument = (db: Pick<Db, "invoice">, where: { id: string; organizationId?: string; userId?: string }) =>
   db.invoice.findFirst({ where, include: documentRelations });
+
+/** For a verified link, which stops working when the workspace is closed. */
+export const loadSharedInvoice = (db: Pick<Db, "invoice">, id: string) =>
+  db.invoice.findFirst({ where: { id, ...inOpenWorkspace }, include: documentRelations });
 
 export type InvoiceDocument = NonNullable<Awaited<ReturnType<typeof loadInvoiceDocument>>>;
 

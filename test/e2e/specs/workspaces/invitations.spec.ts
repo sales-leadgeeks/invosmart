@@ -116,7 +116,7 @@ test(
     const page = await (await _newBrowserContext(await invitee.api.request.storageState())).newPage();
     await page.goto(`/app/workspace-invitations/accept?token=${encodeURIComponent(token)}`);
     await expect(page.getByRole("heading", { level: 1, name: "Invitation status" })).toBeVisible();
-    await expect(page.getByText(/already been claimed/i)).toBeVisible();
+    await expect(page.getByText(/already used/i)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Welcome to the team" })).toHaveCount(0);
 
     // An unknown token.
