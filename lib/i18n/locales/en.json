@@ -51,7 +51,7 @@
     "manualInvoiceDesc": "Create professional invoices manually",
     "aiGenerator": "AI Generator",
     "aiGeneratorDesc": "Use AI to generate invoice drafts",
-    "profile": "Profile",
+    "profile": "Account",
     "profileDesc": "Manage account identity and security",
     "theme": "Theme",
     "themeDesc": "Personalize application colors",
@@ -403,7 +403,21 @@
     "IMPORT_FILE_TOO_LARGE": "The file is larger than 2 MB. Split it into smaller files.",
     "IMPORT_FILE_CHANGED": "The columns of the file changed. Choose the file again.",
     "IMPORT_BAD_MAPPING": "Each field needs its own column. Check the columns you chose.",
-    "IMPORT_COLUMN_MISSING": "Choose a column for every required field."
+    "IMPORT_COLUMN_MISSING": "Choose a column for every required field.",
+    "RATE_LIMITED": "Too many requests. Wait a minute and try again.",
+    "LINK_EXPIRED": "This link has expired or was already used.",
+    "WRONG_PASSWORD": "This is not your current password.",
+    "ACCOUNT_USES_GOOGLE": "This account signs in with Google and has no password.",
+    "ACCOUNT_EMAIL_NOT_CONFIGURED": "Email is not set up on this server, so this is not available.",
+    "TOO_MANY_EMAILS": "Several emails were already sent to this address. Try again in an hour.",
+    "EMAIL_UNCHANGED": "This is already your address.",
+    "EMAIL_IN_USE": "This address now belongs to another account.",
+    "SIGN_IN_TO_CONFIRM": "Sign in to finish changing your address.",
+    "EMAIL_NOT_VERIFIED": "Confirm your email address before you email clients. You can do that on your account page.",
+    "WRONG_CODE": "This code is not correct. Codes change every 30 seconds, so enter the current one.",
+    "TWO_FACTOR_NOT_CONFIGURED": "Two-factor is not set up on this server.",
+    "TWO_FACTOR_ENABLED": "Two-factor is already on. Reload the page.",
+    "TWO_FACTOR_NOT_STARTED": "This set-up is no longer valid. Close this window and start again."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -1525,5 +1539,213 @@
     "usageAmounts": "Amounts are in the currency's main unit: 10.5 is USD 10.50 and 150000 is Rp 150.000.",
     "operations": "Operations",
     "operationsDescription": "All paths start with /api/v1. The OpenAPI document describes every field."
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least {min} characters. A few unrelated words work well.",
+    "newPassword": "New password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "backToSignIn": "Back to sign in",
+    "switchLanguage": "Bahasa Indonesia",
+    "loading": "Loading…",
+    "validation": {
+      "name": "Enter a name of at least 2 characters",
+      "email": "Enter a valid email address",
+      "passwordRequired": "Enter your password",
+      "passwordShort": "Use at least {min} characters",
+      "passwordLong": "This password is too long"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New to InvoSmart?",
+      "register": "Create an account",
+      "or": "or",
+      "google": "Continue with Google",
+      "registered": "Thanks for signing up. Sign in with the email and password you chose. If you already had an account, its password has not changed.",
+      "registeredEmail": "Thanks for signing up. Sign in with the email and password you chose, and check your inbox for an email from us.",
+      "passwordChanged": "Your password was changed and you were signed out on every device. Sign in with the new one.",
+      "signedOutEverywhere": "You were signed out on every device."
+    },
+    "signInErrors": {
+      "CredentialsSignin": "The email or password is not correct.",
+      "GoogleEmailNotVerified": "Your Google account has an unconfirmed email address. Confirm it with Google, then try again.",
+      "GooglePasswordAccountExists": "This address already has an account with a password. Sign in with your email and password.",
+      "AccessDenied": "Access was refused. Try again or use another way to sign in.",
+      "OAuthCallback": "Signing in with Google did not work. Try again.",
+      "Unavailable": "Signing in is not possible right now. Try again in a moment.",
+      "TooManyAttempts": "Too many attempts. Wait 15 minutes, then try again.",
+      "TwoFactorInvalid": "This code is not correct or was already used. Wait for the next one and try again."
+    },
+    "register": {
+      "title": "Create your account",
+      "name": "Your name",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "description": "Enter the email address of your account. We will send you a link to choose a new password.",
+      "submit": "Send the link",
+      "sentTitle": "Check your inbox",
+      "sent": "If {email} has an account, an email is on its way. The link in it works for one hour. If nothing arrives, check your spam folder.",
+      "again": "Use another address",
+      "notConfiguredTitle": "Password reset is not available",
+      "notConfigured": "Email is not set up on this server, so a reset link cannot be sent. Ask the person who runs it for help."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "description": "You will be signed out on every device and can then sign in with the new password.",
+      "submit": "Save password",
+      "expiredTitle": "This link no longer works",
+      "expired": "It has expired or was already used. Ask for a new one.",
+      "newLink": "Get a new link"
+    },
+    "verify": {
+      "title": "Confirm your email address",
+      "description": "Confirm that {email} is your address.",
+      "submit": "Confirm address",
+      "doneTitle": "Your address is confirmed",
+      "done": "You can now email invoices to your clients.",
+      "continue": "Open InvoSmart",
+      "expiredTitle": "This link no longer works",
+      "expired": "It has expired or was already used. If your address is not confirmed yet, get a new link on your account page.",
+      "openAccount": "Open your account"
+    },
+    "twoFactor": {
+      "title": "Enter your code",
+      "description": "Open your authenticator app and enter the 6-digit code for InvoSmart.",
+      "code": "Code",
+      "recoveryDescription": "Enter one of the recovery codes you saved. Each one works once.",
+      "recoveryCode": "Recovery code",
+      "useRecovery": "Use a recovery code",
+      "useApp": "Use the authenticator app",
+      "required": "Enter a code"
+    }
+  },
+  "account": {
+    "title": "Account",
+    "description": "Your name, sign-in details and devices.",
+    "saved": "Saved",
+    "profile": "Profile",
+    "name": "Name",
+    "nameHint": "Your team sees this name.",
+    "email": "Email address",
+    "confirmed": "Confirmed",
+    "unconfirmed": "Not confirmed",
+    "unconfirmedHint": "Confirm your address to email invoices and reminders to clients.",
+    "googleEmail": "This address comes from your Google account.",
+    "emailOff": "Email is not set up on this server. Addresses cannot be confirmed or changed, and a forgotten password cannot be reset by email.",
+    "sendLink": "Send confirmation link",
+    "linkSent": "We sent a link to {email}. It works for 24 hours.",
+    "changeEmail": "Change address",
+    "changeEmailDescription": "We send a link to the new address. Your address changes when you open it on a device where you are signed in.",
+    "newEmail": "New email address",
+    "changeEmailSubmit": "Send the link",
+    "password": "Password",
+    "passwordDescription": "Changing it signs you out on every device, including this one.",
+    "currentPassword": "Current password",
+    "changePassword": "Change password",
+    "googlePassword": "You sign in with Google, so this account has no password. Manage your password and two-step verification in your Google account.",
+    "sessions": "Devices and sign-ins",
+    "recentSignIns": "Recent sign-ins",
+    "noSignIns": "No sign-ins recorded yet.",
+    "signInMethod": "Method",
+    "methods": {
+      "credentials": "Password",
+      "google": "Google"
+    },
+    "ipAddress": "IP address",
+    "signOutEverywhere": "Sign out everywhere",
+    "signOutEverywhereDescription": "Ends every session of your account, including this one. Do this if you lost a device or see a sign-in you do not recognise.",
+    "banner": {
+      "text": "Confirm your email address to send invoices by email. We sent a link to {email}.",
+      "send": "Send it again"
+    },
+    "twoFactor": {
+      "title": "Two-factor sign-in",
+      "description": "Asks for a code from an app on your phone after your password.",
+      "on": "On",
+      "off": "Off",
+      "since": "On since {date}",
+      "notConfigured": "Not available: this server has no encryption key for the secrets.",
+      "setUp": "Set up two-factor",
+      "passwordDescription": "Enter your password to continue.",
+      "continue": "Continue",
+      "scanTitle": "Add InvoSmart to your app",
+      "scan": "Scan this code with an authenticator app, such as Google Authenticator, 1Password or Aegis. Then enter the 6-digit code it shows.",
+      "qrLabel": "QR code for the authenticator app",
+      "manual": "Cannot scan it? Enter this key instead:",
+      "code": "6-digit code",
+      "turnOn": "Turn on",
+      "codesTitle": "Save your recovery codes",
+      "codesDescription": "If you lose your phone, each code signs you in once. They are shown only now, so store them somewhere safe.",
+      "copyCodes": "Copy codes",
+      "downloadCodes": "Download",
+      "codesSaved": "I saved the codes",
+      "codesLeft": "Recovery codes left: {count}",
+      "renew": "New recovery codes",
+      "renewDescription": "Your current recovery codes stop working. Enter your password to continue.",
+      "turnOff": "Turn off",
+      "turnOffDescription": "Signing in will only need your password. Enter it to continue.",
+      "turnedOff": "Two-factor is off"
+    }
+  },
+  "accountEmail": {
+    "greeting": "Hello,",
+    "expires": "The link works once and expires after {hours} h.",
+    "footer": "You received this email because of an InvoSmart account that uses your address.",
+    "confirm": {
+      "subject": "Confirm your email address",
+      "body": "Confirm that this is your address, so you can email invoices and reminders from InvoSmart.",
+      "button": "Confirm address",
+      "notYou": "If you did not ask for this, you can ignore it."
+    },
+    "reset": {
+      "subject": "Reset your InvoSmart password",
+      "body": "Someone asked to reset the password of your account. Open the link to choose a new one.",
+      "button": "Choose a new password",
+      "notYou": "If this was not you, ignore this email. Your password stays the same."
+    },
+    "signInWithGoogle": {
+      "subject": "Your InvoSmart account uses Google",
+      "body": "Someone asked to reset the password of your account. It has no password: you sign in with Google.",
+      "button": "Sign in",
+      "notYou": "If this was not you, you can ignore this email."
+    },
+    "accountExists": {
+      "subject": "You already have an InvoSmart account",
+      "body": "Someone tried to use your address for an InvoSmart account, but it already has one. Nothing has changed. If it was you, sign in, or reset your password there if you forgot it.",
+      "button": "Sign in",
+      "notYou": "If this was not you, you can ignore this email."
+    },
+    "passwordChanged": {
+      "subject": "Your InvoSmart password was changed",
+      "body": "The password of your account was changed and every device was signed out.",
+      "button": "Reset the password",
+      "notYou": "If this was you, there is nothing to do. If not, reset the password now."
+    },
+    "emailChanged": {
+      "subject": "Your InvoSmart email address was changed",
+      "body": "Your account now uses {email}. This address no longer works for signing in.",
+      "button": "Open InvoSmart",
+      "notYou": "If this was you, there is nothing to do. If not, contact support right away."
+    },
+    "twoFactorEnabled": {
+      "subject": "Two-factor sign-in is on",
+      "body": "Your InvoSmart account now asks for a code from your authenticator app when you sign in.",
+      "button": "Reset the password",
+      "notYou": "If this was you, there is nothing to do. If not, reset the password now and contact support."
+    },
+    "twoFactorDisabled": {
+      "subject": "Two-factor sign-in is off",
+      "body": "Your InvoSmart account no longer asks for a code when you sign in.",
+      "button": "Reset the password",
+      "notYou": "If this was you, there is nothing to do. If not, reset the password now and turn two-factor on again."
+    }
   }
 }

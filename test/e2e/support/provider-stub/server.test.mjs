@@ -62,6 +62,16 @@ test("whatsapp and customer webhooks", async () => {
   assert.equal((await post("/hooks/any", { type: "invoice.paid" })).status, 200);
 });
 
+test("emails can be read and cleared per recipient", async () => {
+  await post("/resend/emails", { to: "a+1@x.test", subject: "A" });
+  await post("/resend/emails", { to: "b@x.test", subject: "B" });
+  const inbox = async (to) => (await (await fetch(`${url}/__requests?to=${encodeURIComponent(to)}`)).json()).map((r) => r.json.subject);
+  assert.deepEqual(await inbox("a+1@x.test"), ["A"]);
+  await fetch(`${url}/__requests?to=${encodeURIComponent("a+1@x.test")}`, { method: "DELETE" });
+  assert.deepEqual(await inbox("a+1@x.test"), []);
+  assert.deepEqual(await inbox("b@x.test"), ["B"]);
+});
+
 test("resend and posthog", async () => {
   assert.ok((await (await post("/resend/emails")).json()).id);
   assert.deepEqual(await (await post("/posthog/capture/")).json(), {});

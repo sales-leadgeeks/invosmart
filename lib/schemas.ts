@@ -1,30 +1,34 @@
 import { DEFAULT_CURRENCY, isSupportedCurrency, MAX_MONEY } from "@/lib/money";
 import { z } from "zod";
 
-const emailField = z
-  .string({ error: "Email wajib diisi." })
-  .trim()
-  .min(1, "Email wajib diisi.")
-  .toLowerCase()
-  .email("Format email tidak valid.");
+// In the browser the page's Content-Security-Policy forbids compiling code at
+// run time. Without this, zod tries it once and the attempt is reported.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
+export const MIN_PASSWORD_LENGTH = 10;
+/** bcrypt ignores what comes after 72 bytes, so a longer password would be weaker than it looks. */
+export const MAX_PASSWORD_BYTES = 72;
+
+export const EmailSchema = z.string().trim().min(1).max(320).toLowerCase().email();
+
+/** Rules for a password being set. Signing in accepts any, so older and shorter ones keep working. */
+export const NewPasswordSchema = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, `Password must have at least ${MIN_PASSWORD_LENGTH} characters`)
+  .refine((value) => new TextEncoder().encode(value).length <= MAX_PASSWORD_BYTES, `Password must be ${MAX_PASSWORD_BYTES} bytes or less`);
 
 export const LoginSchema = z.object({
-  email: emailField,
-  password: z
-    .string({ error: "Password wajib diisi." })
-    .min(6, "Password minimal 6 karakter."),
+  email: EmailSchema,
+  password: z.string().min(1).max(1_000),
+  /** From the authenticator app, or a recovery code. */
+  code: z.string().trim().max(40).optional(),
 });
 
-export const RegisterSchema = LoginSchema.extend({
-  name: z
-    .string({ error: "Nama wajib diisi." })
-    .trim()
-    .min(2, "Nama minimal 2 karakter.")
-    .max(200, "Nama maksimal 200 karakter."),
-});
+export const PersonNameSchema = z.string().trim().min(2, "Name must have at least 2 characters").max(200);
 
-export type LoginSchemaInput = z.infer<typeof LoginSchema>;
-export type RegisterSchemaInput = z.infer<typeof RegisterSchema>;
+export const RegisterSchema = z.object({ name: PersonNameSchema, email: EmailSchema, password: NewPasswordSchema });
+
+export type RegisterInput = z.output<typeof RegisterSchema>;
 
 /** Money in the app is an integer in the currency's minor unit (lib/money.ts). */
 const moneyField = z.number().int().nonnegative().max(MAX_MONEY);

@@ -2,8 +2,8 @@ import crypto from "node:crypto";
 
 import type { Redis } from "@upstash/redis";
 
-import { getApiRedis } from "@/lib/api-v1/redis";
 import { logger } from "@/lib/logger";
+import { getRedis } from "@/lib/redis";
 
 export type IdempotentResult<T> = {
   status: number;
@@ -173,7 +173,7 @@ export const executeIdempotently = async <T>(input: {
   const storeKey = `${input.workspaceId}:${input.namespace}:${input.key}`;
   const fingerprint = requestFingerprint(input.body);
 
-  const redis = getApiRedis();
+  const redis = getRedis();
   if (redis) {
     return executeWithRedis(redis, `api-v1:idempotency:${storeKey}`, fingerprint, input.operation);
   }

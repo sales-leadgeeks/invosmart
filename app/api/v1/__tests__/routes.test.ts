@@ -26,8 +26,8 @@ const { authorizeApiRequestMock, redisRef } = vi.hoisted(() => ({
   redisRef: { current: null as unknown },
 }));
 
-vi.mock("@/lib/api-v1/redis", () => ({
-  getApiRedis: () => redisRef.current,
+vi.mock("@/lib/redis", () => ({
+  getRedis: () => redisRef.current,
 }));
 
 vi.mock("@/lib/api-v1/auth", () => ({

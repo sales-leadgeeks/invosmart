@@ -1,39 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildContentSecurityPolicy,
+  createNonce,
   getMidtransEnvironment,
   getSnapScriptUrl,
 } from "@/lib/security/csp";
-
-const EXPECTED_SANDBOX_CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.posthog.com https://app.sandbox.midtrans.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://app.posthog.com https://*.ingest.sentry.io",
-  "frame-src 'self' https://app.sandbox.midtrans.com",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "upgrade-insecure-requests",
-].join("; ");
-
-const EXPECTED_PRODUCTION_CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.posthog.com https://app.midtrans.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://app.posthog.com https://*.ingest.sentry.io",
-  "frame-src 'self' https://app.midtrans.com",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "upgrade-insecure-requests",
-].join("; ");
 
 function directive(csp: string, name: string): string[] {
   const found = csp
@@ -54,68 +25,80 @@ describe("getMidtransEnvironment", () => {
 });
 
 describe("buildContentSecurityPolicy", () => {
-  const sandbox = buildContentSecurityPolicy("SB-Mid-client-test");
-  const production = buildContentSecurityPolicy("Mid-client-test");
+  const SANDBOX = { NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: "SB-Mid-client-test", NODE_ENV: "production" };
+  const page = (env: Record<string, string> = {}) => buildContentSecurityPolicy("bm9uY2U=", { ...SANDBOX, ...env });
 
-  it("allows only sandbox Midtrans hosts for a sandbox key", () => {
-    expect(directive(sandbox, "script-src")).toContain(
-      "https://app.sandbox.midtrans.com"
+  it("produces exactly the expected page policy in production", () => {
+    expect(page()).toBe(
+      [
+        "default-src 'self'",
+        "script-src 'self' 'nonce-bm9uY2U=' 'strict-dynamic' https://app.sandbox.midtrans.com",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https:",
+        "font-src 'self' data:",
+        "connect-src 'self'",
+        "worker-src 'self'",
+        "frame-src 'self' https://app.sandbox.midtrans.com",
+        "frame-ancestors 'none'",
+        "form-action 'self'",
+        "base-uri 'self'",
+        "object-src 'none'",
+        "upgrade-insecure-requests",
+      ].join("; "),
     );
-    expect(directive(sandbox, "frame-src")).toContain(
-      "https://app.sandbox.midtrans.com"
-    );
-    expect(sandbox).not.toContain("https://app.midtrans.com");
   });
 
-  it("allows only production Midtrans hosts for a production key", () => {
-    expect(directive(production, "script-src")).toContain(
-      "https://app.midtrans.com"
-    );
-    expect(directive(production, "frame-src")).toContain(
-      "https://app.midtrans.com"
-    );
-    expect(production).not.toContain("sandbox");
-  });
-
-  it("defaults to production hosts when no key is configured", () => {
-    const csp = buildContentSecurityPolicy(undefined);
-    expect(csp).toContain("https://app.midtrans.com");
-    expect(csp).not.toContain("sandbox");
-  });
-
-  it("reads NEXT_PUBLIC_MIDTRANS_CLIENT_KEY by default", () => {
-    const original = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
-    try {
-      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = "SB-Mid-client-env";
-      expect(buildContentSecurityPolicy()).toContain(
-        "https://app.sandbox.midtrans.com"
-      );
-    } finally {
-      if (original === undefined) {
-        delete process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
-      } else {
-        process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = original;
-      }
+  it("never allows inline scripts, and eval only in development", () => {
+    for (const NODE_ENV of ["production", "test", "development"]) {
+      const scripts = directive(page({ NODE_ENV }), "script-src");
+      expect(scripts).not.toContain("'unsafe-inline'");
+      expect(scripts.includes("'unsafe-eval'")).toBe(NODE_ENV === "development");
     }
   });
 
-  it("keeps frame-src restricted to self plus the one Midtrans host", () => {
-    expect(directive(sandbox, "frame-src")).toEqual([
-      "'self'",
-      "https://app.sandbox.midtrans.com",
-    ]);
-    expect(directive(production, "frame-src")).toEqual([
-      "'self'",
-      "https://app.midtrans.com",
-    ]);
+  it("allows no scripts at all without a nonce", () => {
+    expect(directive(buildContentSecurityPolicy(null, SANDBOX), "script-src")).toEqual(["'none'"]);
   });
 
-  it("produces exactly the expected sandbox policy", () => {
-    expect(sandbox).toBe(EXPECTED_SANDBOX_CSP);
+  it("allows only the Midtrans host of the configured environment, production by default", () => {
+    for (const [key, host] of [
+      ["SB-Mid-client-test", "https://app.sandbox.midtrans.com"],
+      ["Mid-client-test", "https://app.midtrans.com"],
+      ["", "https://app.midtrans.com"],
+    ]) {
+      const csp = page({ NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: key });
+      expect(directive(csp, "script-src")).toContain(host);
+      expect(directive(csp, "frame-src")).toEqual(["'self'", host]);
+    }
   });
 
-  it("produces exactly the expected production policy", () => {
-    expect(production).toBe(EXPECTED_PRODUCTION_CSP);
+  it.each([
+    [undefined, ["https://app.posthog.com", "https://*.i.posthog.com"]],
+    ["https://eu.i.posthog.com", ["https://eu.i.posthog.com", "https://*.i.posthog.com"]],
+    ["https://analytics.example.test/ph", ["https://analytics.example.test"]],
+    ["not a url", []],
+  ])("allows PostHog at the configured host (%s), and only with a key", (host, expected) => {
+    const env = host === undefined ? {} : { NEXT_PUBLIC_POSTHOG_HOST: host };
+    const connect = (extra: Record<string, string>) => directive(page({ ...env, ...extra }), "connect-src").slice(1);
+    expect(connect({ NEXT_PUBLIC_POSTHOG_KEY: "phc_test" })).toEqual(expected);
+    expect(connect({})).toEqual([]);
+  });
+
+  it("allows Sentry at the host of the DSN, whatever its region, without the key in it", () => {
+    const csp = page({ NEXT_PUBLIC_SENTRY_DSN: "https://publickey@o1.ingest.us.sentry.io/42" });
+    expect(directive(csp, "connect-src")).toEqual(["'self'", "https://o1.ingest.us.sentry.io"]);
+  });
+
+  it("reads the environment by default", () => {
+    vi.stubEnv("NEXT_PUBLIC_MIDTRANS_CLIENT_KEY", "SB-Mid-client-env");
+    expect(buildContentSecurityPolicy("n")).toContain("https://app.sandbox.midtrans.com");
+    vi.unstubAllEnvs();
+  });
+
+  it("creates a different nonce every time", () => {
+    const nonces = Array.from({ length: 50 }, createNonce);
+    expect(new Set(nonces).size).toBe(50);
+    expect(nonces.every((nonce) => /^[A-Za-z0-9+/]{22}==$/.test(nonce))).toBe(true);
   });
 });
 
@@ -138,7 +121,7 @@ describe("getSnapScriptUrl", () => {
   it("loads snap.js from the same origin the CSP allows in script-src", () => {
     for (const key of ["SB-Mid-client-test", "Mid-client-test"]) {
       const origin = new URL(getSnapScriptUrl(key)).origin;
-      expect(directive(buildContentSecurityPolicy(key), "script-src")).toContain(
+      expect(directive(buildContentSecurityPolicy("n", { NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: key }), "script-src")).toContain(
         origin
       );
     }

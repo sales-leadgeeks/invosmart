@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 import { AuditEntity, logAuditEvent } from "@/lib/audit/auditLogger";
+import { assertMayEmailClients } from "@/lib/auth/confirmed-email";
 import { parseCalendarDate, toCalendarDate } from "@/lib/dates";
 import type { Db, DbTx, RecurringInvoiceRow } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
@@ -50,6 +51,7 @@ const scheduleColumns = async (db: DbTx, actor: InvoiceActor, input: RecurringIn
   await assertClientInScope(db, invoiceScope(actor), input.clientId);
   const defaults = await getDocumentDefaults(db, actor.organizationId);
   if (input.autoSend) {
+    await assertMayEmailClients(db, actor.userId);
     const client = input.clientId ? await db.client.findFirst({ where: { id: input.clientId }, select: { email: true } }) : null;
     if (!client?.email) throw new DomainError("AUTO_SEND_NEEDS_EMAIL", "Automatic sending needs a saved client with an email address", 400, "autoSend");
   }

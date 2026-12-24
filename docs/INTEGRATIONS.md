@@ -162,10 +162,10 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 
 ## Email: Resend
 
-- **Purpose**: invoice, quote and reminder emails.
-- **Code**: `lib/email/send.ts` (the only place that sends), `lib/email/resend.ts` (webhook signature), `lib/email/events.ts` (delivery events), `lib/invoice-delivery.ts` (status model and retry policy of invoice emails).
+- **Purpose**: invoice, quote and reminder emails, and account emails (confirm an address, reset a password, notices).
+- **Code**: `lib/email/send.ts` (the only place that sends), `lib/email/resend.ts` (webhook signature), `lib/email/events.ts` (delivery events), `lib/invoice-delivery.ts` (status model and retry policy of invoice emails), `lib/auth/account-mail.ts` (account emails, at most 5 an hour per address and kind).
 - **Env**: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_WEBHOOK_SECRET`, and `NEXT_PUBLIC_APP_URL` for links.
-- **Not configured**: without the key or the sender address nothing is sent. The API answers `503 EMAIL_NOT_CONFIGURED`, the app says so, and automatic sending cannot be turned on.
+- **Not configured**: without the key or the sender address nothing is sent. The API answers `503 EMAIL_NOT_CONFIGURED`, the app says so, and automatic sending cannot be turned on. Nobody is asked to confirm an address, password reset by email answers `503 ACCOUNT_EMAIL_NOT_CONFIGURED`, and registration, sign-in and password changes keep working.
 - **Retries**: only temporary failures (timeouts, network errors, HTTP 408, 409, 425, 429 and 5xx, `classifyEmailFailure`). Invoice emails allow 3 more attempts after 1, 5 and 30 minutes; reminders retry after 5 min, 15 min, 1 h and 6 h.
 - **Webhook**: `POST /api/webhooks/resend`. Register it in Resend for the delivery events: delivered, delayed, failed, bounced, complained, suppressed.
   - The Standard Webhooks signature is checked with `RESEND_WEBHOOK_SECRET` (headers `svix-*` or `webhook-*`). `400` for a bad one, `200` for everything understood or not about this app, `500` if saving failed, so that Resend sends it again.
@@ -204,9 +204,11 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 - **Rules**:
   - Requires `email_verified: true`.
   - Refuses an email that already has a password account.
+  - Marks the address as confirmed. The account has no password; its address,
+    password and two-step verification are managed at Google.
   - Creates a user and personal workspace on first sign-in.
-- **Not configured**: the provider is not registered and only email/password
-  sign-in is available.
+- **Not configured**: the provider is not registered and the sign-in page does
+  not offer it.
 
 ## AI: Gemini and OpenAI
 
@@ -227,24 +229,29 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   on `/app/insight` answer `AI_NOT_CONFIGURED` (`503`), `AI_UNAVAILABLE`
   (`502`) or `AI_ANSWER_INVALID` (`422`) and never a made-up result. The pages
   say so and stay usable without AI.
-- **Limits**: the AI session routes use the in-memory rate limiter (10 per
-  minute per IP per bucket). Each provider call is aborted after
+- **Limits**: the AI session routes allow 20 calls per minute per user and
+  bucket (`lib/rate-limit.ts`). Each provider call is aborted after
   `AI_REQUEST_TIMEOUT_MS`, so a failed-over request can take up to twice that.
 
 ## Upstash Redis / Vercel KV
 
 - **Code**:
-  - `lib/api-v1/redis.ts`: `/api/v1` rate limits and idempotency keys
+  - `lib/redis.ts`: the one client, shared by everything below
+  - `lib/request-counter.ts`: rate limits of the app and of `/api/v1`
+  - `lib/api-v1/idempotency.ts`: idempotency keys
   - `lib/ai/orchestrator.ts`: agent event stream
   - `lib/ai/scaler.ts`
   - `lib/cache/theme-suggestions.ts`
-- **Env**: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. The
-  `/api/v1` client also accepts `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-- **Timeouts**: the `/api/v1` client times out after 1 s and makes one retry,
-  so requests degrade or return `503` instead of hanging.
-- **Not configured**: every user falls back to process memory. For `/api/v1`
-  that means rate limits and idempotency keys are per instance and do not hold
-  across serverless instances (a warning is logged in production).
+- **Env**: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or
+  `KV_REST_API_URL` and `KV_REST_API_TOKEN`. A blank variable counts as not
+  configured.
+- **Timeouts**: the client times out after 1 s and makes one retry, so requests
+  degrade or return `503` instead of hanging.
+- **Not configured or unreachable**: rate limits, caches and the agent stream
+  fall back to process memory, so a limit then holds per instance and not across
+  serverless instances (a warning is logged in production). Idempotency keys
+  also use process memory when Redis is not configured, but refuse the write
+  with `503` when it is configured and unreachable.
 
 ## Observability
 
@@ -271,8 +278,8 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 - **Read API**: the AI optimizer queries PostHog (`lib/ai/optimizer.ts`) with
   `POSTHOG_API_KEY` (a personal key, never used to record events) and
   `POSTHOG_PROJECT_ID`.
-- **CSP**: allows `https://app.posthog.com` only. A different PostHog host
-  needs a matching change in `lib/security/csp.ts`.
+- **CSP**: follows the key and host above (`lib/security/csp.ts`), so another
+  region or a proxy needs no change.
 
 ## Notifications
 
@@ -337,7 +344,7 @@ Leave it unset to disable.
   | Check | Failure answer |
   |---|---|
   | Federation enabled (`ENABLE_AI_FEDERATION` not `false`, bus configured) | `503 {error:"Federation disabled"}` |
-  | Rate limit, `federation-events` bucket (10/min per IP per instance; tunable if a busy peer needs more) | `429` with `Retry-After` |
+  | Rate limit, `federation-events` bucket (10/min per IP; `LIMITS` in `lib/rate-limit.ts` if a busy peer needs more) | `429` with `Retry-After` |
   | `Authorization: Bearer $FEDERATION_TOKEN_SECRET` (constant time) | `401`; `503` in production when the secret is unset |
   | Body at most 64 KB (counted while reading, so also without `Content-Length`) | `413` |
   | JSON and FDP schema; the `payload` is validated with the schema of the event `type` | `400` (the body is not echoed) |

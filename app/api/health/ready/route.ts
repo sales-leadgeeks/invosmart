@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 const MAX_REQUESTS_PER_MINUTE = 60;
 
 export async function GET(request: NextRequest) {
-  return rateLimit(request, "health-ready", { maxRequests: MAX_REQUESTS_PER_MINUTE }) ?? readiness();
+  return (await rateLimit(request, "health-ready", { maxRequests: MAX_REQUESTS_PER_MINUTE })) ?? readiness();
 }

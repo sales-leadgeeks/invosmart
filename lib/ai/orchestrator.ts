@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { Redis } from "@upstash/redis";
+import type { Redis } from "@upstash/redis";
 
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { getRedis } from "@/lib/redis";
 
 import {
   AGENT_NAMES,
@@ -31,11 +32,7 @@ const getAgentEventLog = (): AgentEventLogDelegate => {
 
 const registry = new Map<AgentRole, AgentRegistration>();
 
-const useMemoryStream =
-  process.env.NODE_ENV === "test" ||
-  process.env.ENABLE_AI_ORCHESTRATION === "memory" ||
-  !process.env.UPSTASH_REDIS_REST_URL ||
-  !process.env.UPSTASH_REDIS_REST_TOKEN;
+const useMemoryStream = process.env.NODE_ENV === "test" || process.env.ENABLE_AI_ORCHESTRATION === "memory";
 
 type StreamEntry = { id: string; event: MapEvent };
 
@@ -103,8 +100,7 @@ class MemoryStream implements RedisStreamClient {
 
 const memoryStream = new MemoryStream();
 
-const createRedisStreamClient = (): RedisStreamClient => {
-  const client = Redis.fromEnv();
+const createRedisStreamClient = (client: Redis): RedisStreamClient => {
   return {
     xadd: (key, id, entries) => client.xadd(key, id, entries),
     xrange: async (key, start, end, opts) => {
@@ -130,10 +126,8 @@ const createRedisStreamClient = (): RedisStreamClient => {
 };
 
 const getRedisClient = (): RedisStreamClient => {
-  if (useMemoryStream) {
-    return memoryStream;
-  }
-  return createRedisStreamClient();
+  const client = useMemoryStream ? null : getRedis();
+  return client ? createRedisStreamClient(client) : memoryStream;
 };
 
 export const isOrchestrationEnabled = () => process.env.ENABLE_AI_ORCHESTRATION !== "false";

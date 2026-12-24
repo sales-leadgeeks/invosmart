@@ -69,7 +69,7 @@ const toFailure = (error: unknown, init: ApiResponseInit): Response => {
  */
 export const apiRoute =
   <Params extends object = object>({ scopes, bucket }: ApiRouteOptions, handler: (context: ApiRouteContext<Params>) => Promise<ApiResult>) =>
-  async (request: NextRequest, routeContext?: { params: Promise<Params> }): Promise<Response> => {
+  async (request: NextRequest, routeContext: { params: Promise<Params> }): Promise<Response> => {
     const auth = await authorizeApiRequest(request, scopes[0], bucket);
     if (!auth.ok) return auth.response;
     const { identity, requestId, rateLimit } = auth.context;
@@ -83,7 +83,7 @@ export const apiRoute =
       const organizationId = identity.workspaceId;
       const result = await handler({
         request,
-        params: ((await routeContext?.params) ?? {}) as Params,
+        params: ((await (routeContext as typeof routeContext | undefined)?.params) ?? {}) as Params,
         query: new URL(request.url).searchParams,
         organizationId,
         actor: { organizationId, userId, ipAddress: getClientIp(request), source: "api-v1" },

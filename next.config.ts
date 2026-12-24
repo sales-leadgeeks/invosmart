@@ -33,13 +33,20 @@ const nextConfig: NextConfig = {
             key: "Referrer-Policy",
             value: "strict-origin-when-cross-origin",
           },
-          { key: "Permissions-Policy", value: "geolocation=()" },
-          {
-            key: "Content-Security-Policy",
-            value: buildContentSecurityPolicy(),
-          },
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(), usb=()" },
+          // Payment windows opened from a page keep working; other sites get no handle on ours.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+          ...(process.env.NODE_ENV === "production"
+            ? [{ key: "Strict-Transport-Security", value: "max-age=63072000" }]
+            : []),
         ],
       },
+      // Pages get theirs, with a nonce, from middleware.ts, and /offline.html sets
+      // its own. These run no scripts.
+      ...["/api/:path*", "/:file((?!offline\\.html$)[^/]+\\.[a-z0-9]+)"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(null) }],
+      })),
       {
         source: "/_next/static/(.*)",
         headers: [

@@ -1,3 +1,4 @@
+import { assertMayEmailClients } from "@/lib/auth/confirmed-email";
 import { toInstant } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import { buildQuoteEmail } from "@/lib/email/quote-email";
@@ -60,6 +61,7 @@ export const sendQuote = async (db: Db, actor: InvoiceActor, id: string, to?: st
     throw new DomainError("INVALID_RECIPIENT", "A valid recipient email is required", 400, "to");
   }
   if (!isEmailConfigured()) throw new DomainError("EMAIL_NOT_CONFIGURED", "Email is not configured", 503);
+  await assertMayEmailClients(db, actor.userId);
 
   const result = await sendEmail({
     to: recipient,

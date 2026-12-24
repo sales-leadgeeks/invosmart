@@ -271,3 +271,18 @@ describe("MIG-INT-06 expenses", () => {
     expect(await r.rows(`SELECT count(*)::int AS n FROM "Expense"`)).toEqual([{ n: 0 }]);
   });
 });
+
+describe("MIG-INT-08 account security", () => {
+  it("counts Google accounts as confirmed, leaves password accounts to confirm theirs, and keeps sessions valid", async () => {
+    const r = await start();
+    await r.upTo("20261224130000_invoice_ledger");
+    await insertLegacyUser(r, "google");
+    await insertLegacyUser(r, "password");
+    await r.pg.exec(`UPDATE "User" SET "password" = 'hash' WHERE "id" = 'password'`);
+    await r.toLatest();
+    expect(await r.rows(`SELECT "id", "emailVerifiedAt" = "createdAt" AS confirmed, "sessionVersion" FROM "User" ORDER BY "id"`)).toEqual([
+      { id: "google", confirmed: true, sessionVersion: 0 },
+      { id: "password", confirmed: null, sessionVersion: 0 },
+    ]);
+  });
+});

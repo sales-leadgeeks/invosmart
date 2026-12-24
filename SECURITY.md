@@ -27,27 +27,136 @@ report.
 
 ## Authentication
 
-Configuration: `server/auth.ts` (NextAuth).
+Configuration: `server/auth.ts` (NextAuth). Account rules: `lib/auth/`.
 
-- **Sessions** are stateless JWTs (`session: { strategy: "jwt" }`), signed with
-  `NEXTAUTH_SECRET`. There is no database session table; rotating
-  `NEXTAUTH_SECRET` signs every user out.
-- **Email and password** (Credentials provider): input is validated with
-  `LoginSchema`, and passwords are hashed with bcrypt, cost 10 (`lib/hash.ts`,
-  used by `app/api/auth/register/route.ts`). Registration is rate limited
-  (`rateLimit(request, "auth")`). Registration does not verify email
-  ownership, which is why platform-admin access is granted by user id, never
-  by email (see below).
+- **Sessions** are signed JWTs (`session: { strategy: "jwt" }`, signed with
+  `NEXTAUTH_SECRET`); there is no session table. Each token carries the
+  account's `sessionVersion`, and the server compares it with the database every
+  time it reads a session (`refreshToken` in `lib/auth/session.ts`). A password
+  change, a password reset and "sign out everywhere" raise the version, so every
+  older token stops working **with its next request**. The middleware runs
+  without a database and only checks the signature; the app layout, every page
+  and every API route make the full check. When the database does not answer,
+  the request counts as signed out but the cookie is kept. Rotating
+  `NEXTAUTH_SECRET` also signs every user out.
+- **Email and password** (Credentials provider): passwords are hashed with
+  bcrypt, cost 10 (`lib/hash.ts`). A new password needs 10 characters and at
+  most 72 bytes, because bcrypt ignores the rest (`NewPasswordSchema` in
+  `lib/schemas.ts`). Signing in does not apply that rule, so accounts with older
+  passwords keep working.
 - **Google OAuth** is enabled only when `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET` are both set. Sign-in fails closed unless Google
   asserts `email_verified: true`, and a Google login is refused when a password
-  account already owns that email (`handleGoogleSignIn`). Error codes on
-  `/auth/login?error=` are fixed strings; raw error messages never reach the
-  URL.
+  account already owns that email (`handleGoogleSignIn`). A Google account has a
+  confirmed address and no password; its password, address and two-step
+  verification are managed at Google. Error codes on `/auth/login?error=` are
+  fixed strings; raw error messages never reach the URL.
 - **Route protection**: `middleware.ts` requires a session token for `/app/*`.
   API routes check the session themselves.
-- Login successes and failures are written to the audit log (see
-  [Audit logging](#audit-logging)).
+- Sign-ins, failures and account changes are written to the audit log (see
+  [Audit logging](#audit-logging)). `/app/profile` shows the last sign-ins.
+
+### Confirmed addresses
+
+Registering emails a link that confirms the address. An account with an
+unconfirmed address can use the whole app except for **emailing clients**:
+sending an invoice by email and enabling an email reminder rule answer `403`
+`EMAIL_NOT_VERIFIED` (`lib/auth/confirmed-email.ts`). Otherwise anyone could
+register and send mail through the deployment. The app shows a banner until the
+address is confirmed. Accounts that existed before this rule confirm once;
+Google accounts count as confirmed.
+
+On a deployment without email (`RESEND_API_KEY` or `RESEND_FROM_EMAIL` missing)
+nobody is asked to confirm anything, and the pages say that a forgotten password
+cannot be reset.
+
+### Two-factor sign-in
+
+`lib/auth/two-factor.ts` and `lib/auth/totp.ts` (RFC 6238: SHA-1, 6 digits, 30
+seconds). Accounts with a password can turn it on at `/app/profile`; Google
+accounts use Google's two-step verification.
+
+- **Setting up** needs the password, so a stolen session cannot lock the owner
+  out, and takes effect once a code from the app has matched. The QR code is
+  drawn on the server and never leaves the app.
+- **Codes** are accepted for the current step and one step before or after. The
+  step of the last accepted code is stored, so no code works twice, not even in
+  two simultaneous sign-ins.
+- **Recovery codes**: ten codes of 80 random bits, shown once. Only SHA-256
+  hashes are stored, and using a code deletes it. New codes replace the old ones.
+- **The secret** is encrypted with AES-256-GCM (`lib/team/secrets.ts`) under
+  `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`. Without that key two-factor cannot be
+  turned on and the account page says so. If the key is lost, app codes are
+  refused and recovery codes still work.
+- **Turning it off** and renewing recovery codes need the password. The owner is
+  told by email when two-factor is turned on or off.
+- **A password reset keeps it on.** The one exception is an account whose
+  address had never been confirmed: opening the link is then the first proof of
+  who owns the address, and whoever set up two-factor before may be a stranger.
+- Somebody who lost both the phone and the recovery codes needs an operator, who
+  checks who they are and then runs:
+  `UPDATE "User" SET "twoFactorSecret" = NULL, "twoFactorEnabledAt" = NULL, "twoFactorLastStep" = NULL WHERE "id" = '…';`
+
+### Sign-in throttling
+
+`lib/auth/login-throttle.ts`, counted like the other
+[rate limits](#rate-limiting), before the password is checked:
+
+| Counts | Limit |
+|---|---|
+| Attempts from one browser or IP address on one account | 10 per 15 minutes; starts over after a successful sign-in |
+| Attempts on one account from everyone except its known browsers | 50 per 15 minutes |
+| Attempts from one IP address on any account | 100 per 15 minutes |
+| Two-factor codes on one account, except from its known browsers | 10 per hour |
+
+- Over a limit the answer is "too many attempts", also for an address without an
+  account. No account is ever locked: each limit ends with its window.
+- A successful sign-in, and a password reset, leave a signed cookie that marks
+  the browser as known to that account (`lib/auth/known-device.ts`). A known
+  browser has its own count, so strangers who guess a password from many
+  addresses cannot keep the owner out. The cookie grants nothing else and is
+  void after "sign out everywhere" or a password change.
+- Somebody under such an attack on a browser they never used can reset the
+  password by email and sign in at once, or wait until the attack pauses.
+
+### Emailed links
+
+`lib/auth/tokens.ts`. A link carries 256 random bits; the database holds only
+their SHA-256 hash, the purpose, the address and the expiry.
+
+| Link | Works for | Effect |
+|---|---|---|
+| Confirm address | 24 hours | Marks the address as confirmed. If it is a new address, also changes the account to it; that needs the session of that account, so a mistyped address cannot hand it to a stranger, and the old address is told |
+| Reset password | 1 hour | Sets the password, ends every session, marks the browser as known, voids every other link of the account and tells the owner by email |
+
+- Using a link deletes it, so it works once; of two concurrent uses one wins.
+- Opening the page does not use the link, because mail scanners open links.
+- Asking for a new link does not void earlier ones, so a stranger cannot break
+  the link its owner is about to open. One address gets at most 5 emails of a
+  kind per hour.
+- Links are built from `NEXT_PUBLIC_APP_URL` or `NEXTAUTH_URL`, never from the
+  `Host` header.
+- Tokens are removed from the addresses in Sentry and PostHog events
+  (`lib/redact-tokens.ts`). Pages under `/auth` send no referrer and are not
+  indexed.
+
+### Account enumeration
+
+Nothing tells a visitor whether an address has an account:
+
+- Registration answers `201` for a new and for a taken address, after the same
+  minimum time. The owner of a taken address gets an email; the account does not
+  change.
+- Sign-in answers the same for an unknown address, a wrong password and a
+  Google-only account, and always runs one bcrypt comparison.
+- "Forgot password" and changing the address answer before they look the address
+  up.
+- Workspace invitations accept any address and do not say whether it has an
+  account.
+
+One way remains: whoever registers an address and can then sign in with the
+password they chose knows that the address was free. That creates an account and
+is limited to 10 registrations per minute and address.
 
 ## Authorization
 
@@ -81,7 +190,7 @@ Double-submit cookie, enforced in `middleware.ts` with helpers from
 - The cookie is `__Host-csrf-token` in production (Secure, `Path=/`, no
   Domain) and `csrf-token-v2` elsewhere. It is readable by same-origin
   JavaScript by design (`lib/security/csrf-client.ts` echoes it), `SameSite=Lax`.
-  The middleware issues it on any `/app/*` or `/api/*` response that lacks it.
+  The middleware issues it on any page or `/api/*` response that lacks it.
 - Exemptions:
   - `/api/auth/*` (NextAuth has its own CSRF token).
   - Signature-verified endpoints, exact path and `POST` only: the three
@@ -104,26 +213,53 @@ Set for every path in `next.config.ts`:
 
 - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: strict-origin-when-cross-origin`,
-  `Permissions-Policy: geolocation=()`.
+  `Permissions-Policy: camera=(), geolocation=(), microphone=(), usb=()`,
+  `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
 - `Referrer-Policy: no-referrer` for addresses that carry a token
-  (`SIGNED_LINK_PATHS`: `/share`, `/receipts`, `/portal`, `/quote`, `/auth`,
+  (`SIGNED_LINK_PATHS`: `/share`, `/receipts`, `/auth`,
   `/app/workspace-invitations`). Add a new kind of signed link there.
 - Pages are `noindex` unless they opt in (`app/layout.tsx`,
   `lib/site-metadata.ts`); only the landing page, privacy policy and terms do.
   API answers carry `X-Robots-Tag: noindex, nofollow`.
-- `Content-Security-Policy` from `buildContentSecurityPolicy()` in
-  `lib/security/csp.ts`: `default-src 'self'`; scripts from self, PostHog and
-  the Midtrans Snap host; `connect-src` to self, PostHog and Sentry ingest;
-  `frame-src` self and the Snap host; `frame-ancestors 'none'`;
-  `object-src 'none'`; `upgrade-insecure-requests`. The Midtrans host is
-  sandbox or production depending on whether
-  `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` starts with `SB-Mid`.
-- The policy still allows `'unsafe-inline'` and `'unsafe-eval'` for scripts.
+- `Strict-Transport-Security: max-age=63072000` in production. It leaves out
+  `includeSubDomains` and `preload`, because the app cannot know whether every
+  other host under the same domain serves HTTPS.
 
-No `Strict-Transport-Security` header is set by the app. HTTPS is enforced
-per route with `enforceHttps` (`lib/security.ts`), which returns `403` when
-`x-forwarded-proto` is not `https` in production, and by the `/api/v1`
-authorizer.
+HTTPS is also enforced per route with `enforceHttps` (`lib/security.ts`), which
+returns `403` when `x-forwarded-proto` is not `https` in production, and by the
+`/api/v1` authorizer.
+
+The **Content-Security-Policy** comes from `buildContentSecurityPolicy()` in
+`lib/security/csp.ts`:
+
+- **Pages** get theirs from `middleware.ts`, with a new 128-bit nonce for every
+  request. Next puts the nonce on its own scripts. `script-src` is
+  `'self' 'nonce-…' 'strict-dynamic'` plus the hosts below: no `'unsafe-inline'`
+  and no `'unsafe-eval'`. Only `next dev` adds `'unsafe-eval'`, which React's
+  development tools need.
+- `'strict-dynamic'` lets scripts that carry the nonce load others. That is how
+  Midtrans' `snap.js` and PostHog's extensions are loaded. Browsers that support
+  it ignore the host list in `script-src`; older ones use the list.
+- **API answers and files** get the same policy from `next.config.ts` with
+  `script-src 'none'`.
+- `style-src` keeps `'unsafe-inline'`. React writes `style` attributes, which a
+  nonce cannot allow, and the chart and graph libraries insert style elements.
+  Injected CSS cannot run code.
+- `connect-src` is self plus, when they are configured, the PostHog host
+  (`NEXT_PUBLIC_POSTHOG_HOST`, with PostHog Cloud's regional hosts) and the host
+  of `NEXT_PUBLIC_SENTRY_DSN`. `frame-src` is self and the Midtrans host, which
+  is sandbox or production depending on whether `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`
+  starts with `SB-Mid`. `worker-src 'self'`, `frame-ancestors 'none'`,
+  `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
+  `upgrade-insecure-requests`.
+- Every page is rendered per request (the root layout reads cookies), which a
+  nonce requires. A page that is ever made static would lose its scripts.
+- The service worker (`public/sw.js`) answers only for the few public files it
+  caches and leaves every other request to the browser, so the page's policy
+  applies to them and not the worker's.
+
+An inline `<script>` added to the app needs the nonce: read it from the
+`Content-Security-Policy` request header in a server component.
 
 ### Data on the device
 
@@ -134,15 +270,24 @@ included, is sent with `Cache-Control: private, no-store` (`middleware.ts`).
 
 ### Rate limiting
 
-There are two limiters; neither is global.
+Limits are fixed windows of one minute, counted by `lib/request-counter.ts`.
+Over the limit the answer is `429` with `Retry-After`.
 
-| Limiter | Where | Limit | Store |
-|---|---|---|---|
-| `rateLimit(request, bucket)` in `lib/rate-limit.ts` | Selected session routes: auth register, invoices, clients, expenses, templates, export, CSV import (30), PDF, AI routes, receipt scan, revenue insight; public `GET /api/health?db=1` (`health-db` bucket); peer `POST /api/federation/events` (`federation-events` bucket) | 10 requests per 60 s per client IP per bucket (`share-checkout`: 20), `429` with `Retry-After` | Process memory, per serverless instance |
-| `consumeApiRateLimit` in `lib/api-v1/rate-limit.ts` | Every `/api/v1/*` request, before key validation | 120 requests per 60 s per API key (or per IP when the key is missing or invalid), `429` with rate-limit headers | Upstash Redis fixed window; falls back to process memory when Redis is not configured |
+| Limiter | Counts per | Limit per minute |
+|---|---|---|
+| `rateLimit(request, bucket, { userId })` in `lib/rate-limit.ts`, applied by `workspaceRoute` and the other session routes | Signed-in user and bucket | 240 for everyday reads and writes; 60 for PDFs and receipts; 30 for CSV import and workspace administration; 30 for sending an invoice by email; 20 for exports and AI calls |
+| `rateLimit(request, bucket)` without a user | Client IP address and bucket (an IPv6 /64 counts as one address) | 10 for registration, `GET /api/health?db=1` and federation ingest; 20 for the share-link checkout, 30 for the other pages behind a signed link |
+| `consumeApiRateLimit` in `lib/api-v1/rate-limit.ts` | API key, or address when the key is missing or invalid; checked before the key | 120, with rate-limit headers |
 
-Because the session limiter is in memory, the effective limit scales with the
-number of warm instances.
+- **Store**: Upstash Redis when it is configured, so the limit holds across
+  serverless instances; otherwise process memory, so the effective limit scales
+  with the number of warm instances.
+- **When Redis does not answer** (1 s timeout, one retry), the instance counts
+  on its own. The limiter therefore neither fails open (no limit at all) nor
+  fails closed (an outage of Redis would take the app down).
+- **Client address**: the first `x-forwarded-for` entry. Vercel overwrites that
+  header; behind another proxy, configure it to replace the header instead of
+  appending to it, or a client can choose its own address.
 
 ### Customer API keys
 
@@ -201,7 +346,7 @@ the routes are open when it is unset.
   recorded.
 - The share page can start a checkout through `POST /api/share/checkout`
   (`app/api/share/checkout/route.ts`). The token is the only credential: no
-  session or cookie is read. Checks, in order: per-instance IP rate limit
+  session or cookie is read. Checks, in order: IP rate limit
   (`share-checkout` bucket, 20/min; a coarse first line only), a 4 KB body
   cap, schema validation, token verification (`503` when the share secret is
   missing in production; `404` for a missing, bad, expired or foreign token
@@ -260,7 +405,7 @@ values in the Vercel project settings and staging values in the GitHub
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Checkout, webhook verification | Rotate in the Stripe dashboard first, then redeploy |
 | `MIDTRANS_SERVER_KEY` | Snap API and webhook signatures | Same as above, in the Midtrans dashboard |
 | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` | Email sending, webhook verification | Same as above, in Resend |
-| `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING` | AES-256-GCM encryption of workspace Slack webhook URLs (`lib/team/secrets.ts`) | Keep the old key in the keyring and re-encrypt; see [Notification key rotation](#notification-key-rotation) |
+| `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING` | AES-256-GCM encryption of workspace Slack webhook URLs and two-factor secrets (`lib/team/secrets.ts`) | Keep the old key in the keyring and re-encrypt; see [Notification key rotation](#notification-key-rotation) |
 | `FEDERATION_TOKEN_SECRET`, `FEDERATION_PRIVATE_KEY` | Federation signatures and peer auth | Coordinate with every peer |
 | `GOOGLE_CLIENT_SECRET`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `SENTRY_AUTH_TOKEN`, `POSTHOG_API_KEY`, `UPSTASH_REDIS_REST_TOKEN` | Third-party access | Rotate at the provider |
 
@@ -270,7 +415,7 @@ it on Vercel or with live provider keys, and `release:certify` rejects it.
 ### Notification key rotation
 
 Workspace Slack webhook URLs (`WorkspaceNotificationEndpoint.secretCiphertext`)
-are encrypted with AES-256-GCM (`lib/team/secrets.ts`) in one of two formats:
+and two-factor secrets (`User.twoFactorSecret`) are encrypted with AES-256-GCM (`lib/team/secrets.ts`) in one of two formats:
 
 - `v1:<iv>:<tag>:<ciphertext>`: legacy. The key is not recorded, so the
   reader tries the active key, then each keyring key.
@@ -305,8 +450,8 @@ unsafe: that build cannot decrypt `v2` endpoints.
 2. Deploy. Existing endpoints keep working through the keyring.
 3. Run `npm run secrets:reencrypt` (dry run) and then
    `npm run secrets:reencrypt -- --apply` with the production `DATABASE_URL`
-   and the same key variables. The script re-encrypts every endpoint with the
-   active key, verifies each new value before writing, never overwrites a
+   and the same key variables. The script re-encrypts every endpoint and
+   two-factor secret with the active key, verifies each new value before writing, never overwrites a
    secret changed while it runs (`skipped_concurrent`), and prints counts and
    failing ids only. Re-run it until `failed` and `skipped_concurrent` are 0.
 4. Remove the old key from the keyring on the next deploy.
@@ -340,7 +485,8 @@ section changes.
 
 | Model | Personal data | Purpose |
 |---|---|---|
-| `User` | `name`, `email`, bcrypt `password` hash | Accounts and login |
+| `User` | `name`, `email`, bcrypt `password` hash, encrypted two-factor secret | Accounts and login |
+| `AccountToken` | `email` an account link was sent to | Confirming addresses, password reset |
 | `Client` | `name`, `email`, `phone`, `address` | Invoice recipients |
 | `Invoice` | `client` (name), `items`, `notes`, `emailLog` | Billing and delivery history |
 | `WorkspaceInvitation` | invitee `email` | Team invitations |
@@ -353,7 +499,8 @@ section changes.
 ### Where personal data leaves the system
 
 - **Resend**: recipient email address, invoice details and a signed payment
-  link (`app/api/invoices/[id]/send-email/route.ts`, `lib/reminders/senders.ts`).
+  link (`lib/invoices/send.ts`, `lib/reminders/senders.ts`);
+  account emails with the name and address of the user (`lib/auth/account-mail.ts`).
 - **Stripe and Midtrans**: invoice amount, currency and reference; the
   customer enters payment details on the provider's page, not in InvoSmart.
 - **Workspace Slack endpoints**: reminder notifications to the URL each
@@ -417,7 +564,10 @@ logged to the console and dropped. No code path updates or deletes audit rows.
 
 Logged actions (`AuditAction`): invoice create, update, delete and automatic
 overdue; client create, update and delete; register, login success, login
-failure and logout; AI auto-actions, auto-reverts and recovery rollbacks;
+failure and logout; password change, reset request and reset, address
+confirmation and change, name change, two-factor on, off and new recovery
+codes, and signing out everywhere (these belong
+to the person, not to a workspace, so `tenantId` is empty); AI auto-actions, auto-reverts and recovery rollbacks;
 invoice email accepted, delivered, delayed, failed, bounced, complained and
 suppressed. Payment webhooks log received, refunded,
 duplicate-payment-refund-required and manual-review events as

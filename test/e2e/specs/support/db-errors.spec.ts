@@ -21,8 +21,8 @@ import { loginViaCredentialsApi } from "../../support/auth";
 // which shows up as a second `Client connected` line in the pglite log.
 //
 // Two triggers are used for a unique violation reaching the app's connection:
-// a registration race (tolerant: since the registration fix the losers answer
-// 409 and no INSERT may reach the index) and concurrent creates of one client
+// a registration race (tolerant: no INSERT of a loser may reach the index; a
+// taken address answers like a new one either way) and concurrent creates of one client
 // email in one workspace (@@unique([organizationId, email])). Deterministic
 // P2002 coverage lives in
 // test/integration/db/pglite-errors.test.ts.
@@ -34,30 +34,27 @@ const connectionsAfterReady = () => {
 };
 
 test.describe("database errors keep the app's connection", () => {
-  test("duplicate registrations (409 and a racing P2002) are followed by working requests on one connection", async ({
+  test("duplicate registrations (one after the other and a racing P2002) are followed by working requests on one connection", async ({
     request,
   }) => {
     const password = "E2e-Passw0rd!";
 
-    // Sequential duplicate: the route's findUnique pre-check answers 409.
+    // Sequential duplicate: found by the pre-check, answered like a new one.
     const first = await registerUser(request, { email: uniqueEmail("dup"), password });
     const again = await apiRequest(request, "POST", "/api/auth/register", {
       data: { name: "Dup", email: first.email, password },
     });
-    expect(again.status()).toBe(409);
+    expect(again.status()).toBe(201);
 
     // Racing duplicates may pass the pre-check together; a loser's INSERT then
-    // hits the unique index (Prisma P2002). Tolerant: 409 or 500 for losers.
+    // hits the unique index (Prisma P2002) and is answered the same.
     const raceEmail = uniqueEmail("race");
     const race = await Promise.all(
       Array.from({ length: 4 }, () =>
         apiRequest(request, "POST", "/api/auth/register", { data: { name: "Race", email: raceEmail, password } }),
       ),
     );
-    const statuses = race.map((r) => r.status()).sort();
-    test.info().annotations.push({ type: "race-statuses", description: statuses.join(",") });
-    expect(statuses.filter((s) => s === 201)).toHaveLength(1);
-    expect(statuses.every((s) => s === 201 || s === 409 || s === 500)).toBe(true);
+    expect(race.map((r) => r.status())).toEqual([201, 201, 201, 201]);
 
     // The very next requests succeed.
     const raced = await loginViaCredentialsApi(request, { email: raceEmail, password });

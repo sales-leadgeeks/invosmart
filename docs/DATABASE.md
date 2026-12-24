@@ -183,6 +183,8 @@ Money is a `BIGINT` in the currency's minor unit (USD 10.50 is `1050`, Rp 150.00
 ```mermaid
 erDiagram
     User ||--o{ Membership : "has"
+    User ||--o{ AccountToken : "emailed links"
+    User ||--o{ RecoveryCode : "two-factor fallback"
     Organization ||--o{ Membership : "has"
     Organization ||--o{ WorkspaceInvitation : "issues"
     User ||--o{ WorkspaceInvitation : "invites (invitedById)"
@@ -224,9 +226,11 @@ erDiagram
 
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
-| `User` | Account identity: credentials (bcrypt `password`, null for Google-only accounts), branding and theme preferences, `locale`, `defaultCurrency`. `activeOrganizationId` is only a hint and is always rechecked against `Membership`. | Has memberships, invoices, clients, templates, audit logs, sent invitations, created API keys. `email` is unique. | Global identity | — |
+| `User` | Account identity: credentials (bcrypt `password`, null for Google-only accounts), `emailVerifiedAt` (when the address was last proven), `sessionVersion` (copied into session tokens; raising it signs out every session), two-factor (`twoFactorSecret` encrypted like Slack URLs, `twoFactorEnabledAt`, `twoFactorLastStep` against reuse of a code), branding and theme preferences, `locale`, `defaultCurrency`. `activeOrganizationId` is only a hint and is always rechecked against `Membership`. | Has memberships, invoices, clients, templates, audit logs, sent invitations, created API keys. `email` is unique. | Global identity | — |
 | `Organization` | A workspace. Every signup gets a personal one (`lib/workspace-provisioning.ts`). Holds branding, currency, time zone, document language, business details and tax settings. | Owns members, invoices, clients, templates, invitations, notification endpoints, reminder rules, API keys. | Root of a tenant | — |
 | `Membership` | The user ↔ workspace link that carries the role. It is the only source of authorization. | `@@unique([organizationId, userId])`. Cascades with both sides. | Workspace | `WorkspaceRole`: `OWNER`, `ADMIN`, `MEMBER`, `VIEWER` |
+| `AccountToken` | A single-use link sent by email: `CONFIRM_EMAIL` (24 h) or `RESET_PASSWORD` (1 h). Only the SHA-256 `tokenHash` is stored, with the address the link was sent to. Using a token deletes it; expired ones are deleted when the user asks for a new one. | `tokenHash` is unique. Cascades with `User`. | Global identity | `AccountTokenPurpose` |
+| `RecoveryCode` | Signs in once without the authenticator app. Only the SHA-256 `codeHash` is stored; using a code deletes it. | `@@unique([userId, codeHash])`. Cascades with `User`. | Global identity | — |
 | `WorkspaceInvitation` | A one-time invitation that expires after seven days. Only the SHA-256 `tokenHash` is stored. | `invitedById` → `User`. `tokenHash` is unique. | Workspace | `WorkspaceRole` (only `ADMIN`/`MEMBER`/`VIEWER` can be invited). State is implied by `acceptedAt` / `revokedAt` / `expiresAt`. |
 | `WorkspaceNotificationEndpoint` | Per-workspace provider settings (currently Slack). The webhook URL is stored encrypted in `secretCiphertext` with `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` (AES-256-GCM): `v1:<iv>:<tag>:<ct>` (legacy) or `v2:<key fingerprint>:<iv>:<tag>:<ct>`. `npm run secrets:reencrypt` rewrites every row with the active key after a rotation ([SECURITY.md](../SECURITY.md#notification-key-rotation)). | `@@unique([organizationId, type])` | Workspace | `enabled` flag |
 

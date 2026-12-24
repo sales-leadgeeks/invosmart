@@ -1,75 +1,83 @@
+import { createHash } from "node:crypto";
+
+import { GET } from "@/app/offline.html/route";
 import nextConfig from "@/next.config";
-import { describe, expect, it, afterEach } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { handleCsrfAndResponse } from "@/middleware";
-import { buildContentSecurityPolicy } from "@/lib/security/csp";
+import { config, handleCsrfAndResponse } from "@/middleware";
 import {
   getCsrfCookieName,
   CSRF_HEADER_NAME,
   generateCsrfToken,
 } from "@/lib/security/csrf";
 
-describe("Security headers and CSP", () => {
-  it("exposes required security headers including CSP on all routes", async () => {
-    const headers = await nextConfig.headers?.();
+const headersFor = async (source: string) => {
+  const entry = (await nextConfig.headers?.())?.find((candidate) => candidate.source === source);
+  return Object.fromEntries((entry?.headers ?? []).map(({ key, value }) => [key, value]));
+};
 
-    expect(headers).toBeDefined();
-    expect(headers?.[0].source).toBe("/(.*)");
+describe("security headers", () => {
+  afterEach(() => vi.unstubAllEnvs());
 
-    const headerMap = new Map(
-      headers?.[0].headers.map((header: { key: string; value: string }) => [
-        header.key,
-        header.value,
-      ])
-    );
-
-    expect(headerMap.get("X-Frame-Options")).toBe("DENY");
-    expect(headerMap.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(headerMap.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
-    expect(headerMap.get("Permissions-Policy")).toBe("geolocation=()");
-
-    const csp = headerMap.get("Content-Security-Policy");
-    expect(csp).toBeDefined();
-    expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.posthog.com");
-    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
-    expect(csp).toContain("img-src 'self' data: blob: https:");
-    expect(csp).toContain("font-src 'self' data:");
-    expect(csp).toContain("connect-src 'self' https://app.posthog.com https://*.ingest.sentry.io");
-    expect(csp).toContain("frame-ancestors 'none'");
-    expect(csp).toContain("form-action 'self'");
-    expect(csp).toContain("base-uri 'self'");
-    expect(csp).toContain("object-src 'none'");
-    expect(csp).toContain("upgrade-insecure-requests");
+  it("are set on every path, with HSTS in production only", async () => {
+    const common = {
+      "X-Frame-Options": "DENY",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), geolocation=(), microphone=(), usb=()",
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+    };
+    expect(await headersFor("/(.*)")).toEqual(common);
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await headersFor("/(.*)")).toEqual({ ...common, "Strict-Transport-Security": "max-age=63072000" });
   });
 
-  it("serves the CSP produced by buildContentSecurityPolicy for the build-time key", async () => {
-    const headers = await nextConfig.headers?.();
-    const csp = headers?.[0].headers.find(
-      (header: { key: string }) => header.key === "Content-Security-Policy"
-    )?.value;
-
-    expect(csp).toBe(buildContentSecurityPolicy());
-  });
-
-  it("allows the production Midtrans Snap frame when no client key is set", async () => {
-    const original = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
-    try {
-      delete process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
-      const headers = await nextConfig.headers?.();
-      const csp = headers?.[0].headers.find(
-        (header: { key: string }) => header.key === "Content-Security-Policy"
-      )?.value;
-
-      expect(csp).toContain("frame-src 'self' https://app.midtrans.com;");
-      expect(csp).not.toContain("sandbox");
-    } finally {
-      if (original === undefined) {
-        delete process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
-      } else {
-        process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = original;
-      }
+  it("let API answers and files run no scripts", async () => {
+    for (const source of ["/api/:path*", "/:file((?!offline\\.html$)[^/]+\\.[a-z0-9]+)"]) {
+      expect((await headersFor(source))["Content-Security-Policy"]).toContain("script-src 'none'");
     }
+  });
+
+  it("names the one script of the offline page by its hash", async () => {
+    const response = GET();
+    const script = /<script>([\s\S]*?)<\/script>/.exec(await response.text())![1];
+    expect(response.headers.get("content-security-policy")).toContain(`script-src 'sha256-${createHash("sha256").update(script).digest("base64")}';`);
+  });
+});
+
+describe("page policy from the middleware", () => {
+  const policyOf = (path: string) => {
+    const response = handleCsrfAndResponse(new NextRequest(`http://localhost:3000${path}`));
+    return { sent: response.headers.get("Content-Security-Policy"), rendered: response.headers.get("x-middleware-request-content-security-policy") };
+  };
+
+  it("gives each request its own nonce and hands Next the same policy it sends", () => {
+    const [first, second] = [policyOf("/auth/login"), policyOf("/auth/login")];
+    expect(first.sent).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+    expect(first.rendered).toBe(first.sent);
+    expect(second.sent).not.toBe(first.sent);
+  });
+
+  it("leaves API answers to next.config.ts", () => {
+    expect(policyOf("/api/health").sent).toBeNull();
+  });
+
+  it.each([
+    ["/", true],
+    ["/auth/login", true],
+    ["/app/invoices", true],
+    ["/app/file.with.dots", true],
+    ["/share/abc", true],
+    ["/api/invoices", true],
+    ["/_next/static/chunks/main.js", false],
+    ["/_next/image", false],
+    ["/sw.js", false],
+    ["/manifest.json", false],
+  ])("runs for %s: %s", (path, expected) => {
+    const matches = config.matcher.some((pattern) =>
+      new RegExp(`^${pattern.replace("/:path*", "(?:/.*)?")}$`).test(path),
+    );
+    expect(matches).toBe(expected);
   });
 });
 

@@ -18,14 +18,7 @@ vi.mock("@/lib/ai", async (importOriginal) => ({
   createClient: () => ({ chat: { completions: { create: createMock } } }),
 }));
 
-vi.mock("@upstash/redis", () => ({
-  Redis: {
-    fromEnv: vi.fn(() => ({
-      get: redisGetMock,
-      set: redisSetMock,
-    })),
-  },
-}));
+vi.mock("@/lib/redis", () => ({ getRedis: () => ({ get: redisGetMock, set: redisSetMock, pipeline: () => { throw new Error("no counter"); } }) }));
 
 describe("POST /api/ai/theme-suggest", () => {
   beforeEach(() => {

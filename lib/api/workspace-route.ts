@@ -18,8 +18,8 @@ import { authOptions } from "@/server/auth";
 
 /**
  * Wrapper for session API routes that act on one workspace. It applies, in this
- * order: HTTPS, rate limit, session, membership (always read from the database)
- * and permission. The handler gets a scope that is already safe to query with.
+ * order: HTTPS, session, rate limit per user, membership (always read from the
+ * database) and permission. The handler gets a scope that is already safe to query with.
  */
 export type WorkspaceRouteContext<Params> = {
   request: NextRequest;
@@ -33,7 +33,7 @@ export type WorkspaceRouteContext<Params> = {
 
 type WorkspaceRouteOptions<Params> = {
   permission: WorkspacePermission;
-  /** Rate-limit bucket. */
+  /** Rate-limit bucket; lib/rate-limit.ts holds the limits. */
   bucket: string;
   maxRequests?: number;
   /** The path parameter that names the workspace (`/api/workspaces/[id]/...`). */
@@ -80,12 +80,12 @@ export const workspaceRoute =
     const insecure = enforceHttps(request);
     if (insecure) return insecure;
 
-    const limited = rateLimit(request, options.bucket, options.maxRequests ? { maxRequests: options.maxRequests } : {});
-    if (limited) return limited;
-
     const session = await getServerSession(authOptions);
     const userId = session?.user?.id;
     if (!userId) return errorResponse("Unauthorized", "UNAUTHORIZED", 401);
+
+    const limited = await rateLimit(request, options.bucket, { userId, maxRequests: options.maxRequests });
+    if (limited) return limited;
 
     const params = ((await (routeContext as typeof routeContext | undefined)?.params) ?? {}) as Params;
     const workspace = options.workspaceParam

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReencryptGuardError, reencryptEndpoints, type ReencryptClient } from "@/lib/team/reencrypt-secrets";
+import { ReencryptGuardError, reencryptEndpoints, type ReencryptTable } from "@/lib/team/reencrypt-secrets";
 import { decryptWorkspaceSecret, encryptWorkspaceSecret } from "@/lib/team/secrets";
 
 const ENV_KEYS = [
@@ -39,8 +39,8 @@ const fakeDb = (rows: Row[], options: { concurrentIds?: string[] } = {}) => {
     },
   );
   const empty = { findMany: async () => [], updateMany: async () => ({ count: 0 }) };
-  const db = { workspaceNotificationEndpoint: { findMany, updateMany }, webhookEndpoint: empty } as unknown as ReencryptClient;
-  return { db, table, findMany, updateMany };
+  const tables = [{ findMany, updateMany }, empty] as unknown as ReencryptTable[];
+  return { tables, table, findMany, updateMany };
 };
 
 const encryptAs = (plaintext: string, key: string, v2: boolean) => {
@@ -78,8 +78,8 @@ describe("reencryptEndpoints", () => {
 
   it("refuses --apply unless WORKSPACE_NOTIFICATION_ENCRYPTION_V2_WRITE=true", async () => {
     delete process.env.WORKSPACE_NOTIFICATION_ENCRYPTION_V2_WRITE;
-    const { db, findMany, updateMany } = fakeDb(seedRows());
-    await expect(reencryptEndpoints({ db, apply: true })).rejects.toBeInstanceOf(ReencryptGuardError);
+    const { tables, findMany, updateMany } = fakeDb(seedRows());
+    await expect(reencryptEndpoints({ tables, apply: true })).rejects.toBeInstanceOf(ReencryptGuardError);
     expect(findMany).not.toHaveBeenCalled();
     expect(updateMany).not.toHaveBeenCalled();
   });
@@ -87,9 +87,9 @@ describe("reencryptEndpoints", () => {
   it("dry run counts without writing, even with the flag off", async () => {
     delete process.env.WORKSPACE_NOTIFICATION_ENCRYPTION_V2_WRITE;
     const rows = seedRows();
-    const { db, table, updateMany } = fakeDb(rows);
+    const { tables, table, updateMany } = fakeDb(rows);
 
-    const result = await reencryptEndpoints({ db, apply: false });
+    const result = await reencryptEndpoints({ tables, apply: false });
 
     expect(result).toEqual({
       apply: false,
@@ -106,9 +106,9 @@ describe("reencryptEndpoints", () => {
 
   it("re-encrypts v1 and old-key rows to v2 under the active key with compare-and-set, paging by id", async () => {
     const rows = seedRows();
-    const { db, table, findMany, updateMany } = fakeDb(rows);
+    const { tables, table, findMany, updateMany } = fakeDb(rows);
 
-    const result = await reencryptEndpoints({ db, apply: true, pageSize: 2 });
+    const result = await reencryptEndpoints({ tables, apply: true, pageSize: 2 });
 
     expect(result).toMatchObject({ scanned: 6, reencrypted: 3, skipped: 1, skippedConcurrent: 0, failed: 2 });
     expect(result.failedIds).toEqual(["e-unknown-key", "f-garbage"]);
@@ -133,9 +133,9 @@ describe("reencryptEndpoints", () => {
   });
 
   it("counts a compare-and-set miss as skippedConcurrent and keeps the newer secret", async () => {
-    const { db, table } = fakeDb(seedRows(), { concurrentIds: ["a-v1-old"] });
+    const { tables, table } = fakeDb(seedRows(), { concurrentIds: ["a-v1-old"] });
 
-    const result = await reencryptEndpoints({ db, apply: true });
+    const result = await reencryptEndpoints({ tables, apply: true });
 
     expect(result.skippedConcurrent).toBe(1);
     expect(result.reencrypted).toBe(2);
@@ -143,11 +143,11 @@ describe("reencryptEndpoints", () => {
   });
 
   it("is a no-op on a second run", async () => {
-    const { db, updateMany } = fakeDb(seedRows().slice(0, 4));
-    await reencryptEndpoints({ db, apply: true });
+    const { tables, updateMany } = fakeDb(seedRows().slice(0, 4));
+    await reencryptEndpoints({ tables, apply: true });
     updateMany.mockClear();
 
-    const second = await reencryptEndpoints({ db, apply: true });
+    const second = await reencryptEndpoints({ tables, apply: true });
     expect(second).toMatchObject({ scanned: 4, reencrypted: 0, skipped: 4, failed: 0 });
     expect(updateMany).not.toHaveBeenCalled();
   });

@@ -111,9 +111,12 @@ export function createStub({ port = 0 } = {}) {
     // Control plane
     if (pathname === "/__health" && method === "GET") return send(res, 200, "ok", "text/plain");
     if (pathname === "/__requests") {
-      if (method === "GET") return send(res, 200, requests);
+      // ?to=<address> narrows both to the emails sent to that address.
+      const to = url.searchParams.get("to");
+      const selected = (entry) => !to || entry.json?.to === to;
+      if (method === "GET") return send(res, 200, requests.filter(selected));
       if (method === "DELETE") {
-        requests = [];
+        requests = requests.filter((entry) => !selected(entry));
         return send(res, 200, { cleared: true });
       }
     }

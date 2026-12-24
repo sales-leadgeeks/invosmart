@@ -1,5 +1,5 @@
-// Re-encrypts every WorkspaceNotificationEndpoint and WebhookEndpoint
-// .secretCiphertext with the active key (scripts/reencrypt-workspace-secrets.ts, `npm run secrets:reencrypt`).
+// Re-encrypts stored secrets with the active key; the tables are listed in
+// scripts/reencrypt-workspace-secrets.ts (`npm run secrets:reencrypt`).
 // Used after a key rotation (SECURITY.md "Secrets"), and to move v1 blobs to v2.
 //
 // Safety:
@@ -28,7 +28,8 @@ export const REENCRYPT_PAGE_SIZE = 200;
 
 export type ReencryptEndpointRow = { id: string; secretCiphertext: string };
 
-type ReencryptTable = {
+/** A table with a `secretCiphertext`. */
+export type ReencryptTable = {
   findMany: (args: {
     where: { id?: { gt: string } };
     orderBy: { id: "asc" };
@@ -40,9 +41,6 @@ type ReencryptTable = {
     data: { secretCiphertext: string };
   }) => Promise<{ count: number }>;
 };
-
-/** Every table with a `secretCiphertext`. */
-export type ReencryptClient = { workspaceNotificationEndpoint: ReencryptTable; webhookEndpoint: ReencryptTable };
 
 export type ReencryptResult = {
   apply: boolean;
@@ -60,11 +58,11 @@ export type ReencryptResult = {
 export class ReencryptGuardError extends Error {}
 
 export async function reencryptEndpoints({
-  db,
+  tables,
   apply,
   pageSize = REENCRYPT_PAGE_SIZE,
 }: {
-  db: ReencryptClient;
+  tables: ReencryptTable[];
   apply: boolean;
   pageSize?: number;
 }): Promise<ReencryptResult> {
@@ -89,7 +87,7 @@ export async function reencryptEndpoints({
     result.failedIds.push(id);
   };
 
-  for (const table of [db.workspaceNotificationEndpoint, db.webhookEndpoint]) {
+  for (const table of tables) {
     let cursor: string | undefined;
     for (;;) {
       const rows = await table.findMany({

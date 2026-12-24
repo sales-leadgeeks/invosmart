@@ -72,6 +72,8 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 ¹ Owner memberships cannot be changed or removed by anyone, and `OWNER` cannot be assigned (see "Ownership rules").
 ² An `ADMIN` can invite `MEMBER` or `VIEWER` only.
 
+Sending an invoice by email and enabling an email reminder rule also need the person's own address to be confirmed, whatever the role (`lib/auth/confirmed-email.ts`, [SECURITY.md](../SECURITY.md#confirmed-addresses)).
+
 ## Ownership rules
 
 These are enforced in `app/api/workspaces/[id]/members/[membershipId]/route.ts` and `app/api/workspaces/[id]/invitations/route.ts`:
@@ -166,7 +168,7 @@ Do NOT re-run the personal-workspace block of `prisma/migrations/20260813120000_
 
 ## Required test cases
 
-- Registration and first Google sign-in create the user, personal organization, `OWNER` membership, and `activeOrganizationId` atomically in both auth modes; a duplicate email returns `409` and creates no workspace.
+- Registration and first Google sign-in create the user, personal organization, `OWNER` membership, and `activeOrganizationId` atomically in both auth modes; a duplicate email gets the same answer, creates nothing, and tells the owner of the address by email.
 - Personal-workspace backfill (`npm run db:backfill-workspaces`) selects only users without a membership, is a no-op on a second run, and writes nothing in dry-run mode.
 - Concurrent provisioning for the same user yields exactly one personal workspace.
 - A user can read and mutate resources in a workspace where they are a member, but cannot access another workspace by changing a URL or request body.

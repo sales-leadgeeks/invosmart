@@ -23,7 +23,7 @@ export const shareRoute =
   async (request: NextRequest, routeContext: { params: Promise<Params> }): Promise<Response> => {
     const insecure = enforceHttps(request);
     if (insecure) return insecure;
-    const limited = rateLimit(request, bucket, maxRequests ? { maxRequests } : {});
+    const limited = await rateLimit(request, bucket, maxRequests ? { maxRequests } : {});
     if (limited) return limited;
     try {
       const params = ((await (routeContext as typeof routeContext | undefined)?.params) ?? {}) as Params;

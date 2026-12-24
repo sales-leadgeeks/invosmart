@@ -2,10 +2,11 @@ import type { InvoiceReminderRule } from "@prisma/client";
 import { z } from "zod";
 
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { assertMayEmailClients } from "@/lib/auth/confirmed-email";
 import type { DbTx } from "@/lib/db";
 import { notFoundError } from "@/lib/errors";
 
-import { REMINDER_CHANNELS } from "./channels";
+import { readChannels, REMINDER_CHANNELS } from "./channels";
 
 const fields = z
   .object({
@@ -24,7 +25,7 @@ const fields = z
 export const ReminderRuleSchema = fields.extend({ enabled: fields.shape.enabled.default(true) });
 export const ReminderRuleUpdateSchema = fields.partial().refine((input) => Object.keys(input).length > 0, "Nothing to change");
 
-type RuleDb = Pick<DbTx, "invoiceReminderRule">;
+type RuleDb = Pick<DbTx, "invoiceReminderRule" | "user">;
 type RuleActor = { organizationId: string; userId: string; ipAddress?: string | null; source?: string };
 
 const audit = (action: string, { organizationId, userId, ipAddress, source }: RuleActor, { id, name, offsetDays, channels, enabled }: InvoiceReminderRule) =>
@@ -36,14 +37,20 @@ const findRule = async (db: RuleDb, { organizationId }: RuleActor, id: string) =
   return rule;
 };
 
+/** A rule that will email clients is one more way to send them mail. */
+const assertMaySend = async (db: RuleDb, { userId }: RuleActor, { enabled, channels }: { enabled: boolean; channels: unknown }) => {
+  if (enabled && readChannels(channels).includes("EMAIL")) await assertMayEmailClients(db, userId);
+};
+
 export const createReminderRule = async (db: RuleDb, actor: RuleActor, input: z.output<typeof ReminderRuleSchema>) => {
+  await assertMaySend(db, actor, input);
   const rule = await db.invoiceReminderRule.create({ data: { organizationId: actor.organizationId, ...input } });
   audit("REMINDER_RULE_CREATE", actor, rule);
   return rule;
 };
 
 export const updateReminderRule = async (db: RuleDb, actor: RuleActor, id: string, input: z.output<typeof ReminderRuleUpdateSchema>) => {
-  await findRule(db, actor, id);
+  await assertMaySend(db, actor, { ...(await findRule(db, actor, id)), ...input });
   const rule = await db.invoiceReminderRule.update({ where: { id }, data: input });
   audit("REMINDER_RULE_UPDATE", actor, rule);
   return rule;

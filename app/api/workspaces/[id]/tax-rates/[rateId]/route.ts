@@ -6,7 +6,7 @@ import { archiveTaxRate, TaxRateUpdateSchema, updateTaxRate } from "@/lib/worksp
 
 type Params = { id: string; rateId: string };
 
-const options = { permission: "manage_workspace", bucket: "workspace-settings", workspaceParam: "id", maxRequests: 60 } as const;
+const options = { permission: "manage_workspace", bucket: "workspace-settings", workspaceParam: "id" } as const;
 
 export const PATCH = workspaceRoute<Params>(options, async ({ request, actor, params }) =>
   NextResponse.json({ data: await updateTaxRate(db, actor, params.rateId, await readJson(request, TaxRateUpdateSchema)) }),

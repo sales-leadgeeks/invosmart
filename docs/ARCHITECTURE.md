@@ -67,7 +67,7 @@ flowchart LR
 | Route handlers | Browser-session JSON API (72 `route.ts` files) | `app/api/` |
 | Customer API | Versioned API authenticated by workspace API keys | `app/api/v1/`, `lib/api-v1/` |
 | PostgreSQL | System of record for every entity (35 Prisma models) | `prisma/schema.prisma` |
-| Upstash Redis | Optional. Used for the AI event stream, scaler state, theme-suggestion cache, and v1 rate limiting and idempotency. Each use has an in-process fallback (see §6) | `lib/ai/orchestrator.ts`, `lib/ai/scaler.ts`, `lib/cache/`, `lib/api-v1/redis.ts` |
+| Upstash Redis | Optional. Used for the AI event stream, scaler state, theme-suggestion cache, rate limiting and v1 idempotency. Each use has an in-process fallback (see §6) | `lib/redis.ts`, used by `lib/ai/orchestrator.ts`, `lib/ai/scaler.ts`, `lib/cache/`, `lib/request-counter.ts`, `lib/api-v1/idempotency.ts` |
 
 ## 2. Domains
 
@@ -108,7 +108,7 @@ flowchart LR
 ### Customer API v1
 - **Authentication**: bearer API keys `inv_live_<prefix>_<secret>` (`lib/api-keys.ts`). Only a SHA-256 hash of the secret is stored. Each key belongs to one workspace and has a read and a write scope per resource (`lib/api-scopes.ts`). New keys get read-only scopes by default. Keys are managed through `app/api/workspaces/[id]/api-keys/*`, which requires `manage_workspace`.
 - **Write idempotency**: writes accept `Idempotency-Key` (`lib/api-v1/idempotency.ts`).
-- **Rate limits**: per key, 120 requests/min by default (`lib/api-v1/rate-limit.ts:15`).
+- **Rate limits**: per key, 120 requests/min by default (`lib/api-v1/rate-limit.ts`).
 - **Contract**: the OpenAPI document is generated from `lib/openapi.ts` and served at `/api/openapi.json`. Details are in [API.md](./API.md).
 
 ### Receipts
@@ -225,7 +225,7 @@ sequenceDiagram
 | Language | TypeScript 5.9 | Type safety | |
 | Styling | Tailwind CSS v4, Framer Motion, Recharts, React Flow | UI, charts, agent graph | [008](./adr/008-glassmorphism-design-system.md) |
 | Database | PostgreSQL via Prisma 6 (all environments). PGlite for e2e and integration tests | System of record | [011](./adr/011-postgresql-only.md) (supersedes 002) |
-| Cache and bus | Upstash Redis, optional, with in-process fallbacks | AI stream, caches, v1 rate limits and idempotency | [004](./adr/004-upstash-redis-event-bus.md) |
+| Cache and bus | Upstash Redis, optional, with in-process fallbacks | AI stream, caches, rate limits and v1 idempotency | [004](./adr/004-upstash-redis-event-bus.md) |
 | Auth | NextAuth 4 (Credentials + Google), JWT sessions | Browser sessions | |
 | Tenancy | Organization + Membership, 4 roles | Workspace isolation and RBAC | [014](./adr/014-workspace-tenancy-rbac.md) |
 | Payments | Stripe Checkout, Midtrans Snap | Online invoice payment | [015](./adr/015-payment-providers-webhook-reconciliation.md) |
@@ -285,15 +285,15 @@ test/                    # e2e (Playwright), integration (Vitest + PGlite)
 
 - **Security** (summary; [SECURITY.md](../SECURITY.md) is the canonical source):
   - Sessions are NextAuth JWTs. Passwords are hashed with bcrypt.
-  - Every mutating browser `/api/*` call is CSRF-checked. Security headers and CSP are set in `next.config.ts` / `lib/security/csp.ts`.
-  - Selected routes call `enforceHttps` (`lib/security.ts`) and a per-instance, in-memory limit of 10 requests per minute per IP per bucket (`lib/rate-limit.ts`). This is not a global rate limit. `/api/v1` has its own per-key limit.
+  - Every mutating browser `/api/*` call is CSRF-checked. Security headers are set in `next.config.ts`; the CSP of a page, with a nonce per request, in `middleware.ts` (`lib/security/csp.ts`).
+  - Selected routes call `enforceHttps` (`lib/security.ts`) and count requests per user (signed in) or per IP address (public) in a shared window (`lib/rate-limit.ts`). `/api/v1` counts per key.
   - Provider webhooks, cron routes (`CRON_SECRET` bearer, `lib/cron-auth.ts`) and federation peers authenticate with signatures or secrets, not sessions.
 - **Caching and Redis fallbacks**:
   - Theme suggestions are cached for 1 hour, in Redis or in memory (`lib/cache/theme-suggestions.ts`).
   - Built assets (`/_next/static`) are served as immutable for a year, icons and preview images for a day (`next.config.ts`).
 - **Installable app**: `app/manifest.ts`; the worker in `lib/pwa/service-worker.js` is served by `app/sw.js/route.ts` with a stamp per build and only answers failed navigations with `/offline.html`. `components/PWARegister.tsx` registers it in production builds and asks before it activates a new version. Icons and link preview images are PNG files drawn by `node scripts/generate-brand-images.mjs`; run it after changing `app/icon.svg` or the landing title.
 - **Search engines**: `app/robots.ts`, `app/sitemap.ts` and `lib/site-metadata.ts`. Pages are `noindex` by default. Both languages share one URL (the language is a cookie), so there is no hreflang.
-  - If Redis is configured but unreachable, `/api/v1` rate limiting falls back to a process-local window, while idempotent writes are refused rather than risk a duplicate (`lib/api-v1/idempotency.ts:134`).
+  - If Redis is configured but unreachable, rate limiting falls back to a process-local window, while idempotent writes are refused rather than risk a duplicate (`lib/api-v1/idempotency.ts:134`).
 - **Observability**: Sentry client and server configs, PostHog in the browser plus server events through `lib/server-telemetry.ts`, and web-vitals RUM (`lib/rum.ts`). Structured, redacted logs with request ids: `lib/logger.ts`.
 
 ## 7. Deployment

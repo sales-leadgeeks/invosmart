@@ -1,62 +1,86 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 
-import dynamic from "next/dynamic";
-
+import { PageHeader } from "@/components/ui/Card";
+import { isTwoFactorAvailable } from "@/lib/auth/two-factor";
+import { db } from "@/lib/db";
+import { isEmailConfigured } from "@/lib/email/send";
+import { getI18n } from "@/lib/i18n/server";
 import { authOptions } from "@/server/auth";
 
-const ProfileActions = dynamic(() => import("./ProfileActions"), {
-  loading: () => <ProfileActionsFallback />,
-});
+import { EmailSettings } from "./EmailSettings";
+import { PasswordSettings } from "./PasswordSettings";
+import { ProfileSettings } from "./ProfileSettings";
+import { SessionSettings, type SignIn } from "./SessionSettings";
+import { TwoFactorSettings } from "./TwoFactorSettings";
 
-function ProfileActionsFallback() {
-  return (
-    <div className="flex flex-wrap gap-3">
-      <div className="h-10 w-28 animate-pulse rounded-2xl bg-overlay/10" aria-hidden />
-      <div className="h-10 w-40 animate-pulse rounded-2xl bg-overlay/10" aria-hidden />
-    </div>
-  );
+const RECENT_SIGN_INS = 5;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("account.title") };
 }
 
-export default async function ProfilePage() {
+const loadRecentSignIns = async (userId: string): Promise<SignIn[]> => {
+  const entries = await db.auditLog.findMany({
+    where: { userId, action: "AUTH_LOGIN_SUCCESS" },
+    orderBy: { createdAt: "desc" },
+    take: RECENT_SIGN_INS,
+    select: { id: true, createdAt: true, ipAddress: true, details: true },
+  });
+  return entries.map(({ id, createdAt, ipAddress, details }) => ({
+    id,
+    at: createdAt.toISOString(),
+    ipAddress,
+    provider: (details as { provider?: unknown } | null)?.provider === "google" ? "google" : "credentials",
+  }));
+};
+
+export default async function AccountPage() {
   const session = await getServerSession(authOptions);
-
-  if (!session) {
-    redirect("/auth/login");
-  }
-
-  const name = session.user?.name ?? "Tanpa nama";
-  const email = session.user?.email ?? "Email tidak tersedia";
+  if (!session?.user?.id) redirect("/auth/login");
+  const { t } = await getI18n();
+  const [account, signIns] = await Promise.all([
+    db.user.findUniqueOrThrow({
+      where: { id: session.user.id },
+      select: {
+        name: true,
+        email: true,
+        password: true,
+        emailVerifiedAt: true,
+        twoFactorEnabledAt: true,
+        _count: { select: { recoveryCodes: true } },
+      },
+    }),
+    loadRecentSignIns(session.user.id),
+  ]);
+  const hasPassword = account.password !== null;
 
   return (
-    <main className="relative mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-20 pt-12">
-      <section className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.42em] text-muted">Profil pengguna</p>
-        <h1 className="text-4xl font-semibold text-text">{name}</h1>
-        <p className="text-sm text-muted">{email}</p>
-      </section>
-
-      <section className="glass-surface space-y-6 rounded-[30px] border border-overlay/5 bg-overlay/[0.04] p-8 shadow-[0_28px_70px_rgba(8,10,16,0.55)]">
-        <div className="space-y-3">
-          <h2 className="text-xl font-semibold text-text">Detail akun</h2>
-          <p className="text-sm text-muted">
-            Informasi dasar akun Anda. Gunakan tombol di bawah untuk keluar secara aman atau kembali ke dashboard.
-          </p>
+    <>
+      <PageHeader title={t("account.title")} description={t("account.description")} />
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5">
+          <ProfileSettings name={account.name ?? ""} />
+          <EmailSettings
+            email={account.email}
+            verified={account.emailVerifiedAt !== null}
+            hasPassword={hasPassword}
+            emailConfigured={isEmailConfigured()}
+          />
+          {hasPassword ? (
+            <TwoFactorSettings
+              enabledAt={account.twoFactorEnabledAt?.toISOString() ?? null}
+              codesLeft={account._count.recoveryCodes}
+              available={isTwoFactorAvailable()}
+            />
+          ) : null}
         </div>
-
-        <dl className="grid gap-4 text-sm text-muted md:grid-cols-2">
-          <div className="rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-4">
-            <dt className="text-[0.65rem] uppercase tracking-[0.32em] text-muted">Nama</dt>
-            <dd className="mt-2 text-base font-semibold text-text">{name}</dd>
-          </div>
-          <div className="rounded-2xl border border-overlay/10 bg-overlay/[0.04] p-4">
-            <dt className="text-[0.65rem] uppercase tracking-[0.32em] text-muted">Email</dt>
-            <dd className="mt-2 text-base font-semibold text-text">{email}</dd>
-          </div>
-        </dl>
-
-        <ProfileActions />
-      </section>
-    </main>
+        <div className="flex min-w-0 flex-col gap-5">
+          <PasswordSettings hasPassword={hasPassword} email={account.email} />
+          <SessionSettings signIns={signIns} />
+        </div>
+      </div>
+    </>
   );
 }

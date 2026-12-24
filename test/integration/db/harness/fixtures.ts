@@ -19,7 +19,7 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export type TestUser = { id: string; email: string; name: string | null };
 
 export async function createUser(email = `int+${uid()}@invosmart.test`): Promise<TestUser> {
-  return db.user.create({ data: { email, name: `Int ${email.split("@")[0]}` }, select: { id: true, email: true, name: true } });
+  return db.user.create({ data: { email, name: `Int ${email.split("@")[0]}`, emailVerifiedAt: new Date() }, select: { id: true, email: true, name: true } });
 }
 
 export async function createWorkspace(owner: TestUser, role: WorkspaceRole = "OWNER") {

@@ -1,5 +1,6 @@
 import { appUrl } from "@/lib/app-url";
 import { AuditAction, AuditEntity, logAuditEvent } from "@/lib/audit/auditLogger";
+import { assertMayEmailClients } from "@/lib/auth/confirmed-email";
 import type { Db } from "@/lib/db";
 import { buildInvoiceEmail, invoiceEmailContent } from "@/lib/email/invoice-email";
 import { isEmailConfigured, sendEmail } from "@/lib/email/send";
@@ -53,6 +54,7 @@ export const sendInvoice = async (db: Db, actor: InvoiceActor, id: string, to?: 
   const recipient = to?.trim().toLowerCase() || invoice.client_rel?.email || "";
   if (!isEmailAddress(recipient)) throw new DomainError("INVALID_RECIPIENT", "A valid recipient email is required", 400, "to");
   if (!isEmailConfigured()) throw new DomainError("EMAIL_NOT_CONFIGURED", "Email is not configured", 503);
+  await assertMayEmailClients(db, actor.userId);
 
   const state = getInvoiceEmailRetryState(invoice.emailLog, recipient);
   if (state.exhausted) throw new DomainError("EMAIL_FAILED_PERMANENTLY", "The provider keeps refusing this recipient", 409);

@@ -33,13 +33,14 @@ Production must set every variable marked required in `.env.example`, plus:
 - `CRON_SECRET`
 - `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` (plus `WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING` during a rotation, and `WORKSPACE_NOTIFICATION_ENCRYPTION_V2_WRITE=true` once v2 writes are enabled; see [Rotating the notification key](#rotating-the-notification-key))
 - the Stripe, Midtrans and Resend keys and webhook secrets
-- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, so `/api/v1` rate limits and idempotency hold across instances
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, so rate limits and `/api/v1` idempotency hold across instances
 
 `INVOSMART_E2E_PROVIDER_BASE_URL` must never be set outside the e2e suite.
 
 ### Rotating the notification key
 
-`WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` encrypts workspace Slack webhook URLs.
+`WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` encrypts workspace Slack webhook URLs
+and two-factor secrets.
 The formats, the one-time enablement of v2 writes and the rotation runbook are
 in [SECURITY.md](../SECURITY.md#notification-key-rotation). The deploy-side
 steps:

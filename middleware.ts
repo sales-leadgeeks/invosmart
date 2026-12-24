@@ -1,6 +1,7 @@
 import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/request-id";
+import { buildContentSecurityPolicy, createNonce } from "@/lib/security/csp";
 import {
   CSRF_HEADER_NAME,
   CSRF_PROTECTED_METHODS,
@@ -18,13 +19,18 @@ type ResponseCookies = {
 
 const PUBLIC_API_DESCRIPTION = "/api/openapi.json";
 
-/** Lets the request through with an id that the app logs and the caller sees. */
+/**
+ * Lets the request through with an id that the app logs and the caller sees. A
+ * page also gets a Content-Security-Policy with a fresh nonce: Next reads it
+ * from the request header and puts it on its scripts.
+ */
 const passThrough = (req: NextRequest): NextResponse => {
   const headers = new Headers(req.headers);
-  const requestId = resolveRequestId(headers.get(REQUEST_ID_HEADER));
-  headers.set(REQUEST_ID_HEADER, requestId);
+  const added = new Headers({ [REQUEST_ID_HEADER]: resolveRequestId(headers.get(REQUEST_ID_HEADER)) });
+  if (!req.nextUrl.pathname.startsWith("/api/")) added.set("Content-Security-Policy", buildContentSecurityPolicy(createNonce()));
+  added.forEach((value, name) => headers.set(name, value));
   const response = NextResponse.next({ request: { headers } });
-  response.headers.set(REQUEST_ID_HEADER, requestId);
+  added.forEach((value, name) => response.headers.set(name, value));
   return response;
 };
 
@@ -105,7 +111,7 @@ const guardAppAndApi = withAuth(
       authorized: ({ req, token }) => {
         const pathname = req?.nextUrl?.pathname;
         if (pathname && pathname.startsWith("/app")) {
-          return !!token;
+          return !!token?.sub;
         }
         return true;
       },
@@ -113,7 +119,8 @@ const guardAppAndApi = withAuth(
   }
 );
 
-const NEEDS_SESSION_OR_CSRF = /^\/(app|api)(\/|$)/;
+/** The account forms under /auth send the CSRF token too. */
+const NEEDS_SESSION_OR_CSRF = /^\/(app|api|auth)(\/|$)/;
 
 export default async function middleware(req: NextRequest, event: NextFetchEvent) {
   if (!NEEDS_SESSION_OR_CSRF.test(req.nextUrl.pathname)) return passThrough(req);
