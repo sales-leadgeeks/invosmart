@@ -72,7 +72,7 @@ const resetAll = () => {
 
   tx.user.create.mockResolvedValue({ id: "user-new", name: "Ari", email: "ari@example.com" });
   tx.membership.findFirst.mockResolvedValue(null);
-  tx.organization.create.mockResolvedValue({ id: "org-new", name: "Ari's Workspace" });
+  tx.organization.create.mockResolvedValue({ id: "org-new", name: "Ari" });
   tx.membership.create.mockResolvedValue({
     id: "membership-new",
     organizationId: "org-new",
@@ -89,7 +89,7 @@ const expectWorkspaceProvisionedInTransaction = () => {
   });
   expect(tx.organization.create).toHaveBeenCalledWith({
     data: {
-      name: "Ari's Workspace",
+      name: "Ari",
       defaultCurrency: "IDR",
       documentLocale: "id",
       taxRates: { create: [{ name: "PPN", rateBps: 1_100, isDefault: true }] },
@@ -141,7 +141,7 @@ describe("registration provisions a personal workspace", () => {
       organizationId: "org-new",
       userId: "user-new",
       role: "OWNER",
-      organization: { id: "org-new", name: "Ari's Workspace" },
+      organization: { id: "org-new", name: "Ari" },
     };
     const activeOrganizationId = tx.user.update.mock.calls[0][0].data.activeOrganizationId;
     const afterSignup = {
@@ -303,7 +303,7 @@ describe("provisioning is idempotent and enforce still fails closed for existing
     });
     lockedTx.organization.create.mockImplementation(async () => {
       order.push("create");
-      return { id: "org-new", name: "Ari's Workspace" };
+      return { id: "org-new", name: "Ari" };
     });
     const client = {
       ...mocks.delegates(),

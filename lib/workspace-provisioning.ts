@@ -149,7 +149,8 @@ export const provisionPersonalWorkspace = async (
 
   const organization = await client.organization.create({
     data: {
-      name: `${name}'s Workspace`,
+      // Printed on documents as the sender, so only the name, in no language.
+      name,
       ...newWorkspaceSettings("IDR"),
     },
   });
