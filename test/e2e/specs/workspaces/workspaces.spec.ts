@@ -12,10 +12,8 @@
 //   workspace). Under compat GET /api/workspaces would also provision lazily
 //   for a membership-less user, so the enforce run is the strict check.
 // - POST /api/workspaces makes the caller OWNER and switches to the new
-//   workspace. There is no create/rename/delete UI and no
-//   app/api/workspaces/[id]/route.ts, so rename/delete are waived (Step 24
-//   coverage-waivers.json). /app/workspaces switches with "Switch workspace"
-//   (POST /api/workspaces/switch, then a reload).
+//   workspace. "Open" on /app/workspaces switches (POST /api/workspaces/switch)
+//   and leads to the dashboard.
 // - New invoices are scoped to the active workspace (workspaceData(context)).
 // - A user with no membership of a workspace who asks for it explicitly
 //   (x-organization-id) is denied with 403 "Workspace access denied"
@@ -56,9 +54,9 @@ test(
     const page = await (await _newBrowserContext(await request.storageState())).newPage();
     const workspaces = new WorkspacePage(page);
     await workspaces.gotoList();
-    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
     await expect(workspaces.activeBadge(memberships[0].organization.name)).toBeVisible();
-    await expect(workspaces.card(memberships[0].organization.name)).toContainText("Role: OWNER");
+    await expect(workspaces.card(memberships[0].organization.name)).toContainText("Your role: Owner");
   },
 );
 
@@ -68,8 +66,16 @@ test(
   async ({ isolatedUser }) => {
     const { page, factory, api } = isolatedUser;
     const personal = isolatedUser.user.workspace;
-    const second = await factory.createWorkspace({ name: `E2E WS-02 second ${tag()}` });
+    const workspaces = new WorkspacePage(page);
+    await workspaces.gotoList();
+    await page.getByRole("button", { name: "New workspace" }).click();
+    const dialog = page.getByRole("dialog", { name: "New workspace" });
+    await dialog.getByLabel("Workspace name").fill(`E2E WS-02 second ${tag()}`);
+    const created = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/workspaces" && r.request().method() === "POST");
+    await dialog.getByRole("button", { name: "New workspace" }).click();
+    const { data: second } = await (await created).json();
     expect(second.role).toBe("OWNER");
+    await expect(page).toHaveURL(/\/app\/dashboard$/);
 
     // Creating a workspace makes it active.
     const after = await factory.listWorkspaces();
@@ -80,10 +86,9 @@ test(
     expect(inSecond.organizationId).toBe(second.organizationId);
 
     // Switch back to the personal workspace through the UI.
-    const workspaces = new WorkspacePage(page);
     await workspaces.gotoList();
     await expect(workspaces.activeBadge(second.organization.name)).toBeVisible();
-    await expect(workspaces.card(second.organization.name).getByRole("button", { name: "Switch workspace" })).toHaveCount(0);
+    await expect(workspaces.card(second.organization.name).getByRole("button", { name: /^Open / })).toHaveCount(0);
     const switched = await workspaces.switchTo(personal.organization.name);
     expect(switched.status()).toBe(200);
     await expect(workspaces.activeBadge(second.organization.name)).toHaveCount(0);
@@ -100,11 +105,11 @@ test(
     await workspaces.switchTo(second.organization.name);
     const secondList = (await (await api.get("/api/invoices")).json()) as InvoiceList;
     expect(secondList.data.map((i) => i.id)).toEqual([inSecond.id]);
-    await workspaces.card(second.organization.name).getByRole("link", { name: "Manage workspace" }).click();
+    await workspaces.card(second.organization.name).getByRole("link", { name: "Members of" }).click();
     await expect(page).toHaveURL(new RegExp(`/app/workspaces/${second.organizationId}$`));
     await expect(page.getByRole("heading", { level: 1, name: second.organization.name })).toBeVisible();
-    await expect(page.getByText("Your role: OWNER")).toBeVisible();
-    await expect(workspaces.member(isolatedUser.user.email)).toContainText("OWNER");
+    await expect(page.getByText("Your role: Owner")).toBeVisible();
+    await expect(workspaces.member(isolatedUser.user.email)).toContainText("Owner");
   },
 );
 

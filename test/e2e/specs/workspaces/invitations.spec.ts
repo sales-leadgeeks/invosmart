@@ -7,15 +7,13 @@
 // - POST /api/workspaces/[id]/invitations (manage_members; an ADMIN may not
 //   invite an ADMIN -> 403) returns the redacted record plus the raw `token`
 //   once; GET lists id/email/role/expiresAt/acceptedAt/revokedAt/createdAt only.
-//   The panel on /app/workspaces/[id] shows the one-time accept link until the
-//   page is reloaded.
-// - /app/workspace-invitations/accept?token=... POSTs
-//   /api/workspace-invitations/<token>/accept on load: success -> h1 "Welcome to
-//   the team"; failure -> h1 "Invitation status" and the route's error text.
+//   /app/workspaces/[id] shows the accept link once, in a dialog.
+// - /app/workspace-invitations/accept?token=... names the workspace and the
+//   role; "Join workspace" POSTs /api/workspace-invitations/<token>/accept,
+//   makes the workspace active and opens its dashboard. A link that cannot be
+//   used says why (invitationProblem in lib/team/invitations.ts).
 // - Accept: unknown token -> 404; signed-in email differs from the invitation
-//   -> 403; already claimed -> 409 (the claim is a compare-and-set on
-//   acceptedAt; verifyInvitationToken reads usedAt/consumedAt, not acceptedAt,
-//   so the CAS is what rejects the reuse).
+//   -> 403; already claimed -> 409; revoked or expired -> 410.
 // - PATCH /api/workspaces/[id]/members/[membershipId] accepts ADMIN|MEMBER|VIEWER
 //   only; any OWNER target -> 403 ("owner-only management"), and an ADMIN
 //   granting ADMIN -> 403. DELETE of an OWNER -> 409. There is no way to add a
@@ -28,7 +26,7 @@ const covers = (...routes: string[]) => routes.map((description) => ({ type: "co
 type Member = { id: string; role: string; user: { email: string } };
 
 test(
-  "WS-03 an owner invites a MEMBER in the UI; the invitee accepts at the link, sees \"Welcome to the team\" and is listed",
+  "WS-03 an owner invites a MEMBER in the UI; the invitee joins at the link and is listed",
   {
     annotation: covers(
       "/app/workspaces/[id]",
@@ -45,7 +43,6 @@ test(
 
     const workspace = new WorkspacePage(page);
     await workspace.gotoDetail(org.organizationId, org.organization.name);
-    await expect(page.getByText("Member management enabled")).toBeVisible();
     const created = await workspace.invite(invitee.user.email, "MEMBER");
     expect(created.status()).toBe(201);
     const { token } = (await created.json()) as { token: string };
@@ -56,7 +53,8 @@ test(
     const link = (await workspace.inviteLink.textContent())!.trim();
     expect(new URL(link).pathname).toBe("/app/workspace-invitations/accept");
     expect(new URL(link).searchParams.get("token")).toBe(token);
-    await expect(workspace.invitation(invitee.user.email)).toContainText("MEMBER · Pending");
+    await page.getByRole("dialog", { name: "Send this link" }).getByRole("button", { name: "Close" }).last().click();
+    await expect(workspace.invitation(invitee.user.email)).toContainText(/Member.*Valid until/);
 
     // Not after a reload, and never through the list API.
     await page.reload();
@@ -71,22 +69,24 @@ test(
 
     // The invitee, signed in in their own browser context, opens the link.
     const inviteePage = await (await _newBrowserContext(await invitee.api.request.storageState())).newPage();
-    const accepted = inviteePage.waitForResponse((r) => r.url().includes("/api/workspace-invitations/") && r.request().method() === "POST");
     await inviteePage.goto(new URL(link).pathname + new URL(link).search);
+    await expect(inviteePage.getByRole("heading", { level: 1, name: `Join ${org.organization.name}` })).toBeVisible();
+    const accepted = inviteePage.waitForResponse((r) => r.url().includes("/api/workspace-invitations/") && r.request().method() === "POST");
+    await inviteePage.getByRole("button", { name: "Join workspace" }).click();
     expect((await accepted).status()).toBe(200);
-    await expect(inviteePage.getByRole("heading", { level: 1, name: "Welcome to the team" })).toBeVisible();
-    await expect(inviteePage.getByText("You are now a member of the workspace.")).toBeVisible();
+    await expect(inviteePage).toHaveURL(/\/app\/dashboard$/);
+    await expect(inviteePage.getByRole("button", { name: "Switch workspace" })).toContainText(org.organization.name);
 
-    // The invitee now has the workspace (accepting does not switch to it).
+    // The invitee has the workspace, and it is the active one.
     const inviteeMemberships = await invitee.factory.listWorkspaces();
-    expect(inviteeMemberships.find((m) => m.organizationId === org.organizationId)).toMatchObject({ role: "MEMBER", active: false });
+    expect(inviteeMemberships.find((m) => m.organizationId === org.organizationId)).toMatchObject({ role: "MEMBER", active: true });
 
     // The owner sees the new member and the accepted invitation.
     const members = (await (await api.get(`/api/workspaces/${org.organizationId}/members`)).json()) as { data: Member[] };
     expect(members.data.find((m) => m.user.email === invitee.user.email)?.role).toBe("MEMBER");
     await page.reload();
-    await expect(workspace.member(invitee.user.email)).toContainText("MEMBER");
-    await expect(workspace.invitation(invitee.user.email)).toContainText("MEMBER · Accepted");
+    await expect(workspace.member(invitee.user.email).getByRole("combobox")).toHaveValue("MEMBER");
+    await expect(workspace.invitation(invitee.user.email)).toHaveCount(0);
   },
 );
 
@@ -115,12 +115,42 @@ test(
     // The accept page shows the failure instead of the welcome.
     const page = await (await _newBrowserContext(await invitee.api.request.storageState())).newPage();
     await page.goto(`/app/workspace-invitations/accept?token=${encodeURIComponent(token)}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Invitation status" })).toBeVisible();
-    await expect(page.getByText(/already been claimed/i)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Welcome to the team" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "This invitation cannot be used" })).toBeVisible();
+    await expect(page.getByText("This invitation was already accepted.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Join workspace" })).toHaveCount(0);
 
     // An unknown token.
     expect((await invitee.api.post(`/api/workspace-invitations/${"0".repeat(43)}/accept`)).status()).toBe(404);
+  },
+);
+
+test(
+  "WS-16 an owner changes the role of a member and removes them on the members page",
+  { annotation: covers("/app/workspaces/[id]", "/api/workspaces/[id]/members/[membershipId]") },
+  async ({ isolatedUser, newApiUser }) => {
+    const { page, factory } = isolatedUser;
+    const org = isolatedUser.user.workspace;
+    const member = await newApiUser("ws16-member");
+    const { token } = await factory.inviteMember(org.organizationId, { email: member.user.email, role: "MEMBER" });
+    await member.factory.acceptInvitation(token);
+
+    const workspace = new WorkspacePage(page);
+    await workspace.gotoDetail(org.organizationId, org.organization.name);
+    const row = workspace.member(member.user.email);
+    await row.getByRole("combobox").selectOption("VIEWER");
+    await expect(page.getByText(`The role of ${member.user.name} was changed`)).toBeVisible();
+    const roleOf = async () => (await member.factory.listWorkspaces()).find((m) => m.organizationId === org.organizationId)?.role;
+    expect(await roleOf()).toBe("VIEWER");
+
+    await row.getByRole("button", { name: `Remove ${member.user.name}` }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Remove this member?" });
+    await expect(dialog).toContainText("API keys they created stop working");
+    await dialog.getByRole("button", { name: "Remove" }).click();
+    await expect(row).toHaveCount(0);
+    expect(await roleOf()).toBeUndefined();
+
+    // The owner has no controls for themselves.
+    await expect(workspace.member(isolatedUser.user.email).getByRole("button")).toHaveCount(0);
   },
 );
 
