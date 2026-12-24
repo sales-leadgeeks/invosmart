@@ -16,6 +16,10 @@ describe("redactText", () => {
     expect(redactText(input)).toBe(output);
   });
 
+  it("shortens a message that quotes a whole file", () => {
+    expect(redactText("a".repeat(100_000))).toHaveLength(2_001);
+  });
+
   it.each(["Invoice INV-2026-0001 was sent", "status 503 after 2000 ms", "/api/invoices/cmabc123/payments"])("keeps %s", (text) => {
     expect(redactText(text)).toBe(text);
   });
@@ -60,6 +64,6 @@ describe("serializeError", () => {
 
   it("accepts anything that was thrown", () => {
     expect(serializeError("no answer from ari@example.com")).toEqual({ name: "string", message: "no answer from [email]" });
-    expect(serializeError({ reason: "x" })).toEqual({ name: "object", message: '{"reason":"x"}' });
+    expect(serializeError({ reason: "x" })).toEqual({ name: "object", message: { reason: "x" } });
   });
 });
