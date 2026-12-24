@@ -27,13 +27,14 @@ model User {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  invoices         Invoice[]
-  auditLogs        AuditLog[]
-  clients          Client[]
-  invoiceTemplates InvoiceTemplate[]
-  memberships      Membership[]
-  sentInvitations  WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
-  createdApiKeys   ApiKey[]              @relation("ApiKeyCreator")
+  invoices          Invoice[]
+  recurringInvoices RecurringInvoice[]
+  auditLogs         AuditLog[]
+  clients           Client[]
+  invoiceTemplates  InvoiceTemplate[]
+  memberships       Membership[]
+  sentInvitations   WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
+  createdApiKeys    ApiKey[]              @relation("ApiKeyCreator")
 }
 
 enum WorkspaceRole {
@@ -67,6 +68,7 @@ model Organization {
   taxRates              TaxRate[]
   memberships           Membership[]
   invoices              Invoice[]
+  recurringInvoices     RecurringInvoice[]
   clients               Client[]
   invoiceTemplates      InvoiceTemplate[]
   invitations           WorkspaceInvitation[]
@@ -292,6 +294,13 @@ model Invoice {
   clientId       String?
   client_rel     Client?       @relation(fields: [clientId], references: [id])
 
+  /// The schedule and the occurrence date it was made for.
+  recurringId String?
+  recurring   RecurringInvoice? @relation(fields: [recurringId], references: [id], onDelete: SetNull)
+  recurringOn String?
+  /// Waiting to be emailed by the cron job; cleared once sent or given up.
+  sendPending Boolean           @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -309,6 +318,7 @@ model Invoice {
   legacyTotal    Int  @default(0) @map("total") @ignore
 
   @@unique([organizationId, number], map: "invoice_organization_number")
+  @@unique([recurringId, recurringOn], map: "invoice_recurring_occurrence")
   @@index([organizationId, createdAt])
   @@index([clientId])
   @@index([organizationId, status, createdAt])
@@ -323,6 +333,57 @@ enum InvoiceStatus {
   UNPAID
   OVERDUE
   VOID
+}
+
+enum RecurringStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+/// A schedule that creates invoices (lib/recurring). Dates are calendar dates
+/// ("YYYY-MM-DD") in the workspace's time zone.
+model RecurringInvoice {
+  id             String  @id @default(cuid())
+  organizationId String
+  userId         String
+  clientId       String?
+  client         String
+  items          Json
+  subtotal       BigInt  @map("subtotalMinor")
+  tax            BigInt  @map("taxMinor")
+  total          BigInt  @map("totalMinor")
+  taxInclusive   Boolean @default(false)
+  taxes          Json    @default("[]")
+  discountType   String?
+  discountValue  BigInt?
+  discount       BigInt  @default(0) @map("discountMinor")
+  currency       String
+  notes          String?
+
+  /// WEEK, MONTH or YEAR, every `interval` of them, counted from `startOn`.
+  unit      String
+  interval  Int
+  startOn   String
+  endOn     String?
+  dueInDays Int?
+  autoSend  Boolean         @default(false)
+  status    RecurringStatus @default(ACTIVE)
+  /// Occurrences already created or skipped; the next one is number `position`.
+  position  Int             @default(0)
+  nextOn    String?
+  lastError String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+  client_rel   Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  invoices     Invoice[]
+
+  @@index([status, nextOn])
+  @@index([organizationId, createdAt])
 }
 
 /// Reduces what is owed on an issued invoice without changing the invoice.
@@ -810,10 +871,11 @@ model Client {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization     Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  invoices         Invoice[]
-  invoiceTemplates InvoiceTemplate[]
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization      Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  invoices          Invoice[]
+  recurringInvoices RecurringInvoice[]
+  invoiceTemplates  InvoiceTemplate[]
 
   @@unique([organizationId, email], map: "client_organization_email")
   @@index([userId])

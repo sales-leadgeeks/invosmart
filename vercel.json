@@ -18,6 +18,10 @@
       "schedule": "*/5 * * * *"
     },
     {
+      "path": "/api/cron/recurring-invoices",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/autonomy",
       "schedule": "*/5 * * * *"
     },

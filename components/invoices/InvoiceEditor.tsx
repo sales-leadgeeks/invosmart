@@ -1,135 +1,90 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type ComponentProps } from "react";
 
-import { DocumentEditor } from "@/components/documents/DocumentEditor";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { DocumentForm } from "@/components/documents/DocumentForm";
+import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Field";
 import { useToast } from "@/context/ToastContext";
-import { useHydrated } from "@/hooks/useHydrated";
-import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
-import { apiRequest, describeError } from "@/lib/api/client";
+import { apiRequest } from "@/lib/api/client";
 import { endOfDay, toInstant } from "@/lib/dates";
-import { createDraft, parseDraft, taxOptions, type DocumentDraft, type DraftErrors } from "@/lib/documents/draft";
 import { useTranslation } from "@/lib/i18n";
-import type { Discount, LineInput, TaxRef } from "@/lib/invoices/calculate";
 import { trackEvent } from "@/lib/telemetry";
 
-export type InvoiceEditorInitial = {
-  client?: string | null;
-  clientId?: string | null;
-  currency: string;
-  items?: LineInput[];
-  taxes: TaxRef[];
-  taxInclusive: boolean;
-  discount?: Discount | null;
-  notes?: string | null;
+export type InvoiceEditorInitial = ComponentProps<typeof DocumentForm>["initial"] & {
   /** Calendar dates in the workspace's time zone. */
   issuedOn: string;
   dueOn: string;
 };
 
-type InvoiceEditorProps = {
+type InvoiceEditorProps = Pick<ComponentProps<typeof DocumentForm>, "workspaceTaxes"> & {
   initial: InvoiceEditorInitial;
-  /** Active taxes of the workspace. */
-  workspaceTaxes: TaxRef[];
   /** Set when editing. An issued invoice asks for the reason of the revision. */
   existing?: { id: string; status: string };
 };
-
-const noErrors: DraftErrors = { lines: {} };
 
 export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEditorProps) {
   const { t, format } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
-  const hydrated = useHydrated();
-  const [draft, setDraft] = useState<DocumentDraft>(() => createDraft(initial));
   const [dates, setDates] = useState({ issuedOn: initial.issuedOn, dueOn: initial.dueOn });
   const [reason, setReason] = useState("");
-  const [errors, setErrors] = useState<DraftErrors>(noErrors);
-  const [dateError, setDateError] = useState<string | null>(null);
-  const [reasonError, setReasonError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState<"DRAFT" | "SENT" | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const unsavedDialog = useUnsavedChanges(dirty && saving === null);
-
-  const taxes = useMemo(() => taxOptions(workspaceTaxes, initial.items ?? [], initial.taxes), [workspaceTaxes, initial]);
+  const [errors, setErrors] = useState<{ dueOn?: string; reason?: string }>({});
   const issued = existing !== undefined && existing.status !== "DRAFT";
 
-  const save = async (status: "DRAFT" | "SENT") => {
-    const parsed = parseDraft(draft, taxes);
-    const wrongDates = dates.dueOn && dates.dueOn < dates.issuedOn ? t("invoices.form.dueBeforeIssue") : null;
-    const missingReason = issued && !reason.trim() ? t("invoices.form.reasonRequired") : null;
-    setErrors(parsed.ok ? noErrors : parsed.errors);
-    setDateError(wrongDates);
-    setReasonError(missingReason);
-    if (!parsed.ok || wrongDates || missingReason) {
-      setFormError(t(!parsed.ok && parsed.errors.form ? parsed.errors.form : "documents.errors.checkForm"));
-      return;
-    }
-
-    setFormError(null);
-    setSaving(status);
-    const body = {
-      ...parsed.payload,
-      issuedAt: toInstant(dates.issuedOn, format.timeZone).toISOString(),
-      dueAt: dates.dueOn ? endOfDay(dates.dueOn, format.timeZone).toISOString() : null,
+  const validate = () => {
+    const found = {
+      ...(dates.dueOn && dates.dueOn < dates.issuedOn ? { dueOn: t("invoices.form.dueBeforeIssue") } : {}),
+      ...(issued && !reason.trim() ? { reason: t("invoices.form.reasonRequired") } : {}),
     };
-    try {
-      const invoice = existing
-        ? await apiRequest<{ id: string }>(`/api/invoices/${existing.id}`, {
-            method: "PUT",
-            body: { ...body, id: existing.id, ...(issued ? { revisionReason: reason.trim() } : { status }) },
-          })
-        : await apiRequest<{ id: string }>("/api/invoices", { method: "POST", body: { ...body, status } });
-      trackEvent(existing ? "invoice_edited" : "invoice_created", { status, itemCount: body.items.length });
-      setDirty(false);
-      notify({ title: t(existing ? "invoices.form.updated" : "invoices.form.created"), variant: "success" });
-      router.push(`/app/invoices/${invoice.id}`);
-      router.refresh();
-    } catch (failure) {
-      setFormError(describeError(failure, t));
-      setSaving(null);
-    }
-  };
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-    void save(action === "SENT" ? "SENT" : "DRAFT");
+    setErrors(found);
+    return Object.keys(found).length === 0;
   };
 
   return (
-    <form onSubmit={submit} noValidate>
-      <fieldset disabled={!hydrated || saving !== null} className="flex min-w-0 flex-col gap-5">
-        {issued ? (
+    <DocumentForm
+      initial={initial}
+      workspaceTaxes={workspaceTaxes}
+      cancelHref={existing ? `/app/invoices/${existing.id}` : "/app/invoices"}
+      validate={validate}
+      onSave={async (payload, status) => {
+        const body = {
+          ...payload,
+          issuedAt: toInstant(dates.issuedOn, format.timeZone).toISOString(),
+          dueAt: dates.dueOn ? endOfDay(dates.dueOn, format.timeZone).toISOString() : null,
+        };
+        const invoice = existing
+          ? await apiRequest<{ id: string }>(`/api/invoices/${existing.id}`, {
+              method: "PUT",
+              body: { ...body, id: existing.id, ...(issued ? { revisionReason: reason.trim() } : { status }) },
+            })
+          : await apiRequest<{ id: string }>("/api/invoices", { method: "POST", body: { ...body, status } });
+        trackEvent(existing ? "invoice_edited" : "invoice_created", { status, itemCount: body.items.length });
+        notify({ title: t(existing ? "invoices.form.updated" : "invoices.form.created"), variant: "success" });
+        router.push(`/app/invoices/${invoice.id}`);
+        router.refresh();
+      }}
+      before={(touch) =>
+        issued ? (
           <Notice tone="warning" title={t("invoices.form.revisionTitle")}>
             <p className="mb-3">{t("invoices.form.revisionDescription")}</p>
             <TextField
               label={t("invoices.form.reason")}
               maxLength={300}
               value={reason}
-              error={reasonError}
+              error={errors.reason}
               onChange={(event) => {
                 setReason(event.target.value);
-                setDirty(true);
+                touch();
               }}
             />
           </Notice>
-        ) : null}
-        <DocumentEditor
-          draft={draft}
-          errors={errors}
-          taxes={taxes}
-          onChange={(next) => {
-            setDraft(next);
-            setDirty(true);
-          }}
-        >
+        ) : null
+      }
+      fields={(touch) => (
+        <>
           <TextField
             label={t("invoices.form.issueDate")}
             type="date"
@@ -138,7 +93,7 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
             onChange={(event) => {
               if (!event.target.value) return;
               setDates({ ...dates, issuedOn: event.target.value });
-              setDirty(true);
+              touch();
             }}
           />
           <TextField
@@ -147,36 +102,30 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
             optionalLabel={t("common.optional")}
             min={dates.issuedOn}
             value={dates.dueOn}
-            error={dateError}
+            error={errors.dueOn}
             onChange={(event) => {
               setDates({ ...dates, dueOn: event.target.value });
-              setDirty(true);
+              touch();
             }}
           />
-        </DocumentEditor>
-
-        {formError ? <Notice tone="danger">{formError}</Notice> : null}
-        <div className="flex flex-wrap justify-end gap-2">
-          <ButtonLink href={existing ? `/app/invoices/${existing.id}` : "/app/dashboard"} variant="ghost">
-            {t("common.cancel")}
-          </ButtonLink>
-          {issued ? (
-            <Button type="submit" value="DRAFT" loading={saving !== null}>
-              {t("invoices.form.saveRevision")}
+        </>
+      )}
+      actions={(busy) =>
+        issued ? (
+          <Button type="submit" value="REVISE" loading={busy !== null}>
+            {t("invoices.form.saveRevision")}
+          </Button>
+        ) : (
+          <>
+            <Button type="submit" value="DRAFT" variant="secondary" loading={busy === "DRAFT"}>
+              {t("invoices.form.saveDraft")}
             </Button>
-          ) : (
-            <>
-              <Button type="submit" value="DRAFT" variant="secondary" loading={saving === "DRAFT"}>
-                {t("invoices.form.saveDraft")}
-              </Button>
-              <Button type="submit" value="SENT" loading={saving === "SENT"}>
-                {t("invoices.form.issue")}
-              </Button>
-            </>
-          )}
-        </div>
-      </fieldset>
-      {unsavedDialog}
-    </form>
+            <Button type="submit" value="SENT" loading={busy === "SENT"}>
+              {t("invoices.form.issue")}
+            </Button>
+          </>
+        )
+      }
+    />
   );
 }

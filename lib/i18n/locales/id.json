@@ -95,7 +95,8 @@
     "quickNavigation": "Navigasi cepat",
     "menu": "Menu",
     "skipToContent": "Langsung ke konten",
-    "invoices": "Invoice"
+    "invoices": "Invoice",
+    "recurring": "Berulang"
   },
   "settings": {
     "language": {
@@ -345,7 +346,18 @@
     "INVALID_POSITION": "Posisi stempel ini tidak diizinkan.",
     "PAYMENT_REFUNDED": "Pembayaran yang sudah dikembalikan tidak bisa dibuatkan kuitansi.",
     "RECEIPT_NOT_FOUND": "Kuitansi ini sudah tidak ada.",
-    "INVALID_STATUS_FILTER": "Status ini tidak ada."
+    "INVALID_STATUS_FILTER": "Status ini tidak ada.",
+    "EMAIL_NOT_CONFIGURED": "Email belum diatur di server ini. Bagikan tautan atau PDF-nya.",
+    "EMAIL_UNAVAILABLE": "Email belum bisa dikirim. Coba lagi beberapa menit lagi.",
+    "EMAIL_REJECTED": "Penyedia email menolak pesan ini. Periksa alamatnya.",
+    "EMAIL_FAILED_PERMANENTLY": "Alamat ini terus menolak email. Gunakan alamat lain.",
+    "INVALID_RECIPIENT": "Isi alamat email yang benar.",
+    "INVOICE_VOID": "Invoice yang dibatalkan tidak bisa dikirim.",
+    "START_IN_PAST": "Tanggal pertama harus hari ini atau setelahnya.",
+    "AUTO_SEND_NEEDS_EMAIL": "Pengiriman otomatis perlu klien tersimpan dengan alamat email.",
+    "RECURRING_ENDED": "Jadwal ini sudah selesai. Ubah tanggalnya untuk memulai lagi.",
+    "RECURRING_INVOICE_NOT_FOUND": "Jadwal ini sudah tidak ada.",
+    "WORKSPACE_REQUIRED": "Ini memerlukan workspace."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -560,5 +572,57 @@
       "nameRequired": "Isi nama",
       "emailInvalid": "Isi alamat email yang benar"
     }
+  },
+  "recurring": {
+    "title": "Invoice berulang",
+    "description": "Invoice yang dibuat sesuai jadwal.",
+    "new": "Jadwal baru",
+    "newDescription": "Setiap invoice mendapat nomor dan tanggalnya sendiri. Jadwal bisa dijeda atau diubah kapan saja.",
+    "edit": "Ubah jadwal",
+    "editDescription": "Perubahan berlaku untuk invoice yang belum dibuat.",
+    "empty": "Belum ada jadwal",
+    "emptyDescription": "Atur retainer atau langganan sekali, lalu invoice baru dibuat setiap waktunya.",
+    "search": "Cari klien",
+    "schedule": "Jadwal",
+    "frequency": "Berulang",
+    "frequencies": {
+      "weekly": "Setiap minggu",
+      "biweekly": "Setiap 2 minggu",
+      "monthly": "Setiap bulan",
+      "quarterly": "Setiap 3 bulan",
+      "semiannually": "Setiap 6 bulan",
+      "yearly": "Setiap tahun"
+    },
+    "startOn": "Invoice pertama",
+    "endOn": "Tanggal terakhir",
+    "dueInDays": "Hari sampai jatuh tempo",
+    "autoSend": "Kirim setiap invoice lewat email",
+    "autoSendHint": "Perlu klien tersimpan dengan alamat email. Jika tidak, invoice dibuat sebagai draf.",
+    "next": "Invoice berikutnya",
+    "nextOn": "Berikutnya",
+    "noNext": "Tidak ada invoice lagi yang direncanakan.",
+    "save": "Simpan jadwal",
+    "saved": "Jadwal disimpan",
+    "startRequired": "Pilih tanggal",
+    "endBeforeStart": "Tanggal ini sebelum invoice pertama",
+    "dueInvalid": "Isi jumlah hari",
+    "statuses": {
+      "ACTIVE": "Aktif",
+      "PAUSED": "Dijeda",
+      "ENDED": "Selesai"
+    },
+    "failed": "Perlu diperiksa",
+    "failedTitle": "Invoice terakhir bermasalah",
+    "failedDescription": "Invoice tidak bisa dibuat atau dikirim. Periksa alamat email klien dan itemnya; proses berikutnya akan mencoba lagi.",
+    "created": "Invoice yang dibuat",
+    "noneCreated": "Belum ada yang dibuat.",
+    "pause": "Jeda",
+    "paused": "Jadwal dijeda",
+    "resume": "Lanjutkan",
+    "resumed": "Jadwal dilanjutkan",
+    "deleteTitle": "Hapus jadwal ini?",
+    "deleteDescription": "Tidak ada invoice baru yang dibuat. Yang sudah ada tetap tersimpan.",
+    "deleted": "Jadwal dihapus",
+    "makeRecurring": "Ulangi sesuai jadwal"
   }
 }

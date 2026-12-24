@@ -95,7 +95,8 @@
     "quickNavigation": "Quick navigation",
     "menu": "Menu",
     "skipToContent": "Skip to content",
-    "invoices": "Invoices"
+    "invoices": "Invoices",
+    "recurring": "Recurring"
   },
   "settings": {
     "language": {
@@ -345,7 +346,18 @@
     "INVALID_POSITION": "This stamp position is not allowed.",
     "PAYMENT_REFUNDED": "A refunded payment cannot get a receipt.",
     "RECEIPT_NOT_FOUND": "This receipt no longer exists.",
-    "INVALID_STATUS_FILTER": "This status does not exist."
+    "INVALID_STATUS_FILTER": "This status does not exist.",
+    "EMAIL_NOT_CONFIGURED": "Email is not set up on this server. Share the link or the PDF instead.",
+    "EMAIL_UNAVAILABLE": "The email could not be sent right now. Try again in a few minutes.",
+    "EMAIL_REJECTED": "The email provider refused this message. Check the address.",
+    "EMAIL_FAILED_PERMANENTLY": "This address keeps refusing email. Use another one.",
+    "INVALID_RECIPIENT": "Enter a valid email address.",
+    "INVOICE_VOID": "A void invoice cannot be sent.",
+    "START_IN_PAST": "The first date must be today or later.",
+    "AUTO_SEND_NEEDS_EMAIL": "Automatic sending needs a saved client with an email address.",
+    "RECURRING_ENDED": "This schedule has ended. Edit its dates to start it again.",
+    "RECURRING_INVOICE_NOT_FOUND": "This schedule no longer exists.",
+    "WORKSPACE_REQUIRED": "This needs a workspace."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -560,5 +572,57 @@
       "nameRequired": "Enter a name",
       "emailInvalid": "Enter a valid email address"
     }
+  },
+  "recurring": {
+    "title": "Recurring invoices",
+    "description": "Invoices that are created on a schedule.",
+    "new": "New schedule",
+    "newDescription": "Each invoice gets its own number and date. You can pause or change the schedule at any time.",
+    "edit": "Edit schedule",
+    "editDescription": "Changes apply to invoices that have not been created yet.",
+    "empty": "No schedules yet",
+    "emptyDescription": "Set up a retainer or subscription once and get a new invoice every time.",
+    "search": "Search by client",
+    "schedule": "Schedule",
+    "frequency": "Repeats",
+    "frequencies": {
+      "weekly": "Every week",
+      "biweekly": "Every 2 weeks",
+      "monthly": "Every month",
+      "quarterly": "Every 3 months",
+      "semiannually": "Every 6 months",
+      "yearly": "Every year"
+    },
+    "startOn": "First invoice",
+    "endOn": "Last possible date",
+    "dueInDays": "Days until due",
+    "autoSend": "Email each invoice automatically",
+    "autoSendHint": "Needs a saved client with an email address. Otherwise invoices are created as drafts.",
+    "next": "Next invoices",
+    "nextOn": "Next",
+    "noNext": "No more invoices are planned.",
+    "save": "Save schedule",
+    "saved": "Schedule saved",
+    "startRequired": "Choose a date",
+    "endBeforeStart": "This is before the first invoice",
+    "dueInvalid": "Enter a number of days",
+    "statuses": {
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "ENDED": "Ended"
+    },
+    "failed": "Needs attention",
+    "failedTitle": "The last invoice had a problem",
+    "failedDescription": "It could not be created or emailed. Check the client's email address and the items; the next run tries again.",
+    "created": "Created invoices",
+    "noneCreated": "Nothing has been created yet.",
+    "pause": "Pause",
+    "paused": "Schedule paused",
+    "resume": "Resume",
+    "resumed": "Schedule resumed",
+    "deleteTitle": "Delete this schedule?",
+    "deleteDescription": "No more invoices are created. The ones that exist stay.",
+    "deleted": "Schedule deleted",
+    "makeRecurring": "Repeat on a schedule"
   }
 }

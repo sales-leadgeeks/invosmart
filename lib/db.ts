@@ -38,6 +38,13 @@ export const createDb = () =>
         discount: { needs: { discount: true }, compute: (row) => fromBigInt(row.discount) },
         discountValue: { needs: { discountValue: true }, compute: (row) => nullableFromBigInt(row.discountValue) },
       },
+      recurringInvoice: {
+        subtotal: { needs: { subtotal: true }, compute: (row) => fromBigInt(row.subtotal) },
+        tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
+        total: { needs: { total: true }, compute: (row) => fromBigInt(row.total) },
+        discount: { needs: { discount: true }, compute: (row) => fromBigInt(row.discount) },
+        discountValue: { needs: { discountValue: true }, compute: (row) => nullableFromBigInt(row.discountValue) },
+      },
       payment: {
         paidAmount: { needs: { paidAmount: true }, compute: (row) => fromBigInt(row.paidAmount) },
         refundedAmount: { needs: { refundedAmount: true }, compute: (row) => fromBigInt(row.refundedAmount) },
@@ -59,6 +66,7 @@ export type DbTx = Omit<Db, "$connect" | "$disconnect" | "$on" | "$transaction" 
 type Row<Delegate> = Prisma.Result<Delegate, Record<string, never>, "findUniqueOrThrow">;
 export type InvoiceRow = Row<Db["invoice"]>;
 export type InvoiceTemplateRow = Row<Db["invoiceTemplate"]>;
+export type RecurringInvoiceRow = Row<Db["recurringInvoice"]>;
 export type PaymentRow = Row<Db["payment"]>;
 export type CreditNoteRow = Row<Db["creditNote"]>;
 export type PaymentAttemptRow = Row<Db["paymentAttempt"]>;

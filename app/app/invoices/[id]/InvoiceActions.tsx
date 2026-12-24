@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Banknote, Copy, CreditCard, Download, FileMinus2, LayoutTemplate, Mail, MoreHorizontal, Pencil, Trash2, type LucideIcon } from "lucide-react";
+import { Ban, Banknote, CalendarClock, Copy, CreditCard, Download, FileMinus2, LayoutTemplate, Mail, MoreHorizontal, Pencil, Trash2, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -159,6 +159,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
             </li>
             <MenuButton icon={Copy} label={t("invoices.actions.duplicate")} onSelect={() => { closeMenu(); void duplicate(); }} />
             <MenuButton icon={LayoutTemplate} label={t("invoices.actions.saveTemplate")} onSelect={() => { closeMenu(); setDialog("template"); }} />
+            <MenuButton icon={CalendarClock} label={t("recurring.makeRecurring")} onSelect={() => router.push(`/app/invoices/recurring/new?invoice=${invoice.id}`)} />
             {canCredit ? (
               <MenuButton icon={FileMinus2} label={t("invoices.actions.createCreditNote")} onSelect={() => { closeMenu(); setDialog("credit"); }} />
             ) : null}
@@ -214,7 +215,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
             () => apiRequest(`/api/invoices/${invoice.id}`, { method: "DELETE" }),
             t("invoices.actions.deleted"),
             () => {
-              router.push("/app/dashboard");
+              router.push("/app/invoices");
               router.refresh();
             },
           )

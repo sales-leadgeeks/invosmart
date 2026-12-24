@@ -76,10 +76,10 @@ describe("Invoice actions", () => {
   });
 
   it.each([
-    ["DRAFT", 0, ["Duplicate", "Save as template", "Delete"]],
-    ["SENT", 0, ["Duplicate", "Save as template", "Create credit note", "Void invoice"]],
-    ["SENT", 100, ["Duplicate", "Save as template", "Create credit note"]],
-    ["VOID", 0, ["Duplicate", "Save as template"]],
+    ["DRAFT", 0, ["Duplicate", "Save as template", "Repeat on a schedule", "Delete"]],
+    ["SENT", 0, ["Duplicate", "Save as template", "Repeat on a schedule", "Create credit note", "Void invoice"]],
+    ["SENT", 100, ["Duplicate", "Save as template", "Repeat on a schedule", "Create credit note"]],
+    ["VOID", 0, ["Duplicate", "Save as template", "Repeat on a schedule"]],
   ] as const)("offers what a %s invoice with %i settled allows", (status, settled, expected) => {
     mount({ invoice: { ...invoice, status, settled } });
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
