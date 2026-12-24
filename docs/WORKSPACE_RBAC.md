@@ -58,6 +58,8 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Workspace | switch active workspace | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/switch/route.ts` (membership re-checked) |
 | Workspace | view settings and tax rates | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/route.ts`, `[id]/tax-rates/route.ts` (GET, `read`) |
 | Workspace | rename, change currency, time zone, language, business details, taxes | ✅ | ✅ | ❌ | ❌ | same routes and `[id]/tax-rates/[rateId]/route.ts` (`manage_workspace`) |
+| Workspace | export all records | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/export/route.ts` (`manage_workspace`) |
+| Workspace | hand over, close | ✅ | ❌ | ❌ | ❌ | `app/api/workspaces/[id]/owner/route.ts` PUT, `[id]/route.ts` DELETE (`own_workspace`, and the password again) |
 | Members | list | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/members/route.ts:17` (`read`) |
 | Members | change role, remove | ✅ | ✅ ¹ | ❌ | ❌ | `app/api/workspaces/[id]/members/[membershipId]/route.ts:19` (`manage_members`) |
 | Invitations | list, create | ✅ | ✅ ² | ❌ | ❌ | `app/api/workspaces/[id]/invitations/route.ts:28` (`manage_members`) |
@@ -78,7 +80,8 @@ Sending an invoice by email and enabling an email reminder rule also need the pe
 
 These are enforced in `app/api/workspaces/[id]/members/[membershipId]/route.ts` and `app/api/workspaces/[id]/invitations/route.ts`:
 
-- **`OWNER` cannot be granted.** The role schemas for invitations (`invitations/route.ts:16`) and role changes (`members/[membershipId]/route.ts:11`) accept only `ADMIN`, `MEMBER` and `VIEWER`. You become an owner only by creating a workspace or through signup provisioning.
+- **A workspace has one owner, who chooses the next.** Handing over makes another member `OWNER` and the previous owner `ADMIN` in one transaction (`lib/workspace-closing.ts`). An account cannot be deleted while it owns a workspace that others use.
+- **`OWNER` cannot be granted.** The role schemas for invitations (`invitations/route.ts:16`) and role changes (`members/[membershipId]/route.ts:11`) accept only `ADMIN`, `MEMBER` and `VIEWER`. You become an owner by creating a workspace, through signup, or when the owner hands it over provisioning.
 - **Owner memberships are immutable through the API.** A role change on an `OWNER` membership returns `403` for any caller, including another owner (`members/[membershipId]/route.ts:34`). Removing an `OWNER` returns `409` (`:53`). Since owners can be neither demoted nor removed, a workspace can never lose its last owner. Ownership transfer is not implemented.
 - **An `ADMIN` cannot grant `ADMIN`.** It cannot invite an `ADMIN` (`invitations/route.ts:66`) or promote a member to `ADMIN` (`members/[membershipId]/route.ts:34`). An `ADMIN` can demote or remove another `ADMIN`.
 

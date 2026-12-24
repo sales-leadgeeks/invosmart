@@ -8,7 +8,7 @@ import { renderEmail, type EmailBlock, type RenderedEmail } from "./template";
  * - reset: open the link to choose a new password
  * - signInWithGoogle: a reset was asked for an account without a password
  * - accountExists: someone registered with, or changed to, an address that has an account
- * - passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled: tells the owner what happened
+ * - passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, accountDeleted: tells the owner what happened
  */
 export type AccountEmailKind =
   | "confirm"
@@ -18,7 +18,8 @@ export type AccountEmailKind =
   | "passwordChanged"
   | "emailChanged"
   | "twoFactorEnabled"
-  | "twoFactorDisabled";
+  | "twoFactorDisabled"
+  | "accountDeleted";
 
 export type AccountEmailInput = {
   kind: AccountEmailKind;

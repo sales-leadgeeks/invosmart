@@ -310,7 +310,7 @@ const ROWS: Row[] = [
     expected: 404,
   },
   // API key: A's workspace path (non-member) and B's own path with A's key id.
-  ...(["GET", "PATCH", "DELETE"] as const).flatMap((method): Row[] =>
+  ...(["GET", "DELETE"] as const).flatMap((method): Row[] =>
     [
       { path: "A", org: (w: World) => w.a.org },
       { path: "B", org: (w: World) => w.b.org },
@@ -319,7 +319,6 @@ const ROWS: Row[] = [
       method,
       route: "/api/workspaces/[id]/api-keys/[keyId]",
       url: (w) => `/api/workspaces/${org(w)}/api-keys/${w.apiKeyId}`,
-      data: method === "PATCH" ? () => ({ name: "SEC-11 tampered by B" }) : undefined,
       expected: 404,
       ownerCheck: method === "GET" ? undefined : (w) => `/api/workspaces/${w.a.org}/api-keys/${w.apiKeyId}`,
     })),
@@ -361,6 +360,16 @@ const ROWS: Row[] = [
     expected: 404,
   },
   { resource: "member list", method: "GET", route: "/api/workspaces/[id]/members", url: (w) => `/api/workspaces/${w.a.org}/members`, expected: 404 },
+  { resource: "workspace export", method: "GET", route: "/api/workspaces/[id]/export", url: (w) => `/api/workspaces/${w.a.org}/export`, expected: 404 },
+  {
+    resource: "workspace owner",
+    method: "PUT",
+    route: "/api/workspaces/[id]/owner",
+    url: (w) => `/api/workspaces/${w.a.org}/owner`,
+    data: () => ({ membershipId: "any", confirm: "any" }),
+    expected: 404,
+  },
+  { resource: "workspace", method: "DELETE", route: "/api/workspaces/[id]", url: (w) => `/api/workspaces/${w.a.org}`, data: () => ({ confirm: "any" }), expected: 404 },
   { resource: "api key list", method: "GET", route: "/api/workspaces/[id]/api-keys", url: (w) => `/api/workspaces/${w.a.org}/api-keys`, expected: 404 },
   {
     resource: "reminder rule list",

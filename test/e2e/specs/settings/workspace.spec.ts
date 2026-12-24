@@ -1,4 +1,4 @@
-// SET-07..08: workspace settings and taxes. Roles, validation and what happens
+// SET-07..09: workspace settings and taxes, and handing over or closing a workspace. Roles, validation and what happens
 // to existing invoices are in test/integration/db/workspace-settings.test.ts.
 import { expect, test } from "../../fixtures";
 import { InvoiceFormPage } from "../../pages/InvoiceFormPage";
@@ -45,6 +45,45 @@ test(
     await page.getByRole("button", { name: /Archive/ }).last().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
     await expect(page.getByText(/^Service\s*5%$/)).toHaveCount(0);
+  },
+);
+
+test(
+  "SET-09 the owner exports the workspace, hands it over and gets it back, then closes it",
+  { annotation: covers("/app/settings/workspace", "/api/workspaces/[id]/export", "/api/workspaces/[id]/owner", "/api/workspaces/[id]") },
+  async ({ isolatedUser, newApiUser }) => {
+    const { page, api, factory, user } = isolatedUser;
+    const id = user.workspace.organizationId;
+    const colleague = await newApiUser("set09");
+    const { token } = await factory.inviteMember(id, { email: colleague.user.email, role: "MEMBER" });
+    await colleague.factory.acceptInvitation(token);
+
+    await page.goto("/app/settings/workspace");
+    await expect(page.getByRole("link", { name: "Download Excel file" })).toHaveAttribute("href", `/api/workspaces/${id}/export`);
+    const file = await api.get(`/api/workspaces/${id}/export`);
+    expect(file.headers()["content-disposition"]).toContain(".xlsx");
+
+    await page.getByRole("button", { name: "Transfer ownership" }).click();
+    const transfer = page.getByRole("dialog", { name: "Transfer ownership" });
+    await transfer.getByLabel("Your password").fill(user.password);
+    await transfer.getByRole("button", { name: "Transfer ownership" }).click();
+    await expect(page.getByText("The workspace has a new owner")).toBeVisible();
+    // An admin now: the settings stay, what only an owner can do is gone.
+    await expect(page.getByRole("button", { name: "Close workspace" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Save business details" })).toBeVisible();
+
+    const members = (await (await colleague.api.get(`/api/workspaces/${id}/members`)).json()) as { data: Array<{ id: string; role: string }> };
+    const previous = members.data.find(({ role }) => role === "ADMIN")!;
+    expect((await colleague.api.put(`/api/workspaces/${id}/owner`, { data: { membershipId: previous.id, confirm: colleague.user.password } })).status()).toBe(200);
+
+    await page.reload();
+    await page.getByRole("button", { name: "Close workspace" }).click();
+    const close = page.getByRole("dialog", { name: /^Close / });
+    await close.getByLabel("Your password").fill(user.password);
+    await close.getByRole("button", { name: "Close workspace" }).click();
+    await expect(page).toHaveURL(/\/app\/dashboard$/);
+    expect((await api.get(`/api/workspaces/${id}`)).status()).toBe(404);
+    expect((await colleague.api.get(`/api/workspaces/${id}`)).status()).toBe(404);
   },
 );
 

@@ -67,6 +67,7 @@ const NOTICE_PATHS = {
   emailChanged: "/auth/login",
   twoFactorEnabled: "/auth/forgot",
   twoFactorDisabled: "/auth/forgot",
+  accountDeleted: "/",
 } as const;
 
 /** Tells the owner of an account that something happened. Does nothing without email. */

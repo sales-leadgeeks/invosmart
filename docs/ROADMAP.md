@@ -32,7 +32,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 |---|---|---|---|
 | 10 | Email verification, password reset and change, sign-out everywhere | `done` | Emailed links are single-use, hashed and expire; password change, reset and sign-out-everywhere end sessions at the next request; answers do not reveal accounts; new passwords need 10 characters |
 | 11 | TOTP two-factor authentication, recovery codes, login throttling | `done` | TOTP with recovery codes and encrypted secrets; sign-in attempts limited per account, browser and address |
-| 12 | Data export, account deletion, workspace ownership transfer | `todo` | |
+| 12 | Data export, account deletion, workspace ownership transfer | `done` | Workspace export (`.xlsx`) and account export (JSON); the owner hands over or closes a workspace; deleting an account erases the person. Financial records of closed workspaces stay locked for 10 years, then the retention job erases them |
 | 13 | Shared rate limiting through Redis when configured | `done` | One Redis client; limits per user on session routes and per address on public ones; memory per process without Redis |
 | 14 | Nonce-based script CSP and HSTS | `done` | Nonce with `strict-dynamic` for scripts, HSTS, Permissions-Policy, COOP; the offline page names its script by hash |
 | 15 | Privacy policy and terms pages (drafts for legal review) | `done` | `/privacy` and `/terms` in both languages, marked as drafts. Company details and open legal points are highlighted; see the go-live checklist |

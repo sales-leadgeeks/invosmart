@@ -34,6 +34,16 @@ export const requirePassword = async (account: { password: string | null }, pass
   if (!(await verify(password, account.password))) throw new DomainError("WRONG_PASSWORD", "The password is not correct", 403, field);
 };
 
+/** Asked again before something that cannot be undone: the password, or the address of an account without one. */
+export const confirmIdentity = async (db: Db, userId: string, confirm: string) => {
+  const account = await loadAccount(db, userId);
+  if (account.password) await requirePassword(account, confirm, "confirm");
+  else if (confirm.trim().toLowerCase() !== account.email) {
+    throw new DomainError("CONFIRMATION_MISMATCH", "Enter the email address of the account to confirm", 400, "confirm");
+  }
+  return account;
+};
+
 /**
  * Creates an account. An address that already has one gets an email instead of
  * a second account, and the caller cannot tell the difference: that would say

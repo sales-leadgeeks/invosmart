@@ -53,7 +53,8 @@ export async function POST(_request: Request, { params }: RouteContext) {
           userId,
           role: invitation.role,
         },
-        update: { role: invitation.role },
+        // A member who opens an invitation keeps the role they have.
+        update: {},
         include: { organization: true, user: { select: { name: true, email: true } } },
       });
       await publish(tx, invitation.organizationId, [

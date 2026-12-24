@@ -158,7 +158,7 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 | Domain | Route prefixes | Reference |
 |--------|----------------|-----------|
 | **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md#authentication) |
-| **Account** | `/api/account` (name), `/api/account/password` (+ `/forgot`, `/reset`), `/api/account/email` (+ `/confirm`, `/confirmation`), `/api/account/sessions`, `/api/account/two-factor` (+ `/recovery-codes`) | [SECURITY.md](./SECURITY.md#authentication) |
+| **Account** | `/api/account` (name, delete), `/api/account/export`, `/api/account/password` (+ `/forgot`, `/reset`), `/api/account/email` (+ `/confirm`, `/confirmation`), `/api/account/sessions`, `/api/account/two-factor` (+ `/recovery-codes`) | [SECURITY.md](./SECURITY.md#authentication) |
 | **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`, `/payments`, `/credit-notes`, `/void`, `/duplicate`), `/api/invoices/bulk`, `/api/invoices/recurring/*`, `/api/invoices/export` (`.csv`, or `.xlsx` with `?format=xlsx`), `/api/invoices/import` and `/api/clients/import` (CSV), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
 | **Expenses** | `/api/expenses`, `/api/expenses/[id]`, `/api/expenses/categories/*`, `/api/expenses/export` (`.xlsx`, or `.csv` with `?format=csv`) | session API, workspace-scoped |
 | **Reports** | `/api/reports/[report]/export` (`aging`, `revenue`, `tax`, `cash-flow`, `profit`; `.xlsx`, or `.csv` with `?format=csv`), `/api/insight/revenue` | session API, workspace-scoped |

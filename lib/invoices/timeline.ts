@@ -19,7 +19,7 @@ export const loadTimeline = async (db: Pick<DbTx, "invoiceEvent" | "user">, invo
   });
   const actorIds = [...new Set(events.flatMap(({ actorId }) => (actorId ? [actorId] : [])))];
   const actors = new Map(
-    (actorIds.length > 0 ? await db.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, name: true, email: true } }) : []).map(
+    (actorIds.length > 0 ? await db.user.findMany({ where: { id: { in: actorIds }, deletedAt: null }, select: { id: true, name: true, email: true } }) : []).map(
       (user) => [user.id, user.name || user.email],
     ),
   );

@@ -1,5 +1,5 @@
-// ACC-01..09: confirming the address, forgotten passwords, two-factor, and the
-// account page.
+// ACC-01..10: confirming the address, forgotten passwords, two-factor, the
+// account page, and deleting the account.
 // Rules and edge cases (expiry, races, taken addresses, limits) are covered in
 // test/integration/db/account.test.ts and two-factor.test.ts; these are the flows a person goes through.
 import type { APIRequestContext, Page } from "@playwright/test";
@@ -23,6 +23,32 @@ const expectSignedOut = async (request: APIRequestContext) => {
   expect(await getSessionUser(request)).toBeNull();
   expect((await request.get("/api/invoices")).status()).toBe(401);
 };
+
+test(
+  "ACC-10 a person downloads their data and deletes the account, which signs out and frees the address",
+  { annotation: covers("/app/profile", "/api/account", "/api/account/export", "/auth/login") },
+  async ({ isolatedUser }) => {
+    const { page, user } = isolatedUser;
+    await page.goto("/app/profile");
+    await expect(page.getByRole("link", { name: "Download my data" })).toHaveAttribute("href", "/api/account/export");
+    const data = await (await page.request.get("/api/account/export")).json();
+    expect(data).toMatchObject({ profile: { email: user.email }, workspaces: [{ id: user.workspace.organizationId, role: "OWNER" }] });
+
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+    await dialog.getByLabel("Your password").fill("not the password");
+    await dialog.getByRole("button", { name: "Delete account" }).click();
+    await expect(dialog.getByText("This is not your current password.")).toBeVisible();
+    await dialog.getByLabel("Your password").fill(user.password);
+    await dialog.getByRole("button", { name: "Delete account" }).click();
+    await expect(page.getByText("Your account was deleted.")).toBeVisible();
+    await expectSignedOut(page.request);
+
+    const login = new LoginPage(page);
+    await login.signIn(user.email, user.password);
+    await expect(page.getByText("The email or password is not correct.")).toBeVisible();
+  },
+);
 
 test.describe("account: signed out", () => {
   test.use({ storageState: anonymous });

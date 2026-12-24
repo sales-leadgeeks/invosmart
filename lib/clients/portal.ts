@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 import { appUrl } from "@/lib/app-url";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Db } from "@/lib/db";
@@ -5,6 +7,7 @@ import { notFoundError } from "@/lib/errors";
 import { documentRelations } from "@/lib/invoices/issuer";
 import { invoiceScope, type InvoiceActor } from "@/lib/invoices/service";
 import { createLinkToken, verifyLinkToken } from "@/lib/signed-links";
+import { inOpenWorkspace } from "@/lib/workspaces";
 
 /** The portal shows everything a client is billed, so its link lasts, and can be ended. */
 const PORTAL_LINK_DAYS = 365;
@@ -18,7 +21,7 @@ export const portalLink = ({ id, portalVersion }: { id: string; portalVersion: n
 const portalRelations = { organization: documentRelations.organization, user: documentRelations.user } as const;
 
 /** The client with its workspace, for a verified link or a member of the workspace. */
-export const loadPortalClient = (db: Pick<Db, "client">, where: { id: string; organizationId?: string; userId?: string }) =>
+export const loadPortalClient = (db: Pick<Db, "client">, where: { id: string; organizationId?: string; userId?: string; OR?: Prisma.ClientWhereInput[] }) =>
   db.client.findFirst({ where, include: portalRelations });
 
 export type PortalClient = NonNullable<Awaited<ReturnType<typeof loadPortalClient>>>;
@@ -29,7 +32,7 @@ export type PortalClient = NonNullable<Awaited<ReturnType<typeof loadPortalClien
  */
 export const openPortal = async (db: Pick<Db, "client">, id: string, token: string | null | undefined): Promise<PortalClient | null> => {
   if (!token || !id || id.length > 200) return null;
-  const client = await loadPortalClient(db, { id });
+  const client = await loadPortalClient(db, { id, ...inOpenWorkspace });
   return client && verifyLinkToken(token, { kind: "portal", id, version: client.portalVersion }) ? client : null;
 };
 

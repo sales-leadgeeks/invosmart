@@ -538,7 +538,8 @@ applies these periods:
 | `AuditLog.ipAddress` | 90 days (`RETENTION_IP_DAYS`, default 90; must not exceed the audit-log period) | Set to `null`; the row stays until its own 12 months are up. |
 | Notifications and finished webhook deliveries (`Notification`, `WebhookDelivery`) | 90 days (`RETENTION_NOTIFICATION_DAYS`) | Deleted. Waiting deliveries are never deleted. |
 | Reminder occurrences and their deliveries (`InvoiceReminderOccurrence`, `InvoiceReminderDelivery`, including delivery error messages) | 12 months after `scheduledAt`, once the occurrence is `SENT`, `FAILED` or `SKIPPED` (`RETENTION_REMINDER_DAYS`, default 365) | Deleted; deliveries go with their occurrence (FK cascade). Pending or retrying occurrences are never deleted. |
-| Payments, payment attempts, payment events (including provider payloads), invoices, expenses, receipts and receipt audit logs | Indefinitely | Not purged. They are financial records needed for reconciliation and dispute handling, and the unique `PaymentEvent (provider, providerEventId)` is what stops a replayed webhook from settling twice, so deleting events would weaken that idempotency. |
+| Financial records of a closed workspace (`Organization.closedAt`) | 10 years (`RETENTION_CLOSED_WORKSPACE_DAYS`, default 3650) | The workspace, its invoices, payments, receipts, credit notes, expenses and clients are deleted. |
+| Payments, payment attempts, payment events (including provider payloads), invoices, expenses, receipts and receipt audit logs of a workspace in use | Indefinitely | Not purged. They are financial records needed for reconciliation and dispute handling, and the unique `PaymentEvent (provider, providerEventId)` is what stops a replayed webhook from settling twice, so deleting events would weaken that idempotency. |
 
 The periods are a product decision; `RETENTION_ENABLED` is only a first-run
 safety gate (the cron purges nothing until it is `true`, see
@@ -551,9 +552,28 @@ committed and still writes the audit row, with `failed: true` and the failing
 step (never the error message).
 
 Not covered: AI and agent logs, `UptimeCheck`, `FederationInboundEvent` and
-`FederationMetrics` are kept indefinitely; there is no export or erasure
-procedure for data-subject requests and no account-deletion endpoint (out of
-scope for the retention job).
+`FederationMetrics` are kept indefinitely.
+
+**What a person can do themselves** (`lib/workspace-closing.ts`,
+`lib/workspace-export.ts`, `lib/auth/account-export.ts`):
+
+- *Export*: every record of a workspace as one `.xlsx` file (owner or admin),
+  and everything stored about the account as JSON.
+- *Hand over a workspace*: the owner names another member. The change locks the
+  workspace row, so there is always exactly one owner.
+- *Close a workspace* (owner): access ends for everyone, signed links stop
+  working, and all rows are deleted that are not financial records. Issued
+  invoices with payments, receipts and credit notes, expenses and the clients
+  they name stay, without anyone having access, until the period above ends.
+- *Delete the account*: refused while the person owns a workspace that others
+  use. Workspaces only they use close with it. The `User` row stays as an empty
+  shell (`deletedAt`), because documents in other workspaces name their
+  creator; address, name, password, two-factor secret, tokens, memberships and
+  notifications are erased, API keys they created are revoked, and all sessions
+  end. Their `AuditLog` rows stay for the period above.
+
+The last three ask for the password again (or the address, for an account that
+signs in with Google) and count towards the limit of 10 tries in 15 minutes.
 
 ## Audit logging
 

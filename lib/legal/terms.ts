@@ -78,7 +78,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         id: "ending",
         title: "Ending the agreement",
         body: [
-          "You can stop at any time. Write to {email} to have your account or workspace deleted, and export your data before you do. We delete the data then, except what the law requires us to keep.",
+          "You can stop at any time: close a workspace or delete your account in the settings, and export your data before you do. We erase the data then, except the financial records the privacy policy names.",
         ],
       },
       {
@@ -177,7 +177,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         id: "ending",
         title: "Mengakhiri perjanjian",
         body: [
-          "Anda bisa berhenti kapan saja. Tulis ke {email} untuk menghapus akun atau workspace, dan ekspor data Anda sebelum itu. Setelahnya kami menghapus data tersebut, kecuali yang wajib kami simpan menurut hukum.",
+          "Anda bisa berhenti kapan saja: tutup workspace atau hapus akun Anda di pengaturan, dan ekspor data Anda sebelum itu. Setelahnya kami menghapus data tersebut, kecuali catatan keuangan yang disebut dalam kebijakan privasi.",
         ],
       },
       {
