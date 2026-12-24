@@ -144,7 +144,7 @@ test(
 
     await row.getByRole("button", { name: `Remove ${member.user.name}` }).click();
     const dialog = page.getByRole("alertdialog", { name: "Remove this member?" });
-    await expect(dialog).toContainText("API keys they created stop working");
+    await expect(dialog).toContainText("API keys and open invitations they created stop working, and webhooks they set up are turned off");
     await dialog.getByRole("button", { name: "Remove" }).click();
     await expect(row).toHaveCount(0);
     expect(await roleOf()).toBeUndefined();

@@ -129,7 +129,7 @@ invosmart/
 │   ├── payments/        # Stripe / Midtrans checkout & settlement
 │   ├── security/        # CSRF, CSP
 │   ├── team/            # Workspaces, reminders, Slack delivery
-│   └── …                # cache, email, i18n, invoices, monitoring, receipts, stats
+│   └── …                # one folder per domain (docs/ARCHITECTURE.md)
 ├── middleware/          # Request middleware helpers
 ├── prisma/              # Database schema, migrations & seeds
 ├── scripts/             # Release, e2e and docs tooling
@@ -144,24 +144,19 @@ invosmart/
 
 ## ✨ Key Features
 
-- 🧾 **Invoice CRUD**: Seamless creation and management with auto-numbering.
-- 🤖 **AI Invoice Composer**: Convert natural language directly into structured invoices.
-- 📸 **AI Receipt Scanner**: Extract structured data from receipt images effortlessly.
-- 📄 **PDF Export**: Generate professional invoices with custom branding.
-- 📊 **Dashboard**: Comprehensive revenue analytics and insights.
-- 🧠 **AI Optimization**: Advanced 6-agent AI system for intelligent automation.
-- 🎨 **Interface**: Dark and light mode, Indonesian and English, built for phones and keyboards.
-- 🔒 **Authentication**: Secure NextAuth integration with Google OAuth.
-- 📈 **Observability**: Built-in Sentry error tracking and PostHog analytics.
-- 🚀 **CI/CD**: Streamlined Vercel deployment pipeline.
-- 🔄 **Invoice Templates**: Save and reuse invoice templates per-user.
-- 📥 **CSV / Excel Export**: Download invoice lists in multiple formats.
-- 🌐 **i18n**: Multi-language support (English + Indonesian) with per-user locale.
-- 📉 **Experiments**: Compare versions of a text with Bayesian statistics (platform admins).
-- 🚩 **Feature Flags**: Runtime feature toggles per-tenant with admin UI.
-- 🏥 **Uptime Monitoring**: Endpoint health checks with alerts.
-- 💳 **Payment Lifecycle**: Idempotent Midtrans/Stripe checkout with signed webhook reconciliation.
-- ✉️ **Invoice Delivery**: Retryable Resend delivery with signed status webhooks and payment links.
+- 🧾 **Invoices**: numbering per workspace, taxes (PPN), discounts, credit notes, voiding, history, templates, recurring schedules, PDF.
+- 📝 **Quotes**: sent as a link that the client accepts or declines, then turned into an invoice.
+- 💳 **Payments**: Midtrans and Stripe checkout with signed webhooks, refunds and disputes; payments recorded by hand, in part or in full; receipts anyone can verify.
+- ✉️ **Delivery and reminders**: invoices and reminders by email, reminders by WhatsApp and Slack, with delivery status and retries.
+- 👥 **Client portal**: one link where a client sees their invoices, balance and statement.
+- 📊 **Money overview**: dashboard, receivables by age, revenue by client, tax, cash-flow forecast and profit; expenses with categories.
+- 🤖 **AI help**: invoice drafts from text, receipt scans, a summary of the numbers, and an assistant that answers questions and prepares changes for you to confirm.
+- 🔁 **Import and export**: clients and invoices from CSV; lists, reports and the whole workspace to Excel or CSV.
+- 🏢 **Teams**: workspaces with four roles, invitations, ownership transfer and an audit log.
+- 🔌 **For other software**: a versioned API with scoped keys, and signed webhooks.
+- 🔒 **Accounts**: confirmed addresses, two-factor sign-in, Google sign-in, sessions you can end, data export and deletion.
+- 🎨 **Interface**: Indonesian and English, dark and light, built for phones and keyboards, installable.
+- 🛠 **For operators**: feature flags, uptime checks, error tracking, page speed, experiments and six optional AI agents.
 
 ---
 
@@ -217,14 +212,15 @@ Six optional agents help the people who run a deployment: they suggest improveme
 We ensure reliability through comprehensive testing:
 - **Unit Tests**: Powered by Vitest. Run using `npm run test`.
 - **E2E Tests**: Powered by Playwright against a real in-memory Postgres (PGlite) and a local provider stub; no `.env`, database or provider account needed. Requires Node 24 and `npx playwright install chromium`.
-- **`e2e:build`**: runs `next build` with the fixed e2e `NEXT_PUBLIC_*` values and writes `.next/e2e-build.json` (a fingerprint of those values plus `git rev-parse HEAD`) so the Playwright config can detect a stale build. `next/font` fetches Google Fonts at build time, so `e2e:build` (like `npm run build`) needs network access. A plain `npm run build` removes the stamp.
-- **Coverage**: We maintain high coverage expectations across core business logic (`lib/`) and UI components (`components/`).
+- **`e2e:build`**: runs `next build` with the fixed e2e `NEXT_PUBLIC_*` values and writes `.next/e2e-build.json` (a fingerprint of those values plus `git rev-parse HEAD`) so the Playwright config can detect a stale build. A plain `npm run build` removes the stamp.
+- **Coverage**: `npm run test:coverage` fails below 80% of all lines, or 95% for money, numbering, invoices, payments and authorization.
 
 ```bash
 npm run e2e:build            # once per code change (~3 min); E2E_APP_PORT=<port> if 3000 is busy, same value for the run
 npm run test:e2e:smoke       # @smoke tier (PR gate)
 npm run test:e2e             # full local tier (everything except @staging)
 npm run test:integration     # Vitest DB integration layer (own PGlite)
+npm run test:coverage        # unit and integration tests with thresholds
 npm run test:e2e:contract    # no-DB browser contract gate
 npm run test:stub            # provider stub self-tests
 npm run test:db-support      # DB guard, schema helper and pglite-server filter tests

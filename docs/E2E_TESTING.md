@@ -4,7 +4,7 @@ This guide covers the Playwright suite under `test/e2e/`, the Vitest DB integrat
 
 ## Quick start
 
-Requirements: Node 24 (`.nvmrc`; Node 26 breaks jsdom), network access for the build (`next/font` fetches Google Fonts), and Chromium for Playwright. No `.env`, database, Docker or provider account is needed.
+Requirements: Node 24 (`.nvmrc`; Node 26 breaks jsdom), no network access besides `npm install` and the browser, and Chromium for Playwright. No `.env`, database, Docker or provider account is needed.
 
 ```bash
 npm ci
@@ -142,17 +142,17 @@ E2E_APP_PORT=3107 npm run test:e2e:smoke
 
 ### Measured budgets
 
-Measured locally on this branch (Node 24.21, one worker, a memory-constrained Linux laptop):
+Measured on 24 December 2026 with Node 24.24 and one worker on a 4-core Linux machine:
 
 | Run | Tests | Wall time |
 |---|---|---|
-| `npm run e2e:build` | - | ~3 min |
-| `npm run test:e2e:smoke` | 21 | ~24 s |
-| `npm run test:e2e` (per mode, enforce and compat) | 237 | ~2.8 min |
-| `npx playwright test --project=api` | 80 | ~16 s |
-| `npm run test:integration` | 32 | ~7 s |
+| `npm run e2e:build` | - | ~1.5 min |
+| `npm run test:e2e:smoke` | 31 | ~1 min |
+| `npm run test:e2e` (per mode, enforce and compat) | 282 | ~7 min |
+| `npm run test:integration` (PGlite, or PostgreSQL) | 498 | ~2 min |
+| `npm run test:coverage` | 1,669 | ~3 min |
 
-CI numbers are pending the first green PR run and the first nightly run (user-run). Record them here from the "Per-spec durations" step summary and only then tune `globalTimeout` or the job limits.
+In CI, `build-and-test` takes about 7 minutes and `e2e-smoke` about 3.
 
 ## Coverage check
 
