@@ -11,6 +11,7 @@ describe("captureServerEvent", () => {
 
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("ENABLE_TELEMETRY", "true");
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_project");
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", "https://posthog.test");
     fetchMock.mockReset().mockResolvedValue(new Response("{}"));
