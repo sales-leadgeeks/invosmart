@@ -25,17 +25,3 @@ export async function requirePlatformAdminPage(): Promise<AdminSession> {
 
   return session as AdminSession;
 }
-
-/**
- * Gate for server actions. Server actions are publicly invocable endpoints,
- * so every platform-admin action must authorise itself.
- */
-export async function assertPlatformAdminAction(): Promise<AdminSession> {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id || !isPlatformAdmin(session)) {
-    throw new Error("Forbidden");
-  }
-
-  return session as AdminSession;
-}

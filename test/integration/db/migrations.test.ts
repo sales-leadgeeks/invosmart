@@ -286,3 +286,27 @@ describe("MIG-INT-08 account security", () => {
     ]);
   });
 });
+
+describe("MIG-INT-09 agent actions", () => {
+  it("dates the recommendations that were done and leaves older actions without a state to revert to", async () => {
+    const r = await start();
+    await r.upTo("20261225220000_expenses");
+    await r.pg.exec(`
+      INSERT INTO "OptimizationLog" ("id","route","change","impact","status","updatedAt") VALUES
+        ('done','/a','x','y','APPLIED','2026-11-05T10:00:00Z'),('open','/b','x','y','PENDING','2026-11-05T10:00:00Z');
+      INSERT INTO "AiAutoAction" ("actionType","reason","updatedAt") VALUES ('SCHEDULE_UPDATE','Auto schedule',now());
+      INSERT INTO "FederationInboundEvent" ("id","eventId","tenantId","type","signatureAlgorithm","signatureHash","eventTimestamp","accepted")
+        VALUES ('f1','e1','peer','telemetry_sync','hmac-sha256','h1',now(),true);
+    `);
+    await r.toLatest();
+    expect(await r.rows(`SELECT "id", "appliedAt" = "updatedAt" AS dated, "evaluatedAt" FROM "OptimizationLog" ORDER BY "id"`)).toEqual([
+      { id: "done", dated: true, evaluatedAt: null },
+      { id: "open", dated: null, evaluatedAt: null },
+    ]);
+    expect(await r.rows(`SELECT "status","target","previousState","newState" FROM "AiAutoAction"`)).toEqual([
+      { status: "applied", target: null, previousState: null, newState: null },
+    ]);
+    expect(await r.rows(`SELECT "payload" FROM "FederationInboundEvent"`)).toEqual([{ payload: null }]);
+    await r.pg.exec(`INSERT INTO "AiAutoAction" ("actionType","updatedAt") VALUES ('WINNER_SELECTED',now()),('RECOMMENDATION_WITHDRAWN',now())`);
+  });
+});

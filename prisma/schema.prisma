@@ -636,11 +636,18 @@ model OptimizationLog {
   deltaImpact    Float              @default(0)
   evalConfidence Float              @default(0.7)
   policyStatus   PolicyStatus       @default(ALLOWED)
+  /// Reason codes of lib/ai/policy.ts, comma-separated.
   policyReason   String?
+  /// When an operator marked it as done; the effect is measured from here.
+  appliedAt      DateTime?
+  /// Set once, when the learning agent has measured `deltaImpact`.
+  evaluatedAt    DateTime?
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
   explanations ExplanationLog[]
+
+  @@index([status, createdAt])
 }
 
 enum OptimizationStatus {
@@ -672,6 +679,7 @@ enum PolicyStatus {
   BLOCKED
 }
 
+/// Unused since the learning agent computes routes from OptimizationLog. Drop in a later release.
 model LearningProfile {
   route             String    @id
   successRate       Float     @default(0)
@@ -701,8 +709,10 @@ model AgentEventLog {
 
   @@index([traceId])
   @@index([recommendationId])
+  @@index([createdAt])
 }
 
+/// Unused: the weights never influenced anything. Drop in a later release.
 model AgentPriority {
   id         String   @id @default(cuid())
   agent      String
@@ -717,6 +727,7 @@ model AgentPriority {
   @@index([agent])
 }
 
+/// Unused: its rollbacks changed nothing. AiAutoAction is the record. Drop in a later release.
 model RecoveryLog {
   id               String   @id @default(cuid())
   agent            String
@@ -767,6 +778,8 @@ model FederationInboundEvent {
   signatureAlgorithm String
   signatureHash      String   @unique
   eventTimestamp     DateTime
+  /// What the peer reported; null for rows written before it was kept.
+  payload            Json?
   receivedAt         DateTime @default(now())
   accepted           Boolean
 
@@ -794,6 +807,8 @@ enum AutoActionType {
   SCHEDULE_UPDATE
   AUTO_REVERT
   AUTO_CTA_TUNE
+  RECOMMENDATION_WITHDRAWN
+  WINNER_SELECTED
 }
 
 enum AutoActionStatus {
@@ -856,25 +871,40 @@ model VariantMetric {
   @@index([variantId])
 }
 
+/// Everything an agent changed by itself, with the state to go back to (lib/ai/auto-actions.ts).
 model AiAutoAction {
-  id             Int              @id @default(autoincrement())
-  organizationId String?
-  actionType     AutoActionType
-  contentId      Int?
-  experimentId   Int?
-  variantId      Int?
-  reason         String?
-  confidence     Float?
-  status         AutoActionStatus @default(applied)
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id                 Int              @id @default(autoincrement())
+  organizationId     String?
+  actionType         AutoActionType
+  agent              String?
+  /// `<kind>:<id>` of the record that was changed.
+  target             String?
+  contentId          Int?
+  experimentId       Int?
+  variantId          Int?
+  reason             String?
+  confidence         Float?
+  status             AutoActionStatus @default(applied)
+  /// Null on rows from before actions recorded state: those changed nothing.
+  previousState      Json?
+  newState           Json?
+  /// The numbers the agent decided on.
+  evidence           Json?
+  /// The operator who last reverted or applied it again.
+  statusChangedBy    String?
+  statusChangedAt    DateTime?
+  statusChangeReason String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 
   experiment ContentExperiment? @relation("ExperimentAutoActions", fields: [experimentId], references: [id])
   variant    ContentVariant?    @relation("VariantAutoActions", fields: [variantId], references: [id])
 
   @@index([organizationId, actionType, createdAt])
+  @@index([target])
 }
 
+/// Unused since experiments are compared directly. Drop in a later release.
 model GlobalContentSignal {
   id             Int            @id @default(autoincrement())
   organizationId String?
@@ -1211,6 +1241,7 @@ model AutonomyLoopState {
   paused          Boolean   @default(true)
   nextRunAt       DateTime?
   lastRunAt       DateTime?
+  /// Unused, as is lastConcurrency: the loop runs on the cron's schedule.
   lastIntervalMs  Int?
   lastConcurrency Int?
   lastTelemetry   Json?

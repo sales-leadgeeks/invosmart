@@ -1,40 +1,20 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { z } from "zod";
 
-import { getLoopState, startAutonomyLoop, stopAutonomyLoop, usesInProcessAutonomyTimer } from "@/lib/ai/loop";
-import { setAutonomyPaused } from "@/lib/ai/loop-scheduler";
-import { isPlatformAdmin } from "@/lib/devtools/access";
-import { authOptions } from "@/server/auth";
+import { runScheduledTick, setLoopPaused } from "@/lib/ai/loop";
+import { platformAdminRoute } from "@/lib/api/platform-route";
+import { readJson } from "@/lib/api/workspace-route";
+import { DomainError } from "@/lib/errors";
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!isPlatformAdmin(session)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-  }
+export const maxDuration = 60;
 
-  let action: unknown;
-  try {
-    action = (await request.json())?.action;
-  } catch {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
+const bodySchema = z.object({ action: z.enum(["pause", "resume", "run"]) }).strict();
 
-  // The persisted flag is the switch (ADR 016). In production the next
-  // /api/cron/autonomy call picks a resumed loop up under its lease; no
-  // process-local timer is started there. In local development the
-  // in-process timer runs too, and it stops itself once the flag is paused.
-  if (action === "pause") {
-    await setAutonomyPaused(true);
-    stopAutonomyLoop();
-  } else if (action === "resume") {
-    await setAutonomyPaused(false);
-    if (usesInProcessAutonomyTimer()) {
-      await startAutonomyLoop();
-    }
-  } else {
-    return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
-  }
-
-  const state = await getLoopState();
-  return NextResponse.json({ state });
-}
+/** Switches the loop for every instance, or runs it once now under the same lease as the cron. */
+export const POST = platformAdminRoute("platform-admin", async ({ request, userId }) => {
+  const { action } = await readJson(request, bodySchema);
+  if (action !== "run") return NextResponse.json({ data: await setLoopPaused(action === "pause", userId) });
+  const result = await runScheduledTick({ now: new Date(), force: true });
+  if ("skipped" in result) throw new DomainError(`LOOP_${result.skipped.toUpperCase()}`, "The loop did not run", 409);
+  return NextResponse.json({ data: result });
+});

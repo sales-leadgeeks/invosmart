@@ -13,12 +13,16 @@ const LIMITS: Record<string, number> = {
   auth: 10,
   "health-db": 10,
   "federation-events": 10,
+  "federation-status": 30,
   // One click on the share page sends up to 4 requests (SharePayButton retries
   // a `retry: true` answer 3 times), and payers behind one NAT share an address.
   "share-checkout": 20,
   // Work that is expensive to serve or that costs money per call
   "ai-drafts": 20,
   "ai-explain": 20,
+  "ai-optimizer": 10,
+  "ai-variants": 20,
+  "federation-share": 10,
   "ai-invoice-insight": 20,
   "ai-theme": 20,
   export: 20,

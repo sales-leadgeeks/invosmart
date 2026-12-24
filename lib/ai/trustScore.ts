@@ -1,80 +1,36 @@
-import { OptimizationStatus, PolicyStatus } from "@prisma/client";
+import { agentDb } from "./agent-db";
+import { trustReportSchema } from "./protocol";
 
-import { db } from "@/lib/db";
+import type { z } from "zod";
 
-export type TrustScoreMetrics = {
-  successRate: number;
-  rollbackRate: number;
-  policyViolationRate: number;
-  totalRecommendations: number;
-  applied: number;
-  violations: number;
-};
+export type TrustReport = z.output<typeof trustReportSchema>;
 
-export type TrustScore = {
-  score: number;
-  metrics: TrustScoreMetrics;
-};
+const WINDOW_DAYS = 90;
 
-export const calculateTrustScore = ({
-  successRate,
-  rollbackRate,
-  policyViolationRate,
-}: {
-  successRate: number;
-  rollbackRate: number;
-  policyViolationRate: number;
-}): number => {
-  const normalizedSuccess = Math.max(0, Math.min(1, successRate));
-  const normalizedRollback = 1 - Math.max(0, Math.min(1, rollbackRate));
-  const normalizedPolicy = 1 - Math.max(0, Math.min(1, policyViolationRate));
+/** 0 to 100: half for suggestions that were done and kept, the rest for few withdrawals and few blocked ones. */
+export const calculateTrustScore = ({ successRate, withdrawnRate, blockedRate }: Pick<TrustReport, "successRate" | "withdrawnRate" | "blockedRate">): number =>
+  Math.round(successRate * 50 + (1 - withdrawnRate) * 30 + (1 - blockedRate) * 20);
 
-  const weighted = normalizedSuccess * 0.5 + normalizedRollback * 0.3 + normalizedPolicy * 0.2;
-  return Math.round(weighted * 100);
-};
+/** Null until an operator has decided on a suggestion: without data there is no score. */
+export const getTrustReport = async (now = new Date()): Promise<TrustReport | null> => {
+  const groups = await agentDb.optimizationLog.groupBy({
+    by: ["status", "rollback", "policyStatus"],
+    where: { createdAt: { gte: new Date(now.getTime() - WINDOW_DAYS * 86_400_000) } },
+    _count: { _all: true },
+  });
+  const count = (matches: (group: (typeof groups)[number]) => boolean) =>
+    groups.filter(matches).reduce((sum, group) => sum + group._count._all, 0);
 
-let _cachedMetrics: { value: TrustScoreMetrics; expiresAt: number } | null = null;
+  const recommendations = count(() => true);
+  const kept = count(({ status }) => status === "APPLIED");
+  const withdrawn = count(({ rollback }) => rollback);
+  const decided = count(({ status }) => status !== "PENDING");
+  if (decided === 0) return null;
 
-export const getTrustMetrics = async (): Promise<TrustScoreMetrics> => {
-  if (_cachedMetrics && Date.now() < _cachedMetrics.expiresAt) {
-    return _cachedMetrics.value;
-  }
-
-  const [total, applied, rollback, violations] = await Promise.all([
-    db.optimizationLog.count(),
-    db.optimizationLog.count({ where: { status: OptimizationStatus.APPLIED } }),
-    db.optimizationLog.count({ where: { rollback: true } }),
-    db.optimizationLog.count({
-      where: {
-        policyStatus: { in: [PolicyStatus.BLOCKED, PolicyStatus.REVIEW] },
-      },
-    }),
-  ]);
-
-  const successRate = total > 0 ? applied / total : 1;
-  const rollbackRate = applied > 0 ? rollback / applied : 0;
-  const policyViolationRate = total > 0 ? violations / total : 0;
-
-  const value: TrustScoreMetrics = {
-    successRate,
-    rollbackRate,
-    policyViolationRate,
-    totalRecommendations: total,
-    applied,
-    violations,
+  const rates = {
+    successRate: kept / decided,
+    withdrawnRate: withdrawn === 0 ? 0 : withdrawn / (kept + withdrawn),
+    blockedRate: count(({ policyStatus }) => policyStatus === "BLOCKED") / recommendations,
   };
-
-  _cachedMetrics = { value, expiresAt: Date.now() + 50 };
-  return value;
-};
-
-export const getTrustScore = async (): Promise<TrustScore> => {
-  const metrics = await getTrustMetrics();
-  const score = calculateTrustScore(metrics);
-  return { score, metrics };
-};
-
-/** @internal — for test isolation only */
-export const _resetCacheForTesting = () => {
-  _cachedMetrics = null;
+  return { ...rates, recommendations, trustScore: calculateTrustScore(rates) };
 };
