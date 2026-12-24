@@ -21,7 +21,7 @@ npm run test:e2e:smoke                 # @smoke tier, ~25 s
 | `npm run test:e2e` | Full local tier: everything except `@staging` |
 | `npm run test:e2e:contract` | No-DB contract gate (`E2E_CONTRACT_ONLY=1`, app server only, `specs/contracts/**`) |
 | `npm run test:e2e:staging` | `@staging` specs against `PLAYWRIGHT_BASE_URL` (user-run, see Tiers) |
-| `npm run test:integration` | Vitest DB integration layer (`vitest.integration.config.mts`, own PGlite). `INTEGRATION_POSTGRES_PORT=5432` runs it on a real PostgreSQL on that loopback port (user and password `postgres`), with parallel connections; the harness drops and creates the database `invosmart_integration` |
+| `npm run test:integration` | Vitest DB integration layer (`vitest.integration.config.mts`, own PGlite). `INTEGRATION_POSTGRES_PORT=5432` runs it on a real PostgreSQL on that loopback port (user and password `postgres`), with parallel connections; the harness drops and creates the database `invosmart_integration`. `test/integration/pages` renders the pages in jsdom, and requests from a page reach the route handlers in the same process |
 | `npm run test:stub` | `node:test` suite for the provider stub |
 | `npm run test:db-support` | `node:test` suites for the DB guard, schema helper and the pglite-server filter |
 | `npm run typecheck:e2e` | `tsc` over `test/e2e/**` and `playwright.config.ts` (the root `tsconfig.json` excludes `test/**`) |

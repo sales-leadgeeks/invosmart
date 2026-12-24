@@ -21,8 +21,7 @@ export default defineConfig({
       reporter: ["text-summary", "html", "json-summary", "json"],
       reportsDirectory: "coverage",
       thresholds: {
-        // Raised to 80 with the page and component tests of item 39.
-        lines: 70,
+        lines: 80,
         ...Object.fromEntries(Object.values(CRITICAL).map((glob) => [glob, { lines: 95 }])),
       },
     },

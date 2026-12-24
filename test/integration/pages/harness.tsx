@@ -2,7 +2,7 @@
 // Renders real pages against the real database, in jsdom. A page runs as on the
 // server: session, permissions and queries included. What it renders can then be
 // used: requests from the browser go to the route handlers in this process.
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { PathnameContext, SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { NextRequest } from "next/server";
@@ -45,7 +45,10 @@ const settle = async (node: ReactNode | Promise<ReactNode>): Promise<ReactNode> 
   for (const [name, prop] of Object.entries(props)) {
     if (isValidElement(prop) || Array.isArray(prop)) changed[name] = (await settle(prop)) as ReactNode;
   }
-  return Object.keys(changed).length > 0 ? cloneElement(value, changed) : value;
+  if (Object.keys(changed).length === 0) return value;
+  // Children that were written one by one stay that way; only real lists need keys.
+  const { children, ...others } = changed;
+  return Array.isArray(children) ? cloneElement(value, others, ...children) : cloneElement(value, changed);
 };
 
 export const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), forward: vi.fn(), prefetch: vi.fn() };
@@ -108,4 +111,29 @@ export const expectTranslated = (container: HTMLElement, path: string) => {
   const text = (container.textContent ?? "").replaceAll(/\/\{[A-Za-z]+\}/g, "/");
   expect(text, path).not.toMatch(/\b(?:nav|common|invoices|quotes|clients|expenses|reports|settings|dashboard|auth|errors|payments|team|webhooks|assistant)\.[a-z]+[A-Za-z.]*\b/);
   expect(text, path).not.toMatch(/\{[a-z][A-Za-z]*\}|undefined|NaN|\[object Object\]|Invalid Date/);
+};
+
+const byName = (name: string) => ({ name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
+
+/** What a person does on the open page. Every action waits until the page allows it. */
+export const person = {
+  /** Presses a button, menu entry or link with this name, in the open dialog when there is one. */
+  press: async (name: string) => {
+    const find = () => {
+      const dialogs = document.querySelectorAll<HTMLElement>("dialog[open]");
+      const scope = within(dialogs[dialogs.length - 1] ?? document.body);
+      const button = scope.queryAllByRole("button", byName(name)).at(-1);
+      if (!button) throw new Error(`There is no button "${name}"`);
+      if ((button as HTMLButtonElement).disabled) throw new Error(`"${name}" is disabled`);
+      return button;
+    };
+    fireEvent.click(await waitFor(find));
+  },
+  fill: (label: string, value: string) => {
+    const dialogs = document.querySelectorAll<HTMLElement>("dialog[open]");
+    const scope = within(dialogs[dialogs.length - 1] ?? document.body);
+    fireEvent.change(scope.getAllByLabelText(byName(label).name).at(-1)!, { target: { value } });
+  },
+  tick: (label: string) => fireEvent.click(screen.getAllByRole("checkbox", { name: label }).at(-1)!),
+  sees: async (text: string | RegExp) => expect((await screen.findAllByText(text)).length).toBeGreaterThan(0),
 };

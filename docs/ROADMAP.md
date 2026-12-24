@@ -79,7 +79,7 @@ Baseline on `main` (97f7ce5), Node 24.24: lint, typecheck, typecheck:e2e and all
 |---|---|---|---|
 | 37 | Structured logs, liveness and readiness, server events from cron | `done` | JSON logs with request ids and redaction, `/api/health/live` and `/ready`, server events that work from cron jobs |
 | 38 | Performance and Lighthouse targets, self-hosted fonts | `in progress` | Queries, bundles and public pages done; dashboard accessibility needs the merge of 31–34 |
-| 39 | Coverage thresholds | `in progress` | Critical areas at 95% and enforced in CI; pages and components follow after the merge of 30–34 |
+| 39 | Coverage thresholds | `done` | 81% of all lines, at least 95% for money, numbering, invoices, payments and authorization; `npm run test:coverage` enforces 80 and 95 in CI. Every page is rendered, and its forms used, against the real database |
 | 40 | Demo seed, one-command setup, go-live checklist | `done` | `npm run local` starts everything after `npm install`; `npm run db:seed` makes a demo workspace through the app's services; checklist in [DEPLOYMENT.md](./DEPLOYMENT.md#go-live-checklist) |
 
 ---
