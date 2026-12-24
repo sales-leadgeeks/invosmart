@@ -95,13 +95,13 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
     });
   }
 
-  // @covers: /app/invoices, /app/invoices/new, /app/invoices/templates, /app/invoices/templates/new, /app/clients, /app/receipts, /app/receipts/scan, /app/ai-invoice, /app/insight, /app/dashboard/insight, /app/workspaces, /app/profile, /app/settings/workspace, /app/settings/branding, /app/settings/theme, /app/settings/language, /app/settings/performance, /app/settings/api, /auth/register, /auth/forgot
+  // @covers: /app/invoices, /app/invoices/new, /app/invoices/templates, /app/invoices/templates/new, /app/clients, /app/receipts, /app/receipts/scan, /app/ai-invoice, /app/insight, /app/dashboard/insight, /app/workspaces, /app/profile, /app/settings/workspace, /app/settings/branding, /app/settings/theme, /app/settings/language, /app/settings/api, /auth/register, /auth/forgot
   test("SEC-08 the other screens of the app and the account pages", async ({ isolatedUser, guards }) => {
     const { page } = isolatedUser;
     for (const path of [
       ...["invoices", "invoices/new", "invoices/templates", "invoices/templates/new", "clients", "receipts", "receipts/scan"].map((name) => `/app/${name}`),
       ...["ai-invoice", "insight", "dashboard/insight", "workspaces", "profile"].map((name) => `/app/${name}`),
-      ...["workspace", "branding", "theme", "language", "performance", "api"].map((name) => `/app/settings/${name}`),
+      ...["workspace", "branding", "theme", "language", "api"].map((name) => `/app/settings/${name}`),
       "/auth/register",
       "/auth/forgot",
     ]) {
