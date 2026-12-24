@@ -57,7 +57,8 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }: I18nP
       .then((response) => (response.ok ? response.json() : null))
       .then((body: { data?: { locale?: unknown } } | null) => {
         const saved = body?.data?.locale;
-        if (active && isValidLocale(saved)) apply(saved);
+        // A language chosen while this request ran wins over the saved one.
+        if (active && isValidLocale(saved) && !readLocaleCookie()) apply(saved);
       })
       .catch(() => undefined);
     return () => {
