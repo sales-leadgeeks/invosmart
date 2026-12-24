@@ -720,5 +720,20 @@
     "openApi": "Deskripsi API (OpenAPI)",
     "contactTitle": "Masih ada kendala?",
     "contactBody": "Tulis kepada kami dengan nomor invoice dan apa yang Anda lihat:"
+  },
+  "pwa": {
+    "updateReady": "Versi baru InvoSmart sudah siap.",
+    "reload": "Muat ulang",
+    "later": "Nanti",
+    "offlineTitle": "Anda sedang offline",
+    "offlineBody": "InvoSmart memerlukan koneksi untuk menampilkan invoice Anda. Demi keamanan, data invoice tidak disimpan di perangkat ini. Halaman ini dimuat ulang saat Anda kembali online.",
+    "shortcutNewInvoice": "Invoice baru",
+    "shortcutInvoices": "Invoice"
+  },
+  "crash": {
+    "title": "Terjadi kesalahan",
+    "body": "Halaman ini tidak dapat ditampilkan. Coba lagi atau kembali ke beranda. Data yang sudah Anda simpan tidak terpengaruh.",
+    "reference": "Kode referensi: {digest}",
+    "home": "Ke beranda"
   }
 }

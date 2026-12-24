@@ -720,5 +720,20 @@
     "openApi": "API description (OpenAPI)",
     "contactTitle": "Still stuck?",
     "contactBody": "Write to us with the invoice number and what you saw:"
+  },
+  "pwa": {
+    "updateReady": "A new version of InvoSmart is ready.",
+    "reload": "Reload",
+    "later": "Later",
+    "offlineTitle": "You are offline",
+    "offlineBody": "InvoSmart needs a connection to show your invoices. For your safety nothing about them is stored on this device. This page reloads when you are back online.",
+    "shortcutNewInvoice": "New invoice",
+    "shortcutInvoices": "Invoices"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "The page could not be shown. Try again, or go back to the home page. What you saved before is not affected.",
+    "reference": "Reference: {digest}",
+    "home": "Go to the home page"
   }
 }
