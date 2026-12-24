@@ -4,6 +4,8 @@ import { readdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getServerSession } from "next-auth";
 
+// React's cache() only exists on the server.
+vi.mock("react", async (importOriginal) => ({ ...(await importOriginal<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
 vi.mock("@/lib/i18n/server", () => ({ getI18n: vi.fn() }));
