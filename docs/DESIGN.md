@@ -63,9 +63,9 @@ Tokens are CSS variables in `app/globals.css` (space-separated RGB channels) and
 | `Dialog`, `FormDialog`, `ConfirmActionDialog` | Native `<dialog>`: focus stays inside and returns, Escape closes |
 | `Popover` | Menus of the top bar |
 | `Skeleton` | Loading; used by `app/app/loading.tsx` |
-| `MoneyTotals` | One line per currency; currencies are never added |
+| `StatCard`, `MoneyTotals` | A figure with its name; one line per currency, because currencies are never added |
 
-Toasts (`useToast`) confirm something that finished. Errors people have to act on are shown as a `Notice` next to the form.
+Toasts (`useToast`) confirm something that finished and go away by themselves; one about a problem stays until it is closed. Errors people have to act on are shown as a `Notice` next to the form.
 
 ## States
 
