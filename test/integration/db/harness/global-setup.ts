@@ -65,7 +65,8 @@ const preparePostgres = async (port: number): Promise<string> => {
   const admin = new PrismaClient({ datasourceUrl: postgresUrl(port, "postgres") });
   try {
     await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${POSTGRES_DATABASE}" WITH (FORCE)`);
-    await admin.$executeRawUnsafe(`CREATE DATABASE "${POSTGRES_DATABASE}"`);
+    // Text sorts by language, as on most hosted servers; PGlite sorts by byte.
+    await admin.$executeRawUnsafe(`CREATE DATABASE "${POSTGRES_DATABASE}" TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'en-US'`);
   } finally {
     await admin.$disconnect();
   }

@@ -60,7 +60,7 @@ describe("Google signIn callback", () => {
     }
     root.$transaction.mockReset();
     root.$transaction.mockImplementation(async (fn: (c: unknown) => Promise<unknown>) => fn(tx));
-    tx.organization.create.mockReset().mockResolvedValue({ id: "org-new", name: "Ari's Workspace" });
+    tx.organization.create.mockReset().mockResolvedValue({ id: "org-new", name: "Ari" });
     tx.membership.findFirst.mockReset().mockResolvedValue(null);
     tx.membership.create.mockReset().mockResolvedValue({
       id: "m-new",

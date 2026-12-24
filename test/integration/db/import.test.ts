@@ -92,7 +92,8 @@ describe("IMP-INT-01 clients", () => {
 
     expect(await run("clients", "import", CLIENTS)).toMatchObject({ created: 3, counts: { exists: 2, invalid: 3 } });
     const clients = await db.client.findMany({ where: { organizationId: organization.id }, orderBy: { name: "asc" } });
-    expect(clients.map(({ name, email, phone, currency, userId }) => [name, email, phone, currency, userId])).toEqual([
+    // Where a symbol sorts depends on the server, so compare in one order.
+    expect(clients.map(({ name, email, phone, currency, userId }) => [name, email, phone, currency, userId]).sort()).toEqual([
       // Stored as typed: an export protects it again.
       ["=HYPERLINK(1)", null, null, "USD", user.id],
       ["Budi Santoso", null, null, "IDR", user.id],
