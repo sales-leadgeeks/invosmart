@@ -35,6 +35,8 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Clients | create, edit, delete | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE, `canWriteWorkspace`) |
 | Invoice templates | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/templates/route.ts`, `templates/[id]/route.ts` (GET) |
 | Invoice templates | create, edit, delete, instantiate | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE), `templates/[id]/instantiate/route.ts` |
+| Expenses | view, list, export | ✅ | ✅ | ✅ | ✅ | `app/app/expenses/page.tsx`, `app/api/expenses/export/route.ts` (`read`) |
+| Expenses and their categories | create, edit, archive, delete | ✅ | ✅ | ✅ | ❌ | `app/api/expenses/*` (`write`) |
 | Payments | view attempts and payments | ✅ | ✅ | ✅ | ✅ | `app/api/payments/route.ts:27`, `app/api/payments/[attemptId]/route.ts:23` |
 | Payments | start checkout (Stripe/Midtrans) | ✅ | ✅ | ✅ | ❌ | `app/api/payments/stripe/create-session/route.ts:51`, `app/api/payments/midtrans/create/route.ts:48` |
 | Receipts | view PDF and audit trail, AI scan | ✅ | ✅ | ✅ | ✅ | `app/api/receipts/[id]/pdf`, `[id]/audit`, `ai-scan` (`canReadWorkspace`) |

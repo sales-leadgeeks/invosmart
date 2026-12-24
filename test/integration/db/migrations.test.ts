@@ -242,3 +242,32 @@ describe("MIG-INT-03 money moves to minor units", () => {
     expect(await invoiceRow(r, "cents")).toMatchObject({ totalMinor: 2_000, total: 2_000 });
   });
 });
+
+describe("MIG-INT-06 expenses", () => {
+  it("adds the tables to a database with data and gives a workspace its categories only once", async () => {
+    const r = await start();
+    await r.upTo("20261224130000_invoice_ledger");
+    await insertLegacyUser(r, "u1");
+    await r.pg.exec(`
+      INSERT INTO "Organization" ("id","name","updatedAt") VALUES ('o1','Satu',now());
+      INSERT INTO "Client" ("id","userId","organizationId","name","updatedAt") VALUES ('c1','u1','o1','PT Satu',now());
+    `);
+    await r.toLatest();
+
+    await r.pg.exec(`
+      INSERT INTO "ExpenseCategory" ("id","organizationId","key","updatedAt") VALUES ('k1','o1','meals',now());
+      INSERT INTO "ExpenseCategory" ("id","organizationId","name","updatedAt") VALUES ('k2','o1','Studio',now()),('k3','o1','Lain',now());
+      INSERT INTO "Expense" ("id","organizationId","spentOn","vendor","categoryId","clientId","amountMinor","updatedAt")
+        VALUES ('e1','o1','2026-01-31','Toko','k1','c1',5000000000,now());
+    `);
+    await expect(r.pg.exec(`INSERT INTO "ExpenseCategory" ("id","organizationId","key","updatedAt") VALUES ('k4','o1','meals',now())`)).rejects.toThrow(/expense_category_organization_key/);
+    await expect(r.pg.exec(`DELETE FROM "ExpenseCategory" WHERE "id" = 'k1'`)).rejects.toThrow(/Expense_categoryId_fkey/);
+
+    await r.pg.exec(`DELETE FROM "Client" WHERE "id" = 'c1'`);
+    expect(await r.rows(`SELECT "clientId","amountMinor","taxMinor","currency","source" FROM "Expense"`)).toEqual([
+      { clientId: null, amountMinor: 5_000_000_000, taxMinor: 0, currency: "IDR", source: "manual" },
+    ]);
+    await r.pg.exec(`DELETE FROM "Organization" WHERE "id" = 'o1'`);
+    expect(await r.rows(`SELECT count(*)::int AS n FROM "Expense"`)).toEqual([{ n: 0 }]);
+  });
+});

@@ -338,7 +338,8 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
 - **PostHog**: product analytics; no `identify()` call with user details
   exists in the app code.
 - **OpenAI or Gemini**: invoice text and receipt images sent to the AI
-  routes (`/api/invoices/ai`, `/api/receipts/ai-scan`, `/api/ai/*`).
+  routes (`/api/invoices/ai`, `/api/receipts/ai-scan`, `/api/ai/*`). A receipt
+  photo is only read; the app does not store it.
 
 ### Retention and deletion
 
@@ -350,7 +351,7 @@ applies these periods:
 | `AuditLog` rows | 12 months (`RETENTION_AUDIT_LOG_DAYS`, default 365) | Deleted. This also removes the audit evidence older than 12 months. |
 | `AuditLog.ipAddress` | 90 days (`RETENTION_IP_DAYS`, default 90; must not exceed the audit-log period) | Set to `null`; the row stays until its own 12 months are up. |
 | Reminder occurrences and their deliveries (`InvoiceReminderOccurrence`, `InvoiceReminderDelivery`, including delivery error messages) | 12 months after `scheduledAt`, once the occurrence is `SENT`, `FAILED` or `SKIPPED` (`RETENTION_REMINDER_DAYS`, default 365) | Deleted; deliveries go with their occurrence (FK cascade). Pending or retrying occurrences are never deleted. |
-| Payments, payment attempts, payment events (including provider payloads), invoices, receipts and receipt audit logs | Indefinitely | Not purged. They are financial records needed for reconciliation and dispute handling, and the unique `PaymentEvent (provider, providerEventId)` is what stops a replayed webhook from settling twice, so deleting events would weaken that idempotency. |
+| Payments, payment attempts, payment events (including provider payloads), invoices, expenses, receipts and receipt audit logs | Indefinitely | Not purged. They are financial records needed for reconciliation and dispute handling, and the unique `PaymentEvent (provider, providerEventId)` is what stops a replayed webhook from settling twice, so deleting events would weaken that idempotency. |
 
 The periods are a product decision; `RETENTION_ENABLED` is only a first-run
 safety gate (the cron purges nothing until it is `true`, see

@@ -28,12 +28,14 @@ export const createFormatter = (locale: Locale, timeZone: string = DEFAULT_DISPL
     minute: "2-digit",
   });
   const month = new Intl.DateTimeFormat(tag, { timeZone, month: "short", year: "numeric" });
-  const number = new Intl.NumberFormat(tag);
-  const percent = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 2 });
   const print = (formatter: Intl.DateTimeFormat) => (value: DateInput, empty = "–") => {
     const parsed = toDate(value);
     return parsed ? formatter.format(parsed) : empty;
   };
+  const calendar = (parts: Intl.DateTimeFormatOptions) => print(new Intl.DateTimeFormat(tag, { timeZone: "UTC", ...parts }));
+  const number = new Intl.NumberFormat(tag);
+  const compact = new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 1 });
+  const percent = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 2 });
   return {
     locale,
     timeZone,
@@ -41,7 +43,14 @@ export const createFormatter = (locale: Locale, timeZone: string = DEFAULT_DISPL
     longDate: print(longDate),
     dateTime: print(dateTime),
     month: print(month),
+    // These take a "YYYY-MM-DD" date, which has no time zone.
+    calendarDate: calendar({ day: "numeric", month: "short", year: "numeric" }),
+    calendarMonth: calendar({ month: "short", year: "numeric" }),
+    dayMonth: calendar({ day: "numeric", month: "short" }),
+    shortMonth: calendar({ month: "short" }),
     number: (value: number) => number.format(value),
+    /** "1.5M", "1,5 jt": for chart axes. */
+    compact: (value: number) => compact.format(value),
     /** 0.11 prints as "11%". */
     percent: (value: number) => percent.format(value),
   };

@@ -64,7 +64,7 @@ describe("AI invoice composer", () => {
   it("explains an unusable AI answer and keeps the prompt", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ error: "x", code: "AI_ANSWER_INVALID" }, { status: 422 }));
     await generate();
-    expect(await screen.findByText(/could not be read as an invoice/i)).toBeInTheDocument();
+    expect(await screen.findByText(/could not be read/i)).toBeInTheDocument();
     expect(screen.getByDisplayValue("Buat invoice desain logo")).toBeInTheDocument();
   });
 });

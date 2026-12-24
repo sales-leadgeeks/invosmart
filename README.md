@@ -159,6 +159,7 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 |--------|----------------|-----------|
 | **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md) |
 | **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`), `/api/invoices/export` (`.csv`, or `.xlsx` with `?format=xlsx`), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
+| **Expenses** | `/api/expenses`, `/api/expenses/[id]`, `/api/expenses/categories/*`, `/api/expenses/export` (`.xlsx`, or `.csv` with `?format=csv`) | session API, workspace-scoped |
 | **Payments** | `/api/payments`, `/api/payments/[attemptId]`, `/api/payments/{stripe,midtrans}/*` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |
 | **Public share** | `/api/share/checkout` (checkout from the invoice share link, authorised by the share token, no session) | [SECURITY.md](./SECURITY.md#public-links), [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#payments) |
 | **Workspaces & team** | `/api/workspaces/*` (members, invitations, API keys, notifications, reminder rules), `/api/workspace-invitations/[token]/accept` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md) |

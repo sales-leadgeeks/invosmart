@@ -326,7 +326,7 @@
     "INVALID_INITIAL_STATUS": "A new invoice can only be a draft or issued.",
     "AI_NOT_CONFIGURED": "AI features are not set up on this server.",
     "AI_UNAVAILABLE": "The AI service did not answer. Try again in a moment.",
-    "AI_ANSWER_INVALID": "The AI answer could not be read as an invoice. Add more detail and try again.",
+    "AI_ANSWER_INVALID": "The AI answer could not be read. Try again with more detail or a sharper photo.",
     "INVOICE_LOCKED": "A paid or void invoice cannot be changed. Create a credit note instead.",
     "INVOICE_NOT_PAYABLE": "Payments can only be recorded on an issued, unpaid invoice.",
     "PAYMENT_EXCEEDS_BALANCE": "The payment is larger than the balance due.",
@@ -445,11 +445,20 @@
   "receipts": {
     "scan": {
       "title": "Scan a receipt",
-      "description": "AI reads the photo and fills in an invoice draft for you to check.",
+      "description": "AI reads the photo and fills in the form. You check it before anything is saved.",
       "choose": "Choose or take a photo",
       "scanning": "Reading the receipt…",
       "hint": "JPG, PNG or WebP. You can also drop a file here.",
-      "notAnImage": "This file cannot be read as an image."
+      "notAnImage": "This file cannot be read as an image.",
+      "saveAs": "Save the receipt as",
+      "targets": {
+        "expense": "Expense",
+        "expenseDescription": "Something you paid for.",
+        "invoice": "Invoice draft",
+        "invoiceDescription": "Something you want to charge to a client."
+      },
+      "notStored": "The photo is only read, not stored. Keep the original receipt.",
+      "reviewExpense": "AI filled this in from the photo. Check the vendor, date and amounts, and choose a category."
     },
     "title": "Payments and receipts",
     "description": "Money you received, with a receipt for each payment.",
@@ -584,7 +593,7 @@
   },
   "expenses": {
     "title": "Expenses",
-    "description": "What you spent, by category. Reports subtract it from your income.",
+    "description": "What you spent, by category.",
     "new": "New expense",
     "edit": "Edit expense",
     "empty": "No expenses yet",
@@ -631,7 +640,8 @@
       "taxTooHigh": "The tax cannot be more than the amount",
       "clientNone": "No client",
       "clientHint": "If you bought this for one client.",
-      "save": "Save expense"
+      "save": "Save expense",
+      "clientUnknown": "Pick a saved client from the list, or leave this empty."
     },
     "categories": {
       "supplies": "Office supplies",
@@ -668,6 +678,126 @@
       "deleteDescription": "No expense uses this category. It is removed permanently.",
       "saved": "Category saved",
       "deleted": "Category deleted"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "tabs": "Reports",
+    "currency": "Currency",
+    "client": "Client",
+    "category": "Category",
+    "total": "Total",
+    "exportXlsx": "Excel (.xlsx)",
+    "exportCsv": "CSV",
+    "names": {
+      "aging": "Receivables",
+      "revenue": "Revenue by client",
+      "tax": "Tax",
+      "cash-flow": "Cash flow",
+      "profit": "Profit"
+    },
+    "period": {
+      "label": "Period",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "invalid": "The start date is after the end date",
+      "this-month": "This month",
+      "last-month": "Last month",
+      "this-quarter": "This quarter",
+      "last-quarter": "Last quarter",
+      "this-year": "This year",
+      "last-year": "Last year",
+      "custom": "Custom",
+      "range": "{from} to {to}"
+    },
+    "empty": "Nothing to report",
+    "emptyDescription": "There is nothing in {currency} for this report yet.",
+    "emptyPeriod": "There is nothing in {currency} between {from} and {to}.",
+    "rowsLimited": "The {shown} largest of {total} clients. The export has all of them.",
+    "share": "Share",
+    "aging": {
+      "description": "What clients still owe on {date}, by days past the due date. Drafts, void and paid invoices are not included.",
+      "byAge": "By age",
+      "byClient": "By client",
+      "outstanding": "Outstanding",
+      "overdue": "Overdue",
+      "buckets": {
+        "current": "Not due yet",
+        "days1to30": "1–30 days late",
+        "days31to60": "31–60 days late",
+        "days61to90": "61–90 days late",
+        "over90": "Over 90 days late"
+      },
+      "noDueDate": "Invoices without a due date count as not due yet."
+    },
+    "revenue": {
+      "description": "Amounts include tax. Invoiced counts on the issue date, minus credit notes. Received counts on the payment date, minus refunds.",
+      "invoices": "Invoices",
+      "invoiced": "Invoiced",
+      "received": "Received",
+      "daysToPay": "Average days to pay"
+    },
+    "tax": {
+      "description": "Invoice-date basis: an invoice counts on its issue date and a credit note on its own date, whether or not it was paid.",
+      "output": "Output tax",
+      "outputDescription": "Tax you charged on invoices.",
+      "input": "Input tax",
+      "inputDescription": "Tax you entered on expenses, by the date of the expense.",
+      "name": "Tax",
+      "rate": "Rate",
+      "base": "Taxable amount",
+      "amount": "Tax",
+      "creditedBase": "Credited amount",
+      "creditedTax": "Credited tax",
+      "net": "Net tax",
+      "expenses": "Expenses",
+      "expenseAmount": "Amount paid",
+      "inputAmount": "Tax",
+      "outputTotal": "Output tax after credit notes",
+      "difference": "Output minus input tax",
+      "noOutput": "No tax was charged in this period.",
+      "noInput": "No expense in this period has a tax amount.",
+      "notAReturn": "This is a summary for your records, not a tax return."
+    },
+    "cashFlow": {
+      "description": "Expected receipts by due date, from what is still owed on issued invoices. A client can pay earlier or later.",
+      "chart": "Expected receipts by week",
+      "period": "Period",
+      "from": "From",
+      "to": "To",
+      "week": "Week",
+      "weekRange": "{from} to {to}",
+      "invoices": "Invoices",
+      "expected": "Expected",
+      "overdue": "Overdue",
+      "overdueHint": "Not in the weeks below: when it is paid is not known.",
+      "nextWeeks": "Next 12 weeks",
+      "later": "Later",
+      "withoutDueDate": "No due date"
+    },
+    "profit": {
+      "description": "{basis} minus expenses, by month. {tax}",
+      "basis": "Income",
+      "bases": {
+        "received": "Money received",
+        "invoiced": "Invoiced"
+      },
+      "basisDescriptions": {
+        "received": "Money received on its payment date",
+        "invoiced": "Invoices on their issue date, minus credit notes,"
+      },
+      "tax": "Tax",
+      "taxExcluded": "without tax",
+      "taxIncluded": "tax included",
+      "taxExcludedDescription": "Amounts are without tax: the tax you charge is not income.",
+      "taxIncludedDescription": "Amounts include tax.",
+      "month": "Month",
+      "expenses": "Expenses",
+      "profit": "Profit",
+      "chart": "Income and expenses by month",
+      "byCategory": "Expenses by category",
+      "noExpenses": "No expenses in this period."
     }
   }
 }

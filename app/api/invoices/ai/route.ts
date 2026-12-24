@@ -16,7 +16,7 @@ const RequestSchema = z.object({ prompt: z.string().trim().min(1).max(4_000) });
 const postDraft = workspaceRoute({ permission: "write", bucket: "ai-drafts" }, async ({ request, actor }) => {
   const { prompt } = await readJson(request, RequestSchema);
   const { currency, timeZone } = await getDocumentDefaults(db, actor.organizationId);
-  const draft = await requestInvoiceDraft({ kind: "prompt", text: prompt, today: toCalendarDate(new Date(), timeZone) }, currency);
+  const draft = await requestInvoiceDraft({ text: prompt, today: toCalendarDate(new Date(), timeZone) }, currency);
   void captureServerEvent("ai_invoice_draft_generated", { userId: actor.userId, itemCount: draft.items.length });
   return NextResponse.json({ data: draft });
 });

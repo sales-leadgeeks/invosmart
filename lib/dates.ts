@@ -59,6 +59,14 @@ export const toInstant = (date: CalendarDate, timeZone: string, time = { hour: 0
 export const endOfDay = (date: CalendarDate, timeZone: string): Date =>
   toInstant(date, timeZone, { hour: 23, minute: 59, second: 59 });
 
+/** A calendar date in a DATE column, which Prisma reads and writes as midnight UTC. */
+export const toDateColumn = (date: CalendarDate): Date => {
+  const { year, month, day } = requireDate(date);
+  return new Date(Date.UTC(year, month - 1, day));
+};
+
+export const fromDateColumn = (value: Date): CalendarDate => fromUtc(value);
+
 const fromUtc = (value: Date): CalendarDate =>
   `${pad(value.getUTCFullYear(), 4)}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`;
 

@@ -114,7 +114,11 @@ flowchart LR
 ### Receipts
 - Receipts are created from invoices (`lib/receipts/service.ts`). Each one has a verification token, stamp assets and its own audit trail (`ReceiptAuditLog`).
 - Verification is public at `/receipts/[id]/verify`.
-- Receipt image scanning uses the LLM client (`app/api/receipts/ai-scan`).
+- Receipt image scanning uses the LLM client (`app/api/receipts/ai-scan`). The person chooses whether the result becomes an expense or an invoice draft and reviews it before saving; the photo is not stored.
+
+### Expenses
+- `lib/expenses` holds expenses and their categories (`app/app/expenses`, `app/api/expenses/*`). A workspace gets the default categories the first time they are read. A default stores a key that the UI translates; an own category stores its name. A category that is in use is archived, not deleted.
+- `spentOn` is a calendar date without a time zone. `amount` includes `tax`, which is only filled in when it can be claimed back.
 
 ### Platform features
 - **i18n**: `en` and `id` locales (`lib/i18n/locales/`). The user's choice is stored in `User.locale` through `/api/user/locale`.

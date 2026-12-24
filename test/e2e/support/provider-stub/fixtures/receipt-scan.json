@@ -6,6 +6,9 @@
       { "name": "Tinta printer", "qty": 1, "price": 120000 }
     ],
     "dueAt": null,
-    "notes": "Receipt scanned by the e2e provider stub"
+    "notes": "Receipt scanned by the e2e provider stub",
+    "date": "2026-08-14",
+    "total": 283050,
+    "tax": 28050
   }
 }

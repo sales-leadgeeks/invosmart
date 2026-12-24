@@ -102,6 +102,7 @@ This migration creates the original 18 tables and 8 PostgreSQL enum types (the P
 | `20261016180000_cron_lease` | 1 | 0 |
 | `20261017090000_autonomy_loop_state` | 1 | 0 |
 | `20261224090000_reconcile_schema_drift` | 0 (constraints/indexes) | 0 |
+| `20261225220000_expenses` | 2 (`ExpenseCategory`, `Expense`) | 0 |
 
 ### 3.4.1 Reconciling an existing database
 
@@ -150,7 +151,7 @@ timestamps support the versioned customer API without exposing raw secrets.
 
 | Ownership | Meaning | Models |
 |---|---|---|
-| **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey` |
+| **Workspace (required)** | `organizationId` is non-null with a cascading FK to `Organization`. Access is decided by `Membership`. | `Membership`, `WorkspaceInvitation`, `WorkspaceNotificationEndpoint`, `InvoiceReminderRule`, `InvoiceReminderOccurrence`, `ApiKey`, `ExpenseCategory`, `Expense` |
 | **Workspace with legacy user fallback** | `organizationId` is **nullable** (`onDelete: SetNull`) and `userId` is required. While `WORKSPACE_AUTH_MODE=compat`, rows with no organization are scoped to their `userId` (the `LEGACY` role in `lib/workspaces.ts`). Under `enforce`, only membership grants access. | `Invoice`, `Client`, `InvoiceTemplate` |
 | **Inherited from parent** | No ownership column of their own. Access follows the parent row, and they are deleted with it (`onDelete: Cascade`). | `Payment`, `PaymentAttempt`, `PaymentEvent` (via `Invoice`); `Receipt`, `ReceiptAuditLog` (via `Payment`); `InvoiceReminderDelivery` (via `InvoiceReminderOccurrence`) |
 | **Tenant-tagged, no FK** | A free-form tenant string or nullable `organizationId` without a foreign key. Readers must filter on it. | `AuditLog.tenantId`, `ContentExperiment`, `AiAutoAction`, `GlobalContentSignal`, `FederationMetrics.tenantId`, `FederationInboundEvent.tenantId` |
@@ -175,6 +176,10 @@ erDiagram
     Client |o--o{ Invoice : "billed (clientId)"
     Organization ||--o{ InvoiceTemplate : "owns (nullable)"
     Client |o--o{ InvoiceTemplate : "default client"
+    Organization ||--o{ ExpenseCategory : "owns"
+    Organization ||--o{ Expense : "owns"
+    ExpenseCategory ||--o{ Expense : "groups"
+    Client |o--o{ Expense : "made for"
     Invoice ||--o{ PaymentAttempt : "checkout"
     PaymentAttempt ||--o{ PaymentEvent : "webhook history"
     Invoice ||--o{ Payment : "ledger"
@@ -206,6 +211,8 @@ erDiagram
 | `Invoice` | An invoice. `client` is a denormalised client name, `items` holds line items as JSON, totals are integers. `number` is `INV-YYYYMM-NNN`, generated per workspace (`generateInvoiceNumber` in `lib/schemas.ts`). | `@@unique([organizationId, number])`. Optional `clientId` → `Client`. Has payment attempts, payments and reminder occurrences. | Workspace + legacy `userId` | `InvoiceStatus`: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` |
 | `Client` | A customer record: contact details, tax ID, currency. | `@@unique([organizationId, email])`: one client per email in a workspace. Has invoices and templates. | Workspace + legacy `userId` | — |
 | `InvoiceTemplate` | A reusable invoice body, used by `POST /api/invoices/templates/[id]/instantiate`. | Optional `clientId` → `Client` (`SetNull`). | Workspace + legacy `userId` | — |
+| `ExpenseCategory` | What expenses are grouped by. Defaults have a `key` the UI translates (`lib/expenses/categories.ts`), own ones a `name`. Archived when in use, never deleted. | `@@unique([organizationId, key])` | Workspace | `archivedAt` |
+| `Expense` | Money the workspace spent. `spentOn` is a DATE; `amountMinor` includes `taxMinor` (input tax). `createdById` has no foreign key. | `categoryId` → `ExpenseCategory` (`NoAction`), optional `clientId` → `Client` (`SetNull`) | Workspace | `source`: `manual`, `scan` |
 
 How invoice status changes:
 - A gateway settlement sets `PAID` with a conditional update (`status <> 'PAID'`, `claimInvoiceForSettlement` in `lib/payments/settlement.ts`).

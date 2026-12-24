@@ -4,20 +4,10 @@ import { toCalendarDate } from "@/lib/dates";
 import type { DbTx } from "@/lib/db";
 import type { MessageKey, Translate } from "@/lib/i18n/core";
 import { invoiceListWhere, invoiceOrderBy, type InvoiceListQuery } from "@/lib/invoices/list";
+import { readPages } from "@/lib/spreadsheet/pages";
 import { dateCell, money, type Row, type Sheet } from "@/lib/spreadsheet/table";
 
-const PAGE_SIZE = 1_000;
-
 const exportSelect = { number: true, client: true, status: true, issuedAt: true, dueAt: true, total: true, currency: true } as const;
-
-/** Reads `query` a page at a time; run it in a repeatable-read transaction, so the pages fit together. */
-async function* readPages<T>(query: (page: { skip: number; take: number }) => Promise<T[]>) {
-  for (let skip = 0; ; skip += PAGE_SIZE) {
-    const rows = await query({ skip, take: PAGE_SIZE });
-    yield* rows;
-    if (rows.length < PAGE_SIZE) return;
-  }
-}
 
 type InvoiceExport = { scope: Prisma.InvoiceWhereInput; query: InvoiceListQuery; timeZone: string; t: Translate };
 

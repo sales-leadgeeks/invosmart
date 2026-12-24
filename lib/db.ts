@@ -31,6 +31,10 @@ export const createDb = () =>
         amount: { needs: { amount: true }, compute: (row) => fromBigInt(row.amount) },
         tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
       },
+      expense: {
+        amount: { needs: { amount: true }, compute: (row) => fromBigInt(row.amount) },
+        tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
+      },
       invoiceTemplate: {
         subtotal: { needs: { subtotal: true }, compute: (row) => fromBigInt(row.subtotal) },
         tax: { needs: { tax: true }, compute: (row) => fromBigInt(row.tax) },
@@ -62,6 +66,7 @@ export type InvoiceTemplateRow = Row<Db["invoiceTemplate"]>;
 export type PaymentRow = Row<Db["payment"]>;
 export type CreditNoteRow = Row<Db["creditNote"]>;
 export type PaymentAttemptRow = Row<Db["paymentAttempt"]>;
+export type ExpenseRow = Row<Db["expense"]>;
 
 declare global {
   var __db: Db | undefined;

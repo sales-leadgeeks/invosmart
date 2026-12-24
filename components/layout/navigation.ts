@@ -13,6 +13,7 @@ import {
   SwatchBook,
   UserRound,
   UsersRound,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -39,6 +40,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/app/clients", label: "nav.clients", icon: UsersRound },
       { href: "/app/invoices/templates", label: "nav.templates", icon: LayoutTemplate },
       { href: "/app/receipts", label: "nav.receipts", icon: Receipt },
+      { href: "/app/expenses", label: "nav.expenses", icon: Wallet },
       { href: "/app/ai-invoice", label: "nav.aiGenerator", icon: Sparkles, permission: "write" },
     ],
   },

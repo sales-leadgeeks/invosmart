@@ -13,12 +13,14 @@ type ClientComboboxProps = {
   value: string;
   clientId: string | null;
   error?: string | null;
+  hint?: string;
+  optionalLabel?: string;
   /** `client` is null while the text does not name a saved client. */
   onChange: (name: string, client: ClientOption | null) => void;
 };
 
 /** Text field with suggestions from the client directory. Free text is allowed. */
-export function ClientCombobox({ value, clientId, error, onChange }: ClientComboboxProps) {
+export function ClientCombobox({ value, clientId, error, hint, optionalLabel, onChange }: ClientComboboxProps) {
   const { t } = useTranslation();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -72,6 +74,7 @@ export function ClientCombobox({ value, clientId, error, onChange }: ClientCombo
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
         {t("documents.client")}
+        {optionalLabel ? <span className="ml-1.5 font-normal text-muted">({optionalLabel})</span> : null}
       </label>
       <div className="relative">
         <input
@@ -125,7 +128,7 @@ export function ClientCombobox({ value, clientId, error, onChange }: ClientCombo
         ) : null}
       </div>
       <p id={`${id}-hint`} className="text-xs text-muted">
-        {clientId ? t("documents.clientLinked") : t("documents.clientHint")}
+        {clientId ? t("documents.clientLinked") : (hint ?? t("documents.clientHint"))}
       </p>
       {error ? (
         <p id={`${id}-error`} className="text-xs font-medium text-danger">

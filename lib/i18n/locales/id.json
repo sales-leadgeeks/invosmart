@@ -326,7 +326,7 @@
     "INVALID_INITIAL_STATUS": "Invoice baru hanya bisa berupa draf atau langsung terbit.",
     "AI_NOT_CONFIGURED": "Fitur AI belum diatur di server ini.",
     "AI_UNAVAILABLE": "Layanan AI tidak menjawab. Coba lagi sebentar lagi.",
-    "AI_ANSWER_INVALID": "Jawaban AI tidak dapat dibaca sebagai invoice. Tambahkan rincian lalu coba lagi.",
+    "AI_ANSWER_INVALID": "Jawaban AI tidak dapat dibaca. Coba lagi dengan rincian lebih lengkap atau foto yang lebih jelas.",
     "INVOICE_LOCKED": "Invoice yang lunas atau dibatalkan tidak bisa diubah. Buat nota kredit.",
     "INVOICE_NOT_PAYABLE": "Pembayaran hanya bisa dicatat pada invoice yang sudah terbit dan belum lunas.",
     "PAYMENT_EXCEEDS_BALANCE": "Pembayaran lebih besar dari sisa tagihan.",
@@ -445,11 +445,20 @@
   "receipts": {
     "scan": {
       "title": "Pindai struk",
-      "description": "AI membaca foto dan mengisi draf invoice untuk Anda periksa.",
+      "description": "AI membaca foto dan mengisi formulir. Anda memeriksanya sebelum ada yang disimpan.",
       "choose": "Pilih atau ambil foto",
       "scanning": "Membaca struk…",
       "hint": "JPG, PNG, atau WebP. Anda juga bisa menaruh berkas di sini.",
-      "notAnImage": "Berkas ini tidak dapat dibaca sebagai gambar."
+      "notAnImage": "Berkas ini tidak dapat dibaca sebagai gambar.",
+      "saveAs": "Simpan struk sebagai",
+      "targets": {
+        "expense": "Pengeluaran",
+        "expenseDescription": "Sesuatu yang Anda bayar.",
+        "invoice": "Draf invoice",
+        "invoiceDescription": "Sesuatu yang ingin Anda tagihkan ke klien."
+      },
+      "notStored": "Foto hanya dibaca, tidak disimpan. Simpan struk aslinya.",
+      "reviewExpense": "AI mengisi ini dari foto. Periksa vendor, tanggal, dan jumlahnya, lalu pilih kategori."
     },
     "title": "Pembayaran dan kuitansi",
     "description": "Uang yang Anda terima, dengan kuitansi untuk setiap pembayaran.",
@@ -584,7 +593,7 @@
   },
   "expenses": {
     "title": "Pengeluaran",
-    "description": "Uang yang Anda keluarkan, per kategori. Laporan menguranginya dari pendapatan.",
+    "description": "Uang yang Anda keluarkan, per kategori.",
     "new": "Pengeluaran baru",
     "edit": "Ubah pengeluaran",
     "empty": "Belum ada pengeluaran",
@@ -631,7 +640,8 @@
       "taxTooHigh": "Pajak tidak boleh lebih besar dari jumlah",
       "clientNone": "Tanpa klien",
       "clientHint": "Jika pembelian ini untuk satu klien.",
-      "save": "Simpan pengeluaran"
+      "save": "Simpan pengeluaran",
+      "clientUnknown": "Pilih klien tersimpan dari daftar, atau kosongkan."
     },
     "categories": {
       "supplies": "Perlengkapan kantor",
@@ -668,6 +678,126 @@
       "deleteDescription": "Tidak ada pengeluaran yang memakai kategori ini. Kategori dihapus permanen.",
       "saved": "Kategori disimpan",
       "deleted": "Kategori dihapus"
+    }
+  },
+  "reports": {
+    "title": "Laporan",
+    "tabs": "Laporan",
+    "currency": "Mata uang",
+    "client": "Klien",
+    "category": "Kategori",
+    "total": "Total",
+    "exportXlsx": "Excel (.xlsx)",
+    "exportCsv": "CSV",
+    "names": {
+      "aging": "Piutang",
+      "revenue": "Pendapatan per klien",
+      "tax": "Pajak",
+      "cash-flow": "Arus kas",
+      "profit": "Laba"
+    },
+    "period": {
+      "label": "Periode",
+      "from": "Dari",
+      "to": "Sampai",
+      "apply": "Terapkan",
+      "invalid": "Tanggal mulai setelah tanggal akhir",
+      "this-month": "Bulan ini",
+      "last-month": "Bulan lalu",
+      "this-quarter": "Kuartal ini",
+      "last-quarter": "Kuartal lalu",
+      "this-year": "Tahun ini",
+      "last-year": "Tahun lalu",
+      "custom": "Pilih tanggal",
+      "range": "{from} sampai {to}"
+    },
+    "empty": "Belum ada yang dilaporkan",
+    "emptyDescription": "Belum ada data dalam {currency} untuk laporan ini.",
+    "emptyPeriod": "Tidak ada data dalam {currency} antara {from} dan {to}.",
+    "rowsLimited": "{shown} klien terbesar dari {total}. Ekspor memuat semuanya.",
+    "share": "Porsi",
+    "aging": {
+      "description": "Yang masih harus dibayar klien per {date}, menurut jumlah hari setelah jatuh tempo. Draf, invoice batal, dan invoice lunas tidak termasuk.",
+      "byAge": "Menurut umur",
+      "byClient": "Per klien",
+      "outstanding": "Belum dibayar",
+      "overdue": "Lewat jatuh tempo",
+      "buckets": {
+        "current": "Belum jatuh tempo",
+        "days1to30": "Lewat 1–30 hari",
+        "days31to60": "Lewat 31–60 hari",
+        "days61to90": "Lewat 61–90 hari",
+        "over90": "Lewat lebih dari 90 hari"
+      },
+      "noDueDate": "Invoice tanpa jatuh tempo dihitung sebagai belum jatuh tempo."
+    },
+    "revenue": {
+      "description": "Jumlah termasuk pajak. Ditagih dihitung pada tanggal terbit, dikurangi nota kredit. Diterima dihitung pada tanggal pembayaran, dikurangi pengembalian dana.",
+      "invoices": "Invoice",
+      "invoiced": "Ditagih",
+      "received": "Diterima",
+      "daysToPay": "Rata-rata hari sampai lunas"
+    },
+    "tax": {
+      "description": "Berdasarkan tanggal invoice: invoice dihitung pada tanggal terbit dan nota kredit pada tanggalnya sendiri, sudah dibayar atau belum.",
+      "output": "Pajak keluaran",
+      "outputDescription": "Pajak yang Anda pungut di invoice.",
+      "input": "Pajak masukan",
+      "inputDescription": "Pajak yang Anda isi di pengeluaran, menurut tanggal pengeluaran.",
+      "name": "Pajak",
+      "rate": "Tarif",
+      "base": "Dasar pengenaan",
+      "amount": "Pajak",
+      "creditedBase": "Dasar dikreditkan",
+      "creditedTax": "Pajak dikreditkan",
+      "net": "Pajak bersih",
+      "expenses": "Pengeluaran",
+      "expenseAmount": "Jumlah dibayar",
+      "inputAmount": "Pajak",
+      "outputTotal": "Pajak keluaran setelah nota kredit",
+      "difference": "Pajak keluaran dikurangi masukan",
+      "noOutput": "Tidak ada pajak yang dipungut di periode ini.",
+      "noInput": "Tidak ada pengeluaran dengan pajak di periode ini.",
+      "notAReturn": "Ini ringkasan untuk catatan Anda, bukan SPT."
+    },
+    "cashFlow": {
+      "description": "Perkiraan uang masuk menurut jatuh tempo, dari sisa tagihan invoice yang sudah terbit. Klien bisa membayar lebih cepat atau lebih lambat.",
+      "chart": "Perkiraan uang masuk per minggu",
+      "period": "Periode",
+      "from": "Dari",
+      "to": "Sampai",
+      "week": "Minggu",
+      "weekRange": "{from} sampai {to}",
+      "invoices": "Invoice",
+      "expected": "Perkiraan",
+      "overdue": "Lewat jatuh tempo",
+      "overdueHint": "Tidak termasuk di minggu-minggu di bawah: waktu bayarnya tidak diketahui.",
+      "nextWeeks": "12 minggu ke depan",
+      "later": "Setelahnya",
+      "withoutDueDate": "Tanpa jatuh tempo"
+    },
+    "profit": {
+      "description": "{basis} dikurangi pengeluaran, per bulan. {tax}",
+      "basis": "Pendapatan",
+      "bases": {
+        "received": "Uang diterima",
+        "invoiced": "Ditagih"
+      },
+      "basisDescriptions": {
+        "received": "Uang yang diterima pada tanggal pembayarannya",
+        "invoiced": "Invoice pada tanggal terbitnya, setelah nota kredit,"
+      },
+      "tax": "Pajak",
+      "taxExcluded": "tanpa pajak",
+      "taxIncluded": "termasuk pajak",
+      "taxExcludedDescription": "Jumlah tanpa pajak: pajak yang Anda pungut bukan pendapatan.",
+      "taxIncludedDescription": "Jumlah termasuk pajak.",
+      "month": "Bulan",
+      "expenses": "Pengeluaran",
+      "profit": "Laba",
+      "chart": "Pendapatan dan pengeluaran per bulan",
+      "byCategory": "Pengeluaran per kategori",
+      "noExpenses": "Tidak ada pengeluaran di periode ini."
     }
   }
 }
