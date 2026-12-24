@@ -1,6 +1,6 @@
 # InvoSmart Design System
 
-InvoSmart is a work tool: people open it to see what they are owed and to send a document. The interface is calm and dense enough to scan, and every screen is built from the same few parts. Why it looks this way: [ADR 018](./adr/018-plain-design-system.md).
+InvoSmart is a work tool: people open it to see what they are owed and to send a document. The interface is calm and dense enough to scan, and every screen is built from the same few parts. Why it looks this way: [ADR 019](./adr/019-plain-design-system.md).
 
 ## Principles
 

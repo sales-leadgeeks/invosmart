@@ -1,4 +1,4 @@
-# 18. Plain Design System on Semantic Tokens
+# 19. Plain Design System on Semantic Tokens
 
 ## Status
 Accepted (2026-12-24). Supersedes [008](008-glassmorphism-design-system.md).
