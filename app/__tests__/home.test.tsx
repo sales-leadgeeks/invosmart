@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const request = vi.hoisted(() => ({ language: "en" }));
+const request = vi.hoisted(() => ({ language: "en", signedIn: false }));
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
@@ -12,11 +12,13 @@ vi.mock("next/headers", () => ({
 // React's cache() exists only in the server build, which these tests do not load.
 vi.mock("react", async (importOriginal) => ({ ...(await importOriginal<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
 
+vi.mock("@/lib/signed-in", () => ({ isSignedIn: async () => request.signedIn }));
+
 import LandingPage from "@/app/(site)/page";
 
 describe("landing page", () => {
   beforeEach(() => {
-    request.language = "en";
+    Object.assign(request, { language: "en", signedIn: false });
   });
 
   it.each([
@@ -32,6 +34,13 @@ describe("landing page", () => {
     render(await LandingPage());
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(new Set(links)).toEqual(new Set(["/auth/register", "/auth/login", "/privacy"]));
+  });
+
+  it("sends someone who is signed in back to the app", async () => {
+    request.signedIn = true;
+    render(await LandingPage());
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(new Set(links)).toEqual(new Set(["/app/dashboard", "/privacy"]));
   });
 
   it("marks its invoice as an example and adds it up like a real one", async () => {

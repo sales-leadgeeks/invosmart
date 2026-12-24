@@ -1,4 +1,3 @@
-import { getServerSession } from "next-auth";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -6,12 +5,11 @@ import { Footer } from "@/components/layout/Footer";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
 import { ButtonLink } from "@/components/ui/Button";
 import { getI18n } from "@/lib/i18n/server";
-import { authOptions } from "@/server/auth";
+import { isSignedIn } from "@/lib/signed-in";
 
 /** Shell of the public pages: landing, privacy and terms. */
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const [{ t }, session] = await Promise.all([getI18n(), getServerSession(authOptions)]);
-  const signedIn = Boolean(session?.user);
+  const [{ t }, signedIn] = await Promise.all([getI18n(), isSignedIn()]);
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">

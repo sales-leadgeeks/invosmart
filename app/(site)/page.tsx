@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { appUrl } from "@/lib/app-url";
 import { LOCALES } from "@/lib/i18n/core";
 import { getI18n } from "@/lib/i18n/server";
+import { isSignedIn } from "@/lib/signed-in";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
 const FLOW = ["write", "send", "remind", "collect", "close"] as const;
@@ -21,7 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LandingPage() {
-  const { t } = await getI18n();
+  const [{ t }, signedIn] = await Promise.all([getI18n(), isSignedIn()]);
+  const start = signedIn
+    ? { href: "/app/dashboard", label: t("footer.openApp") }
+    : { href: "/auth/register", label: t("footer.register") };
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
@@ -40,12 +44,14 @@ export default async function LandingPage() {
           <h1 className="text-[2.75rem] leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-[4.25rem]">{t("landing.title")}</h1>
           <p className="mt-6 max-w-xl text-pretty text-lg text-muted">{t("landing.lead")}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/auth/register" className="min-h-12 px-6 text-base">
-              {t("footer.register")}
+            <ButtonLink href={start.href} className="min-h-12 px-6 text-base">
+              {start.label}
             </ButtonLink>
-            <ButtonLink href="/auth/login" variant="secondary" className="min-h-12 px-6 text-base">
-              {t("footer.login")}
-            </ButtonLink>
+            {signedIn ? null : (
+              <ButtonLink href="/auth/login" variant="secondary" className="min-h-12 px-6 text-base">
+                {t("footer.login")}
+              </ButtonLink>
+            )}
           </div>
         </div>
         <ExampleInvoice t={t} />
@@ -111,17 +117,19 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="border-t border-line bg-surface">
-        <div className={`${container} flex flex-wrap items-end justify-between gap-8 py-20`}>
-          <div>
-            <h2 className="max-w-xl text-4xl leading-[1.05] tracking-[-0.03em] sm:text-5xl">{t("landing.closing.title")}</h2>
-            <p className="mt-4 text-muted">{t("landing.closing.body")}</p>
+      {signedIn ? null : (
+        <section className="border-t border-line bg-surface">
+          <div className={`${container} flex flex-wrap items-end justify-between gap-8 py-20`}>
+            <div>
+              <h2 className="max-w-xl text-4xl leading-[1.05] tracking-[-0.03em] sm:text-5xl">{t("landing.closing.title")}</h2>
+              <p className="mt-4 text-muted">{t("landing.closing.body")}</p>
+            </div>
+            <ButtonLink href="/auth/register" className="min-h-12 px-6 text-base">
+              {t("footer.register")}
+            </ButtonLink>
           </div>
-          <ButtonLink href="/auth/register" className="min-h-12 px-6 text-base">
-            {t("footer.register")}
-          </ButtonLink>
-        </div>
-      </section>
+        </section>
+      )}
     </>
   );
 }
