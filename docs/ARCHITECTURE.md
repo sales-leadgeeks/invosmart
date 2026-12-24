@@ -119,7 +119,7 @@ flowchart LR
 ### Platform features
 - **i18n**: `en` and `id` locales (`lib/i18n/locales/`). The user's choice is stored in `User.locale` through `/api/user/locale`.
 - **Feature flags**: stored in the database and evaluated by `getFlag()`, with tenant and user targeting (`lib/feature-flags.ts`). Platform admins manage them in `/app/admin/feature-flags`.
-- **Uptime**: cron `/api/cron/uptime` checks `UPTIME_MONITORED_ENDPOINTS` (default `/api/health?db=1` on the deployed host: `NEXT_PUBLIC_APP_URL`, `NEXTAUTH_URL` or `https://$VERCEL_URL`) and stores `UptimeCheck` rows. `/api/health` alone is a shallow liveness check; `?db=1` adds a rate-limited `SELECT 1` with a 2 s timeout and answers `503` when it fails. Failures are alerted through `dispatchWebhookAlert` to Slack/Discord (`lib/monitoring/uptime.ts`).
+- **Uptime**: cron `/api/cron/uptime` checks `UPTIME_MONITORED_ENDPOINTS` (default `/api/health?db=1` on the deployed host: `NEXT_PUBLIC_APP_URL`, `NEXTAUTH_URL` or `https://$VERCEL_URL`) and stores `UptimeCheck` rows. `/api/health/live` (or bare `/api/health`) is a shallow liveness check; `/api/health/ready` (or `/api/health?db=1`) adds a rate-limited `SELECT 1` with a 2 s timeout and answers `503` when it fails. Failures are alerted through `dispatchWebhookAlert` to Slack/Discord (`lib/monitoring/uptime.ts`).
 - **Audit logging**: `logAuditEvent` writes to `AuditLog` for invoice, auth, security and AI auto-action events (`lib/audit/auditLogger.ts`).
 
 ### AI features
@@ -216,7 +216,7 @@ sequenceDiagram
 | Validation | Zod | Request validation | |
 | LLM | Gemini (preferred when configured), OpenAI | Composer, scanner, insights | [012](./adr/012-gemini-first-ai-provider.md) (supersedes 005) |
 | Experimentation | LinUCB scoring; Bayesian Beta-Binomial readouts | Content optimization | [013](./adr/013-linucb-content-selection.md) (supersedes 006) |
-| Observability | Sentry, PostHog (client + `posthog-node`) | Errors, RUM, events | [007](./adr/007-sentry-posthog-observability.md) |
+| Observability | Sentry, PostHog (`posthog-js` in the browser, HTTP on the server) | Errors, RUM, events | [007](./adr/007-sentry-posthog-observability.md) |
 | PDF | pdf-lib | Invoice and receipt PDFs | |
 
 ## 5. Directory map
@@ -270,7 +270,7 @@ test/                    # e2e (Playwright), integration (Vitest + PGlite)
   - Theme suggestions are cached for 1 hour, in Redis or in memory (`lib/cache/theme-suggestions.ts`).
   - Static assets are served with `Cache-Control: public, max-age=31536000, immutable` (`next.config.ts`).
   - If Redis is configured but unreachable, `/api/v1` rate limiting falls back to a process-local window, while idempotent writes are refused rather than risk a duplicate (`lib/api-v1/idempotency.ts:134`).
-- **Observability**: Sentry client and server configs, PostHog in the browser plus server events through `lib/server-telemetry.ts`, and web-vitals RUM (`lib/rum.ts`).
+- **Observability**: Sentry client and server configs, PostHog in the browser plus server events through `lib/server-telemetry.ts`, and web-vitals RUM (`lib/rum.ts`). Structured, redacted logs with request ids: `lib/logger.ts`.
 
 ## 7. Deployment
 

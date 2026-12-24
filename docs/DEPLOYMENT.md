@@ -426,8 +426,8 @@ For what each failure signal feeds into, see
 2. Run `curl -i -H "Authorization: Bearer $CRON_SECRET" "$PROD_URL/api/cron/uptime"`.
    It must not return `401`. The same request with the secret in the query
    string instead of the header must return `401`.
-3. Check `GET /api/health?db=1` returns `200` with `checks.db: "ok"` (the
-   bare `/api/health` does not touch the database).
+3. Check `GET /api/health/ready` returns `200` with `checks.db: "ok"`
+   (`/api/health/live` does not touch the database).
 4. Check the Sentry release for new errors.
 5. If the release touched payments or email, run the relevant rows of the
    provider contract matrices in
