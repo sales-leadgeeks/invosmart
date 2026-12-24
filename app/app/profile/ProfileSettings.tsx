@@ -30,7 +30,7 @@ export function ProfileSettings({ name }: { name: string }) {
           }}
         >
           {(errors) => (
-            <TextField label={t("account.name")} hint={t("account.nameHint")} name="name" defaultValue={name} autoComplete="name" maxLength={200} error={errors.name} />
+            <TextField label={t("account.name")} hint={t("account.nameHint")} name="name" defaultValue={name} autoComplete="name" maxLength={100} error={errors.name} />
           )}
         </AccountForm>
       </CardBody>

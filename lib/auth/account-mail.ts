@@ -57,7 +57,10 @@ export const sendAccountLink = async (
   const { kind, path } = LINKS[purpose];
   await assertMailAllowed(kind, email);
   const token = await issueToken(db, { userId: user.id, purpose, email });
-  await deliver({ to: email, name: user.name, locale }, { kind, url: appUrl(`${path}?token=${token}`), hours: TOKEN_LIFETIME_HOURS[purpose] });
+  // Whoever registers picks the name and the address, so the name could carry a
+  // message of theirs to a stranger until the address is proven.
+  const name = purpose === "CONFIRM_EMAIL" ? null : user.name;
+  await deliver({ to: email, name, locale }, { kind, url: appUrl(`${path}?token=${token}`), hours: TOKEN_LIFETIME_HOURS[purpose] });
 };
 
 const NOTICE_PATHS = {

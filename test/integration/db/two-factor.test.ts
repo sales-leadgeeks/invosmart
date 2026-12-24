@@ -269,6 +269,21 @@ describe("TFA-INT-05 throttling", () => {
     expect(await signIn(user, { code: codeFor(secret) })).toBe("ok");
   });
 
+  it("does not give more guesses to someone who resets the password by email again and again", async () => {
+    const { user, secret } = await twoFactorUser();
+    let wrong = 0;
+    for (const password of ["second long password", "third long password", "fourth long password"]) {
+      browser.jar = new Map();
+      const token = await issueToken(db, { userId: user.id, purpose: "RESET_PASSWORD", email: user.email });
+      expect((await reset(send("/api/account/password/reset", "POST", { token, password }))).status).toBe(200);
+      for (let count = 0; count < 6; count += 1) if ((await signIn(user, { password, code: "000000" })) === "TwoFactorInvalid") wrong += 1;
+      vi.advanceTimersByTime(15 * 60_000);
+    }
+    expect(wrong).toBe(10);
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(await signIn(user, { password: "fourth long password", code: codeFor(secret) })).toBe("ok");
+  });
+
   it("answers with a code, never with the error, when the database fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const failing = { user: { findUnique: () => Promise.reject(new Error("secret host 10.0.0.1")) } } as never;

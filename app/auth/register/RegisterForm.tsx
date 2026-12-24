@@ -41,7 +41,7 @@ export function RegisterForm({ callbackPath }: { callbackPath: string | null }) 
       >
         {(errors) => (
           <>
-            <TextField label={t("auth.register.name")} name="name" autoComplete="name" maxLength={200} error={errors.name} />
+            <TextField label={t("auth.register.name")} name="name" autoComplete="name" maxLength={100} error={errors.name} />
             <TextField label={t("auth.email")} name="email" type="email" autoComplete="username" autoCapitalize="none" maxLength={320} error={errors.email} />
             <PasswordField name="password" purpose="new" error={errors.password} />
           </>

@@ -1,7 +1,10 @@
 import { AuditEntity, logAuditEvent } from "@/lib/audit/auditLogger";
 import { confirmIdentity } from "@/lib/auth/account";
+import { deletedAddress } from "@/lib/auth/deleted-address";
 import type { Db, DbTx } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
+import { handOverSchedules } from "@/lib/recurring/service";
+import { endDelegatedAccess } from "@/lib/team/delegated-access";
 import { provisionPersonalWorkspace, type WorkspaceDatabase } from "@/lib/workspaces";
 
 type OwnerActor = { organizationId: string; userId: string; ipAddress?: string | null };
@@ -114,8 +117,9 @@ export const deleteAccount = async (db: Db, actor: DeletingActor, confirm: strin
       if (shared.length > 0) throw new DomainError("OWNS_SHARED_WORKSPACES", "Hand over or close the workspaces you share with others first", 409);
       for (const { id } of alone) await closeInTransaction(tx, id, now);
 
+      await handOverSchedules(tx, { userId });
       await tx.membership.deleteMany({ where: { userId } });
-      await tx.apiKey.updateMany({ where: { createdById: userId, revokedAt: null }, data: { revokedAt: now } });
+      await endDelegatedAccess(tx, { userId }, now);
       await tx.workspaceInvitation.deleteMany({ where: { invitedById: userId, acceptedAt: null } });
       await tx.notification.deleteMany({ where: { userId } });
       await tx.assistantMessage.deleteMany({ where: { userId } });
@@ -125,7 +129,7 @@ export const deleteAccount = async (db: Db, actor: DeletingActor, confirm: strin
         where: { id: userId },
         data: {
           // Unique and unreachable, so the address can register again.
-          email: `${userId}@deleted.invalid`,
+          email: deletedAddress(userId),
           name: null,
           password: null,
           emailVerifiedAt: null,

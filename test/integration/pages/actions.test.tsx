@@ -7,16 +7,19 @@ import "./mocks";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { sharedPageLimit } from "@/components/share/PageLimit";
 import { codeAt, fromBase32, stepAt } from "@/lib/auth/totp";
 import { portalLink } from "@/lib/clients/portal";
 import { hash } from "@/lib/hash";
 import { createTranslator } from "@/lib/i18n/core";
 import { createInvoiceShareToken } from "@/lib/invoice-delivery";
+import { recordPayment } from "@/lib/invoices/ledger";
 import { createInvoice } from "@/lib/invoices/service";
 import { formatMoney } from "@/lib/money";
 import { createQuote, markQuoteSent } from "@/lib/quotes/service";
 import { quotePath } from "@/lib/quotes/share";
 import { clearRateLimiters } from "@/lib/rate-limit";
+import { createReceipt } from "@/lib/receipts/service";
 
 import { createMember, createUserWithWorkspace, db, resetStub, signInAs, stubRequests, uid } from "../db/harness/fixtures";
 import { openPage, person, router, serveRequests } from "./harness";
@@ -409,6 +412,24 @@ describe("PAGE-INT-08 what a client opens from a link", () => {
     for (const wrong of [`/share/${invoice.id}?token=x`, `/share/${invoice.id}`, `/share/clients/${client.id}?token=x`, `/receipts/unknown/verify?token=x`]) {
       await expect(visit(wrong).then(({ container: page }) => page.textContent), wrong).rejects.toMatchObject({ digest: expect.stringContaining("404") });
     }
+  });
+
+  it("a receipt, recorded once an hour however often it is opened, and not without limit", async () => {
+    const { actor, organizationId, client } = await workspace();
+    const invoice = await createInvoice(db, actor, { ...content(client), dueAt: null, status: "SENT" });
+    const { payment } = await recordPayment(db, actor, invoice.id, { amount: 1_000_000, paidAt: new Date(), method: "cash" });
+    const { receipt, verifyToken } = await createReceipt(db, { paymentId: payment.id, organizationId, positionPreset: "bottom_right", stampCompanySealEnabled: false, stampPaidEnabled: true, signatureEnabled: false, actor: "test" });
+    signInAs(null);
+    const path = `/receipts/${receipt.id}/verify?token=${verifyToken}`;
+    for (let visits = 0; visits < 3; visits += 1) expect((await visit(path)).container.textContent).toContain(receipt.receiptNo);
+    expect(await db.receiptAuditLog.count({ where: { receiptId: receipt.id, action: "VERIFY_SUCCESS" } })).toBe(1);
+
+    clearRateLimiters();
+    for (let visits = 0; visits < 60; visits += 1) await sharedPageLimit();
+    cleanup();
+    const { container } = await openPage(path);
+    expect(container.textContent).toContain(t("errors.RATE_LIMITED"));
+    expect(container.textContent).not.toContain(receipt.receiptNo);
   });
 
   it("a quote, and the answer to it", async () => {

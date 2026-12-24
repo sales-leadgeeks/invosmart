@@ -275,6 +275,18 @@ describe("ASST-INT-03 a proposal", () => {
     expect(await db.client.findFirstOrThrow({ where: { organizationId: organization.id, name: "Baru" } })).toMatchObject({ email: "baru@client.test", id: href!.split("/").at(-1) });
   });
 
+  it("tells the member it was done even when they cleared the conversation meanwhile", async () => {
+    const { invoice } = await workspace();
+    for (let round = 0; round < 5; round += 1) {
+      clearRateLimiters();
+      const action = await propose("record_payment", { number: invoice.number, amount: 1_000 });
+      const [confirmed] = await Promise.all([act(confirm, action.id, "POST"), clear(request("/api/assistant", { method: "DELETE" }), routeParams({}))]);
+      // Either it ran, or it was gone before it started; never an error after the fact.
+      expect([200, 404]).toContain(confirmed.status);
+      if (confirmed.status === 200) expect((await confirmed.json()).data.status).toBe("DONE");
+    }
+  });
+
   it("can be cancelled, expires, and belongs to the member it was made for", async () => {
     const { user, organization, invoice } = await workspace();
     const cancelled = await propose("record_payment", { number: invoice.number });

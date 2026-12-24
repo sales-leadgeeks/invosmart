@@ -9,6 +9,9 @@ import { logger } from '@/lib/logger';
 import { checkoutCurrencyError, findOrCreatePaymentAttempt, type CheckoutInvoice, type CheckoutProvider } from './checkout';
 import { isInvoicePayable } from './lifecycle';
 
+/** Stripe takes 255 characters, with our prefix. */
+const MAX_KEY_LENGTH = 128;
+
 const CheckoutSchema = z.object({ invoiceId: z.string().min(1).max(64) });
 
 type CheckoutRouteOptions = {
@@ -31,10 +34,15 @@ export const checkoutRoute = ({ provider, isConfigured, create, toResponse }: Ch
     const currencyError = checkoutCurrencyError(provider, invoice.currency);
     if (currencyError) throw new DomainError('PAYMENT_CURRENCY_UNSUPPORTED', currencyError, 422);
 
+    const key = request.headers.get('idempotency-key')?.trim();
+    if (key && key.length > MAX_KEY_LENGTH) throw new DomainError('INVALID_REQUEST', `Idempotency-Key must be ${MAX_KEY_LENGTH} characters or less`, 400);
+
     const result = await findOrCreatePaymentAttempt({
       invoice,
       provider,
-      requestedIdempotencyKey: request.headers.get('idempotency-key')?.trim() || null,
+      // Keys are unique per provider across all workspaces: the invoice keeps two
+      // workspaces, and the keys of the share page, apart.
+      requestedIdempotencyKey: key ? `app:${invoice.id}:${key}` : null,
     });
     if (result.kind === 'idempotency_conflict') throw new DomainError('IDEMPOTENCY_CONFLICT', 'Idempotency key has already been used', 409);
     if (result.kind === 'existing') return NextResponse.json(toResponse(result.attempt));

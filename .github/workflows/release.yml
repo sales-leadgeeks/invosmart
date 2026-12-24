@@ -391,6 +391,13 @@ jobs:
         run: |
           url="$(npx --yes vercel@62.0.0 deploy --prod --token="$VERCEL_TOKEN")"
           echo "url=${url}" >> "$GITHUB_OUTPUT"
+      # The previous release kept running between the migrations and the line
+      # above. This records what it wrote in a way the new one does not expect
+      # (scripts/reconcile-ledger.ts), and finds nothing in most deploys.
+      - name: Repair what the previous release wrote meanwhile
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: npm run db:reconcile -- --apply
 
   # @staging tier: no database, no webServer, no provider stub
   # (playwright.config.ts with PLAYWRIGHT_BASE_URL set). The account comes

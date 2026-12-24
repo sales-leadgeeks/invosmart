@@ -25,7 +25,13 @@ export const LoginSchema = z.object({
   code: z.string().trim().max(40).optional(),
 });
 
-export const PersonNameSchema = z.string().trim().min(2, "Name must have at least 2 characters").max(200);
+/** Greets people in emails, so it is one line and carries no address. */
+export const PersonNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Name must have at least 2 characters")
+  .max(100, "Name must be 100 characters or less")
+  .refine((value) => !/[\p{Cc}\p{Zl}\p{Zp}]|:\/\/|www\./iu.test(value), "Name must not contain an address or line breaks");
 
 /** Typed again before something that cannot be undone (confirmIdentity in lib/auth/account.ts). */
 export const ConfirmSchema = z.string().min(1).max(1_000);

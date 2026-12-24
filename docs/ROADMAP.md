@@ -130,7 +130,7 @@ The latest execution pass is focused on release readiness around the Phase 2 fou
 - ✅ Two-tier caching (Redis + in-memory)
 
 ### Phase 1 Additions (v1.1.0)
-- ✅ Contextual bandit model (LinUCB) in content optimizer
+- ✅ Contextual bandit model in the content optimizer (removed again: ADR 018)
 - ✅ Discord/Slack real-time webhook alerts for AI auto-actions
 - ✅ Federation bus RSA-2048/AES-256-GCM asymmetric encryption
 - ✅ PostgreSQL migration workflow (`prisma migrate dev`)

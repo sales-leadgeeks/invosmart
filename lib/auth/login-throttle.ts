@@ -12,7 +12,7 @@ const LIMITS = {
   caller: { max: 10, windowMs: 15 * MINUTE_MS },
   /** Everyone but the account's known browsers against one account. */
   account: { max: 50, windowMs: 15 * MINUTE_MS },
-  /** Wrong codes after the right password, except from known browsers. */
+  /** Wrong codes after the right password; known browsers have a count of their own. */
   code: { max: 10, windowMs: 60 * MINUTE_MS },
 } as const;
 
@@ -54,9 +54,13 @@ export const countLoginAttempt = async (attempt: Attempt): Promise<Verdict> => {
   return verdicts.find((verdict) => verdict === "first-refusal") ?? verdicts.find((verdict) => verdict === "refused") ?? "allowed";
 };
 
-/** Counts a two-factor code that is about to be checked. */
-export const countCodeAttempt = async (attempt: Attempt): Promise<Verdict> =>
-  attempt.device ? "allowed" : countAgainst("code", `login:code:${hashEmail(attempt.email)}`);
+/**
+ * Counts a two-factor code that is about to be checked. Known browsers share one
+ * count per account: resetting the password by email makes a browser known, and
+ * must not give whoever reads that mailbox more guesses each time.
+ */
+export const countCodeAttempt = async ({ email, device }: Attempt): Promise<Verdict> =>
+  countAgainst("code", `login:code:${hashEmail(email)}${device ? ":known" : ""}`);
 
 /** Starts the caller's count over after a successful sign-in. */
 export const clearLoginAttempts = (attempt: Attempt): Promise<void> => forgetRequests(callerKey(attempt), LIMITS.caller.windowMs);

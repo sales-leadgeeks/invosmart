@@ -26,6 +26,8 @@ const LIMITS: Record<string, number> = {
   "federation-share": 10,
   "ai-invoice-insight": 20,
   "ai-theme": 20,
+  // A page that waits for a payment reloads every four seconds.
+  "share-page": 60,
   export: 20,
   "invoice-pdf": 60,
   "invoice-send-email": 30,

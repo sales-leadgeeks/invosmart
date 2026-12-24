@@ -849,7 +849,7 @@
       "reminderFailed": "Pengingat {number} untuk {client} tidak bisa dikirim",
       "emailBounced": "Email ke {client} tidak sampai. Periksa alamatnya.",
       "recurringFailed": "Jadwal untuk {client} perlu diperiksa",
-      "webhookDisabled": "Webhook {name} dimatikan setelah gagal berulang kali",
+      "webhookDisabled": "Webhook {name} dimatikan",
       "memberJoined": "{name} bergabung ke workspace",
       "paymentDisputed": "{client} menyanggah pembayaran {number} melalui banknya"
     }
@@ -871,8 +871,11 @@
     "saved": "Webhook disimpan",
     "on": "Aktif",
     "off": "Nonaktif",
-    "disabledFailing": "Dimatikan karena pengiriman gagal terus selama beberapa hari. Perbaiki penerimanya, lalu aktifkan lewat Ubah.",
-    "disabledGone": "Dimatikan karena penerima menjawab bahwa alamat ini sudah tidak ada.",
+    "disabled": {
+      "gone": "Dimatikan karena penerima menjawab bahwa alamat ini sudah tidak ada.",
+      "failing": "Dimatikan karena pengiriman gagal terus selama beberapa hari. Perbaiki penerimanya, lalu aktifkan lewat Ubah.",
+      "creator_left": "Dimatikan karena orang yang membuatnya tidak lagi mengelola workspace ini. Periksa alamatnya, lalu aktifkan lewat Ubah."
+    },
     "lastSuccess": "Terakhir terkirim pada {date}",
     "noSuccess": "Belum ada yang terkirim",
     "deliveries": "Pengiriman",
@@ -1855,7 +1858,7 @@
     "remove": "Keluarkan",
     "removeNamed": "Keluarkan {name}",
     "removeTitle": "Keluarkan anggota ini?",
-    "removeDescription": "{name} langsung kehilangan akses ke workspace ini, dan kunci API buatannya berhenti berfungsi. Dokumen yang sudah dibuatnya tetap ada.",
+    "removeDescription": "{name} langsung kehilangan akses ke workspace ini. Kunci API dan undangan terbuka yang dibuatnya berhenti berfungsi, dan webhook yang diaturnya dimatikan. Dokumen yang dibuatnya tetap ada.",
     "removed": "{name} sudah dikeluarkan",
     "invitations": "Undangan terbuka",
     "invitationsDescription": "Undangan adalah tautan sekali pakai untuk satu alamat email, berlaku tujuh hari.",

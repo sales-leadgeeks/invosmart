@@ -214,5 +214,7 @@ export const confirmAction = async (context: AssistantContext, id: string): Prom
     ipAddress: actor.ipAddress,
     details: { kind: claimed.kind, ...outcome },
   });
-  return toActionView(await db.assistantAction.update({ where: { id }, data: outcome }));
+  // The conversation may have been cleared meanwhile. What was done is still done, and the member is told so.
+  await db.assistantAction.updateMany({ where: { id }, data: outcome });
+  return toActionView({ ...claimed, ...outcome });
 };

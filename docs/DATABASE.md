@@ -161,6 +161,7 @@ timestamps support the versioned customer API without exposing raw secrets.
 | `20261224150000_quotes_and_portal` | `Quote`, `Invoice.quoteId`, `Client.portalVersion` |
 | `20261224160000_events_and_delivery_health` | `Notification`, `WebhookEndpoint`, `WebhookDelivery`, `Client.emailProblem`, delivery results on reminders |
 | `20261227100000_workspace_setup` | `Organization.paymentInstructions` and `Organization.setupSkipped` |
+| `20261227110000_delegated_access` | `WebhookEndpoint.createdById`; revokes open API keys and invitations of people who no longer manage the workspace |
 
 ---
 
@@ -262,7 +263,7 @@ How invoice status changes (`lib/invoices/ledger.ts`, `lib/invoices/service.ts`)
 
 | Model | Purpose | Key relationships / constraints | Ownership | Status / enum |
 |---|---|---|---|---|
-| `PaymentAttempt` | One checkout at a provider (`midtrans` or `stripe`). It stores an immutable amount/currency, stable provider IDs and an idempotency key. It expires after 30 minutes (`PAYMENT_ATTEMPT_TTL_MINUTES`, `lib/payments/lifecycle.ts`). `metadata` holds the latest provider payload plus server-written `duplicateSettlement` / `reviewRequired` markers. | `@@unique([provider, idempotencyKey])`, `@@unique([provider, providerOrderId])` | Via `Invoice` | `PaymentAttemptStatus`: `PENDING`, `AUTHORIZED`, `SETTLED`, `EXPIRED`, `CANCELLED`, `FAILED`, `REFUNDED` |
+| `PaymentAttempt` | One checkout at a provider (`midtrans` or `stripe`). It stores an immutable amount/currency, stable provider IDs and an idempotency key. It expires after 30 minutes at Stripe and a day at Midtrans (`ATTEMPT_LIFETIME_MINUTES`, `lib/payments/lifecycle.ts`), and the provider is told the same time. `metadata` holds the latest provider payload plus server-written `duplicateSettlement` / `reviewRequired` markers. | `@@unique([provider, idempotencyKey])`, `@@unique([provider, providerOrderId])` | Via `Invoice` | `PaymentAttemptStatus`: `PENDING`, `AUTHORIZED`, `SETTLED`, `EXPIRED`, `CANCELLED`, `FAILED`, `REFUNDED` |
 | `PaymentEvent` | Append-only history of provider webhooks. Used to deduplicate replays and to audit events that arrive out of order. | `@@unique([provider, providerEventId])` | Via `PaymentAttempt` | `PaymentEventType` (same values as the attempt status) |
 | `Payment` | The settled-money ledger: `paidAmount`, cumulative `refundedAmount`, gateway IDs. Rows without a `gatewayProvider` were recorded by hand. | `@@unique([gatewayProvider, gatewayPaymentId])`. Optional `attemptId` (`SetNull`). Has receipts. | Via `Invoice` | `gatewayStatus` (provider string) |
 
@@ -277,7 +278,7 @@ How invoice status changes (`lib/invoices/ledger.ts`, `lib/invoices/service.ts`)
 | `Notification` | An event for one member. The text is made from `type` and `data` in the reader's language. Kept 90 days. | `@@unique([userId, key])`: publishing an event twice notifies once. | Workspace + `userId` | read or unread, by `readAt` |
 | `AssistantMessage` | One question or answer of a member's conversation with the assistant. Clearing it erases the text and sets `clearedAt`; the row still counts for the daily limit. Kept 90 days. | Has at most one `AssistantAction`. | Workspace + `userId` | — |
 | `AssistantAction` | A change the assistant proposed: `kind`, the checked `input`, and the `facts` shown to the member. Expires after 15 minutes. | `messageId` is unique. | Through its message | `PENDING` → `RUNNING` → `DONE` / `FAILED`, or `DISMISSED` |
-| `WebhookEndpoint` | A customer's URL with its subscribed events and encrypted signing secrets (the previous one for 24 hours after a rotation). | Has deliveries. | Workspace | `enabled`, `disabledReason` (`failing`, `gone`) |
+| `WebhookEndpoint` | A customer's URL with its subscribed events and encrypted signing secrets (the previous one for 24 hours after a rotation). | Has deliveries. | Workspace | `enabled`, `disabledReason` (`failing`, `gone`, `creator_left`) |
 | `WebhookDelivery` | The outbox: written in the transaction of the change, sent by `/api/cron/webhooks`. Kept 90 days once finished. | `@@unique([endpointId, eventId])` | Via endpoint | `WebhookDeliveryStatus`: `PENDING`, `SUCCEEDED`, `FAILED` |
 
 Invoice email delivery (`POST /api/invoices/[id]/send-email`) has no table of its own. Attempts are appended to `Invoice.emailLog` (JSON) and `emailedAt` is set. A send is tried at most 4 times (`MAX_EMAIL_ATTEMPTS`, `lib/invoice-delivery.ts:21-22`).

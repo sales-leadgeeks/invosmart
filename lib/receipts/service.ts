@@ -105,3 +105,10 @@ export async function logAudit(
     },
   });
 }
+
+/** A visit to the public page is recorded once an hour, so reloading it cannot fill the table. */
+export async function logPublicVisit(db: DbTx, receiptId: string, action: 'VERIFY_SUCCESS' | 'VERIFY_FAILED', meta?: unknown) {
+  const lastHour = new Date(Date.now() - 3_600_000);
+  const recent = await db.receiptAuditLog.findFirst({ where: { receiptId, action, actor: 'public', createdAt: { gte: lastHour } }, select: { id: true } });
+  if (!recent) await logAudit(db, receiptId, action, 'public', meta);
+}

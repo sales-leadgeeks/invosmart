@@ -849,7 +849,7 @@
       "reminderFailed": "A reminder for {number} to {client} could not be delivered",
       "emailBounced": "Email to {client} does not arrive. Check the address.",
       "recurringFailed": "The schedule for {client} needs attention",
-      "webhookDisabled": "The webhook {name} was turned off after repeated failures",
+      "webhookDisabled": "The webhook {name} was turned off",
       "memberJoined": "{name} joined the workspace",
       "paymentDisputed": "{client} disputes a payment for {number} with their bank"
     }
@@ -871,8 +871,11 @@
     "saved": "Webhook saved",
     "on": "On",
     "off": "Off",
-    "disabledFailing": "Turned off because deliveries kept failing for days. Fix the receiver, then turn it on under Edit.",
-    "disabledGone": "Turned off because the receiver answered that this address is gone.",
+    "disabled": {
+      "gone": "Turned off because the receiver answered that this address is gone.",
+      "failing": "Turned off because deliveries kept failing for days. Fix the receiver, then turn it on under Edit.",
+      "creator_left": "Turned off because the person who set it up no longer manages this workspace. Check the address, then turn it on under Edit."
+    },
     "lastSuccess": "Last delivered on {date}",
     "noSuccess": "Nothing delivered yet",
     "deliveries": "Deliveries",
@@ -1855,7 +1858,7 @@
     "remove": "Remove",
     "removeNamed": "Remove {name}",
     "removeTitle": "Remove this member?",
-    "removeDescription": "{name} loses access to this workspace at once, and API keys they created stop working. The documents they created stay.",
+    "removeDescription": "{name} loses access to this workspace at once. API keys and open invitations they created stop working, and webhooks they set up are turned off. The documents they created stay.",
     "removed": "{name} was removed",
     "invitations": "Open invitations",
     "invitationsDescription": "An invitation is a link that works once, for one email address, for seven days.",

@@ -220,6 +220,10 @@ In order, it:
    Vercel project, since `.vercel/` is gitignored and the checkout is not
    linked. The CLI version is pinned so a new Vercel CLI release cannot
    change the deploy unannounced; bump it deliberately.
+8. runs `npm run db:reconcile -- --apply`. The previous release keeps serving
+   between the migration and the end of the deploy; this records payments it
+   wrote in a way the new one does not expect (`lib/invoices/reconcile.ts`) and
+   does nothing otherwise. Run it by hand after a rollback, too.
 
 Vercel builds the deployment itself, using the project's environment
 variables, not the CI build.

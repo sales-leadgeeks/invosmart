@@ -10,6 +10,7 @@ import {
 } from '@/lib/payments/line-items';
 import {
   ACTIVE_PAYMENT_ATTEMPT_STATUSES,
+  ATTEMPT_LIFETIME_MINUTES,
   PAYMENT_ATTEMPT_STATUS,
   PAYMENT_PROVIDERS,
   createMidtransOrderId,
@@ -78,6 +79,7 @@ export async function findOrCreatePaymentAttempt({
 }): Promise<FindOrCreateAttemptResult> {
   const invoiceId = invoice.id;
   const amount = balanceDue(invoice);
+  const currency = invoice.currency.toUpperCase();
   const prefixFilter = reuseKeyPrefix ? { idempotencyKey: { startsWith: reuseKeyPrefix } } : {};
 
   if (reuseKeyPrefix) {
@@ -86,8 +88,10 @@ export async function findOrCreatePaymentAttempt({
         invoiceId,
         provider,
         ...prefixFilter,
-        // An attempt made before a partial payment asks for too much.
+        // An attempt made before a partial payment asks for too much, and one
+        // made before the currency was corrected for the wrong money.
         amount,
+        currency,
         status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES },
         expiresAt: { gt: now },
       },
@@ -108,10 +112,11 @@ export async function findOrCreatePaymentAttempt({
   });
 
   if (activeAttempt) {
-    if (requestedIdempotencyKey && (activeAttempt.amount !== amount || !ACTIVE_PAYMENT_ATTEMPT_STATUSES.includes(activeAttempt.status))) {
+    const asksForTheSame = activeAttempt.amount === amount && activeAttempt.currency === currency;
+    if (requestedIdempotencyKey && (!asksForTheSame || !ACTIVE_PAYMENT_ATTEMPT_STATUSES.includes(activeAttempt.status))) {
       return { kind: 'idempotency_conflict' };
     }
-    if (activeAttempt.amount === amount && isPaymentAttemptActive(activeAttempt.status, activeAttempt.expiresAt, now)) {
+    if (asksForTheSame && isPaymentAttemptActive(activeAttempt.status, activeAttempt.expiresAt, now)) {
       return { kind: 'existing', attempt: activeAttempt };
     }
     // Expiry is persisted before a retry can create another attempt. This
@@ -136,9 +141,9 @@ export async function findOrCreatePaymentAttempt({
         idempotencyKey,
         providerOrderId: createMidtransOrderId(attemptId),
         amount,
-        currency: invoice.currency.toUpperCase(),
+        currency,
         status: PAYMENT_ATTEMPT_STATUS.PENDING,
-        expiresAt: getAttemptExpiry(now),
+        expiresAt: getAttemptExpiry(now, ATTEMPT_LIFETIME_MINUTES[provider]),
         metadata: { source },
       },
     });
@@ -146,7 +151,7 @@ export async function findOrCreatePaymentAttempt({
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       const existing = await db.paymentAttempt.findFirst({
-        where: { invoiceId, provider, amount, ...prefixFilter, status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES } },
+        where: { invoiceId, provider, amount, currency, ...prefixFilter, status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES } },
         orderBy: { createdAt: 'desc' },
       });
       if (existing) return { kind: 'existing', attempt: existing };
@@ -249,6 +254,11 @@ export async function createStripeCheckout({
   }
 }
 
+const MIDTRANS_MIN_EXPIRY_MINUTES = 5;
+
+/** Midtrans reads and writes Jakarta time: "2026-12-25 09:30:00 +0700". */
+const midtransTime = (instant: Date): string => `${new Date(instant.getTime() + 7 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ')} +0700`;
+
 /**
  * Create the Midtrans Snap transaction for a freshly created attempt and store
  * its token/redirect URL. On a provider error the attempt is marked FAILED and
@@ -268,7 +278,12 @@ export async function createMidtransCheckout({
   source?: string;
 }): Promise<PaymentAttempt> {
   const providerOrderId = attempt.providerOrderId ?? createMidtransOrderId(attempt.id);
+  // Both the page and what was chosen on it (a virtual account, for example) end with the attempt.
+  const startedAt = new Date();
+  const minutes = Math.max(MIDTRANS_MIN_EXPIRY_MINUTES, Math.floor(((attempt.expiresAt?.getTime() ?? 0) - startedAt.getTime()) / 60_000));
   const transactionDetails = {
+    page_expiry: { duration: minutes, unit: 'minute' },
+    expiry: { start_time: midtransTime(startedAt), duration: minutes, unit: 'minute' },
     transaction_details: {
       order_id: providerOrderId,
       gross_amount: balanceDue(invoice),

@@ -36,7 +36,12 @@ export const ACTIVE_PAYMENT_ATTEMPT_STATUSES: PaymentAttemptStatus[] = [
   PAYMENT_ATTEMPT_STATUS.AUTHORIZED,
 ];
 
-export const PAYMENT_ATTEMPT_TTL_MINUTES = 30;
+/**
+ * How long an attempt is used again. The provider is told the same time, so a
+ * page that can still be paid always belongs to an attempt that is still open.
+ * Midtrans gets a day, because a bank transfer is often made hours later.
+ */
+export const ATTEMPT_LIFETIME_MINUTES = { stripe: 30, midtrans: 24 * 60 } as const;
 
 /**
  * A payment attempt ID is generated before calling a provider. The resulting
@@ -59,7 +64,7 @@ export function createRetryIdempotencyKey(provider: string, invoiceId: string): 
   return `${createDefaultIdempotencyKey(provider, invoiceId)}:retry:${crypto.randomUUID()}`;
 }
 
-export function getAttemptExpiry(now = new Date(), ttlMinutes = PAYMENT_ATTEMPT_TTL_MINUTES): Date {
+export function getAttemptExpiry(now: Date, ttlMinutes: number): Date {
   return new Date(now.getTime() + ttlMinutes * 60_000);
 }
 

@@ -4,13 +4,14 @@ import { BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { sharedPageLimit } from "@/components/share/PageLimit";
 import { Card, CardBody, Notice } from "@/components/ui/Card";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { documentRelations, documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
 import { formatMoney } from "@/lib/money";
 import { paymentMethodKey } from "@/lib/payments/methods";
-import { logAudit } from "@/lib/receipts/service";
+import { logPublicVisit } from "@/lib/receipts/service";
 
 type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ token?: string | string[] }> };
 
@@ -38,15 +39,18 @@ export default async function ReceiptVerifyPage({ params, searchParams }: PagePr
     );
   }
 
+  const limited = await sharedPageLimit();
+  if (limited) return limited;
+
   const receipt = await db.receipt.findUnique({
     where: { id },
     include: { payment: { include: { invoice: { include: documentRelations } } } },
   });
   if (!receipt || !matches(receipt.verifyToken, token)) {
-    if (receipt) await logAudit(db, receipt.id, "VERIFY_FAILED", "public", { reason: "invalid_token" });
+    if (receipt) await logPublicVisit(db, receipt.id, "VERIFY_FAILED", { reason: "invalid_token" });
     notFound();
   }
-  await logAudit(db, receipt.id, "VERIFY_SUCCESS", "public");
+  await logPublicVisit(db, receipt.id, "VERIFY_SUCCESS");
 
   const { payment } = receipt;
   const { invoice } = payment;

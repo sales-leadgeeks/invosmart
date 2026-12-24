@@ -89,6 +89,18 @@ const lockSchedule = async (tx: DbTx, actor: InvoiceActor, id: string): Promise<
   return schedule;
 };
 
+/**
+ * Invoices of a schedule are made and emailed in the name of its owner. When
+ * that person leaves, the owner of the workspace takes over, so it goes on.
+ */
+export const handOverSchedules = async (tx: DbTx, { userId, organizationId }: { userId: string; organizationId?: string }): Promise<void> => {
+  const owners = await tx.membership.findMany({
+    where: { role: "OWNER", userId: { not: userId }, organization: { recurringInvoices: { some: { userId } } }, ...(organizationId ? { organizationId } : {}) },
+    select: { organizationId: true, userId: true },
+  });
+  for (const owner of owners) await tx.recurringInvoice.updateMany({ where: { organizationId: owner.organizationId, userId }, data: { userId: owner.userId } });
+};
+
 /** Changes apply to invoices that do not exist yet. A new start or frequency restarts the count. */
 export const updateRecurring = async (db: Db, actor: InvoiceActor, id: string, input: RecurringInput): Promise<RecurringInvoiceRow> => {
   const updated = await db.$transaction(async (tx) => {
@@ -102,6 +114,8 @@ export const updateRecurring = async (db: Db, actor: InvoiceActor, id: string, i
       where: { id },
       data: {
         ...columns,
+        // Whoever set it up last answers for it.
+        userId: actor.userId,
         position,
         nextOn,
         lastError: null,
@@ -124,7 +138,7 @@ export const setRecurringStatus = async (db: Db, actor: InvoiceActor, id: string
     const { timeZone } = await getDocumentDefaults(tx, actor.organizationId);
     const position = nextPosition(schedule, schedule.position, toCalendarDate(new Date(), timeZone));
     const nextOn = occurrenceOn(schedule, position);
-    return tx.recurringInvoice.update({ where: { id }, data: { status: nextOn ? "ACTIVE" : "ENDED", position, nextOn, lastError: null } });
+    return tx.recurringInvoice.update({ where: { id }, data: { status: nextOn ? "ACTIVE" : "ENDED", userId: actor.userId, position, nextOn, lastError: null } });
   });
   audit(actor, "RECURRING_STATUS", updated, { status: updated.status });
   return updated;

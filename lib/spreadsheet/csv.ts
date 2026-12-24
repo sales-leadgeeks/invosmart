@@ -12,11 +12,17 @@ const FORMULA_TRIGGER = /^[=+\-@\t\r]|^[\s\u00a0]+[=+\-@]/;
 
 const quote = (text: string): string => (/[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
 
+/** Excel in Indonesian splits a line at ";" whatever the quotes say, so a formula may start after one, or after a line break. */
+const INNER_FORMULA = /([;\r\n]["\s\u00a0]*)(?=[=+\-@])/g;
+
 /**
  * A text cell per RFC 4180. Text that a spreadsheet would run as a formula gets
  * a leading single quote (OWASP CSV injection); "+62 811..." is prefixed too.
  */
-export const escapeCsvText = (text: string): string => quote(FORMULA_TRIGGER.test(text) ? `'${text}` : text);
+export const escapeCsvText = (text: string): string => {
+  const [lead = ""] = FORMULA_TRIGGER.exec(text) ?? [];
+  return quote(`${lead && "'"}${lead}${text.slice(lead.length).replace(INNER_FORMULA, "$1'")}`);
+};
 
 /** Undoes the prefix of escapeCsvText, so an exported file can be imported again. */
 export const unescapeCsvText = (text: string): string => (text.startsWith("'") && FORMULA_TRIGGER.test(text.slice(1)) ? text.slice(1) : text);

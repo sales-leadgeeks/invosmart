@@ -16,7 +16,7 @@ import {
   refreshInvoiceBalance,
   removeManualPayments,
 } from "@/lib/invoices/ledger";
-import { nextDocumentNumber, numberingScope, reserveDocumentNumber } from "@/lib/numbering";
+import { nextDocumentNumber, numberingScope, reserveDocumentNumber, type NextNumberInput } from "@/lib/numbering";
 import type { InvoiceFormSchema, InvoiceStatusValue } from "@/lib/schemas";
 import { captureServerEvent } from "@/lib/server-telemetry";
 import { getDocumentDefaults } from "@/lib/tax";
@@ -55,6 +55,18 @@ export type CreateInvoiceInput = InvoiceContentInput & {
   number?: string;
 };
 
+/**
+ * The counter does not know the numbers that the release before it handed out
+ * while both were running, during a deploy or after a rollback. Without this
+ * check such a number would stop the workspace from creating invoices.
+ */
+const nextFreeNumber = async (tx: DbTx, actor: InvoiceActor, input: Omit<NextNumberInput, "kind">): Promise<string> => {
+  for (;;) {
+    const number = await nextDocumentNumber(tx, { ...input, kind: "invoice" });
+    if (!(await tx.invoice.findFirst({ where: { ...invoiceScope(actor), number }, select: { id: true } }))) return number;
+  }
+};
+
 /** Inserts an invoice inside the caller's transaction. Use `createInvoice` unless you have one. */
 export const insertInvoice = async (
   tx: DbTx,
@@ -65,7 +77,7 @@ export const insertInvoice = async (
   const defaults = await getDocumentDefaults(tx, actor.organizationId);
   const scope = numberingScope(actor);
   if (givenNumber) await reserveDocumentNumber(tx, { scope, kind: "invoice", number: givenNumber });
-  const number = givenNumber ?? (await nextDocumentNumber(tx, { scope, kind: "invoice", date: issuedAt, timeZone: defaults.timeZone }));
+  const number = givenNumber ?? (await nextFreeNumber(tx, actor, { scope, date: issuedAt, timeZone: defaults.timeZone }));
   const invoice = await tx.invoice.create({
     data: {
       ...documentColumns(content, defaults),

@@ -235,6 +235,8 @@ model WebhookEndpoint {
   previousSecretCiphertext String?
   previousSecretExpiresAt  DateTime?
   lastSuccessAt            DateTime?
+  /// Turned off when this person may no longer manage the workspace (lib/team/delegated-access.ts).
+  createdById              String?
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt
 

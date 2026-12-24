@@ -2,7 +2,9 @@ import type { NextRequest } from "next/server";
 
 import { verifyApiKey } from "@/lib/api-keys";
 import type { ApiKeyScope } from "@/lib/api-scopes";
+import { db } from "@/lib/db";
 import { enforceHttps, getClientIp } from "@/lib/security";
+import { hasWorkspacePermission } from "@/lib/workspaces";
 
 import {
   apiError,
@@ -43,11 +45,17 @@ const authFailure = (
   headers?: Record<string, string>,
 ) => apiError(code, message, { requestId, status, headers });
 
-/** Null for a missing or wrong key. A failing database is an error, not a wrong key. */
+/**
+ * Null for a missing or wrong key, and for one whose creator may no longer
+ * manage the workspace: a key never outlives that right, however it was lost.
+ * A failing database is an error, not a wrong key.
+ */
 const authenticateApiKey = async (request: NextRequest): Promise<ApiKeyIdentity | null> => {
   const result = await verifyApiKey(request.headers.get("authorization"));
   if (!result.ok) return null;
   const { id, organizationId, userId, scopes } = result.apiKey;
+  const creator = await db.membership.findUnique({ where: { organizationId_userId: { organizationId, userId } }, select: { role: true } });
+  if (!creator || !hasWorkspacePermission(creator.role, "manage_workspace")) return null;
   return { keyId: id, workspaceId: organizationId, userId, scopes };
 };
 

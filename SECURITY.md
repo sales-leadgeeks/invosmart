@@ -110,7 +110,7 @@ accounts use Google's two-step verification.
 | Attempts from one browser or IP address on one account | 10 per 15 minutes; starts over after a successful sign-in |
 | Attempts on one account from everyone except its known browsers | 50 per 15 minutes |
 | Attempts from one IP address on any account | 100 per 15 minutes |
-| Two-factor codes on one account, except from its known browsers | 10 per hour |
+| Two-factor codes on one account; its known browsers together have a count of their own | 10 per hour |
 
 - Over a limit the answer is "too many attempts", also for an address without an
   account. No account is ever locked: each limit ends with its window.
@@ -137,6 +137,9 @@ their SHA-256 hash, the purpose, the address and the expiry.
 - Asking for a new link does not void earlier ones, so a stranger cannot break
   the link its owner is about to open. One address gets at most 5 emails of a
   kind per hour.
+- The email that confirms an address does not repeat the name that was typed in,
+  because whoever registers chooses both. Names are one line without a web
+  address.
 - Links are built from `NEXT_PUBLIC_APP_URL` or `NEXTAUTH_URL`, never from the
   `Host` header.
 - Tokens are removed from the addresses in Sentry and PostHog events
@@ -280,7 +283,7 @@ Over the limit the answer is `429` with `Retry-After`.
 | Limiter | Counts per | Limit per minute |
 |---|---|---|
 | `rateLimit(request, bucket, { userId })` in `lib/rate-limit.ts`, applied by `workspaceRoute` and the other session routes | Signed-in user and bucket | 240 for everyday reads and writes; 60 for PDFs and receipts; 30 for CSV import and workspace administration; 30 for sending an invoice by email; 20 for exports and AI calls; 10 for starting a measurement or a search for slow pages |
-| `rateLimit(request, bucket)` without a user | Client IP address and bucket (an IPv6 /64 counts as one address) | 10 for registration, `GET /api/health?db=1` and federation ingest; 20 for the share-link checkout, 30 for the other pages behind a signed link |
+| `rateLimit(request, bucket)` without a user | Client IP address and bucket (an IPv6 /64 counts as one address) | 10 for registration, `GET /api/health?db=1` and federation ingest; 20 for the share-link checkout, 60 for opening a page behind a signed link, 30 for its files and answers |
 | `consumeApiRateLimit` in `lib/api-v1/rate-limit.ts` | API key, or address when the key is missing or invalid; checked before the key | 120, with rate-limit headers |
 
 - **Store**: Upstash Redis when it is configured, so the limit holds across
@@ -304,7 +307,8 @@ clients in [docs/API.md](docs/API.md).
 - Scopes: `invoices:read`, `invoices:write`, `clients:read`, `clients:write`.
   New keys default to read-only.
 - Keys belong to one workspace, can expire (`expiresAt`) and be revoked
-  (`revokedAt`). Managing keys requires the `manage_workspace` capability.
+  (`revokedAt`). Managing keys requires the `manage_workspace` capability, and a
+  key only works while its creator has it: every request checks the membership.
 - Requests must use HTTPS; a workspace id that does not match the key is `403`.
 
 ### Webhooks from providers
@@ -361,8 +365,10 @@ the routes are open when it is unset.
   concurrent requests from any instance collapse onto one `PaymentAttempt`
   and at most one new attempt per invoice and provider is created per
   window. A request in a later window reuses the active share attempt
-  instead (never an attempt started from the app), so one payer never holds
-  two payable checkouts; a Stripe session expires with its attempt. The
+  instead (never an attempt started from the app). Stripe and Midtrans are
+  told when the attempt ends, so an old page cannot be paid beside a new one.
+  Only a changed balance or currency starts another earlier; if both are
+  paid, the second payment is flagged for a refund. The
   response carries only the Stripe URL or the Snap token, never
   attempt ids or amounts. The `payment=…` query parameter on the share page
   is display-only; only signed provider webhooks mark an invoice `PAID`.
@@ -573,8 +579,8 @@ indefinitely.
   use. Workspaces only they use close with it. The `User` row stays as an empty
   shell (`deletedAt`), because documents in other workspaces name their
   creator; address, name, password, two-factor secret, tokens, memberships and
-  notifications are erased, API keys they created are revoked, and all sessions
-  end. Their `AuditLog` rows stay for the period above.
+  notifications are erased, what they set up ends (API keys, invitations,
+  webhooks) or passes to the owner (recurring invoices), and all sessions end. Their `AuditLog` rows stay for the period above.
 
 The last three ask for the password again (or the address, for an account that
 signs in with Google) and count towards the limit of 10 tries in 15 minutes.

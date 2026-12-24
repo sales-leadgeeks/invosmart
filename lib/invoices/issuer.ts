@@ -1,3 +1,4 @@
+import { isDeletedAddress } from "@/lib/auth/deleted-address";
 import { isValidLocale, type Locale } from "@/lib/i18n/core";
 import { balanceDue } from "@/lib/invoices/ledger";
 import { DEFAULT_THEME, normalizeHex } from "@/lib/theme/colors";
@@ -57,7 +58,8 @@ export const issuerOf = ({ organization, user }: DocumentOwner): Issuer => {
   return {
     name: organization?.name || user.name || user.email,
     address: organization?.address ?? null,
-    email: organization?.email ?? user.email,
+    // A deleted account keeps a placeholder instead of an address.
+    email: organization?.email ?? (isDeletedAddress(user.email) ? null : user.email),
     phone: organization?.phone ?? null,
     taxId: organization?.taxId ?? null,
     logoUrl: organization?.logoUrl ?? user.logoUrl,

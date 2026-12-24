@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { QuoteStateBadge } from "@/components/quotes/QuoteStateBadge";
+import { sharedPageLimit } from "@/components/share/PageLimit";
 import { SharedDocument } from "@/components/share/SharedDocument";
 import { FileLink } from "@/components/ui/Button";
 import { CardBody, Notice } from "@/components/ui/Card";
@@ -22,6 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SharedQuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
+  const limited = await sharedPageLimit();
+  if (limited) return limited;
   const token = firstParam(query.token);
   if (!token || !isQuoteToken(id, token)) notFound();
   const quote = await loadQuoteDocument(db, { id });

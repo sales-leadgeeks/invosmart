@@ -563,6 +563,40 @@ describe("PAY-INT-06 starting a checkout", () => {
     expect(await start(stripeCheckout, invoice.id, key)).toMatchObject({ status: 409, body: { code: "IDEMPOTENCY_CONFLICT" } });
   });
 
+  it("keeps the keys of two workspaces, and of the share page, apart", async () => {
+    const [first, second] = [await ownInvoice(), await paymentInvoice()];
+    const key = `share:stripe:${second.invoice.id}:1`;
+    expect((await start(stripeCheckout, first.invoice.id, key)).status).toBe(200);
+    signInAs(second.user);
+    expect((await start(stripeCheckout, second.invoice.id, key)).status).toBe(200);
+    const { attempts } = await ledger(second.invoice.id);
+    expect(attempts.map(({ idempotencyKey }) => idempotencyKey)).toEqual([`app:${second.invoice.id}:${key}`]);
+    expect((await start(stripeCheckout, second.invoice.id, "k".repeat(129))).status).toBe(400);
+  });
+
+  it("does not open the old page after the currency was corrected", async () => {
+    const { invoice } = await ownInvoice();
+    await db.invoice.update({ where: { id: invoice.id }, data: { currency: "USD" } });
+    const first = await start(stripeCheckout, invoice.id);
+    await db.invoice.update({ where: { id: invoice.id }, data: { currency: "SGD" } });
+    const second = await start(stripeCheckout, invoice.id);
+    expect(second.body.attemptId).not.toBe(first.body.attemptId);
+    expect((await ledger(invoice.id)).attempts).toMatchObject([{ currency: "USD", status: "EXPIRED" }, { currency: "SGD", status: "PENDING" }]);
+  });
+
+  it("midtrans: the page and what was chosen on it end with the attempt, after a day", async () => {
+    const { invoice } = await ownInvoice();
+    const before = Date.now();
+    await start(midtransCheckout, invoice.id);
+    const [{ expiresAt }] = (await ledger(invoice.id)).attempts;
+    const sent = (await stubRequests()).find(({ path }) => path === "/snap-sandbox/v1/transactions")!.json as { expiry: { start_time: string; duration: number; unit: string }; page_expiry: { duration: number; unit: string } };
+    expect(sent.page_expiry).toEqual({ duration: sent.expiry.duration, unit: "minute" });
+    expect(sent.expiry.start_time).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \+0700$/);
+    const endsAt = Date.parse(sent.expiry.start_time.replace(" ", "T").replace(" +0700", "+07:00")) + sent.expiry.duration * 60_000;
+    expect(endsAt).toBeLessThanOrEqual(expiresAt!.getTime());
+    expect(endsAt).toBeGreaterThan(before + 23.9 * 3_600_000);
+  });
+
   it.each([
     ["stripe", stripeCheckout, "/v1/checkout/sessions"],
     ["midtrans", midtransCheckout, "/snap-sandbox/v1/transactions"],

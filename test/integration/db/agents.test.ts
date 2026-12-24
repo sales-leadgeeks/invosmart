@@ -13,7 +13,7 @@ import { withdrawHarmful } from "@/lib/ai/recoveryAgent";
 import { getTrustReport } from "@/lib/ai/trustScore";
 
 import { AGENT_TABLES, clearAgentData, createExperiment, createRecommendation } from "./harness/agents";
-import { createInvoice, createUser, createUserWithWorkspace, db, stubUrl } from "./harness/fixtures";
+import { createInvoice, createUser, createUserWithWorkspace, db, resetStub, stubUrl } from "./harness/fixtures";
 
 const recommendation = (id: string) => db.optimizationLog.findUniqueOrThrow({ where: { id } });
 const experiment = (id: number) => db.contentExperiment.findUniqueOrThrow({ where: { id } });
@@ -28,11 +28,10 @@ const DECIDED = [
 
 const stubFixture = (body: object) => fetch(`${stubUrl()}/__fixtures`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-beforeEach(clearAgentData);
-afterEach(async () => {
-  vi.unstubAllEnvs();
-  await fetch(`${stubUrl()}/__fixtures`, { method: "DELETE" });
+beforeEach(async () => {
+  await Promise.all([clearAgentData(), resetStub()]);
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("AGENT-INT-10 an automated action", () => {
   it("is stored with what it replaced and why, in the action and in the audit log", async () => {

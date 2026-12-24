@@ -12,7 +12,7 @@ The initial roles are:
 
 | Role | Capabilities |
 | --- | --- |
-| `OWNER` | All business operations, workspace configuration (reminder rules, notification endpoints, API keys), and member administration. Ownership transfer is not implemented (see [Ownership rules](#ownership-rules)). |
+| `OWNER` | All business operations, workspace configuration (reminder rules, notification endpoints, API keys), and member administration. Can hand the workspace over (see [Ownership rules](#ownership-rules)). |
 | `ADMIN` | Workspace configuration, invitations (not as `ADMIN`), member management below owner, and all business operations |
 | `MEMBER` | Create and manage invoices, clients, templates, delivery, payments, exports, and analytics |
 | `VIEWER` | Read-only invoices, clients, templates, analytics, PDFs, and exports |
@@ -86,7 +86,7 @@ These are enforced in `lib/team/members.ts`:
 - **`OWNER` cannot be granted.** Invitations and role changes accept only `ADMIN`, `MEMBER` and `VIEWER`. You become an owner by creating a workspace, through signup, or when the owner hands it over.
 - **The owner cannot be demoted or removed**, not by themselves either. Accepting an invitation never changes the role of someone who already is a member.
 - **Only the owner appoints admins.** An `ADMIN` can demote or remove another `ADMIN`.
-- **API keys act for their creator.** They are revoked when that person is removed, loses `manage_workspace`, or deletes the account.
+- **What someone set up ends with their right to manage the workspace** (`lib/team/delegated-access.ts`): API keys and open invitations are revoked and webhooks are turned off, with a notice to the managers, when that person is removed, loses `manage_workspace`, or deletes the account. An API key also checks the membership of its creator on every request. Recurring invoices pass to the owner when their creator leaves.
 
 ## Platform administrators
 

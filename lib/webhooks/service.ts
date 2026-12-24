@@ -92,7 +92,7 @@ export const createEndpoint = async (db: WebhookDb, actor: Actor, input: Webhook
     throw new DomainError("TOO_MANY_WEBHOOKS", `A workspace can have ${MAX_ENDPOINTS} webhooks`, 409);
   }
   const { secret, secretCiphertext } = newSecret();
-  const endpoint = await db.webhookEndpoint.create({ data: { ...input, organizationId, secretCiphertext }, select: publicFields });
+  const endpoint = await db.webhookEndpoint.create({ data: { ...input, organizationId, secretCiphertext, createdById: actor.userId }, select: publicFields });
   audit("WEBHOOK_CREATE", actor, endpoint);
   return { endpoint, secret };
 };
@@ -101,7 +101,8 @@ export const updateEndpoint = async (db: WebhookDb, actor: Actor, id: string, in
   await findEndpoint(db, actor.organizationId, id);
   const endpoint = await db.webhookEndpoint.update({
     where: { id },
-    data: { ...input, ...(input.enabled ? { disabledReason: null } : {}) },
+    // Whoever turns it on answers for it from now on.
+    data: { ...input, ...(input.enabled ? { disabledReason: null, createdById: actor.userId } : {}) },
     select: publicFields,
   });
   audit("WEBHOOK_UPDATE", actor, endpoint);

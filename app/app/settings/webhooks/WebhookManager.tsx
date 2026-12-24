@@ -11,7 +11,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { apiRequest, describeError } from "@/lib/api/client";
-import { useTranslation } from "@/lib/i18n";
+import { useTranslation, type MessageKey } from "@/lib/i18n";
 import type { WebhookEndpointView } from "@/lib/webhooks/service";
 
 import { DeliveryLog } from "./DeliveryLog";
@@ -70,7 +70,7 @@ export function WebhookManager({ workspaceId, endpoints }: WebhookManagerProps) 
                   <Badge tone={endpoint.enabled ? "success" : endpoint.disabledReason ? "danger" : "neutral"}>{t(endpoint.enabled ? "webhooks.on" : "webhooks.off")}</Badge>
                 </div>
                 {endpoint.disabledReason ? (
-                  <Notice tone="danger">{t(endpoint.disabledReason === "gone" ? "webhooks.disabledGone" : "webhooks.disabledFailing")}</Notice>
+                  <Notice tone="danger">{t(`webhooks.disabled.${endpoint.disabledReason}` as MessageKey)}</Notice>
                 ) : null}
                 <p className="text-sm text-muted">
                   {(endpoint.events as string[]).join(", ")}

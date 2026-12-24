@@ -39,6 +39,13 @@ describe("escapeCsvText", () => {
     for (const text of ["PT Maju = Jaya", "a@b.co", " PT Maju", "\u00a0Acme = Jaya"]) expect(escapeCsvText(text)).toBe(text);
   });
 
+  it("also covers a formula after a semicolon, where Excel in Indonesian starts a new cell", () => {
+    expect(escapeCsvText("foo;=1+1;x")).toBe("foo;'=1+1;x");
+    expect(escapeCsvText('a; "@SUM(1)')).toBe('"a; ""\'@SUM(1)"');
+    expect(escapeCsvText("line\n-2+3")).toBe("\"line\n'-2+3\"");
+    for (const text of ["a; b", "9;30", "Rp 1.000; lunas"]) expect(escapeCsvText(text)).toBe(text);
+  });
+
   it("is undone by unescapeCsvText, which keeps an ordinary leading quote", () => {
     for (const text of ["=1+1", "+62 811", " -x"]) expect(unescapeCsvText(`'${text}`)).toBe(text);
     expect(unescapeCsvText("'s-Hertogenbosch")).toBe("'s-Hertogenbosch");

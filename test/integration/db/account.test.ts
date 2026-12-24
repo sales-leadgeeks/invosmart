@@ -73,6 +73,17 @@ afterEach(() => vi.unstubAllEnvs());
 describe("ACC-INT-01 registration", () => {
   const signUp = (body: Record<string, unknown>, headers?: Record<string, string>) => register(send("/api/auth/register", "POST", body, headers));
 
+  it("sends no text of whoever registers to the address they enter", async () => {
+    for (const name of ["Dear customer https://evil.test", "Pay at www.evil.test", "Line\u2028break", "Two\nlines"]) {
+      expect((await signUp({ name, email: newEmail(), password: PASSWORD })).status, name).toBe(400);
+    }
+    const email = newEmail();
+    expect((await signUp({ name: "Your account is blocked", email, password: PASSWORD })).status).toBe(201);
+    await runLater();
+    const [mail] = await mailTo(email);
+    expect(mail.text + mail.html).not.toContain("blocked");
+  });
+
   it("remembers the language someone signed up in", async () => {
     const [first, second] = [newEmail(), newEmail()];
     await signUp({ name: "Rani", email: first, password: PASSWORD }, { "accept-language": "id-ID,id;q=0.9,en;q=0.8" });

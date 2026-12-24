@@ -151,6 +151,7 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - Verification: SHA-512 of `order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY`
     compared in constant time with `signature_key` (`verifyMidtransSignature`).
     An empty server key always fails.
+  - Snap gets `page_expiry` and `expiry` equal to the attempt, a day.
   - Event id: `notification_id` when present, otherwise a fingerprint of
     transaction id, order id and statuses (`createMidtransEventId`).
   - Times come without an offset and are Jakarta time (GMT+7).

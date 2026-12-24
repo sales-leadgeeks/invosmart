@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { AutoRefresh } from "@/components/payments/AutoRefresh";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
+import { sharedPageLimit } from "@/components/share/PageLimit";
 import { SharedDocument } from "@/components/share/SharedDocument";
 import { FileLink } from "@/components/ui/Button";
 import { CardBody, Notice } from "@/components/ui/Card";
@@ -43,6 +44,8 @@ const PAYMENT_NOTICES: Record<string, MessageKey> = {
 
 export default async function SharedInvoicePage({ params, searchParams }: SharePageProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
+  const limited = await sharedPageLimit();
+  if (limited) return limited;
   const token = first(query.token);
   if (!token || !verifyInvoiceShareToken(token, id)) notFound();
 

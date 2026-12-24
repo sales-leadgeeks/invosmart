@@ -310,3 +310,25 @@ describe("MIG-INT-09 agent actions", () => {
     await r.pg.exec(`INSERT INTO "AiAutoAction" ("actionType","updatedAt") VALUES ('WINNER_SELECTED',now()),('RECOMMENDATION_WITHDRAWN',now())`);
   });
 });
+
+describe("MIG-INT-10 access that outlived a role", () => {
+  it("ends the keys and invitations of people who no longer manage the workspace, and no others", async () => {
+    const r = await start();
+    await r.upTo("20261227100000_workspace_setup");
+    for (const id of ["owner", "admin", "member", "gone"]) await insertLegacyUser(r, id);
+    await r.pg.exec(`
+      INSERT INTO "Organization" ("id","name","updatedAt") VALUES ('o1','Satu',now()),('o2','Dua',now());
+      INSERT INTO "Membership" ("id","organizationId","userId","role","updatedAt") VALUES
+        ('m1','o1','owner','OWNER',now()),('m2','o1','admin','ADMIN',now()),('m3','o1','member','MEMBER',now()),('m4','o2','gone','OWNER',now());
+    `);
+    for (const id of ["owner", "admin", "member", "gone"]) {
+      await r.pg.query(`INSERT INTO "ApiKey" ("id","organizationId","createdById","name","prefix","secretHash","scopes","updatedAt") VALUES ($1,'o1',$1,'k',$1,'h','{invoices:read}',now())`, [id]);
+      await r.pg.query(`INSERT INTO "WorkspaceInvitation" ("id","organizationId","email","tokenHash","expiresAt","invitedById","updatedAt") VALUES ($1,'o1','x@example.test',$1,now() + interval '1 day',$1,now())`, [id]);
+    }
+    await r.toLatest();
+    const revoked = [{ id: "admin", revoked: false }, { id: "gone", revoked: true }, { id: "member", revoked: true }, { id: "owner", revoked: false }];
+    for (const table of ["ApiKey", "WorkspaceInvitation"]) {
+      expect(await r.rows(`SELECT "id", "revokedAt" IS NOT NULL AS revoked FROM "${table}" ORDER BY "id"`), table).toEqual(revoked);
+    }
+  });
+});

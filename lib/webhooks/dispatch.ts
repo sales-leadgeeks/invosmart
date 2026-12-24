@@ -1,9 +1,9 @@
 import type { Db } from "@/lib/db";
-import { publish } from "@/lib/events/publish";
 import { safeRequest } from "@/lib/net/safe-request";
 import { decryptWorkspaceSecret } from "@/lib/team/secrets";
 
 import { webhookHeaders } from "./signature";
+import { turnOffEndpoint } from "./turn-off";
 
 const MINUTE = 60_000;
 /** Waits between attempts: 1 minute to 1 day, about three days in total. */
@@ -49,21 +49,6 @@ const send = async ({ eventId, payload, endpoint }: Claimed, now: Date): Promise
   }
 };
 
-/** Stops an endpoint that is gone or has failed for days, and tells the people who can fix it. */
-const disableEndpoint = (db: Db, endpointId: string, reason: "gone" | "failing") =>
-  db.$transaction(async (tx) => {
-    const [endpoint] = await tx.webhookEndpoint.updateManyAndReturn({ where: { id: endpointId, enabled: true }, data: { enabled: false, disabledReason: reason } });
-    if (!endpoint) return false;
-    await tx.webhookDelivery.updateMany({ where: { endpointId, status: "PENDING" }, data: { status: "FAILED", nextAttemptAt: null, lastError: "The webhook was turned off" } });
-    await publish(tx, endpoint.organizationId, [
-      {
-        id: `webhook_${endpointId}_${endpoint.updatedAt.getTime()}`,
-        notification: { type: "webhookDisabled", href: "/app/settings/webhooks", data: { name: new URL(endpoint.url).host }, managersOnly: true },
-      },
-    ]);
-    return true;
-  });
-
 const deliver = async (db: Db, id: string, now: Date, summary: WebhookRunSummary): Promise<void> => {
   // The claim moves the due time forward; whoever changes the row sends it.
   const { count } = await db.webhookDelivery.updateMany({
@@ -101,7 +86,7 @@ const deliver = async (db: Db, id: string, now: Date, summary: WebhookRunSummary
   const { lastSuccessAt } = delivery.endpoint;
   const silentSince = delivery.createdAt;
   if (result.gone || !lastSuccessAt || lastSuccessAt < silentSince) {
-    if (await disableEndpoint(db, delivery.endpointId, result.gone ? "gone" : "failing")) summary.disabled += 1;
+    if (await db.$transaction((tx) => turnOffEndpoint(tx, delivery.endpointId, result.gone ? "gone" : "failing"))) summary.disabled += 1;
   }
 };
 

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { StatementForm } from "@/components/clients/StatementForm";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Pagination } from "@/components/lists/Pagination";
+import { sharedPageLimit } from "@/components/share/PageLimit";
 import { SharedPage } from "@/components/share/SharedDocument";
 import { Card, CardBody, CardHeader, EmptyState } from "@/components/ui/Card";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
@@ -28,6 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Everything one client was billed, behind one signed link. */
 export default async function ClientPortalPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
+  const limited = await sharedPageLimit();
+  if (limited) return limited;
   const token = firstParam(query.token);
   const client = await openPortal(db, id, token);
   if (!client || !token) notFound();

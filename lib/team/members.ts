@@ -5,8 +5,10 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Db, DbTx } from "@/lib/db";
 import { DomainError, notFoundError } from "@/lib/errors";
 import { publish } from "@/lib/events/publish";
+import { handOverSchedules } from "@/lib/recurring/service";
 import { hasWorkspacePermission } from "@/lib/workspaces";
 
+import { endDelegatedAccess } from "./delegated-access";
 import { createInvitationToken, hashInvitationToken } from "./invitations";
 
 type TeamActor = { organizationId: string; userId: string; ipAddress?: string | null };
@@ -37,16 +39,12 @@ const findMember = async (tx: DbTx, { organizationId }: TeamActor, id: string): 
   return member;
 };
 
-/** A key acts for the person who created it, so it ends with their right to manage the workspace. */
-const revokeKeys = (tx: DbTx, { organizationId, userId }: Membership) =>
-  tx.apiKey.updateMany({ where: { organizationId, createdById: userId, revokedAt: null }, data: { revokedAt: new Date() } });
-
 export const changeMemberRole = async (db: Db, actor: TeamActor, id: string, role: AssignableRole): Promise<Membership> => {
   const updated = await db.$transaction(async (tx) => {
     const member = await findMember(tx, actor, id);
     if (member.role === "OWNER") throw new DomainError("OWNER_ROLE_FIXED", "The owner's role cannot be changed", 403);
     await assertMayAssign(tx, actor, role);
-    if (!hasWorkspacePermission(role, "manage_workspace")) await revokeKeys(tx, member);
+    if (!hasWorkspacePermission(role, "manage_workspace")) await endDelegatedAccess(tx, member);
     return tx.membership.update({ where: { id }, data: { role } });
   });
   audit(actor, "WORKSPACE_MEMBER_ROLE_UPDATE", "Membership", id, { role });
@@ -57,7 +55,8 @@ export const removeMember = async (db: Db, actor: TeamActor, id: string): Promis
   await db.$transaction(async (tx) => {
     const member = await findMember(tx, actor, id);
     if (member.role === "OWNER") throw new DomainError("OWNER_ROLE_FIXED", "The owner cannot be removed", 409);
-    await revokeKeys(tx, member);
+    await endDelegatedAccess(tx, member);
+    await handOverSchedules(tx, member);
     await tx.membership.delete({ where: { id } });
   });
   audit(actor, "WORKSPACE_MEMBER_REMOVE", "Membership", id);
