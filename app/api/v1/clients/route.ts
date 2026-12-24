@@ -6,6 +6,8 @@ import { apiError, apiSuccess, type ApiResponseInit } from "@/lib/api-v1/http";
 import { authorizeApiRequest, apiWorkspaceScope, resolveApiActorUserId } from "@/lib/api-v1/auth";
 import { executeIdempotently } from "@/lib/api-v1/idempotency";
 import { decodeCursor, encodeCursor, parseLimit } from "@/lib/api-v1/pagination";
+import { toApiRevenue } from "@/lib/api-v1/invoices";
+import { paidRevenueByClient } from "@/lib/invoices/revenue";
 import { ApiClientCreateSchema } from "@/lib/api-v1/schemas";
 import { rateLimitHeaders } from "@/lib/api-v1/rate-limit";
 
@@ -69,23 +71,11 @@ export async function GET(request: NextRequest) {
     const hasNext = clients.length > limit;
     const page = hasNext ? clients.slice(0, limit) : clients;
 
-    // Batch revenue aggregation into a single query instead of N+1 per-client
-    const clientIds = page.map((c) => c.id);
-    const revenueByClient = clientIds.length
-      ? await db.invoice.groupBy({
-          by: ["clientId"],
-          where: { ...scope, clientId: { in: clientIds }, status: "PAID" },
-          _sum: { total: true },
-        })
-      : [];
-    const revenueMap = new Map(
-      revenueByClient.map((r) => [r.clientId, r._sum.total ?? 0]),
-    );
-
+    const revenue = await paidRevenueByClient(db, scope, page.map((client) => client.id));
     const data = page.map((client) => ({
       ...client,
       invoiceCount: client._count.invoices,
-      revenue: revenueMap.get(client.id) ?? 0,
+      ...toApiRevenue(revenue.get(client.id) ?? [], client.currency),
     }));
 
     const last = page[page.length - 1];

@@ -5,9 +5,11 @@ import {
   classifyEmailFailure,
   createInvoiceShareToken,
 } from "@/lib/invoice-delivery";
-import { buildInvoiceEmail } from "@/lib/email/invoice-email";
+import { buildInvoiceEmail, invoiceEmailContent } from "@/lib/email/invoice-email";
 import { resend } from "@/lib/email/resend";
-import { DEFAULT_LOCALE } from "@/lib/i18n/core";
+import { documentRelations } from "@/lib/invoices/issuer";
+import type { InvoiceDocument } from "@/lib/invoices/pdf";
+import { formatMoney } from "@/lib/money";
 import { trackEvent } from "@/lib/telemetry";
 import { decryptWorkspaceSecret } from "@/lib/team/secrets";
 import { sendSlackWebhook } from "@/lib/team/slack";
@@ -59,23 +61,8 @@ export type ReminderDeliveryDb = {
   };
 };
 
-export type ReminderInvoice = {
-  id: string;
-  number: string;
-  client: string;
-  items: unknown;
-  subtotal: number;
-  tax: number;
-  total: number;
-  currency: string;
-  status?: string | null;
-  paidAt?: Date | string | null;
-  dueAt?: Date | string | null;
-  notes?: string | null;
-  organizationId?: string | null;
-  client_rel?: { name?: string | null; email?: string | null } | null;
-  user?: { name?: string | null } | null;
-};
+/** The invoice with the relations its email is rendered from. */
+export type ReminderInvoice = InvoiceDocument;
 
 export type ReminderRule = {
   id: string;
@@ -212,33 +199,6 @@ export const getNextReminderRetryAt = (failedAttempt: number, now = new Date()):
   return delay === null ? null : new Date(now.getTime() + delay);
 };
 
-const parseInvoiceItems = (value: unknown) => {
-  let candidate = value;
-  if (typeof candidate === "string") {
-    try {
-      candidate = JSON.parse(candidate);
-    } catch {
-      candidate = [];
-    }
-  }
-  if (!Array.isArray(candidate)) return [];
-
-  return candidate.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
-    const raw = item as Record<string, unknown>;
-    const quantity = Number(raw.quantity ?? raw.qty ?? 0);
-    const price = Number(raw.price ?? 0);
-    if (!Number.isFinite(quantity) || !Number.isFinite(price)) return [];
-    const amount = Number(raw.amount);
-    return [{
-      description: String(raw.description ?? raw.name ?? "Item"),
-      quantity,
-      price,
-      amount: Number.isFinite(amount) ? amount : quantity * price,
-    }];
-  });
-};
-
 const emailForInvoice = (invoice: ReminderInvoice): string =>
   invoice.client_rel?.email?.trim().toLowerCase() ?? "";
 
@@ -264,17 +224,7 @@ export const sendReminderEmail: ReminderProvider = async ({ occurrence, delivery
 
   const email = buildInvoiceEmail({
     kind: "reminder",
-    locale: DEFAULT_LOCALE,
-    invoiceNumber: invoice.number,
-    clientName: invoice.client_rel?.name || invoice.client,
-    issuerName: invoice.user?.name || "Your Company",
-    items: parseInvoiceItems(invoice.items),
-    subtotal: invoice.subtotal,
-    tax: invoice.tax,
-    total: invoice.total,
-    currency: invoice.currency,
-    dueAt: asDate(invoice.dueAt),
-    notes: invoice.notes,
+    ...invoiceEmailContent(invoice),
     viewUrl,
     paymentUrl: paymentUrl.toString(),
   });
@@ -371,7 +321,7 @@ export const sendReminderSlack: ReminderProvider = async ({
           type: "section",
           text: {
             type: "mrkdwn",
-            text: `*Invoice #${invoice.number} reminder*\nClient: ${invoice.client}\nAmount: ${invoice.total} ${invoice.currency}\nOccurrence: ${occurrence.occurrenceKey}`,
+            text: `*Invoice #${invoice.number} reminder*\nClient: ${invoice.client}\nAmount: ${formatMoney(invoice.total, invoice.currency)}\nOccurrence: ${occurrence.occurrenceKey}`,
           },
         },
       ],
@@ -556,7 +506,7 @@ const refreshInvoice = async (
   const latest = (await finder({
     where: { id: occurrence.invoiceId },
     select: { status: true, paidAt: true },
-  })) as { status?: string | null; paidAt?: Date | string | null } | null;
+  })) as Pick<ReminderInvoice, "status" | "paidAt"> | null;
   return latest ? { ...occurrence.invoice, ...latest } : occurrence.invoice;
 };
 
@@ -615,7 +565,7 @@ export const dispatchReminderDeliveries = async (
       scheduledAt: { lte: now },
       status: { in: ["PENDING", "RETRY", "PROCESSING"] },
     },
-    include: { rule: true, invoice: { include: { client_rel: true, user: true } } },
+    include: { rule: true, invoice: { include: documentRelations } },
     orderBy: { scheduledAt: "asc" },
     take: limit,
   })) as ReminderOccurrence[];

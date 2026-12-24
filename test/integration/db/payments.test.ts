@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { POST as midtransNotification } from "@/app/api/payments/midtrans/notification/route";
 import { POST as stripeWebhook } from "@/app/api/payments/stripe/webhook/route";
-import { toStripeMinorUnit } from "@/lib/payments/money";
+import { toStripeAmount } from "@/lib/payments/money";
 import { signMidtrans, signStripe } from "../../e2e/support/webhooks";
 
 import { createInvoice, createUserWithWorkspace, db, request, uid, waitFor } from "./harness/fixtures";
@@ -102,7 +102,7 @@ function stripeEvent(
         status: "complete",
         payment_status: "paid",
         // Stripe minor units: IDR is two-decimal on Stripe (x100).
-        amount_total: toStripeMinorUnit(TOTAL, "IDR"),
+        amount_total: toStripeAmount(TOTAL, "IDR"),
         currency: "idr",
         payment_intent: paymentIntent,
         client_reference_id: attempt.providerOrderId,

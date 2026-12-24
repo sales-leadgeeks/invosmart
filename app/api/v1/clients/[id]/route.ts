@@ -5,6 +5,7 @@ import { logAuditEvent, AuditAction, AuditEntity, getClientIp } from "@/lib/audi
 import { apiError, apiNoContent, apiSuccess, type ApiResponseInit } from "@/lib/api-v1/http";
 import { authorizeApiRequest, apiWorkspaceScope } from "@/lib/api-v1/auth";
 import { ApiClientPatchSchema } from "@/lib/api-v1/schemas";
+import { toApiInvoice } from "@/lib/api-v1/invoices";
 import { rateLimitHeaders } from "@/lib/api-v1/rate-limit";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       },
     });
     if (!client) return apiError("NOT_FOUND", "Client not found", { ...init, status: 404 });
-    return apiSuccess(client, init);
+    return apiSuccess({ ...client, invoices: client.invoices.map(toApiInvoice) }, init);
   } catch {
     return apiError("INTERNAL_ERROR", "Unable to read client", { ...init, status: 500 });
   }

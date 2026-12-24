@@ -1,5 +1,11 @@
-import { formatCurrency } from "@/lib/currency";
-import { createTranslator, INTL_LOCALES, type Locale } from "@/lib/i18n/core";
+import { readLineItems } from "@/lib/invoices/documents";
+import { documentLocale, documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
+import type { InvoiceDocument } from "@/lib/invoices/pdf";
+import { formatMoney } from "@/lib/money";
+import { readTaxLines } from "@/lib/tax";
+import { createTranslator, type Locale } from "@/lib/i18n/core";
+import { createFormatter } from "@/lib/i18n/format";
+import { calculateInvoice, formatRate, type LineInput, type TaxLine } from "@/lib/invoices/calculate";
 
 import { renderEmail, type EmailBlock, type RenderedEmail } from "./template";
 
@@ -9,9 +15,12 @@ export type InvoiceEmailInput = {
   invoiceNumber: string;
   clientName: string;
   issuerName: string;
-  items: ReadonlyArray<{ description: string; quantity: number; price: number; amount: number }>;
+  timeZone: string;
+  items: LineInput[];
   subtotal: number;
-  tax: number;
+  discount: number;
+  taxes: TaxLine[];
+  taxInclusive: boolean;
   total: number;
   currency: string;
   dueAt?: Date | null;
@@ -21,12 +30,31 @@ export type InvoiceEmailInput = {
   paymentUrl: string;
 };
 
+/** The parts of the email that come from the stored invoice. */
+export const invoiceEmailContent = (invoice: InvoiceDocument) => ({
+  locale: documentLocale(invoice),
+  timeZone: documentTimeZone(invoice),
+  invoiceNumber: invoice.number,
+  clientName: invoice.client_rel?.name || invoice.client,
+  issuerName: issuerOf(invoice).name,
+  items: readLineItems(invoice.items),
+  subtotal: invoice.subtotal,
+  discount: invoice.discount,
+  taxes: readTaxLines(invoice),
+  taxInclusive: invoice.taxInclusive,
+  total: invoice.total,
+  currency: invoice.currency,
+  dueAt: invoice.dueAt,
+  notes: invoice.notes,
+});
+
 export type InvoiceEmail = RenderedEmail & { subject: string };
 
 export const buildInvoiceEmail = (input: InvoiceEmailInput): InvoiceEmail => {
   const { kind, locale, invoiceNumber, issuerName, currency } = input;
   const t = createTranslator(locale);
-  const money = (amount: number) => formatCurrency(amount, currency);
+  const money = (amount: number) => formatMoney(amount, currency);
+  const { lines } = calculateInvoice({ items: input.items, taxes: [] });
   const names = { number: invoiceNumber, issuer: issuerName };
   const subject = t(`email.invoice.${kind}Subject`, names);
 
@@ -35,7 +63,7 @@ export const buildInvoiceEmail = (input: InvoiceEmailInput): InvoiceEmail => {
     { kind: "text", text: t(`email.invoice.${kind}Intro`, names) },
   ];
   if (input.dueAt) {
-    const date = new Intl.DateTimeFormat(INTL_LOCALES[locale], { dateStyle: "long" }).format(input.dueAt);
+    const date = createFormatter(locale, input.timeZone).longDate(input.dueAt);
     blocks.push({ kind: "text", text: [`${t("email.invoice.dueLabel")} `, { strong: date }] });
   }
   if (input.items.length > 0) {
@@ -47,14 +75,18 @@ export const buildInvoiceEmail = (input: InvoiceEmailInput): InvoiceEmail => {
         { label: t("email.invoice.price"), align: "right" },
         { label: t("email.invoice.amount"), align: "right" },
       ],
-      rows: input.items.map((item) => [item.description, String(item.quantity), money(item.price), money(item.amount)]),
+      rows: input.items.map((item, index) => [item.name, String(item.qty), money(item.price), money(lines[index])]),
     });
   }
   blocks.push({
     kind: "summary",
     rows: [
       { label: t("invoices.subtotal"), value: money(input.subtotal) },
-      ...(input.tax > 0 ? [{ label: t("invoices.tax"), value: money(input.tax) }] : []),
+      ...(input.discount > 0 ? [{ label: t("documents.discount"), value: `-${money(input.discount)}` }] : []),
+      ...input.taxes.map((tax) => ({
+        label: t(input.taxInclusive ? "documents.taxIncluded" : "documents.taxLine", { name: tax.name, rate: formatRate(tax.rateBps) }),
+        value: money(tax.amount),
+      })),
       { label: t("invoices.total"), value: money(input.total), strong: true },
     ],
   });

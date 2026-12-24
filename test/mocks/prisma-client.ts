@@ -174,6 +174,10 @@ class FederationInboundEventDelegate {
 export class PrismaClient {
   // Interactive transactions run the callback against this same client.
   $transaction = vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(this));
+  /** The money extension (lib/db.ts) only converts bigint; the doubles return numbers. */
+  $extends = () => this;
+  $queryRaw = vi.fn();
+  $executeRaw = vi.fn();
   user = new UserDelegate();
   organization = new OrganizationDelegate();
   membership = new MembershipDelegate();

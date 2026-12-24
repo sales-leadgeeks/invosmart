@@ -9,6 +9,9 @@ export type Locale = "en" | "id";
 export const LOCALES: readonly Locale[] = ["en", "id"];
 export const DEFAULT_LOCALE: Locale = "en";
 
+/** Holds the reader's language, so the server renders it on the first request. */
+export const LOCALE_COOKIE = "invosmart.locale";
+
 /** BCP 47 tag used for Intl date and number formatting. */
 export const INTL_LOCALES: Record<Locale, string> = { en: "en-GB", id: "id-ID" };
 
@@ -66,3 +69,9 @@ export const createTranslator =
   (locale: Locale): Translate =>
   (key, params) =>
     getTranslation(locale, key, params);
+
+type CountKey = { [K in MessageKey]: K extends `${infer Base}.other` ? Base : never }[MessageKey];
+
+/** Picks `<key>.one` or `<key>.other`; Indonesian does not inflect for number. */
+export const translateCount = (locale: Locale, key: CountKey, count: number, params?: MessageParams): string =>
+  getTranslation(locale, `${key}.${locale === "en" && count === 1 ? "one" : "other"}`, { count, ...params });

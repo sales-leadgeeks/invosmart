@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
-import { buildInvoiceEmail } from "@/lib/email/invoice-email";
+import { buildInvoiceEmail, invoiceEmailContent } from "@/lib/email/invoice-email";
 import { resend } from "@/lib/email/resend";
 import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
-import { DEFAULT_LOCALE } from "@/lib/i18n/core";
+import { documentRelations } from "@/lib/invoices/issuer";
 import { enforceHttps } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
 import { canWriteWorkspace, resolveWorkspaceContextForRequest } from "@/lib/workspaces";
@@ -24,45 +24,8 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-type RawInvoiceItem = {
-  description?: unknown;
-  name?: unknown;
-  quantity?: unknown;
-  qty?: unknown;
-  price?: unknown;
-  amount?: unknown;
-};
-
 const errorText = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).slice(0, 240);
-
-const parseItems = (value: unknown) => {
-  let items: unknown = value;
-  if (typeof value === "string") {
-    try {
-      items = JSON.parse(value);
-    } catch {
-      items = [];
-    }
-  }
-
-  if (!Array.isArray(items)) return [];
-
-  return items.flatMap((item): Array<{ description: string; quantity: number; price: number; amount: number }> => {
-    if (!item || typeof item !== "object") return [];
-    const raw = item as RawInvoiceItem;
-    const quantity = Number(raw.quantity ?? raw.qty ?? 0);
-    const price = Number(raw.price ?? 0);
-    if (!Number.isFinite(quantity) || !Number.isFinite(price)) return [];
-
-    return [{
-      description: String(raw.description ?? raw.name ?? "Item"),
-      quantity,
-      price,
-      amount: Number.isFinite(Number(raw.amount)) ? Number(raw.amount) : quantity * price,
-    }];
-  });
-};
 
 const recordDelivery = async (
   invoiceId: string,
@@ -107,7 +70,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const body = await request.json().catch(() => ({})) as { to?: unknown };
     const invoice = await db.invoice.findUnique({
       where: { id },
-      include: { user: true, client_rel: true },
+      include: documentRelations,
     });
 
     const ownsInvoice = workspace.organizationId
@@ -130,7 +93,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     // dedicated payment action that can be handled by the public payment flow.
     const paymentUrl = new URL(viewUrl);
     paymentUrl.searchParams.set("action", "pay");
-    const parsedItems = parseItems(invoice.items);
     const retryState = getInvoiceEmailRetryState(invoice.emailLog, recipientEmail);
     const now = new Date();
     if (retryState.exhausted) {
@@ -155,17 +117,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const email = buildInvoiceEmail({
       kind: "invoice",
-      locale: DEFAULT_LOCALE,
-      invoiceNumber: invoice.number,
-      clientName: invoice.client_rel?.name || invoice.client,
-      issuerName: invoice.user.name || "Your Company",
-      items: parsedItems,
-      subtotal: invoice.subtotal,
-      tax: invoice.tax,
-      total: invoice.total,
-      currency: invoice.currency,
-      dueAt: invoice.dueAt,
-      notes: invoice.notes,
+      ...invoiceEmailContent(invoice),
       viewUrl,
       paymentUrl: paymentUrl.toString(),
     });

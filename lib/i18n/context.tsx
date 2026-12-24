@@ -1,108 +1,88 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { createTranslator, DEFAULT_LOCALE, getTranslation, isValidLocale, type Locale, type Translate } from "./core";
+import { useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
 import { csrfFetch } from "@/lib/security/csrf-client";
 
-export const STORAGE_KEY = "invosmart.locale";
+import { createTranslator, DEFAULT_LOCALE, isValidLocale, LOCALE_COOKIE, type Locale, type Translate } from "./core";
+import { createFormatter, type Formatter } from "./format";
+import { TimeZoneContext } from "./time-zone";
 
-export interface I18nContextValue {
+export type I18nContextValue = {
   locale: Locale;
-  setLocale: (newLocale: Locale) => Promise<void>;
+  setLocale: (locale: Locale) => Promise<void>;
   t: Translate;
-  isLoading: boolean;
-}
+};
 
 export const I18nContext = createContext<I18nContextValue | undefined>(undefined);
 
-export function I18nProvider({
-  children,
-  initialLocale,
-}: {
-  children: React.ReactNode;
+const readLocaleCookie = (): Locale | null => {
+  const entry = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${LOCALE_COOKIE}=`));
+  const value = entry?.slice(LOCALE_COOKIE.length + 1);
+  return isValidLocale(value) ? value : null;
+};
+
+const writeLocaleCookie = (locale: Locale) => {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+};
+
+type I18nProviderProps = {
+  children: ReactNode;
+  /** Resolved on the server (lib/i18n/server.ts), so the first paint is right. */
   initialLocale?: Locale;
-}) {
-  const [locale, setLocaleState] = useState<Locale>(() => {
-    if (initialLocale && isValidLocale(initialLocale)) {
-      return initialLocale;
-    }
-    return DEFAULT_LOCALE;
-  });
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+};
 
+export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }: I18nProviderProps) {
+  const router = useRouter();
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+
+  const apply = useCallback(
+    (next: Locale) => {
+      writeLocaleCookie(next);
+      document.documentElement.lang = next;
+      setLocaleState(next);
+      // Server components render text too; fetch them again in the new language.
+      router?.refresh();
+    },
+    [router],
+  );
+
+  // A first visit on this device: use the language saved on the account, if any.
   useEffect(() => {
-    // Check localStorage first
-    if (typeof window !== "undefined") {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (isValidLocale(stored)) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing mount/sync effect newly flagged by eslint-plugin-react-hooks 7.1; refactor tracked separately
-        setLocaleState(stored);
-      }
-    }
-
-    // Optionally fetch from API for logged-in user
+    if (readLocaleCookie()) return;
     let active = true;
-    const fetchUserLocale = async () => {
-      try {
-        const res = await fetch("/api/user/locale", { method: "GET" });
-        if (res.ok) {
-          const body = await res.json();
-          const fetchedLocale = body?.data?.locale ?? body?.locale;
-          if (active && isValidLocale(fetchedLocale)) {
-            setLocaleState(fetchedLocale);
-            if (typeof window !== "undefined") {
-              window.localStorage.setItem(STORAGE_KEY, fetchedLocale);
-            }
-          }
-        }
-      } catch {
-        // Silently ignore network errors for offline support
-      } finally {
-        if (active) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    fetchUserLocale();
-
+    void fetch("/api/user/locale")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { data?: { locale?: unknown } } | null) => {
+        const saved = body?.data?.locale;
+        if (active && isValidLocale(saved)) apply(saved);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, []);
+  }, [apply]);
 
-  const setLocale = useCallback(async (newLocale: Locale) => {
-    if (!isValidLocale(newLocale)) {
-      return;
-    }
-
-    setLocaleState(newLocale);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_KEY, newLocale);
-      document.documentElement.lang = newLocale;
-    }
-
-    try {
-      await csrfFetch("/api/user/locale", {
+  const setLocale = useCallback(
+    async (next: Locale) => {
+      if (!isValidLocale(next)) return;
+      apply(next);
+      const response = await csrfFetch("/api/user/locale", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ locale: newLocale }),
+        body: JSON.stringify({ locale: next }),
       });
-    } catch {
-      // Ignore network errors to avoid blocking UI
-    }
-  }, []);
-
-  const t = useCallback<Translate>((key, params) => getTranslation(locale, key, params), [locale]);
+      // 401: a visitor without an account; the cookie is enough for them.
+      if (!response.ok && response.status !== 401) throw new Error("locale_not_saved");
+    },
+    [apply],
+  );
 
   const value = useMemo<I18nContextValue>(
-    () => ({
-      locale,
-      setLocale,
-      t,
-      isLoading,
-    }),
-    [locale, setLocale, t, isLoading],
+    () => ({ locale, setLocale, t: createTranslator(locale) }),
+    [locale, setLocale],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
@@ -112,10 +92,11 @@ const fallbackContext: I18nContextValue = {
   locale: DEFAULT_LOCALE,
   setLocale: async () => {},
   t: createTranslator(DEFAULT_LOCALE),
-  isLoading: false,
 };
 
-export function useTranslation(): I18nContextValue {
-  const context = useContext(I18nContext);
-  return context ?? fallbackContext;
+export function useTranslation(): I18nContextValue & { format: Formatter } {
+  const context = useContext(I18nContext) ?? fallbackContext;
+  const timeZone = useContext(TimeZoneContext);
+  const format = useMemo(() => createFormatter(context.locale, timeZone), [context.locale, timeZone]);
+  return { ...context, format };
 }

@@ -4,12 +4,14 @@ import { z } from "zod";
 
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
+import { CurrencySchema } from "@/lib/schemas";
+import { newWorkspaceSettings } from "@/lib/workspace-provisioning";
 import { resolveWorkspaceContext } from "@/lib/workspaces";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 const workspaceSchema = z.object({
   name: z.string().trim().min(1).max(120),
-  defaultCurrency: z.string().trim().length(3).default("IDR"),
+  defaultCurrency: CurrencySchema,
 });
 
 const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -63,7 +65,9 @@ export async function POST(request: NextRequest) {
   }
 
   const created = await db.$transaction(async (tx) => {
-    const organization = await tx.organization.create({ data: parsed.data });
+    const organization = await tx.organization.create({
+      data: { name: parsed.data.name, ...newWorkspaceSettings(parsed.data.defaultCurrency) },
+    });
     const membership = await tx.membership.create({
       data: { organizationId: organization.id, userId, role: "OWNER" },
       include: { organization: true },

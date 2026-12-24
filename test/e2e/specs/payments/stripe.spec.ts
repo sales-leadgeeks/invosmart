@@ -11,8 +11,8 @@
 //   line (lib/payments/line-items.ts buildStripeLineItems), in Stripe minor
 //   units; zero-priced items are dropped and any remainder falls back to one
 //   "Invoice <number>" line for the total.
-// - Amounts: Stripe minor units (lib/payments/money.ts toStripeMinorUnit /
-//   fromStripeMinorUnit). USD and IDR are both two-decimal on Stripe (x100).
+// - Amounts: Stripe minor units (lib/payments/money.ts toStripeAmount /
+//   fromStripeAmount). USD and IDR are both two-decimal on Stripe (x100).
 // - create-session answers 422 for a currency outside lib/currency.ts
 //   SUPPORTED_CURRENCIES (invoice currency is free text).
 // - Webhook (app/api/payments/stripe/webhook/route.ts): 400 without a
@@ -24,7 +24,7 @@
 import { expect, test } from "../../fixtures";
 import { uniqueForwardedFor } from "../../support/auth";
 import { signStripe } from "../../support/webhooks";
-import { toStripeMinorUnit } from "../../../../lib/payments/money";
+import { toStripeAmount } from "../../../../lib/payments/money";
 import {
   covers,
   createStripeSession,
@@ -100,7 +100,7 @@ test.describe("payments: Stripe checkout", () => {
         { name: "E2E consulting", currency: "idr", unitAmount: 500_000 * 100, quantity: 2 },
         { name: "Tax", currency: "idr", unitAmount: invoice.tax * 100, quantity: 1 },
       ]);
-      expect(session.lineItemsTotal).toBe(toStripeMinorUnit(invoice.total, "IDR"));
+      expect(session.lineItemsTotal).toBe(toStripeAmount(invoice.total, "IDR"));
       expect(session.lineItemsTotal).toBe(invoice.total * 100);
     },
   );

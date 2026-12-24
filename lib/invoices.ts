@@ -4,7 +4,7 @@ import {
   parseInvoiceStatus,
   type InvoiceStatusValue,
 } from "@/lib/schemas";
-import type { PrismaClient } from "@prisma/client";
+import type { DbTx } from "@/lib/db";
 
 export type { InvoiceItemInput } from "@/lib/invoice-utils";
 
@@ -58,7 +58,7 @@ export const isInvoiceOverdue = (invoice: InvoiceForStatus, now: Date = new Date
 };
 
 export const markUserOverdueInvoices = async (
-  db: PrismaClient,
+  db: DbTx,
   userId: string,
   now: Date = new Date(),
   organizationId?: string | null,

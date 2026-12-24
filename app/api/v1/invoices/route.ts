@@ -2,9 +2,12 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
-import { calculateTotals } from "@/lib/invoice-utils";
-import { generateInvoiceNumber, InvoiceStatusEnum } from "@/lib/schemas";
-import { logAuditEvent, AuditAction, AuditEntity, getClientIp } from "@/lib/audit/auditLogger";
+import { DomainError } from "@/lib/errors";
+import type { LineInput } from "@/lib/invoices/calculate";
+import { createInvoice } from "@/lib/invoices/service";
+import { ApiAmountError, fromApiItems, fromApiTaxRate, toApiInvoice } from "@/lib/api-v1/invoices";
+import { InvoiceStatusEnum } from "@/lib/schemas";
+import { getClientIp } from "@/lib/audit/auditLogger";
 import {
   apiError,
   apiSuccess,
@@ -100,7 +103,7 @@ export async function GET(request: NextRequest) {
     const last = data[data.length - 1];
     const nextCursor = hasNext && last ? encodeCursor(last) : null;
 
-    return apiSuccess(data, init, { nextCursor, hasMore: hasNext, limit });
+    return apiSuccess(data.map(toApiInvoice), init, { nextCursor, hasMore: hasNext, limit });
   } catch {
     return apiError("INTERNAL_ERROR", "Unable to list invoices", { ...init, status: 500 });
   }
@@ -124,7 +127,18 @@ export async function POST(request: NextRequest) {
     return apiError("INVALID_REQUEST", "Invalid invoice payload", { ...init, status: 400 }, parsed.error.flatten());
   }
 
-  const scope = apiWorkspaceScope(context.identity);
+  const { items: apiItems, taxRate, status, currency, dueAt, ...rest } = parsed.data;
+  if (status !== "DRAFT" && status !== "SENT") {
+    return apiError("INVALID_REQUEST", "Invalid initial invoice status", { ...init, status: 400 });
+  }
+  let items: LineInput[];
+  try {
+    items = fromApiItems(apiItems, currency);
+  } catch (error) {
+    if (error instanceof ApiAmountError) return apiError("INVALID_REQUEST", error.message, { ...init, status: 400 });
+    throw error;
+  }
+
   const actorUserId = await resolveApiActorUserId(context.identity);
   if (!actorUserId) {
     return apiError("INTERNAL_ERROR", "Unable to resolve the API key owner", { ...init, status: 500 });
@@ -137,55 +151,24 @@ export async function POST(request: NextRequest) {
       key: idempotencyKey,
       body: parsed.data,
       operation: async () => {
-        if (parsed.data.clientId) {
-          const client = await db.client.findFirst({ where: { id: parsed.data.clientId, ...scope } });
-          if (!client) {
-            const error = new Error("Client not found");
-            (error as Error & { code?: string }).code = "CLIENT_NOT_FOUND";
-            throw error;
-          }
-        }
-
-        const { subtotal, total, tax } = calculateTotals(parsed.data.items, parsed.data.taxRate);
-        const dueAt = parsed.data.dueAt ? new Date(parsed.data.dueAt) : null;
-        const status = parsed.data.status === "SENT" ? "SENT" : "DRAFT";
-        if (parsed.data.status && !["DRAFT", "SENT"].includes(parsed.data.status)) {
-          const error = new Error("Invalid initial invoice status");
-          (error as Error & { code?: string }).code = "INVALID_STATUS";
-          throw error;
-        }
-
-        const invoice = await db.invoice.create({
-          data: {
-            number: await generateInvoiceNumber(db, context.identity.workspaceId),
-            client: parsed.data.client,
-            items: parsed.data.items,
-            subtotal,
-            tax,
-            total,
-            status,
-            issuedAt: new Date(),
-            dueAt,
-            paidAt: null,
-            notes: parsed.data.notes ?? null,
-            currency: parsed.data.currency || "IDR",
-            clientId: parsed.data.clientId ?? null,
+        const invoice = await createInvoice(
+          db,
+          {
+            organizationId: context.identity.workspaceId,
             userId: actorUserId,
-            ...scope,
+            ipAddress: getClientIp(request),
+            source: "api-v1",
           },
-        });
-
-        void logAuditEvent({
-          tenantId: context.identity.workspaceId,
-          userId: actorUserId,
-          action: AuditAction.INVOICE_CREATE,
-          entity: AuditEntity.INVOICE,
-          entityId: invoice.id,
-          details: { number: invoice.number, total: invoice.total, source: "api-v1" },
-          ipAddress: getClientIp(request),
-        });
-
-        return { status: 201, data: invoice };
+          {
+            ...rest,
+            items,
+            currency,
+            status,
+            dueAt: dueAt ?? null,
+            ...(taxRate === undefined ? {} : { taxes: fromApiTaxRate(taxRate), taxInclusive: false }),
+          },
+        );
+        return { status: 201, data: toApiInvoice(invoice) };
       },
     });
 
@@ -201,12 +184,8 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess(result.result!.data, init);
   } catch (error) {
-    const code = error instanceof Error ? (error as Error & { code?: string }).code : undefined;
-    if (code === "CLIENT_NOT_FOUND") {
-      return apiError("NOT_FOUND", "Client not found", { ...init, status: 404 });
-    }
-    if (code === "INVALID_STATUS") {
-      return apiError("INVALID_REQUEST", "Invalid initial invoice status", { ...init, status: 400 });
+    if (error instanceof DomainError) {
+      return apiError(error.status === 404 ? "NOT_FOUND" : "INVALID_REQUEST", error.message, { ...init, status: error.status });
     }
     return apiError("INTERNAL_ERROR", "Unable to create invoice", { ...init, status: 500 });
   }

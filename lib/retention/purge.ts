@@ -1,4 +1,6 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+
+import type { DbTx } from "@/lib/db";
 import { z } from "zod";
 
 /**
@@ -116,7 +118,7 @@ export const readRetentionConfig = (env: NodeJS.ProcessEnv = process.env): Reten
   };
 };
 
-export type RetentionDb = Pick<PrismaClient, "auditLog" | "invoiceReminderOccurrence">;
+export type RetentionDb = Pick<DbTx, "auditLog" | "invoiceReminderOccurrence">;
 
 export type RunRetentionPurgeInput = {
   now: Date;

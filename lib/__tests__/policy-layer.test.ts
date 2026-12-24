@@ -13,9 +13,7 @@ const { policyStatus } = vi.hoisted(() => ({
 vi.mock("@prisma/client", () => ({
   PolicyStatus: policyStatus,
   PrismaClient: class {
-    constructor() {
-      return {} as never;
-    }
+    $extends = () => this;
   },
 }));
 

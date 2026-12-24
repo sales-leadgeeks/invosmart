@@ -3,14 +3,15 @@
  */
 
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
-import { Receipt, Payment, Invoice, User } from '@prisma/client';
-import { formatCurrency } from '@/lib/currency';
+import type { Receipt, User } from '@prisma/client';
+import type { InvoiceRow, PaymentRow } from '@/lib/db';
+import { formatMoney } from '@/lib/money';
 import { formatDate, formatDateTime } from './format';
 import { PAID_STAMP_SVG, COMPANY_SEAL_PLACEHOLDER_SVG, getDigitalSignatureBlock, svgToDataUrl } from './stamp-assets';
 
 type ReceiptWithRelations = Receipt & {
-  payment: Payment & {
-    invoice: Invoice & { user: User };
+  payment: PaymentRow & {
+    invoice: InvoiceRow & { user: User; organization?: { name: string } | null };
   };
 };
 
@@ -38,7 +39,7 @@ export async function generateReceiptPdf(receipt: ReceiptWithRelations): Promise
   
   // Header - Company Name & Logo
   let yPos = pageHeight - 60;
-  page.drawText(user.name || 'InvoSmart', {
+  page.drawText(invoice.organization?.name || user.name || 'InvoSmart', {
     x: 50,
     y: yPos,
     size: 20,
@@ -67,8 +68,8 @@ export async function generateReceiptPdf(receipt: ReceiptWithRelations): Promise
     ['Invoice:', invoiceNumber],
     ['Pelanggan:', client],
     ['', ''],
-    ['Jumlah Tagihan:', formatCurrency(invoiceTotal, invoice.currency)],
-    ['Jumlah Dibayar:', formatCurrency(paidAmount, payment.paidCurrency)],
+    ['Jumlah Tagihan:', formatMoney(invoiceTotal, invoice.currency)],
+    ['Jumlah Dibayar:', formatMoney(paidAmount, payment.paidCurrency)],
     ['Metode Pembayaran:', method || '-'],
     ['Tanggal Bayar:', formatDate(paidAt)],
   ];

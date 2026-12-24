@@ -1,8 +1,7 @@
-import type { Invoice } from "@prisma/client";
 import { getServerSession } from "next-auth";
 
 import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
-import { db } from "@/lib/db";
+import { db, type InvoiceRow } from "@/lib/db";
 import { isInvoiceOverdue } from "@/lib/invoices";
 import { InvoiceStatusEnum } from "@/lib/schemas";
 import { captureServerEvent } from "@/lib/server-telemetry";
@@ -32,7 +31,7 @@ const OVERDUE_ELIGIBLE_STATUSES = [
 export type GetInvoiceFailure = "unauthorized" | "forbidden" | "invalid_id" | "not_found";
 
 export type GetInvoiceResult =
-  | { ok: true; invoice: Invoice }
+  | { ok: true; invoice: InvoiceRow }
   | { ok: false; reason: GetInvoiceFailure };
 
 export type GetInvoiceInput = {

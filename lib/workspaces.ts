@@ -60,6 +60,8 @@ const rolePermissions: Record<WorkspaceRole | "LEGACY", readonly WorkspacePermis
   LEGACY: ["read", "write", "manage_members", "manage_workspace"],
 };
 
+export const workspacePermissions = (role: WorkspaceRole | "LEGACY") => rolePermissions[role];
+
 export const hasWorkspacePermission = (
   role: WorkspaceRole | "LEGACY",
   permission: WorkspacePermission,

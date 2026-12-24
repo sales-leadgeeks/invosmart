@@ -80,13 +80,14 @@ describe('receipts-pdf', () => {
       ...mockReceipt,
       payment: {
         ...mockReceipt.payment,
-        paidAmount: 1250,
+        // Minor units: $1,250.50.
+        paidAmount: 125_050,
         paidCurrency: 'USD',
-        invoice: { ...mockReceipt.payment.invoice, total: 1250, currency: 'USD' },
+        invoice: { ...mockReceipt.payment.invoice, total: 125_050, currency: 'USD' },
       },
     };
     const text = extractPdfText(await generateReceiptPdf(usd));
-    expect(text.match(/\$1,250\.00/g)).toHaveLength(2);
+    expect(text.match(/\$1,250\.50/g)).toHaveLength(2);
     expect(text).not.toContain('Rp');
   });
 

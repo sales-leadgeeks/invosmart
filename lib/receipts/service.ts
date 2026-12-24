@@ -2,7 +2,10 @@
  * Receipt service - create, retrieve, token generation
  */
 
-import { PrismaClient, ReceiptPosition } from '@prisma/client';
+import type { ReceiptPosition } from '@prisma/client';
+import type { Db, DbTx } from '@/lib/db';
+import { nextDocumentNumber, numberingScope } from '@/lib/numbering';
+import { getDocumentDefaults } from '@/lib/tax';
 import { randomBytes, createHash } from 'crypto';
 
 export type CreateReceiptInput = {
@@ -16,7 +19,7 @@ export type CreateReceiptInput = {
 };
 
 export async function createReceipt(
-  db: PrismaClient,
+  db: Db,
   input: CreateReceiptInput
 ) {
   const payment = input.organizationId
@@ -40,38 +43,47 @@ export async function createReceipt(
     throw new Error('Invoice must be PAID to generate receipt');
   }
 
-  const receiptNo = await generateReceiptNumber(db);
   const verifyToken = generateVerifyToken();
+  const { organizationId, userId } = payment.invoice;
+  const { timeZone } = await getDocumentDefaults(db, organizationId);
 
-  const receipt = await db.receipt.create({
-    data: {
-      paymentId: input.paymentId,
-      receiptNo,
-      verifyToken,
-      positionPreset: input.positionPreset,
-      stampCompanySealEnabled: input.stampCompanySealEnabled ?? false,
-      stampPaidEnabled: input.stampPaidEnabled ?? true,
-      signatureEnabled: input.signatureEnabled ?? false,
-    },
+  const receipt = await db.$transaction(async (tx) => {
+    const created = await tx.receipt.create({
+      data: {
+        paymentId: input.paymentId,
+        organizationId,
+        receiptNo: await nextDocumentNumber(tx, {
+          scope: numberingScope({ organizationId, userId }),
+          kind: 'receipt',
+          date: new Date(),
+          timeZone,
+        }),
+        verifyToken,
+        positionPreset: input.positionPreset,
+        stampCompanySealEnabled: input.stampCompanySealEnabled ?? false,
+        stampPaidEnabled: input.stampPaidEnabled ?? true,
+        signatureEnabled: input.signatureEnabled ?? false,
+      },
+    });
+    await tx.receiptAuditLog.create({
+      data: {
+        receiptId: created.id,
+        action: 'CREATE',
+        actor: input.actor || 'system',
+        meta: { positionPreset: input.positionPreset },
+      },
+    });
+    return created;
   });
 
-  await db.receiptAuditLog.create({
-    data: {
-      receiptId: receipt.id,
-      action: 'CREATE',
-      actor: input.actor || 'system',
-      meta: { positionPreset: input.positionPreset },
-    },
-  });
-
-  return { receipt, receiptNo, verifyToken };
+  return { receipt, receiptNo: receipt.receiptNo, verifyToken };
 }
 
-export async function getReceipt(db: PrismaClient, id: string, organizationId?: string | null) {
+export async function getReceipt(db: DbTx, id: string, organizationId?: string | null) {
   const query = {
     include: {
       payment: {
-        include: { invoice: { include: { user: true } } },
+        include: { invoice: { include: { user: true, organization: { select: { name: true } } } } },
       },
     },
   } as const;
@@ -89,22 +101,13 @@ export async function getReceipt(db: PrismaClient, id: string, organizationId?: 
   return db.receipt.findUnique({ where: { id }, ...query });
 }
 
-export async function generateReceiptNumber(db: PrismaClient): Promise<string> {
-  const now = new Date();
-  const prefix = `RCP-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const count = await db.receipt.count({
-    where: { receiptNo: { startsWith: prefix } },
-  });
-  return `${prefix}-${String(count + 1).padStart(4, '0')}`;
-}
-
 export function generateVerifyToken(): string {
   const random = randomBytes(32);
   return createHash('sha256').update(random).digest('hex');
 }
 
 export async function logAudit(
-  db: PrismaClient,
+  db: DbTx,
   receiptId: string,
   action: string,
   actor: string,

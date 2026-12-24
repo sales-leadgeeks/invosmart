@@ -1,9 +1,7 @@
-import type { PaymentAttempt } from '@prisma/client';
-
-import { db } from '@/lib/db';
-import { SUPPORTED_CURRENCIES } from '@/lib/currency';
+import { db, type PaymentAttemptRow as PaymentAttempt } from '@/lib/db';
+import { SUPPORTED_CURRENCIES } from '@/lib/money';
 import { midtransSnap } from '@/lib/payments/midtrans';
-import { stripe } from '@/lib/payments/stripe';
+import { isStripeConfigured, stripe } from '@/lib/payments/stripe';
 import {
   buildMidtransItemDetails,
   buildStripeLineItems,
@@ -313,6 +311,15 @@ export function checkoutCurrencyError(provider: CheckoutProvider, currency: stri
 /** Midtrans needs the server key (Snap API) and the public client key (snap.js). */
 export function isMidtransCheckoutConfigured(env: Record<string, string | undefined> = process.env): boolean {
   return Boolean(env.MIDTRANS_SERVER_KEY?.trim() && env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY?.trim());
+}
+
+/** Providers that are configured and can charge `currency`, for the member's checkout dialog. */
+export function availableCheckoutProviders(currency: string): CheckoutProvider[] {
+  const configured: Record<CheckoutProvider, boolean> = {
+    midtrans: isMidtransCheckoutConfigured(),
+    stripe: isStripeConfigured,
+  };
+  return (['midtrans', 'stripe'] as const).filter((provider) => configured[provider] && !checkoutCurrencyError(provider, currency));
 }
 
 /**

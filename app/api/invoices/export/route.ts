@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
 import { InvoiceStatusEnum, type InvoiceStatusValue } from "@/lib/schemas";
+import { toMajorUnits } from "@/lib/money";
 import { enforceHttps } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
 import { authOptions } from "@/server/auth";
@@ -81,8 +82,8 @@ const handleExport = async (request: NextRequest) => {
     status: inv.status,
     issuedAt: inv.issuedAt,
     dueAt: inv.dueAt,
-    total: Number(inv.total),
-    currency: inv.currency || "IDR",
+    total: toMajorUnits(inv.total, inv.currency),
+    currency: inv.currency,
   }));
 
   void logAuditEvent({

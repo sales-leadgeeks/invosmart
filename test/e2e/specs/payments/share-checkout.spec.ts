@@ -18,7 +18,7 @@
 //   snap.js in a Referer header.
 import { expect, test } from "../../fixtures";
 import { mintInvoiceShareToken, tamperShareToken } from "../../support/share";
-import { toStripeMinorUnit } from "../../../../lib/payments/money";
+import { toStripeAmount } from "../../../../lib/payments/money";
 import { covers, parseStripeSessionForm } from "./payment-helpers";
 
 const USD_ITEMS = [{ name: "E2E share design", qty: 2, price: 150 }];
@@ -79,7 +79,7 @@ test.describe("payments: public share-link checkout", () => {
           sessionId,
           attemptId,
           invoiceId: invoice.id,
-          amountMinor: toStripeMinorUnit(invoice.total, "USD"),
+          amountMinor: toStripeAmount(invoice.total, "USD"),
           currency: "USD",
         }),
       );

@@ -11,9 +11,12 @@ const invoice: InvoiceEmailInput = {
   invoiceNumber: "INV-202612-001",
   clientName: "PT Maju",
   issuerName: "Studio Satu",
-  items: [{ description: "Design", quantity: 2, price: 500_000, amount: 1_000_000 }],
+  timeZone: "Asia/Jakarta",
+  items: [{ name: "Design", qty: 2, price: 500_000 }],
   subtotal: 1_000_000,
-  tax: 110_000,
+  discount: 0,
+  taxes: [{ name: "PPN", rateBps: 1_100, base: 1_000_000, amount: 110_000 }],
+  taxInclusive: false,
   total: 1_110_000,
   currency: "IDR",
   dueAt: new Date("2026-12-31T00:00:00Z"),
@@ -59,6 +62,8 @@ describe("buildInvoiceEmail", () => {
     for (const body of [email.html, email.text]) {
       expect(body).toContain("Design");
       expect(body).toMatch(/Rp\s?1\.110\.000/);
+      expect(body).toContain("PPN 11%");
+      expect(body).toMatch(/Rp\s?110\.000/);
       expect(body).toContain("31 December 2026");
       expect(body).toContain("Thanks");
     }

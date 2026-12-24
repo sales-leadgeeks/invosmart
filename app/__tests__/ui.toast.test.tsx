@@ -29,7 +29,7 @@ describe("ToastProvider", () => {
     expect(await screen.findByText(/toast title/i)).toBeInTheDocument();
     expect(await screen.findByText(/toast description/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /tutup/i }));
+    fireEvent.click(screen.getByRole("button", { name: /dismiss/i }));
 
     expect(screen.queryByText(/toast title/i)).not.toBeInTheDocument();
   });

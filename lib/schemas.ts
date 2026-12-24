@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import { DEFAULT_CURRENCY, isSupportedCurrency, MAX_MONEY } from "@/lib/money";
 import { z } from "zod";
 
 const emailField = z
@@ -26,33 +26,64 @@ export const RegisterSchema = LoginSchema.extend({
 export type LoginSchemaInput = z.infer<typeof LoginSchema>;
 export type RegisterSchemaInput = z.infer<typeof RegisterSchema>;
 
+/** Money in the app is an integer in the currency's minor unit (lib/money.ts). */
+const moneyField = z.number().int().nonnegative().max(MAX_MONEY);
+
+/** Session APIs and forms only accept currencies the app can format and charge. */
+export const CurrencySchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .refine(isSupportedCurrency, "Unsupported currency")
+  .default(DEFAULT_CURRENCY);
+
+export const TaxRefSchema = z.object({
+  name: z.string().trim().min(1, "Tax name required").max(40),
+  rateBps: z.number().int().min(0).max(10_000),
+});
+
+const taxListField = z.array(TaxRefSchema).max(5);
+
+export const DiscountSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("PERCENT"), value: z.number().int().min(1).max(10_000) }),
+  z.object({ type: z.literal("AMOUNT"), value: moneyField.min(1) }),
+]);
+
 export const InvoiceItemSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, "Item name required")
     .max(200, "Item name must be 200 characters or less"),
-  qty: z.number().int().positive("Quantity must be > 0"),
-  price: z.number().int().nonnegative("Price must be >= 0"),
+  qty: z.number().int().positive("Quantity must be > 0").max(1_000_000),
+  price: moneyField,
+  discount: DiscountSchema.nullish(),
+  /** Overrides the document taxes for this line; [] means untaxed. */
+  taxes: taxListField.nullish(),
 });
 
+/** What a person or integration decides about an invoice; amounts are computed by the server. */
 export const InvoiceFormSchema = z.object({
   client: z
     .string()
     .trim()
     .min(1, "Client name required")
     .max(200, "Client name must be 200 characters or less"),
-  items: z.array(InvoiceItemSchema).min(1, "At least one item"),
-  taxRate: z.number().default(0.1),
+  items: z.array(InvoiceItemSchema).min(1, "At least one item").max(200),
+  /** Omitted: the workspace's default taxes. */
+  taxes: taxListField.optional(),
+  /** Omitted: the workspace setting. */
+  taxInclusive: z.boolean().optional(),
+  discount: DiscountSchema.nullish(),
   dueAt: z.string().datetime().nullable(),
   notes: z
     .string()
     .trim()
-    .max(200, "Notes must be 200 characters or less")
+    .max(2_000, "Notes must be 2,000 characters or less")
     .nullable()
     .optional(),
   clientId: z.string().nullable().optional(),
-  currency: z.string().default("IDR"),
+  currency: CurrencySchema,
 });
 
 export type InvoiceForm = z.infer<typeof InvoiceFormSchema>;
@@ -79,20 +110,22 @@ export const isInvoiceStatusValue = (
 
 export const InvoiceCreateSchema = InvoiceFormSchema.extend({
   status: InvoiceStatusEnum.default("DRAFT"),
+  issuedAt: z.string().datetime().optional(),
 });
 
 export type InvoiceCreateInput = z.infer<typeof InvoiceCreateSchema>;
 
 export const InvoiceUpdateSchema = InvoiceFormSchema.extend({
   id: z.string(),
-  subtotal: z.number().int().nonnegative(),
-  tax: z.number().int().nonnegative(),
-  total: z.number().int().nonnegative(),
-  status: InvoiceStatusEnum,
-  issuedAt: z.string(),
+  status: InvoiceStatusEnum.optional(),
+  issuedAt: z.string().datetime(),
+  /** Required to change the content of an invoice that is no longer a draft. */
+  revisionReason: z.string().trim().min(1).max(300).optional(),
 });
 
 export type InvoiceUpdateInput = z.infer<typeof InvoiceUpdateSchema>;
+
+export const InvoiceStatusUpdateSchema = z.object({ status: InvoiceStatusEnum }).strict();
 
 export const InvoiceItem = InvoiceItemSchema;
 
@@ -118,33 +151,6 @@ export const AIInvoiceSchema = z.object({
   dueAt: z.string().datetime().nullable().optional(),
   notes: z.string().trim().max(200).optional(),
 });
-
-export const generateInvoiceNumber = async (db: PrismaClient, organizationId?: string | null) => {
-  const now = new Date();
-  const prefix = `INV-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const MAX_RETRIES = 5;
-  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-    const count = await db.invoice.count({
-      where: {
-        number: { startsWith: prefix },
-        ...(organizationId ? { organizationId } : {}),
-      },
-    });
-    const candidate = `${prefix}-${String(count + 1 + attempt).padStart(3, "0")}`;
-    // Verify uniqueness — if a concurrent request already took this number,
-    // the next attempt will pick a higher suffix.
-    const existing = await db.invoice.findFirst({
-      where: {
-        number: candidate,
-        ...(organizationId ? { organizationId } : {}),
-      },
-      select: { id: true },
-    });
-    if (!existing) return candidate;
-  }
-  // Exhausted retries — fall back to timestamp-based number to guarantee uniqueness
-  return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
-};
 
 export const BrandingSchema = z.object({
   logoUrl: z
@@ -277,7 +283,7 @@ export const ClientCreateSchema = z.object({
   address: z.string().optional().nullable().or(z.literal('')),
   company: z.string().optional().nullable().or(z.literal('')),
   taxId: z.string().optional().nullable().or(z.literal('')),
-  currency: z.string().default("IDR"),
+  currency: CurrencySchema,
   notes: z.string().optional().nullable().or(z.literal(''))
 });
 
@@ -295,27 +301,32 @@ export const LocaleUpdateSchema = z.object({
 export type LocaleUpdateInput = z.infer<typeof LocaleUpdateSchema>;
 
 
+const templateFields = {
+  client: InvoiceFormSchema.shape.client,
+  items: InvoiceFormSchema.shape.items,
+  taxes: InvoiceFormSchema.shape.taxes,
+  taxInclusive: InvoiceFormSchema.shape.taxInclusive,
+  discount: InvoiceFormSchema.shape.discount,
+  notes: InvoiceFormSchema.shape.notes,
+  clientId: InvoiceFormSchema.shape.clientId,
+};
+
+const templateName = z.string().trim().min(1, "Template name required").max(200);
+
+/** Either `invoiceId` (copy an invoice) or the content itself. */
 export const InvoiceTemplateCreateSchema = z.object({
-  name: z.string().trim().min(1, "Template name required").max(200),
+  ...templateFields,
+  name: templateName,
   invoiceId: z.string().optional(),
-  client: z.string().trim().min(1, "Client name required").max(200).optional(),
-  items: z.array(InvoiceItemSchema).min(1, "At least one item required").optional(),
-  taxRate: z.number().default(0.1),
-  currency: z.string().default("IDR"),
-  notes: z.string().trim().max(200).nullable().optional(),
-  clientId: z.string().nullable().optional(),
+  client: templateFields.client.optional(),
+  items: templateFields.items.optional(),
+  currency: CurrencySchema.unwrap().optional(),
 });
 
 export type InvoiceTemplateCreateInput = z.infer<typeof InvoiceTemplateCreateSchema>;
 
-export const InvoiceTemplateUpdateSchema = z.object({
-  name: z.string().trim().min(1).max(200).optional(),
-  client: z.string().trim().min(1).max(200).optional(),
-  items: z.array(InvoiceItemSchema).min(1).optional(),
-  taxRate: z.number().optional(),
-  currency: z.string().optional(),
-  notes: z.string().trim().max(200).nullable().optional(),
-  clientId: z.string().nullable().optional(),
-});
+export const InvoiceTemplateUpdateSchema = z
+  .object({ ...templateFields, name: templateName, currency: CurrencySchema.unwrap() })
+  .partial();
 
 export type InvoiceTemplateUpdateInput = z.infer<typeof InvoiceTemplateUpdateSchema>;

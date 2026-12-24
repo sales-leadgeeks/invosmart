@@ -29,7 +29,7 @@
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "../../fixtures";
-import { toStripeMinorUnit } from "../../../../lib/payments/money";
+import { toStripeAmount } from "../../../../lib/payments/money";
 import { midtransNotification } from "../../support/api-factories";
 import { E2E_SECRETS } from "../../playwright.env";
 import {
@@ -357,7 +357,7 @@ test.describe("payments: Midtrans notification rules", () => {
           sessionId: stripeSession.sessionId,
           attemptId: stripeSession.attemptId,
           invoiceId: invoice.id,
-          amountMinor: toStripeMinorUnit(invoice.total, "IDR"),
+          amountMinor: toStripeAmount(invoice.total, "IDR"),
           currency: "IDR",
         }),
       );

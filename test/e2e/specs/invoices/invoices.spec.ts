@@ -37,7 +37,7 @@ import type { InvoiceRecord } from "../../support/api-factories";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
-/** lib/currency.ts formatCurrency for IDR (id-ID, no fraction digits). */
+/** lib/currency.ts formatMoney for IDR (id-ID, no fraction digits). */
 const idr = (amount: number) =>
   new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
 

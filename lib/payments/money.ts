@@ -1,12 +1,14 @@
+import { currencyDecimals } from '@/lib/money';
+
 /**
- * Stripe minor units.
+ * Stripe amounts.
  *
- * Invoice amounts are stored in the currency's major unit (whole IDR rupiah,
- * dollars, ...). Stripe expects amounts in the currency's minor unit:
- * "Currencies are two-decimal currencies unless otherwise specified" and only
- * the documented zero-decimal currencies are sent without multiplication.
- * IDR is NOT zero-decimal on Stripe: Rp150,000 is `15000000`. Stripe's own
- * IDR limit confirms it: "9,999,999,999.99 IDR (`999999999999`)".
+ * Invoice amounts are integers in the app's minor unit (lib/money.ts), where
+ * the rupiah has no decimals. Stripe differs for IDR: "Currencies are
+ * two-decimal currencies unless otherwise specified", and only the documented
+ * zero-decimal currencies are sent without multiplication. IDR is NOT one of
+ * them: Rp150,000 is `15000000`. Stripe's own IDR limit confirms it:
+ * "9,999,999,999.99 IDR (`999999999999`)".
  * https://docs.stripe.com/currencies
  *
  * ISK and UGX are documented as two-decimal for charges (the decimal part is
@@ -20,17 +22,19 @@ export const STRIPE_ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   'PYG', 'RWF', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
 ]);
 
+/** Stripe units per app minor unit: 100 for IDR, 1 for USD and JPY. */
 function stripeFactor(currency: string): number {
-  return STRIPE_ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 1 : 100;
+  const stripeDecimals = STRIPE_ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 0 : 2;
+  return 10 ** (stripeDecimals - currencyDecimals(currency));
 }
 
-/** Invoice amount (major units) -> Stripe `unit_amount` / `amount`. */
-export function toStripeMinorUnit(amount: number, currency: string): number {
+/** Invoice amount -> Stripe `unit_amount` / `amount`. */
+export function toStripeAmount(amount: number, currency: string): number {
   return Math.round(amount * stripeFactor(currency));
 }
 
-/** Stripe `amount_total` / `amount_refunded` -> invoice amount (major units). */
-export function fromStripeMinorUnit(amount: number, currency: string): number {
+/** Stripe `amount_total` / `amount_refunded` -> invoice amount. */
+export function fromStripeAmount(amount: number, currency: string): number {
   return amount / stripeFactor(currency);
 }
 

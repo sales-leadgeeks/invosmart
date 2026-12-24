@@ -9,6 +9,7 @@ import {
   type InvoiceInsightSummary,
 } from "@/lib/schemas";
 import { enforceHttps } from "@/lib/security";
+import { formatMoney } from "@/lib/money";
 import { rateLimit } from "@/lib/rate-limit";
 import { authOptions } from "@/server/auth";
 import { withTiming } from "@/middleware/withTiming";
@@ -16,13 +17,6 @@ import { captureServerEvent } from "@/lib/server-telemetry";
 import { canReadWorkspace, resolveWorkspaceContextForRequest } from "@/lib/workspaces";
 
 const MODEL = DEFAULT_MODEL;
-
-const formatCurrency = (value: number, currency: string) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    maximumFractionDigits: 0,
-  }).format(value);
 
 const formatGrowth = (last: number, previous: number) => {
   if (!previous) {
@@ -36,7 +30,7 @@ const formatGrowth = (last: number, previous: number) => {
 const buildFallbackInsight = (summary: InvoiceInsightSummary): AiInvoiceInsight => {
   const { currency } = summary.period;
   const topClient = summary.topClients[0]?.client ?? "Klien utama";
-  const totalRevenue = formatCurrency(summary.totals.revenue, currency);
+  const totalRevenue = formatMoney(summary.totals.revenue, currency);
   const lastMonth = summary.trend?.lastMonth ?? summary.totals.revenue;
   const previousMonth = summary.trend?.previousMonth ?? 0;
   const growth = formatGrowth(lastMonth, previousMonth);
@@ -60,14 +54,18 @@ const buildFallbackInsight = (summary: InvoiceInsightSummary): AiInvoiceInsight 
 };
 
 const promptFromSummary = (summary: InvoiceInsightSummary) => {
+  // The model reads formatted amounts, so it cannot misread minor units.
+  const money = (amount: number) => formatMoney(amount, summary.period.currency);
   const template = {
-    totals: summary.totals,
-    monthlyRevenue: summary.monthlyRevenue,
-    topClients: summary.topClients,
-    recentInvoices: summary.recentInvoices ?? [],
+    totals: { ...summary.totals, revenue: money(summary.totals.revenue), averageInvoice: money(summary.totals.averageInvoice) },
+    monthlyRevenue: summary.monthlyRevenue.map((month) => ({ ...month, revenue: money(month.revenue) })),
+    topClients: summary.topClients.map((client) => ({ ...client, revenue: money(client.revenue) })),
+    recentInvoices: (summary.recentInvoices ?? []).map((invoice) => ({ ...invoice, total: money(invoice.total) })),
     period: summary.period,
-    trend: summary.trend ?? undefined,
-  } satisfies InvoiceInsightSummary;
+    trend: summary.trend
+      ? { lastMonth: money(summary.trend.lastMonth), previousMonth: money(summary.trend.previousMonth) }
+      : undefined,
+  };
 
   const formatted = JSON.stringify(template, null, 2);
 
@@ -77,7 +75,7 @@ ${formatted}
 
 Berikan respons dalam format JSON dengan struktur:
 {
-  "totalRevenue": "string dengan format rupiah",
+  "totalRevenue": "${formatMoney(summary.totals.revenue, summary.period.currency)}",
   "topClient": "nama klien dengan kinerja terbaik",
   "insight": "ringkasan performa dalam 2 kalimat",
   "recommendation": "rekomendasi aksi praktis"

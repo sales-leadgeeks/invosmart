@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { BrandingSchema, type BrandingInput } from "@/lib/schemas";
 import { enforceHttps } from "@/lib/security";
+import { canManageWorkspace, resolveWorkspaceContext } from "@/lib/workspaces";
 import { authOptions } from "@/server/auth";
 
 type BrandingPayload = {
@@ -160,6 +161,14 @@ const handleUpdate = async (request: NextRequest) => {
         useThemeForPdf: true,
       },
     });
+
+    // Documents are from the workspace, so an owner's or admin's branding is
+    // the workspace's; for others it stays a personal preference.
+    const workspace = await resolveWorkspaceContext(session.user.id);
+    if (workspace?.organizationId && canManageWorkspace(workspace)) {
+      const { logoUrl, primaryColor, fontFamily } = updateData;
+      await db.organization.update({ where: { id: workspace.organizationId }, data: { logoUrl, primaryColor, fontFamily } });
+    }
 
     return NextResponse.json({ data: updated });
   } catch {

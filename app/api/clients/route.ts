@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { paidRevenueByClient } from "@/lib/invoices/revenue";
 import { ClientCreateSchema } from "@/lib/schemas";
 import { enforceHttps } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
@@ -67,20 +68,14 @@ export async function GET(request: NextRequest) {
     nextCursor = nextItem!.id;
   }
 
-  // Calculate revenue for each client
-  const clientsWithRevenue = await Promise.all(clients.map(async (client) => {
-    const agg = await db.invoice.aggregate({
-      where: { clientId: client.id, ...scope, status: 'PAID' },
-      _sum: { total: true }
-    });
-    return {
-      ...client,
-      revenue: agg._sum.total || 0,
-      invoiceCount: client._count.invoices
-    };
+  const revenue = await paidRevenueByClient(db, scope, clients.map((client) => client.id));
+  const items = clients.map((client) => ({
+    ...client,
+    revenue: revenue.get(client.id) ?? [],
+    invoiceCount: client._count.invoices,
   }));
 
-  return NextResponse.json({ items: clientsWithRevenue, nextCursor });
+  return NextResponse.json({ items, nextCursor });
 }
 
 export async function POST(request: NextRequest) {

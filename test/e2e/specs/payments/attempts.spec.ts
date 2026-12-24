@@ -13,7 +13,7 @@ import { expect, test } from "../../fixtures";
 import { midtransNotification } from "../../support/api-factories";
 import { covers, createMidtransAttempt, createStripeSession, getAttempt } from "./payment-helpers";
 
-/** lib/currency.ts formatCurrency for IDR (id-ID, no fraction digits). */
+/** lib/currency.ts formatMoney for IDR (id-ID, no fraction digits). */
 const idr = (amount: number) =>
   new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
 

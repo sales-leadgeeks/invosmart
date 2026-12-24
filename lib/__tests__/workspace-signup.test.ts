@@ -86,7 +86,12 @@ const expectWorkspaceProvisionedInTransaction = () => {
     data: { name: "Ari", email: "ari@example.com", password: "hashed-rahasia123" },
   });
   expect(tx.organization.create).toHaveBeenCalledWith({
-    data: { name: "Ari's Workspace", defaultCurrency: "IDR" },
+    data: {
+      name: "Ari's Workspace",
+      defaultCurrency: "IDR",
+      documentLocale: "id",
+      taxRates: { create: [{ name: "PPN", rateBps: 1_100, isDefault: true }] },
+    },
   });
   expect(tx.membership.create).toHaveBeenCalledWith({
     data: { organizationId: "org-new", userId: "user-new", role: "OWNER" },

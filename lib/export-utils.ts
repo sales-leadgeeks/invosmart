@@ -4,6 +4,7 @@ export interface InvoiceExportData {
   status: string;
   issuedAt: string | Date;
   dueAt?: string | Date | null;
+  /** Major units (10.5 for USD 10.50), as spreadsheets expect. */
   total: number;
   currency?: string | null;
 }

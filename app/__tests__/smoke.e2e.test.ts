@@ -34,8 +34,7 @@ describe("Smoke tests for critical routes", () => {
     db.user.findUnique.mockReset();
     db.user.create.mockReset();
     db.invoice.findMany.mockReset();
-    db.invoice.aggregate.mockReset();
-    db.invoice.count.mockReset();
+    db.invoice.groupBy.mockReset();
   });
 
   it("registers a new user via /api/auth/register", async () => {
@@ -73,6 +72,7 @@ describe("Smoke tests for critical routes", () => {
       expires: new Date("2025-01-01T00:00:00.000Z").toISOString(),
     } as never);
 
+    db.invoice.groupBy.mockResolvedValueOnce([{ currency: "IDR", _count: { _all: 1 } }] as never);
     db.invoice.findMany.mockResolvedValueOnce([
       {
         total: 500_000,
@@ -96,11 +96,9 @@ describe("Smoke tests for critical routes", () => {
     } as never);
 
     db.invoice.findMany.mockResolvedValueOnce([]);
-    db.invoice.aggregate.mockResolvedValueOnce({ _sum: { total: 0 } } as never);
-    db.invoice.count.mockResolvedValueOnce(0);
-    db.invoice.count.mockResolvedValueOnce(0);
+    db.invoice.groupBy.mockResolvedValue([]);
 
-  const response = await GET(new Request("http://localhost/api/invoices") as unknown as NextRequest);
+    const response = await GET(new NextRequest("http://localhost/api/invoices"), { params: Promise.resolve({}) });
     expect(response.status).toBe(200);
   });
 });

@@ -8,7 +8,7 @@
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 
-import { toStripeMinorUnit } from "../../../lib/payments/money";
+import { toStripeAmount } from "../../../lib/payments/money";
 import { csrfHeaders, loginViaCredentialsApi, uniqueForwardedFor, type SessionUser } from "./auth";
 import { signMidtrans, signStripe } from "./webhooks";
 
@@ -587,7 +587,7 @@ export async function payInvoiceViaMidtrans(
 
 /**
  * `checkout.session.completed` event for a Stripe attempt. `amountMinor` is in
- * Stripe minor units (lib/payments/money.ts toStripeMinorUnit): IDR and USD are
+ * Stripe minor units (lib/payments/money.ts toStripeAmount): IDR and USD are
  * both x100 on Stripe (Rp150.000 -> 15000000).
  */
 export function stripeCheckoutCompletedEvent(input: {
@@ -647,7 +647,7 @@ export async function payInvoiceViaStripe(
         attemptId: created.attemptId,
         invoiceId: invoice.id,
         // Stripe minor units (IDR x100), as the webhook verifies amount_total.
-        amountMinor: toStripeMinorUnit(pending.amount, pending.currency),
+        amountMinor: toStripeAmount(pending.amount, pending.currency),
         currency: pending.currency,
       }),
     ),

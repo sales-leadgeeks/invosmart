@@ -33,7 +33,7 @@ model User {
   invoiceTemplates InvoiceTemplate[]
   memberships      Membership[]
   sentInvitations  WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
-  createdApiKeys   ApiKey[] @relation("ApiKeyCreator")
+  createdApiKeys   ApiKey[]              @relation("ApiKeyCreator")
 }
 
 enum WorkspaceRole {
@@ -50,9 +50,21 @@ model Organization {
   primaryColor    String?
   fontFamily      String?
   defaultCurrency String   @default("IDR")
+  /// IANA zone for document dates, numbering periods and schedules.
+  timeZone        String   @default("Asia/Jakarta")
+  /// Default for new documents: prices already include tax.
+  taxInclusive    Boolean  @default(false)
+  /// Language of PDFs and emails for recipients; Client.documentLocale overrides it.
+  documentLocale  String   @default("en")
+  /// Business identity printed on documents.
+  address         String?
+  taxId           String?
+  email           String?
+  phone           String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
+  taxRates              TaxRate[]
   memberships           Membership[]
   invoices              Invoice[]
   clients               Client[]
@@ -64,6 +76,38 @@ model Organization {
   apiKeys               ApiKey[]
 
   @@index([createdAt])
+}
+
+/// Taxes a workspace can charge. Documents copy name and rate (Invoice.taxes),
+/// so changing or archiving a rate never changes an existing document.
+model TaxRate {
+  id             String    @id @default(cuid())
+  organizationId String
+  name           String
+  /// Basis points: 1100 is 11%.
+  rateBps        Int
+  /// Applied to new documents unless another choice is made.
+  isDefault      Boolean   @default(false)
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, archivedAt])
+}
+
+/// Last number handed out per workspace, document kind and period
+/// (lib/numbering.ts). Rows are only ever incremented.
+model NumberSequence {
+  /// Organization id, or "user:<id>" for pre-workspace rows.
+  scope     String
+  kind      String
+  period    String
+  lastValue Int
+  updatedAt DateTime @updatedAt
+
+  @@id([scope, kind, period])
 }
 
 model Membership {
@@ -83,7 +127,7 @@ model Membership {
 }
 
 model ApiKey {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   organizationId String
   createdById    String
   name           String
@@ -93,8 +137,8 @@ model ApiKey {
   expiresAt      DateTime?
   revokedAt      DateTime?
   lastUsedAt     DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   createdBy    User         @relation("ApiKeyCreator", fields: [createdById], references: [id], onDelete: Cascade)
@@ -170,9 +214,9 @@ model InvoiceReminderOccurrence {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  invoice      Invoice             @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  rule         InvoiceReminderRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice                   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  rule         InvoiceReminderRule       @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   deliveries   InvoiceReminderDelivery[]
 
   @@index([organizationId, scheduledAt, status])
@@ -189,19 +233,19 @@ enum InvoiceReminderDeliveryStatus {
 }
 
 model InvoiceReminderDelivery {
-  id            String                         @id @default(cuid())
+  id            String                        @id @default(cuid())
   occurrenceId  String
   channel       String
-  status        InvoiceReminderDeliveryStatus  @default(PENDING)
-  attempts      Int                            @default(0)
+  status        InvoiceReminderDeliveryStatus @default(PENDING)
+  attempts      Int                           @default(0)
   nextAttemptAt DateTime?
   claimedAt     DateTime?
   sentAt        DateTime?
   providerRef   String?
   errorCode     String?
   errorMessage  String?
-  createdAt     DateTime                       @default(now())
-  updatedAt     DateTime                       @updatedAt
+  createdAt     DateTime                      @default(now())
+  updatedAt     DateTime                      @updatedAt
 
   occurrence InvoiceReminderOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
 
@@ -211,21 +255,29 @@ model InvoiceReminderDelivery {
 }
 
 model Invoice {
-  id        String        @id @default(cuid())
-  number    String
-  client    String
-  items     Json
-  subtotal  Int
-  tax       Int
-  total     Int
-  status    InvoiceStatus @default(DRAFT)
-  issuedAt  DateTime
-  dueAt     DateTime?
-  paidAt    DateTime?
-  emailedAt DateTime?
-  emailLog  Json?
-  notes     String?
-  currency  String        @default("IDR")
+  id            String        @id @default(cuid())
+  number        String
+  client        String
+  items         Json          @map("lineItems")
+  subtotal      BigInt        @map("subtotalMinor")
+  tax           BigInt        @map("taxMinor")
+  total         BigInt        @map("totalMinor")
+  /// Prices already include tax.
+  taxInclusive  Boolean       @default(false)
+  /// Charged taxes: [{ name, rateBps, base, amount }].
+  taxes         Json          @default("[]")
+  /// PERCENT (value in basis points) or AMOUNT (value in minor units).
+  discountType  String?
+  discountValue BigInt?
+  discount      BigInt        @default(0) @map("discountMinor")
+  status        InvoiceStatus @default(DRAFT)
+  issuedAt      DateTime
+  dueAt         DateTime?
+  paidAt        DateTime?
+  emailedAt     DateTime?
+  emailLog      Json?
+  notes         String?
+  currency      String        @default("IDR")
 
   userId         String
   user           User          @relation(fields: [userId], references: [id])
@@ -240,6 +292,13 @@ model Invoice {
   payments            Payment[]
   paymentAttempts     PaymentAttempt[]
   reminderOccurrences InvoiceReminderOccurrence[]
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyItems    Json @default("[]") @map("items") @ignore
+  legacySubtotal Int  @default(0) @map("subtotal") @ignore
+  legacyTax      Int  @default(0) @map("tax") @ignore
+  legacyTotal    Int  @default(0) @map("total") @ignore
 
   @@unique([organizationId, number], map: "invoice_organization_number")
   @@index([organizationId, createdAt])
@@ -524,8 +583,8 @@ model Payment {
   id               String   @id @default(cuid())
   invoiceId        String
   attemptId        String?
-  paidAmount       Int
-  refundedAmount   Int      @default(0)
+  paidAmount       BigInt   @map("paidAmountMinor")
+  refundedAmount   BigInt   @default(0) @map("refundedAmountMinor")
   paidCurrency     String   @default("IDR")
   paidAt           DateTime
   method           String?
@@ -540,6 +599,11 @@ model Payment {
   invoice  Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   attempt  PaymentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
   receipts Receipt[]
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyPaidAmount     Int @default(0) @map("paidAmount") @ignore
+  legacyRefundedAmount Int @default(0) @map("refundedAmount") @ignore
 
   @@unique([gatewayProvider, gatewayPaymentId], map: "payment_gateway_provider_external_id")
   @@index([invoiceId])
@@ -576,7 +640,7 @@ model PaymentAttempt {
   providerPaymentId String?
   providerToken     String?
   checkoutUrl       String?
-  amount            Int
+  amount            BigInt               @map("amountMinor")
   currency          String
   status            PaymentAttemptStatus @default(PENDING)
   expiresAt         DateTime?
@@ -587,6 +651,10 @@ model PaymentAttempt {
   invoice  Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   events   PaymentEvent[]
   payments Payment[]
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyAmount Int @default(0) @map("amount") @ignore
 
   @@unique([provider, idempotencyKey], map: "payment_attempt_provider_idempotency_key")
   @@unique([provider, providerOrderId], map: "payment_attempt_provider_order_id")
@@ -601,12 +669,16 @@ model PaymentEvent {
   providerEventId String
   eventType       PaymentEventType
   status          PaymentAttemptStatus
-  amount          Int?
+  amount          BigInt?              @map("amountMinor")
   currency        String?
   payload         Json?
   createdAt       DateTime             @default(now())
 
   attempt PaymentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyAmount Int? @map("amount") @ignore
 
   @@unique([provider, providerEventId], map: "payment_event_provider_event_id")
   @@index([attemptId, createdAt])
@@ -621,7 +693,9 @@ enum ReceiptPosition {
 model Receipt {
   id                      String          @id @default(cuid())
   paymentId               String
-  receiptNo               String          @unique
+  /// Workspace of the paid invoice; receipt numbers are unique within it.
+  organizationId          String?
+  receiptNo               String
   verifyToken             String          @db.VarChar(64)
   positionPreset          ReceiptPosition
   stampCompanySealEnabled Boolean         @default(false)
@@ -632,6 +706,7 @@ model Receipt {
   payment Payment           @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   audits  ReceiptAuditLog[]
 
+  @@unique([organizationId, receiptNo], map: "receipt_organization_number")
   @@index([paymentId])
 }
 
@@ -680,6 +755,8 @@ model Client {
   taxId          String?
   currency       String   @default("IDR")
   notes          String?
+  /// Language of documents and emails for this client; null follows the workspace.
+  documentLocale String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -698,10 +775,18 @@ model InvoiceTemplate {
   id             String        @id @default(cuid())
   name           String
   client         String
-  items          Json
-  subtotal       Int
-  tax            Int
-  total          Int
+  items          Json          @map("lineItems")
+  subtotal       BigInt        @map("subtotalMinor")
+  tax            BigInt        @map("taxMinor")
+  total          BigInt        @map("totalMinor")
+  /// Prices already include tax.
+  taxInclusive   Boolean       @default(false)
+  /// Charged taxes: [{ name, rateBps, base, amount }].
+  taxes          Json          @default("[]")
+  /// PERCENT (value in basis points) or AMOUNT (value in minor units).
+  discountType   String?
+  discountValue  BigInt?
+  discount       BigInt        @default(0) @map("discountMinor")
   currency       String        @default("IDR")
   notes          String?
   userId         String
@@ -713,6 +798,13 @@ model InvoiceTemplate {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  /// Pre-minor-unit columns, kept in sync by the money_sync trigger for the
+  /// previous release. Drop them with the trigger in the contract step (ADR 017).
+  legacyItems    Json @default("[]") @map("items") @ignore
+  legacySubtotal Int  @default(0) @map("subtotal") @ignore
+  legacyTax      Int  @default(0) @map("tax") @ignore
+  legacyTotal    Int  @default(0) @map("total") @ignore
 
   @@index([userId])
   @@index([organizationId])

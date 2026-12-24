@@ -92,3 +92,153 @@ describe("MIG-INT-02 reconciling a database that already has the later migration
     ).rejects.toThrow(/client_organization_email/);
   });
 });
+
+describe("MIG-INT-03 money moves to minor units", () => {
+  const MONEY = "20261224100000_money_minor_units";
+  type Row = {
+    id: string;
+    currency: string;
+    lineItems: Array<Record<string, unknown>>;
+    items: unknown;
+    subtotalMinor: number;
+    taxMinor: number;
+    totalMinor: number;
+    subtotal: number;
+    tax: number;
+    total: number;
+  };
+
+  const invoiceRow = async (r: MigrationReplay, id: string) => {
+    const [row] = await r.rows<Row>(`SELECT * FROM "Invoice" WHERE "id" = $1`, [id]);
+    // PGlite returns BIGINT as number while it is a safe integer.
+    return row;
+  };
+
+  const insertOldInvoice = (r: MigrationReplay, id: string, currency: string, items: string, amounts: [number, number, number]) =>
+    r.pg.query(
+      `INSERT INTO "Invoice" ("id","number","client","items","subtotal","tax","total","currency","issuedAt","userId","updatedAt")
+       VALUES ($1,$1,'Lama',$2::jsonb,$3,$4,$5,$6,now(),'u1',now())`,
+      [id, items, ...amounts, currency],
+    );
+
+  const beforeMoney = async () => {
+    const r = await start();
+    await r.upTo("20261224090000_reconcile_schema_drift");
+    await insertLegacyUser(r, "u1");
+    return r;
+  };
+
+  it("preserves the value of every existing row in every table", async () => {
+    const r = await beforeMoney();
+    const items = JSON.stringify([
+      { name: "Desain", qty: 2, price: 50 },
+      { name: "Gratis", qty: 1, price: 0 },
+      { description: "Bentuk lama", quantity: 1, rate: 25, amount: 25 },
+    ]);
+    await insertOldInvoice(r, "usd", "USD", items, [125, 13, 138]);
+    await insertOldInvoice(r, "idr", "IDR", items, [2_147_483_647, 0, 2_147_483_647]);
+    await insertOldInvoice(r, "jpy", " jpy ", items, [125, 13, 138]);
+    await insertOldInvoice(r, "chf", "chf", "[]", [7, 0, 7]);
+    await insertOldInvoice(r, "text", "USD", JSON.stringify(JSON.stringify([{ name: "x", qty: 1, price: 9 }])), [9, 0, 9]);
+    await insertOldInvoice(r, "broken", "USD", JSON.stringify("not json"), [9, 0, 9]);
+    await r.pg.exec(`
+      INSERT INTO "InvoiceTemplate" ("id","name","client","items","subtotal","tax","total","currency","userId","updatedAt")
+        VALUES ('t1','T','Lama','[{"name":"x","qty":1,"price":40}]',40,4,44,'EUR','u1',now());
+      INSERT INTO "PaymentAttempt" ("id","invoiceId","provider","idempotencyKey","amount","currency","updatedAt")
+        VALUES ('a1','usd','stripe','k1',138,'USD',now()),('a2','idr','midtrans','k2',150000,'IDR',now());
+      INSERT INTO "PaymentEvent" ("id","attemptId","provider","providerEventId","eventType","status","amount","currency")
+        VALUES ('e1','a1','stripe','pe1','SETTLED','SETTLED',138,NULL),('e2','a1','stripe','pe2','EXPIRED','EXPIRED',NULL,NULL),
+               ('e3','a2','midtrans','pe3','SETTLED','SETTLED',150000,'IDR');
+      INSERT INTO "Payment" ("id","invoiceId","paidAmount","refundedAmount","paidCurrency","paidAt","updatedAt")
+        VALUES ('p1','usd',138,38,'USD',now(),now()),('p2','idr',150000,50000,'IDR',now(),now());
+    `);
+    const before = await r.rows<Row>(`SELECT "id","subtotal","tax","total","items" FROM "Invoice" ORDER BY "id"`);
+
+    await r.apply(MONEY);
+
+    expect(await r.rows(`SELECT "id","subtotal","tax","total","items" FROM "Invoice" ORDER BY "id"`)).toEqual(before);
+    expect(await invoiceRow(r, "usd")).toMatchObject({
+      currency: "USD",
+      subtotalMinor: 12_500,
+      taxMinor: 1_300,
+      totalMinor: 13_800,
+      lineItems: [
+        { name: "Desain", qty: 2, price: 5_000 },
+        { name: "Gratis", qty: 1, price: 0 },
+        { description: "Bentuk lama", quantity: 1, rate: 2_500, amount: 2_500 },
+      ],
+    });
+    expect(await invoiceRow(r, "idr")).toMatchObject({ totalMinor: 2_147_483_647, lineItems: JSON.parse(items) });
+    expect(await invoiceRow(r, "jpy")).toMatchObject({ currency: "JPY", totalMinor: 138, lineItems: JSON.parse(items) });
+    expect(await invoiceRow(r, "chf")).toMatchObject({ currency: "CHF", totalMinor: 700, lineItems: [] });
+    expect(await invoiceRow(r, "text")).toMatchObject({ totalMinor: 900, lineItems: [{ name: "x", qty: 1, price: 900 }] });
+    expect(await invoiceRow(r, "broken")).toMatchObject({ totalMinor: 900, lineItems: "not json" });
+    expect(await r.rows(`SELECT "totalMinor","lineItems" FROM "InvoiceTemplate"`)).toEqual([
+      { totalMinor: 4_400, lineItems: [{ name: "x", qty: 1, price: 4_000 }] },
+    ]);
+    expect(await r.rows(`SELECT "id","amountMinor" FROM "PaymentAttempt" ORDER BY "id"`)).toEqual([
+      { id: "a1", amountMinor: 13_800 },
+      { id: "a2", amountMinor: 150_000 },
+    ]);
+    expect(await r.rows(`SELECT "id","amountMinor" FROM "PaymentEvent" ORDER BY "id"`)).toEqual([
+      { id: "e1", amountMinor: 13_800 },
+      { id: "e2", amountMinor: null },
+      { id: "e3", amountMinor: 150_000 },
+    ]);
+    expect(await r.rows(`SELECT "id","paidAmountMinor","refundedAmountMinor" FROM "Payment" ORDER BY "id"`)).toEqual([
+      { id: "p1", paidAmountMinor: 13_800, refundedAmountMinor: 3_800 },
+      { id: "p2", paidAmountMinor: 150_000, refundedAmountMinor: 50_000 },
+    ]);
+  });
+
+  it("keeps rows written by the previous release correct while both releases run", async () => {
+    const r = await beforeMoney();
+    await r.apply(MONEY);
+
+    await insertOldInvoice(r, "old", "USD", `[{"name":"x","qty":2,"price":10}]`, [20, 2, 22]);
+    expect(await invoiceRow(r, "old")).toMatchObject({ totalMinor: 2_200, taxMinor: 200, lineItems: [{ name: "x", qty: 2, price: 1_000 }] });
+
+    await r.pg.exec(`UPDATE "Invoice" SET "items" = '[{"name":"x","qty":3,"price":10}]', "subtotal" = 30, "tax" = 3, "total" = 33 WHERE "id" = 'old'`);
+    expect(await invoiceRow(r, "old")).toMatchObject({ totalMinor: 3_300, lineItems: [{ name: "x", qty: 3, price: 1_000 }] });
+
+    await r.pg.exec(`UPDATE "Invoice" SET "status" = 'SENT' WHERE "id" = 'old'`);
+    expect(await invoiceRow(r, "old")).toMatchObject({ totalMinor: 3_300, total: 33 });
+
+    await r.pg.exec(`
+      INSERT INTO "PaymentAttempt" ("id","invoiceId","provider","idempotencyKey","amount","currency","updatedAt")
+        VALUES ('a1','old','stripe','k1',33,'USD',now());
+      INSERT INTO "PaymentEvent" ("id","attemptId","provider","providerEventId","eventType","status","amount","currency")
+        VALUES ('e1','a1','stripe','pe1','SETTLED','SETTLED',33,'USD'),('e2','a1','stripe','pe2','EXPIRED','EXPIRED',NULL,NULL);
+      INSERT INTO "Payment" ("id","invoiceId","paidAmount","paidCurrency","paidAt","updatedAt") VALUES ('p1','old',33,'USD',now(),now());
+      UPDATE "Payment" SET "refundedAmount" = 5 WHERE "id" = 'p1';
+    `);
+    expect(await r.rows(`SELECT "amountMinor" FROM "PaymentAttempt"`)).toEqual([{ amountMinor: 3_300 }]);
+    expect(await r.rows(`SELECT "amountMinor" FROM "PaymentEvent" ORDER BY "id"`)).toEqual([{ amountMinor: 3_300 }, { amountMinor: null }]);
+    expect(await r.rows(`SELECT "paidAmountMinor","refundedAmountMinor" FROM "Payment"`)).toEqual([
+      { paidAmountMinor: 3_300, refundedAmountMinor: 500 },
+    ]);
+  });
+
+  it("keeps the legacy columns readable for a rollback when the new release writes", async () => {
+    const r = await beforeMoney();
+    await r.apply(MONEY);
+    const insertNew = (id: string, currency: string, price: number) =>
+      r.pg.query(
+        `INSERT INTO "Invoice" ("id","number","client","lineItems","subtotalMinor","taxMinor","totalMinor","currency","issuedAt","userId","updatedAt")
+         VALUES ($1,$1,'Baru',$2::jsonb,$3,0,$3,$4,now(),'u1',now())`,
+        [id, JSON.stringify([{ name: "x", qty: 1, price }]), price, currency],
+      );
+
+    await insertNew("cents", "USD", 1_050);
+    expect(await invoiceRow(r, "cents")).toMatchObject({ totalMinor: 1_050, total: 11, items: [{ name: "x", qty: 1, price: 11 }] });
+
+    await insertNew("large", "IDR", 5_000_000_000);
+    expect(await invoiceRow(r, "large")).toMatchObject({ totalMinor: 5_000_000_000, total: 2_147_483_647 });
+
+    await r.pg.exec(`UPDATE "Invoice" SET "totalMinor" = 2000, "subtotalMinor" = 2000 WHERE "id" = 'cents'`);
+    expect(await invoiceRow(r, "cents")).toMatchObject({ totalMinor: 2_000, total: 20, subtotal: 20 });
+
+    await r.pg.exec(`UPDATE "Invoice" SET "currency" = 'IDR' WHERE "id" = 'cents'`);
+    expect(await invoiceRow(r, "cents")).toMatchObject({ totalMinor: 2_000, total: 2_000 });
+  });
+});

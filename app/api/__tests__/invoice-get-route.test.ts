@@ -50,14 +50,14 @@ describe("GET /api/invoices/[id] status mapping", () => {
     const response = await call("inv-1");
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: "Unauthorized" });
+    expect(await response.json()).toEqual({ error: "Unauthorized", code: "UNAUTHORIZED" });
   });
 
   it("400 Missing invoice id when the id param is absent", async () => {
     const response = await call(undefined);
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Missing invoice id" });
+    expect(await response.json()).toEqual({ error: "Missing invoice id", code: "INVALID_REQUEST" });
   });
 
   it("403 Workspace access denied without membership", async () => {
@@ -66,7 +66,7 @@ describe("GET /api/invoices/[id] status mapping", () => {
     const response = await call("inv-1", { "x-organization-id": "org-b" });
 
     expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: "Workspace access denied" });
+    expect(await response.json()).toEqual({ error: "Workspace access denied", code: "WORKSPACE_ACCESS_DENIED" });
   });
 
   it("404 Invoice not found for an invoice outside the workspace", async () => {
@@ -75,7 +75,7 @@ describe("GET /api/invoices/[id] status mapping", () => {
     const response = await call("inv-of-org-b");
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "Invoice not found" });
+    expect(await response.json()).toEqual({ error: "Invoice not found", code: "INVOICE_NOT_FOUND" });
   });
 
   it("200 with { data } for a visible invoice", async () => {

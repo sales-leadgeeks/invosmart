@@ -6,7 +6,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { enforceHttps } from "@/lib/security";
 import { authOptions } from "@/server/auth";
 import { withSpan } from "@/lib/tracing";
-import { canReadWorkspace, resolveWorkspaceContextForRequest } from "@/lib/workspaces";
+import { canReadWorkspace, resolveWorkspaceContextForRequest, workspaceScope } from "@/lib/workspaces";
 
 const unauthorized = () =>
   NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -30,7 +30,7 @@ const revenueHandler = async (request: NextRequest) => {
 
   const workspace = await resolveWorkspaceContextForRequest(request, session);
   if (!workspace || !canReadWorkspace(workspace)) return NextResponse.json({ error: "Workspace access denied" }, { status: 403 });
-  const data = await getRevenueInsight(session.user.id, workspace.organizationId);
+  const data = await getRevenueInsight(workspaceScope(workspace), request.nextUrl?.searchParams?.get("currency"));
 
   return NextResponse.json(data);
 };
