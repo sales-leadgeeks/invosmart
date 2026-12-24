@@ -10,7 +10,7 @@ import { LEGAL_UPDATED_AT, type LegalDocument } from "@/lib/legal/document";
 const markOpenParts = (text: string): ReactNode =>
   text.split(/(\[[^\]]+\])/).map((part, index) =>
     part.startsWith("[") ? (
-      <mark key={index} className="rounded bg-warning/20 px-1 font-medium text-warning">
+      <mark key={index} className="rounded bg-warning/20 px-1 font-medium text-text">
         {part}
       </mark>
     ) : (

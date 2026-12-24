@@ -383,7 +383,7 @@ test.describe("AI governance and orchestration (platform admin)", () => {
 
       const snapshotResponse = await admin.api.get("/api/ai/orchestrator");
       expect(snapshotResponse.status()).toBe(200);
-      expect(snapshotResponse.headers()["cache-control"]).toBe("no-store");
+      expect(snapshotResponse.headers()["cache-control"]).toBe("private, no-store");
       const snapshot = (await snapshotResponse.json()) as {
         enabled: boolean;
         agents: Array<{ agentId: string; name: string; priority: number }>;

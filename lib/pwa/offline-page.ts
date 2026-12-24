@@ -32,7 +32,9 @@ button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 8px; backg
 </style>
 </head>
 <body>
+<main>
 ${sections}
+</main>
 <script>
 const cookie = (name) => document.cookie.split("; ").find((entry) => entry.startsWith(name + "="))?.slice(name.length + 1);
 const language = cookie("${LOCALE_COOKIE}") ?? navigator.language.slice(0, 2);
