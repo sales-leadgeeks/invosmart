@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
-import { dispatchWebhookAlert } from "@/lib/ai/webhooks";
 import { logger } from "@/lib/logger";
+import { sendOperatorAlert } from "@/lib/monitoring/operator-alerts";
 
 // Relative paths are resolved against the deployed host (resolveTargetUrl).
 // The deep health check pings the database; /api/invoices is not probed
@@ -90,19 +90,7 @@ export async function checkEndpoint(
     logger.error("Uptime check could not be saved", { error });
   }
 
-  if (status === "DOWN" || statusCode !== 200) {
-    try {
-      await dispatchWebhookAlert({
-        actionType: "UPTIME_ALERT",
-        reason: `Endpoint ${url} returned status ${statusCode}${errorMsg ? `: ${errorMsg}` : ""}`,
-        confidence: 1.0,
-        status: "triggered",
-        createdAt: checkTime,
-      });
-    } catch (error) {
-      logger.error("Uptime alert could not be sent", { error });
-    }
-  }
+  if (status === "DOWN") await sendOperatorAlert("An address is down", { address: url, status: statusCode || null, error: errorMsg });
 
   return {
     id: savedRecord?.id || undefined,
@@ -116,109 +104,49 @@ export async function checkEndpoint(
   };
 }
 
-export async function runUptimeChecks(
-  urls?: string[]
-): Promise<UptimeCheckResult[]> {
-  const configured = (process.env.UPTIME_MONITORED_ENDPOINTS ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
-  const targetUrls =
-    urls && urls.length > 0 ? urls : configured.length > 0 ? configured : DEFAULT_ENDPOINTS;
+/** UPTIME_MONITORED_ENDPOINTS, or the app's own deep health check. */
+export const monitoredEndpoints = (): string[] => {
+  const configured = (process.env.UPTIME_MONITORED_ENDPOINTS ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
+  return configured.length > 0 ? configured : DEFAULT_ENDPOINTS;
+};
 
+export async function runUptimeChecks(): Promise<UptimeCheckResult[]> {
   const results: UptimeCheckResult[] = [];
-  for (const url of targetUrls) {
-    const result = await checkEndpoint(url);
-    results.push(result);
-  }
+  for (const url of monitoredEndpoints()) results.push(await checkEndpoint(url));
   return results;
 }
 
-export async function getUptimeHistory(limit = 50) {
-  try {
-    return await db.uptimeCheck.findMany({
-      orderBy: { createdAt: "desc" },
-      take: limit,
-    });
-  } catch (error) {
-    logger.error("Uptime history could not be read", { error });
-    return [];
-  }
-}
+export const getUptimeHistory = (limit = 50) => db.uptimeCheck.findMany({ orderBy: { createdAt: "desc" }, take: limit });
 
-export type Endpoint24hStat = {
+export type EndpointUptime = {
   url: string;
-  name: string;
-  currentStatus: "UP" | "DOWN" | "UNKNOWN";
-  latestStatusCode: number | null;
-  latestLatencyMs: number;
-  latestCheckAt: Date | null;
-  uptimePercentage: number;
-  avgLatencyMs: number;
-  totalChecks: number;
-  recentChecks: Array<{
-    id?: string;
-    statusCode: number;
-    latencyMs: number;
-    status: string;
-    createdAt: Date;
-  }>;
+  /** Null when it was not checked in the last 24 hours. */
+  latest: { status: "UP" | "DOWN"; statusCode: number; latencyMs: number; checkedAt: Date } | null;
+  /** 0 to 1; null without checks. */
+  uptime: number | null;
+  averageLatencyMs: number | null;
+  checks: number;
 };
 
-export async function getUptime24hStats(): Promise<Endpoint24hStat[]> {
-  try {
-    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const recentChecks = await db.uptimeCheck.findMany({
-      where: {
-        createdAt: { gte: twentyFourHoursAgo },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    const map = new Map<string, typeof recentChecks>();
-    for (const check of recentChecks) {
-      const list = map.get(check.url) || [];
-      list.push(check);
-      map.set(check.url, list);
-    }
-
-    // Default monitored endpoints should appear even if no records yet
-    const knownUrls = new Set([...DEFAULT_ENDPOINTS, ...Array.from(map.keys())]);
-
-    const stats: Endpoint24hStat[] = [];
-    for (const url of Array.from(knownUrls)) {
-      const checks = map.get(url) || [];
-      const total = checks.length;
-      const upCount = checks.filter((c) => c.status === "UP").length;
-      const avgLatency =
-        total > 0
-          ? Math.round(checks.reduce((sum, c) => sum + c.latencyMs, 0) / total)
-          : 0;
-      const latest = checks[0];
-
-      stats.push({
-        url,
-        name: latest?.name || url,
-        currentStatus: (latest?.status as "UP" | "DOWN") || "UNKNOWN",
-        latestStatusCode: latest?.statusCode ?? null,
-        latestLatencyMs: latest?.latencyMs ?? 0,
-        latestCheckAt: latest?.createdAt ?? null,
-        uptimePercentage: total > 0 ? Number(((upCount / total) * 100).toFixed(1)) : 100,
-        avgLatencyMs: avgLatency,
-        totalChecks: total,
-        recentChecks: checks.slice(0, 20).map((c) => ({
-          id: c.id,
-          statusCode: c.statusCode,
-          latencyMs: c.latencyMs,
-          status: c.status,
-          createdAt: c.createdAt,
-        })),
-      });
-    }
-
-    return stats;
-  } catch (error) {
-    logger.error("Uptime statistics could not be computed", { error });
-    return [];
-  }
+/** The last 24 hours of every monitored address, and of others that were checked in that time. */
+export async function getUptime24h(now = new Date()): Promise<EndpointUptime[]> {
+  const checks = await db.uptimeCheck.findMany({
+    where: { createdAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) } },
+    orderBy: { createdAt: "desc" },
+    select: { url: true, status: true, statusCode: true, latencyMs: true, createdAt: true },
+  });
+  const byUrl = Map.groupBy(checks, ({ url }) => url);
+  return [...new Set([...monitoredEndpoints(), ...byUrl.keys()])].map((url) => {
+    const own = byUrl.get(url) ?? [];
+    const [latest] = own;
+    return {
+      url,
+      latest: latest
+        ? { status: latest.status === "UP" ? "UP" : "DOWN", statusCode: latest.statusCode, latencyMs: latest.latencyMs, checkedAt: latest.createdAt }
+        : null,
+      uptime: own.length > 0 ? own.filter(({ status }) => status === "UP").length / own.length : null,
+      averageLatencyMs: own.length > 0 ? Math.round(own.reduce((sum, { latencyMs }) => sum + latencyMs, 0) / own.length) : null,
+      checks: own.length,
+    };
+  });
 }

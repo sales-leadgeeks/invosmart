@@ -77,11 +77,26 @@ test("resend and posthog", async () => {
   assert.deepEqual(await (await post("/posthog/capture/")).json(), {});
 });
 
+test("posthog queries: answered by name, only for a key and a known query", async () => {
+  const query = (name, headers = { authorization: "Bearer phx_e2e" }, values) =>
+    fetch(`${url}/posthog/api/projects/1/query/`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify({ name, query: { kind: "HogQLQuery", query: "select 1", values } }),
+    });
+  assert.equal((await (await query("invosmart route vitals")).json()).results[0].length, 8);
+  assert.equal((await (await query("invosmart vitals trend")).json()).results.length, 24);
+  assert.equal((await (await query("invosmart route comparison", undefined, { route: "/help" })).json()).results[0][3], 3_900);
+  assert.equal((await query("anything else")).status, 400);
+  assert.equal((await query("invosmart api latency", {})).status, 401);
+});
+
 test("openai: default, keyword, image and header selection", async () => {
   assert.equal((await content(await chat("buat invoice"))).client, "Acme Stub Co");
-  assert.equal((await content(await chat("Buatkan palet warna primer"))).primary, "#0F766E");
+  assert.equal((await content(await chat("Suggest a primary and an accent colour that suit a brand"))).primary, "#0F766E");
   assert.ok((await content(await chat("Financial summary: {}"))).recommendation);
-  assert.ok((await content(await chat("Anda adalah AI governance explainer"))).why);
+  const agent = await post("/openai/v1/chat/completions", { messages: [{ role: "system", content: "You explain a page speed suggestion to..." }, { role: "user", content: "{}" }] });
+  assert.ok((await content(agent)).why);
   const img = [{ type: "text", text: "scan" }, { type: "image_url", image_url: { url: "data:image/png;base64,AA" } }];
   assert.equal((await content(await chat(img))).client, "Toko Stub Mart");
   const mal = await (await chat("x", { "x-e2e-fixture": "completion-malformed" })).json();
