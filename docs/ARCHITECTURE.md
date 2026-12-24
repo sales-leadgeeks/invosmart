@@ -83,7 +83,7 @@ flowchart LR
 ### Invoices, clients, templates, export
 - The invoice routes (`app/api/invoices/*`) and client routes (`app/api/clients/*`) are workspace-scoped and validated with Zod (`lib/schemas.ts`).
 - PDFs are generated on request by `app/api/invoices/[id]/pdf` using pdf-lib (`lib/pdf-generator.ts`), not when the invoice is created.
-- Recurring templates live in `app/api/invoices/templates/*`. CSV/XLSX export is in `app/api/invoices/export` and `lib/export-utils.ts`.
+- Recurring templates live in `app/api/invoices/templates/*`. CSV and `.xlsx` files are written by `lib/spreadsheet`.
 - Invoice statuses: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` (`schema.prisma:250-255`).
 
 ### Invoice delivery and reminders

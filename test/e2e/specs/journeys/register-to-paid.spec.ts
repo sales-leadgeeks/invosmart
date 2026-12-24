@@ -188,10 +188,10 @@ test.describe("journey: register to paid", () => {
       const csv = await apiRequest(request, "GET", "/api/invoices/export?format=csv");
       expect(csv.status()).toBe(200);
       expect(csv.headers()["content-type"]).toContain("text/csv");
-      const lines = (await csv.text()).trim().split(/\r?\n/);
+      const lines = (await csv.text()).replace("\ufeff", "").trim().split(/\r?\n/);
       expect(lines[0]).toBe("Invoice Number,Client Name,Status,Issued Date,Due Date,Total,Currency");
       const csvRow = lines.find((line) => line.startsWith(`${invoice.number},`));
-      expect(csvRow?.split(",")).toEqual([invoice.number, clientName, "PAID", jakartaDate(invoice.issuedAt), jakartaDate(invoice.dueAt!), String(total), "IDR"]);
+      expect(csvRow?.split(",")).toEqual([invoice.number, clientName, "Paid", jakartaDate(invoice.issuedAt), jakartaDate(invoice.dueAt!), String(total), "IDR"]);
 
       // 9. Audit: the workspace listing has every step, registration, sign-in
       // and the payment settlement included...

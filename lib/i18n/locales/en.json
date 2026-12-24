@@ -95,7 +95,9 @@
     "quickNavigation": "Quick navigation",
     "menu": "Menu",
     "skipToContent": "Skip to content",
-    "invoices": "Invoices"
+    "invoices": "Invoices",
+    "expenses": "Expenses",
+    "reports": "Reports"
   },
   "settings": {
     "language": {
@@ -345,7 +347,15 @@
     "INVALID_POSITION": "This stamp position is not allowed.",
     "PAYMENT_REFUNDED": "A refunded payment cannot get a receipt.",
     "RECEIPT_NOT_FOUND": "This receipt no longer exists.",
-    "INVALID_STATUS_FILTER": "This status does not exist."
+    "INVALID_STATUS_FILTER": "This status does not exist.",
+    "INVALID_FORMAT": "This file format is not supported.",
+    "CATEGORY_NOT_FOUND": "This category no longer exists or is archived.",
+    "CATEGORY_EXISTS": "A category with this name already exists.",
+    "CATEGORY_IS_DEFAULT": "A default category cannot be renamed. Archive it and add your own.",
+    "CATEGORY_IN_USE": "This category has expenses, so it can only be archived.",
+    "TOO_MANY_CATEGORIES": "This workspace has the maximum number of categories.",
+    "EXPENSE_NOT_FOUND": "This expense no longer exists.",
+    "EXPENSE_IN_FUTURE": "The expense date is in the future."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -559,6 +569,105 @@
       "save": "Save client",
       "nameRequired": "Enter a name",
       "emailInvalid": "Enter a valid email address"
+    }
+  },
+  "spreadsheet": {
+    "invoice": {
+      "number": "Invoice Number",
+      "client": "Client Name",
+      "status": "Status",
+      "issuedOn": "Issued Date",
+      "dueOn": "Due Date",
+      "total": "Total",
+      "currency": "Currency"
+    }
+  },
+  "expenses": {
+    "title": "Expenses",
+    "description": "What you spent, by category. Reports subtract it from your income.",
+    "new": "New expense",
+    "edit": "Edit expense",
+    "empty": "No expenses yet",
+    "emptyDescription": "Add what you spend to see your profit, or scan a receipt to fill in the details.",
+    "search": "Search by vendor, note or client",
+    "from": "From",
+    "to": "To",
+    "date": "Date",
+    "vendor": "Vendor",
+    "category": "Category",
+    "amount": "Amount",
+    "tax": "Tax",
+    "note": "Note",
+    "client": "Client",
+    "source": "Source",
+    "currency": "Currency",
+    "total": "Total",
+    "manageCategories": "Categories",
+    "scan": "Scan receipt",
+    "saved": "Expense saved",
+    "deleted": "Expense deleted",
+    "deleteTitle": "Delete this expense?",
+    "deleteDescription": "{vendor}, {amount}. The expense is removed permanently and from your reports.",
+    "addedBy": "Added by {name} on {date}",
+    "addedOn": "Added on {date}",
+    "sources": {
+      "manual": "Entered by hand",
+      "scan": "Scanned receipt"
+    },
+    "form": {
+      "details": "Details",
+      "vendorHint": "The shop or person you paid.",
+      "vendorRequired": "Enter a vendor",
+      "dateRequired": "Enter a date",
+      "dateFuture": "The date is in the future",
+      "categoryPlaceholder": "Choose a category",
+      "categoryRequired": "Choose a category",
+      "amountLabel": "Amount paid ({currency})",
+      "amountHint": "Tax included.",
+      "amountInvalid": "Enter an amount above 0",
+      "taxLabel": "Tax in the amount ({currency})",
+      "taxHint": "Only if the receipt shows it and you can claim it back. It counts as input tax in the tax report.",
+      "taxInvalid": "Enter an amount, or leave it empty",
+      "taxTooHigh": "The tax cannot be more than the amount",
+      "clientNone": "No client",
+      "clientHint": "If you bought this for one client.",
+      "save": "Save expense"
+    },
+    "categories": {
+      "supplies": "Office supplies",
+      "software": "Software and subscriptions",
+      "equipment": "Equipment",
+      "travel": "Travel and transport",
+      "meals": "Meals",
+      "marketing": "Marketing",
+      "contractors": "Contractors",
+      "salaries": "Salaries",
+      "rent": "Rent and utilities",
+      "internet": "Internet and phone",
+      "fees": "Bank and payment fees",
+      "taxes": "Taxes and permits",
+      "other": "Other"
+    },
+    "categoryPage": {
+      "title": "Expense categories",
+      "description": "Archived categories are hidden from the form. Expenses that use them keep them.",
+      "back": "Back to expenses",
+      "add": "Add category",
+      "name": "Category name",
+      "expenses": "Expenses",
+      "default": "Default",
+      "archived": "Archived",
+      "archive": "Archive",
+      "archiveNamed": "Archive {name}",
+      "restore": "Restore",
+      "restoreNamed": "Restore {name}",
+      "rename": "Rename",
+      "renameNamed": "Rename {name}",
+      "deleteNamed": "Delete {name}",
+      "deleteTitle": "Delete {name}?",
+      "deleteDescription": "No expense uses this category. It is removed permanently.",
+      "saved": "Category saved",
+      "deleted": "Category deleted"
     }
   }
 }
