@@ -13,7 +13,7 @@ flowchart LR
     Browser[Browser<br/>workspace members]
     Recipient[Invoice recipient<br/>public share link]
     ApiClient[Customer API client<br/>Bearer inv_live_ key]
-    Cron[Vercel Cron<br/>every 5 min + daily]
+    Cron[Vercel Cron<br/>every minute, 5 min, daily]
     Peers[Federation peers]
 
     subgraph Vercel["Next.js app (Vercel)"]
@@ -34,6 +34,8 @@ flowchart LR
     LLM[Gemini or OpenAI]
     Obs[Sentry + PostHog]
     Chat[Slack / Discord webhooks]
+    WA[WhatsApp Cloud API]
+    Hooks[Webhooks of customers]
 
     Browser --> MW --> Pages
     MW --> Routes
@@ -45,16 +47,19 @@ flowchart LR
     Routes --> Lib
     V1 --> Lib
     Lib --> PG
-    Lib -. cache, streams, rate limits, idempotency .-> Redis
+    Lib -. rate limits, idempotency .-> Redis
     Lib --> Stripe
     Lib --> Midtrans
     Lib --> Resend
     Lib --> LLM
     Lib --> Chat
+    Lib --> WA
+    Lib -- signed deliveries --> Hooks
     Lib -. signed FDP events .-> Peers
     Stripe -- signed webhook --> Routes
     Midtrans -- signed notification --> Routes
     Resend -- signed webhook --> Routes
+    WA -- signed webhook --> Routes
     Browser --> Google
     Pages -. errors, RUM, events .-> Obs
     Lib -. server events .-> Obs
@@ -63,46 +68,57 @@ flowchart LR
 | Container | What runs there | Code |
 |---|---|---|
 | Middleware | Requires a NextAuth session for `/app/*`, enforces double-submit CSRF on mutating `/api/*` calls, and exempts signed provider webhooks and `/api/v1` bearer requests | `middleware.ts`, `lib/security/csrf.ts` |
-| Pages | Authenticated app (`app/app/*`), auth pages (`app/auth/*`), platform-admin DevTools (`app/devtools/*`), public invoice share page (`app/share/[id]`), public receipt verification (`app/receipts/[id]/verify`) | `app/` |
+| Pages | Authenticated app (`app/app/*`), auth pages (`app/auth/*`), platform-admin DevTools (`app/devtools/*`), pages behind signed links for an invoice, a quote and a client (`app/share/*`), public receipt verification (`app/receipts/[id]/verify`) | `app/` |
 | Route handlers | Browser-session JSON API | `app/api/` |
 | Customer API | Versioned API authenticated by workspace API keys | `app/api/v1/`, `lib/api-v1/` |
 | PostgreSQL | System of record for every entity | `prisma/schema.prisma` |
-| Upstash Redis | Optional. Used for the theme-suggestion cache, rate limiting and v1 idempotency. Each use has an in-process fallback (see §6) | `lib/redis.ts`, used by `lib/cache/`, `lib/request-counter.ts`, `lib/api-v1/idempotency.ts` |
+| Upstash Redis | Optional. Used for rate limits and v1 idempotency. Each use has an in-process fallback (see §6) | `lib/redis.ts`, used by `lib/request-counter.ts`, `lib/api-v1/idempotency.ts` |
 
 ## 2. Domains
 
 ### Workspaces and tenancy
-- An `Organization` (workspace) owns business data. Users join through `Membership`, which has one of four roles: `OWNER`, `ADMIN`, `MEMBER` or `VIEWER` (`prisma/schema.prisma:39-44`). New users get a personal workspace (`lib/workspace-provisioning.ts`).
-- **Tenancy resolution** (`resolveWorkspaceContext`, `lib/workspaces.ts:91`): the workspace comes from the `organizationId` query parameter or the `x-organization-id` header. If neither is present, it falls back to the user's `activeOrganizationId`, then to the user's oldest membership. The membership is always checked server-side. Queries are scoped with `workspaceScope()` (`lib/workspaces.ts:199`), and a client-supplied organization id is never merged into a filter.
-- **`WORKSPACE_AUTH_MODE`** (`lib/workspaces.ts:28-37`):
+- An `Organization` (workspace) owns business data. Users join through `Membership`, which has one of four roles: `OWNER`, `ADMIN`, `MEMBER` or `VIEWER` (`prisma/schema.prisma`). New users get a personal workspace (`lib/workspace-provisioning.ts`).
+- **Tenancy resolution** (`resolveWorkspaceContext`, `lib/workspaces.ts`): the workspace comes from the `organizationId` query parameter or the `x-organization-id` header. If neither is present, it falls back to the user's `activeOrganizationId`, then to the user's oldest membership. The membership is always checked server-side. Queries are scoped with `workspaceScope()` (`lib/workspaces.ts`), and a client-supplied organization id is never merged into a filter.
+- **`WORKSPACE_AUTH_MODE`** (`lib/workspaces.ts`):
   - `compat` (default): falls back to legacy user-owned rows and provisions a personal workspace on demand.
   - `enforce`: fails closed when no membership resolves.
   - Switch to `enforce` only after `npm run db:backfill-workspaces` (`lib/workspace-backfill.ts`). The rollout order is in [WORKSPACE_RBAC.md](./WORKSPACE_RBAC.md).
-- **Permissions** come from one matrix (`lib/workspaces.ts:53-58`, checked by `hasWorkspacePermission`). Platform administration (DevTools, global flags, uptime) is separate. It is keyed on `User.id` values in `ADMIN_USER_IDS`, not on email addresses (`lib/devtools/access.ts:23`). See [ADR 014](./adr/014-workspace-tenancy-rbac.md).
+- **Permissions** come from one matrix (`lib/workspaces.ts`, checked by `hasWorkspacePermission`). Platform administration (DevTools, global flags, uptime) is separate. It is keyed on `User.id` values in `ADMIN_USER_IDS`, not on email addresses (`lib/devtools/access.ts`). See [ADR 014](./adr/014-workspace-tenancy-rbac.md).
 
 ### Invoices, clients, templates, export
 - The invoice routes (`app/api/invoices/*`) and client routes (`app/api/clients/*`) are workspace-scoped and validated with Zod (`lib/schemas.ts`).
-- PDFs are generated on request by `app/api/invoices/[id]/pdf` using pdf-lib (`lib/pdf-generator.ts`), not when the invoice is created.
-- Recurring templates live in `app/api/invoices/templates/*`. CSV and `.xlsx` files are written by `lib/spreadsheet`.
-- Invoice statuses: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE` (`schema.prisma:250-255`).
+- PDFs are generated on request by `app/api/invoices/[id]/pdf` using pdf-lib (`lib/pdf`, `lib/invoices/pdf.ts`), not when the invoice is created.
+- **Recurring invoices** (`lib/recurring`): a schedule stores the content of the invoice; the cron `/api/cron/recurring-invoices` creates one per due date, and emails it if the schedule says so. Templates (`lib/invoices/templates.ts`) are only copied when someone uses them. CSV and `.xlsx` files are written by `lib/spreadsheet`.
+- Invoice statuses: `DRAFT`, `SENT`, `PAID`, `UNPAID`, `OVERDUE`, `VOID` (`InvoiceStatus` in `prisma/schema.prisma`). What was paid and credited is stored on the invoice and only changed by `refreshInvoiceBalance` (`lib/invoices/ledger.ts`), under a lock of the invoice row. An issued invoice is voided or credited, not deleted.
+- Every change of an invoice goes through `lib/invoices/service.ts` or `ledger.ts`, whoever asks for it: the pages, `/api/v1`, imports, schedules or the assistant.
+
+### Quotes and the client portal
+- `lib/quotes` holds quotes with their revisions. A client accepts or declines one revision through a signed link (`/share/quotes/[id]`); an accepted quote becomes an invoice once.
+- The portal (`/share/clients/[id]`, `lib/clients/portal.ts`) shows a client their invoices, balance and statement. Replacing the link ends the earlier ones.
+
+### Assistant
+- `lib/assistant` lets a language model answer questions about one workspace. The model only names tools; the server runs them in the workspace of the session. Changes are stored as proposals (`AssistantAction`) that run once, after a member confirmed them. See [SECURITY.md](../SECURITY.md#ai-assistant).
+
+### Notifications and webhooks
+- `publish()` (`lib/events/publish.ts`) runs in the transaction of a change and writes in-app notifications for the members and deliveries for the webhook endpoints of the workspace (`lib/webhooks`), so an event is sent exactly when its change was saved.
 
 ### Invoice delivery and reminders
 - **Sending** (`app/api/invoices/[id]/send-email/route.ts`):
-  - Builds an HMAC-signed share URL. The key is `INVOICE_SHARE_SECRET`, falling back to `NEXTAUTH_SECRET` (`lib/invoice-delivery.ts:320`).
+  - Builds an HMAC-signed share URL. The key is `INVOICE_SHARE_SECRET`, falling back to `NEXTAUTH_SECRET` (`lib/invoice-delivery.ts`).
   - Sends through Resend with an idempotency key.
-  - Records attempts in `Invoice.emailLog`, with up to 3 retries (`lib/invoice-delivery.ts:21`).
+  - Records attempts in `Invoice.emailLog`, with up to 3 retries (`lib/invoice-delivery.ts`).
 - **Delivery status**: Resend webhooks (`app/api/webhooks/resend`, Standard Webhooks signature verified by `lib/email/resend.ts`) update `emailLog`.
 - **Reminders** run as a pipeline of three tables:
   1. `InvoiceReminderRule`: a per-workspace offset in days from the due date.
   2. `InvoiceReminderOccurrence`: created by cron `/api/cron/reminders` for invoices that are `SENT`, `UNPAID` or `OVERDUE`. Occurrences are deduplicated by a unique `occurrenceKey` (`lib/team/reminders.ts`).
-  3. `InvoiceReminderDelivery`: one row per channel (EMAIL, WHATSAPP or SLACK), sent by cron `/api/cron/reminder-delivery`. Deliveries use leases (10 minutes), idempotency keys, and up to 5 attempts with backoff (`lib/reminders/deliver.ts:29-31`).
+  3. `InvoiceReminderDelivery`: one row per channel (EMAIL, WHATSAPP or SLACK), sent by cron `/api/cron/reminder-delivery`. Deliveries use leases (10 minutes), idempotency keys, and up to 5 attempts with backoff (`lib/reminders/deliver.ts`).
 - Per-workspace Slack webhook URLs are encrypted with `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` (`lib/team/secrets.ts`).
 
 ### Payments
 - **Providers**: Stripe Checkout and Midtrans Snap (`lib/payments/stripe.ts`, `lib/payments/midtrans.ts`).
-- **Starting a checkout**: a workspace member with `write` permission starts it from the invoice detail page (`components/payments/PaymentGatewayModal.tsx`), or the invoice recipient starts it from the public share page through `POST /api/share/checkout`, authorised by the share token (see §3). Both paths use the shared helpers in `lib/payments/checkout.ts`. A checkout can be started for invoices in `SENT`/`UNPAID`/`OVERDUE` only (`DRAFT` and `PAID` are refused with `409`; `PAYABLE_INVOICE_STATUSES` in `lib/payments/lifecycle.ts`). This creates a `PaymentAttempt` with an idempotency key. The attempt is unique per `(provider, idempotencyKey)` and per `(provider, providerOrderId)`, and it reuses an active attempt for 30 minutes (`lib/payments/lifecycle.ts:39`). A Stripe Checkout Session gets `expires_at` at the attempt expiry, raised to Stripe's 30-minute minimum plus a 2-minute margin, and the attempt expiry is moved to match (`stripeSessionExpiresAt` in `lib/payments/checkout.ts`), so an attempt never expires while its session can still be paid.
-- **Attempt states**: `PENDING`, `AUTHORIZED`, `SETTLED`, `EXPIRED`, `CANCELLED`, `FAILED`, `REFUNDED`. Allowed transitions are decided in `decidePaymentTransition` (`lib/payments/lifecycle.ts:204`).
-- **Reconciliation**: signed provider events (Stripe `constructEvent`, Midtrans `verifyMidtransSignature`) are stored once in `PaymentEvent`, which is unique on `(provider, providerEventId)`. Settlement then runs `settleInvoiceOnce` (`lib/payments/settlement.ts:85`). It locks the attempt and the invoice, records at most one `Payment` per attempt, and flags duplicate settlements for refund or manual review rather than recording them twice. See [ADR 015](./adr/015-payment-providers-webhook-reconciliation.md).
+- **Starting a checkout**: a workspace member with `write` permission starts it from the invoice detail page (`components/payments/CheckoutDialog.tsx`), or the invoice recipient starts it from the public share page through `POST /api/share/checkout`, authorised by the share token (see §3). Both paths use the shared helpers in `lib/payments/checkout.ts`. A checkout can be started for invoices in `SENT`/`UNPAID`/`OVERDUE` only (`DRAFT` and `PAID` are refused with `409`; `PAYABLE_INVOICE_STATUSES` in `lib/payments/lifecycle.ts`). This creates a `PaymentAttempt` with an idempotency key. The attempt is unique per `(provider, idempotencyKey)` and per `(provider, providerOrderId)`, and it reuses an active attempt for 30 minutes (`PAYMENT_ATTEMPT_TTL_MINUTES`). A Stripe Checkout Session gets `expires_at` at the attempt expiry, raised to Stripe's 30-minute minimum plus a 2-minute margin, and the attempt expiry is moved to match (`stripeSessionExpiresAt` in `lib/payments/checkout.ts`), so an attempt never expires while its session can still be paid.
+- **Attempt states**: `PENDING`, `AUTHORIZED`, `SETTLED`, `EXPIRED`, `CANCELLED`, `FAILED`, `REFUNDED`. Allowed transitions are decided in `decidePaymentTransition` (`lib/payments/lifecycle.ts`).
+- **Reconciliation**: signed provider events (Stripe `constructEvent`, Midtrans `verifyMidtransSignature`) are stored once in `PaymentEvent`, which is unique on `(provider, providerEventId)`. Settlement then runs `settleInvoiceOnce` (`lib/payments/settlement.ts`). It locks the attempt and the invoice, records at most one `Payment` per attempt, and flags duplicate settlements for refund or manual review rather than recording them twice. See [ADR 015](./adr/015-payment-providers-webhook-reconciliation.md).
 - **Amounts**: currency and amount are re-verified against the invoice on every event (`verifyAmountAndCurrency`). Stripe minor units are handled in `lib/payments/money.ts`.
 
 ### Customer API v1
@@ -179,7 +195,7 @@ sequenceDiagram
     App->>DB: lock attempt + invoice, settleInvoiceOnce → Payment, Invoice PAID
 ```
 
-The email also contains a payment link: the share URL with `?action=pay` (`send-email/route.ts:131`). The public share page (`app/share/[id]/page.tsx`) shows a pay button (`SharePayButton.tsx`) for payable invoices and, with `action=pay`, starts the default provider once on load: `IDR` → Midtrans, any other currency → Stripe, or whichever single provider is configured and can charge the currency (`pickShareCheckoutProvider` in `lib/payments/checkout.ts`). The button posts `{ invoiceId, token, provider }` to `POST /api/share/checkout`, which verifies the share token (bad, expired or foreign token → `404`), never reads a session or cookie, ignores any client `Idempotency-Key` and uses a server-side key per invoice, provider and 30-second window (a later window reuses the active share attempt), and answers only the Stripe URL or the Snap token. Stripe returns the recipient to the share URL with `payment=success|cancelled`; that parameter is display-only, and the status shown is `invoice.status`, which only the signed webhooks move to `PAID`. Signed-in members still start checkout from the invoice detail page.
+The email also contains a payment link: the share URL with `?action=pay` (`send-email/route.ts`). The public share page (`app/share/[id]/page.tsx`) shows a pay button (`SharePayButton.tsx`) for payable invoices and, with `action=pay`, starts the default provider once on load: `IDR` → Midtrans, any other currency → Stripe, or whichever single provider is configured and can charge the currency (`pickShareCheckoutProvider` in `lib/payments/checkout.ts`). The button posts `{ invoiceId, token, provider }` to `POST /api/share/checkout`, which verifies the share token (bad, expired or foreign token → `404`), never reads a session or cookie, ignores any client `Idempotency-Key` and uses a server-side key per invoice, provider and 30-second window (a later window reuses the active share attempt), and answers only the Stripe URL or the Snap token. Stripe returns the recipient to the share URL with `payment=success|cancelled`; that parameter is display-only, and the status shown is `invoice.status`, which only the signed webhooks move to `PAID`. Signed-in members still start checkout from the invoice detail page.
 
 ### Reminder pipeline
 
@@ -227,7 +243,7 @@ sequenceDiagram
 | Language | TypeScript 5.9 | Type safety | |
 | Styling | Tailwind CSS v4 on semantic tokens, in-repo components and charts ([DESIGN.md](./DESIGN.md)) | UI | [019](./adr/019-plain-design-system.md) |
 | Database | PostgreSQL via Prisma 6 (all environments). PGlite for e2e and integration tests | System of record | [011](./adr/011-postgresql-only.md) (supersedes 002) |
-| Cache | Upstash Redis, optional, with in-process fallbacks | Caches, rate limits and v1 idempotency | |
+| Shared counters | Upstash Redis, optional, with in-process fallbacks | Rate limits and v1 idempotency | |
 | Auth | NextAuth 4 (Credentials + Google), JWT sessions | Browser sessions | |
 | Tenancy | Organization + Membership, 4 roles | Workspace isolation and RBAC | [014](./adr/014-workspace-tenancy-rbac.md) |
 | Payments | Stripe Checkout, Midtrans Snap | Online invoice payment | [015](./adr/015-payment-providers-webhook-reconciliation.md) |
@@ -242,45 +258,33 @@ sequenceDiagram
 
 ```
 app/
-├── api/                 # route handlers: admin, ai, auth, clients, cron, devtools,
-│                        #   federation, health, insight, invoices, openapi.json, opt, payments,
-│                        #   receipts, user, v1, webhooks, workspace-invitations, workspaces
 ├── (site)/              # public pages: landing, privacy, terms
-├── app/                 # authenticated app: dashboard, invoices, clients, receipts, insight, ai-invoice,
-│                        #   workspaces, workspace-invitations, settings, profile, admin, help
-├── app-settings/        # receipt settings
-├── auth/                # login, register
+├── api/                 # route handlers, one folder per group (index in README.md)
+├── app/                 # the signed-in app, and admin/ for platform administrators
+├── auth/                # sign-in, registration, confirming an address, resetting a password
 ├── devtools/            # platform-admin pages: performance, recommendations, results, autonomy loop, federation
 ├── receipts/[id]/       # public receipt verification
-└── share/[id]/          # public signed invoice view
-components/              # UI (auth, invoices, layout, payments, telemetry, ui, …)
-context/, hooks/         # React contexts and hooks
+└── share/               # pages behind signed links: invoice, quote, client portal
+components/              # UI by domain, and ui/ for the shared parts (DESIGN.md)
+context/, hooks/         # theme and toasts; small client hooks
 lib/
-├── ai/                  # agents and their database client, events, automated actions, loop, experiments
-├── api-v1/              # customer API auth, rate limit, idempotency, schemas
-├── audit/               # AuditLog writer
-├── cache/               # theme-suggestion cache (Redis + memory)
-├── devtools/            # platform-admin access
-├── email/               # Resend client and webhook verification
-├── federation/          # reports between deployments
-├── i18n/                # en / id
-├── invoices/            # invoice helpers
-├── monitoring/          # uptime checks
-├── payments/            # lifecycle, settlement, Stripe, Midtrans, money
-├── receipts/            # receipt service, guards, PDF
-├── security/            # CSRF, CSP
-├── stats/               # frequentist A/B helpers
-├── events/              # publish(): one place that notifies members and queues webhooks
-├── notifications/       # in-app notifications and preferences
-├── reminders/           # schedule, delivery, provider feedback
-├── webhooks/            # signed webhooks to customers
-├── team/                # Slack, invitations, secrets
+├── api/, api-v1/        # wrappers for routes: session, share link, account, platform admin; the customer API
 ├── workspaces.ts        # tenancy resolution and permission matrix
-└── api-keys.ts, openapi.ts, feature-flags.ts, rate-limit.ts, cron-auth.ts, …
-middleware.ts            # session gate + CSRF
+├── auth/                # accounts, sessions, two-factor, sign-in limits
+├── invoices/, quotes/, recurring/, clients/, expenses/, receipts/, payments/
+├── documents/, pdf/     # drafts of a document in the browser; PDF writer
+├── reports/, spreadsheet/, import/
+├── reminders/, email/, whatsapp/, team/ (Slack, invitations, secrets)
+├── events/, notifications/, webhooks/
+├── assistant/           # the assistant of a workspace
+├── ai/, federation/     # agents of the operator, and reports between deployments
+├── security/, net/      # CSRF, CSP; requests to addresses from customers
+├── retention/, audit/, monitoring/
+└── i18n/, theme/, legal/, pwa/
+middleware.ts            # session gate, CSRF, CSP nonce, request id
 prisma/                  # schema.prisma, migrations/, demo data (seed.ts, demo.ts)
 server/auth.ts           # NextAuth options
-test/                    # e2e (Playwright), integration (Vitest + PGlite)
+test/                    # e2e (Playwright), integration (Vitest with a real database: db/ and pages/)
 ```
 
 ## 6. Cross-cutting concerns
@@ -290,8 +294,7 @@ test/                    # e2e (Playwright), integration (Vitest + PGlite)
   - Every mutating browser `/api/*` call is CSRF-checked. Security headers are set in `next.config.ts`; the CSP of a page, with a nonce per request, in `middleware.ts` (`lib/security/csp.ts`).
   - Selected routes call `enforceHttps` (`lib/security.ts`) and count requests per user (signed in) or per IP address (public) in a shared window (`lib/rate-limit.ts`). `/api/v1` counts per key.
   - Provider webhooks, cron routes (`CRON_SECRET` bearer, `lib/cron-auth.ts`) and federation peers authenticate with signatures or secrets, not sessions.
-- **Caching and Redis fallbacks**:
-  - Theme suggestions are cached for 1 hour, in Redis or in memory (`lib/cache/theme-suggestions.ts`).
+- **Caching and the Redis fallback**:
   - If Redis is configured but unreachable, rate limiting falls back to a process-local window, while idempotent writes are refused rather than risk a duplicate (`lib/api-v1/idempotency.ts`).
   - Built assets (`/_next/static`) are served as immutable for a year, icons and preview images for a day (`next.config.ts`).
 - **Performance**:

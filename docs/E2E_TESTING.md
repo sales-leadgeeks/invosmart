@@ -205,13 +205,9 @@ These tests assert the desired behaviour and are marked as expected to fail unti
 
 ## Product observations
 
-Recorded while building the suite; none is fixed by it.
+Recorded while building the suite.
 
-- Midtrans environment mismatch: the server picks Snap `isProduction` from `NODE_ENV` (`lib/payments/midtrans.ts`) while the browser picks the `snap.js` host from the client-key prefix (`getSnapScriptUrl()`), so a sandbox key under `next start` loads sandbox `snap.js` but calls the production Snap API.
-- `/api/ai/theme-suggest` took about 9.5 s per call in the e2e build with the Upstash variables blank. Likely cause, not root-caused: `Redis.fromEnv()` in `lib/cache/theme-suggestions.ts` accepts the blank values and the client retries before the error is swallowed.
-- The dashboard lists only the newest 20 invoices with no pagination control (INV-10).
 - Next.js 15.5 can lose a navigation: the server answers, the page does not change until the next click. Two cases were measured in the e2e build. On a route with a `loading.tsx`, a link that changes only the search parameters was lost in about half of the attempts, so pages with filters load slow parts in their own `<Suspense key={filters}>` instead (`app/devtools/perf/page.tsx`). Right after a page load, a second click in the sidebar while links are still being prefetched was lost in 3 of 36 attempts; `StatusTabs` therefore does not prefetch, and specs that navigate at once open the page with `openSettled` (`test/e2e/support/ui.ts`).
-- Workspace rename and delete are intentionally out of scope: there is no route or UI (waiver `/api/workspaces/[id]`, status `no-route`; it fails if the route appears).
 
 ## Known limitations
 

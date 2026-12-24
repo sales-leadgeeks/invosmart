@@ -255,17 +255,16 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - `lib/redis.ts`: the one client, shared by everything below
   - `lib/request-counter.ts`: rate limits of the app and of `/api/v1`
   - `lib/api-v1/idempotency.ts`: idempotency keys
-  - `lib/cache/theme-suggestions.ts`
 - **Env**: `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or
   `KV_REST_API_URL` and `KV_REST_API_TOKEN`. A blank variable counts as not
   configured.
 - **Timeouts**: the client times out after 1 s and makes one retry, so requests
   degrade or return `503` instead of hanging.
-- **Not configured or unreachable**: rate limits and caches
-  fall back to process memory, so a limit then holds per instance and not across
-  serverless instances (a warning is logged in production). Idempotency keys
-  also use process memory when Redis is not configured, but refuse the write
-  with `503` when it is configured and unreachable.
+- **Not configured or unreachable**: rate limits fall back to process memory, so
+  a limit then holds per instance and not across serverless instances (a warning
+  is logged in production). Idempotency keys also use process memory when Redis
+  is not configured, but refuse the write with `503` when it is configured and
+  unreachable.
 
 ## Observability
 

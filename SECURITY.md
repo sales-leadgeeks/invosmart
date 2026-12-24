@@ -140,8 +140,8 @@ their SHA-256 hash, the purpose, the address and the expiry.
 - Links are built from `NEXT_PUBLIC_APP_URL` or `NEXTAUTH_URL`, never from the
   `Host` header.
 - Tokens are removed from the addresses in Sentry and PostHog events
-  (`lib/redact-tokens.ts`). Pages under `/auth` send no referrer and are not
-  indexed.
+  (`lib/redact.ts`). Pages under `/auth` send no referrer, and those behind
+  emailed links are not indexed.
 
 ### Account enumeration
 
@@ -258,7 +258,7 @@ The **Content-Security-Policy** comes from `buildContentSecurityPolicy()` in
   `upgrade-insecure-requests`.
 - Every page is rendered per request (the root layout reads cookies), which a
   nonce requires. A page that is ever made static would lose its scripts.
-- The service worker (`public/sw.js`) answers only for the few public files it
+- The service worker (`lib/pwa/service-worker.js`) answers only for the few public files it
   caches and leaves every other request to the browser, so the page's policy
   applies to them and not the worker's.
 
