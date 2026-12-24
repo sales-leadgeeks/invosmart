@@ -1,210 +1,88 @@
-import Link from "next/link";
-import { db } from "@/lib/db";
-import { requirePlatformAdminPage } from "@/lib/devtools/require-platform-admin";
+import type { Metadata } from "next";
 
-type AuditLogPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-};
+import { ListToolbar } from "@/components/lists/ListToolbar";
+import { Pagination } from "@/components/lists/Pagination";
+import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { Table, Td, Th, Tr } from "@/components/ui/Table";
+import { listAuditLogs } from "@/lib/audit/list";
+import { loadOperatorPage } from "@/lib/devtools/operator-page";
+import { getI18n } from "@/lib/i18n/server";
+import type { SearchParams } from "@/lib/lists";
 
-const resolveSearchParams = async (searchParams: AuditLogPageProps["searchParams"]) =>
-  (await searchParams) ?? {};
+const BASE_PATH = "/app/admin/audit-logs";
 
-const formatDateTime = (value: Date | string) =>
-  new Date(value).toLocaleString("id-ID", { hour12: false });
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("operator.audit.title") };
+}
 
-export default async function AuditLogsPage({ searchParams }: AuditLogPageProps) {
-  // Shows audit rows across every tenant, so it is platform-admin only.
-  await requirePlatformAdminPage();
-
-  const resolved = await resolveSearchParams(searchParams);
-
-  const action = typeof resolved.action === "string" ? resolved.action : undefined;
-  const entity = typeof resolved.entity === "string" ? resolved.entity : undefined;
-  const userId = typeof resolved.userId === "string" ? resolved.userId : undefined;
-  const tenantId = typeof resolved.tenantId === "string" ? resolved.tenantId : undefined;
-  const page = typeof resolved.page === "string" ? Math.max(parseInt(resolved.page, 10) || 1, 1) : 1;
-
-  const limit = 25;
-  const skip = (page - 1) * limit;
-
-  const where: Record<string, unknown> = {};
-  if (action) where.action = action;
-  if (entity) where.entity = entity;
-  if (userId) where.userId = userId;
-  if (tenantId) where.tenantId = tenantId;
-
-  const [logs, total] = await Promise.all([
-    db.auditLog.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      skip,
-      include: {
-        user: {
-          select: { id: true, email: true, name: true },
-        },
-      },
-    }),
-    db.auditLog.count({ where }),
-  ]);
-
-  const totalPages = Math.ceil(total / limit) || 1;
-
+export default async function AuditLogsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const [{ t, format }, params] = await Promise.all([loadOperatorPage(), searchParams]);
+  const { logs, entities, pagination } = await listAuditLogs(params);
   return (
-    <div className="flex flex-col gap-6">
-      <section className="rounded-2xl border border-overlay/10 bg-overlay/5 p-6">
-        <h2 className="mb-4 text-base font-semibold text-white">Filter Audit Logs</h2>
-        <form method="GET" className="grid gap-4 md:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted">Aksi (Action)</label>
-            <input
-              type="text"
-              name="action"
-              defaultValue={action ?? ""}
-              placeholder="e.g. INVOICE_CREATE"
-              className="w-full rounded-lg border border-overlay/10 bg-overlay/10 px-3 py-2 text-sm text-white placeholder-white/40 focus:border-primary focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted">Entitas (Entity)</label>
-            <input
-              type="text"
-              name="entity"
-              defaultValue={entity ?? ""}
-              placeholder="e.g. Invoice"
-              className="w-full rounded-lg border border-overlay/10 bg-overlay/10 px-3 py-2 text-sm text-white placeholder-white/40 focus:border-primary focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted">User ID</label>
-            <input
-              type="text"
-              name="userId"
-              defaultValue={userId ?? ""}
-              placeholder="e.g. usr_123"
-              className="w-full rounded-lg border border-overlay/10 bg-overlay/10 px-3 py-2 text-sm text-white placeholder-white/40 focus:border-primary focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted">Tenant ID</label>
-            <input
-              type="text"
-              name="tenantId"
-              defaultValue={tenantId ?? ""}
-              placeholder="e.g. tenant_abc"
-              className="w-full rounded-lg border border-overlay/10 bg-overlay/10 px-3 py-2 text-sm text-white placeholder-white/40 focus:border-primary focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-4 flex justify-end gap-2">
-            <Link
-              href="/app/admin/audit-logs"
-              className="rounded-lg border border-overlay/10 px-4 py-2 text-xs font-medium text-muted hover:bg-overlay/10"
-            >
-              Reset Filter
-            </Link>
-            <button
-              type="submit"
-              className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-white hover:bg-primary"
-            >
-              Terapkan Filter
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="rounded-2xl border border-overlay/10 bg-overlay/5">
-        <header className="flex items-center justify-between border-b border-overlay/10 px-6 py-4">
-          <div>
-            <h1 className="text-lg font-semibold text-white">System Audit Logs</h1>
-            <p className="text-xs text-muted">
-              Menampilkan {logs.length} dari {total} log audit.
-            </p>
-          </div>
-        </header>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm text-text/80">
-            <thead className="bg-overlay/10 text-xs uppercase text-muted">
+    <>
+      <PageHeader title={t("operator.audit.title")} description={t("operator.audit.description")} />
+      <Card>
+        <ListToolbar
+          searchLabel={t("operator.audit.search")}
+          filters={[
+            { kind: "select", name: "record", label: t("operator.audit.record"), options: entities.map((entity) => ({ value: entity, label: entity })) },
+            { kind: "date", name: "from", label: t("operator.audit.from") },
+            { kind: "date", name: "to", label: t("operator.audit.to") },
+          ]}
+        />
+        {logs.length === 0 ? (
+          <EmptyState title={entities.length === 0 ? t("operator.audit.empty") : t("lists.noResults")} description={entities.length === 0 ? undefined : t("lists.noResultsDescription")} />
+        ) : (
+          <Table label={t("operator.audit.title")}>
+            <thead>
               <tr>
-                <th className="px-6 py-3">Waktu</th>
-                <th className="px-6 py-3">Aksi</th>
-                <th className="px-6 py-3">Entitas</th>
-                <th className="px-6 py-3">Entity ID</th>
-                <th className="px-6 py-3">User / Actor</th>
-                <th className="px-6 py-3">IP Address</th>
-                <th className="px-6 py-3">Detail Metadata</th>
+                <Th>{t("operator.audit.time")}</Th>
+                <Th>{t("operator.audit.action")}</Th>
+                <Th>{t("operator.audit.person")}</Th>
+                <Th>{t("operator.audit.workspace")}</Th>
+                <Th>{t("operator.audit.address")}</Th>
+                <Th>{t("operator.audit.details")}</Th>
               </tr>
             </thead>
             <tbody>
-              {logs.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-sm text-muted">
-                    Tidak ada log audit yang ditemukan.
-                  </td>
-                </tr>
-              ) : (
-                logs.map((log) => (
-                  <tr key={log.id} className="border-t border-overlay/10">
-                    <td className="px-6 py-3 whitespace-nowrap">{formatDateTime(log.createdAt)}</td>
-                    <td className="px-6 py-3">
-                      <span className="rounded bg-primary/20 px-2 py-1 text-xs font-mono text-primary-ink-ink">
-                        {log.action}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3">{log.entity}</td>
-                    <td className="px-6 py-3 font-mono text-xs text-muted">{log.entityId ?? "–"}</td>
-                    <td className="px-6 py-3">
-                      {log.user ? (
-                        <div>
-                          <div className="font-medium text-white">{log.user.name ?? "User"}</div>
-                          <div className="text-xs text-muted">{log.user.email}</div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted">{log.userId ?? "System/Guest"}</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-3 font-mono text-xs text-muted">{log.ipAddress ?? "–"}</td>
-                    <td className="px-6 py-3 max-w-[280px]">
-                      {log.details ? (
-                        <details className="cursor-pointer text-xs">
-                          <summary className="text-primary-ink-ink hover:underline">Lihat JSON</summary>
-                          <pre className="mt-2 max-h-40 overflow-auto rounded bg-black/40 p-2 font-mono text-[10px] text-text/80">
-                            {JSON.stringify(log.details, null, 2)}
-                          </pre>
-                        </details>
-                      ) : (
-                        <span className="text-xs text-muted">–</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
+              {logs.map((log) => (
+                <Tr key={log.id}>
+                  <Td className="whitespace-nowrap align-top text-muted">{format.dateTime(log.createdAt)}</Td>
+                  <Td className="align-top">
+                    <span className="font-mono text-xs">{log.action}</span>
+                    <span className="block text-xs text-muted">
+                      {log.entity} {log.entityId ? <span className="font-mono">{log.entityId}</span> : null}
+                    </span>
+                  </Td>
+                  <Td className="align-top">
+                    {log.user ? (
+                      <>
+                        {log.user.name}
+                        <span className="block text-xs text-muted">{log.user.email}</span>
+                      </>
+                    ) : (
+                      <span className="text-muted">{log.userId ?? t("operator.system")}</span>
+                    )}
+                  </Td>
+                  <Td className="align-top font-mono text-xs text-muted">{log.tenantId ?? "–"}</Td>
+                  <Td className="align-top font-mono text-xs text-muted">{log.ipAddress ?? "–"}</Td>
+                  <Td className="align-top">
+                    {log.details ? (
+                      <details>
+                        <summary className="cursor-pointer text-primary-ink">{t("operator.audit.showDetails")}</summary>
+                        <pre className="mt-2 max-h-60 max-w-96 overflow-auto rounded-lg border border-line bg-raised p-2 font-mono text-xs">{JSON.stringify(log.details, null, 2)}</pre>
+                      </details>
+                    ) : (
+                      "–"
+                    )}
+                  </Td>
+                </Tr>
+              ))}
             </tbody>
-          </table>
-        </div>
-        <footer className="flex items-center justify-between border-t border-overlay/10 px-6 py-4 text-xs text-muted">
-          <div>
-            Halaman {page} dari {totalPages} ({total} total logs)
-          </div>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <Link
-                href={`/app/admin/audit-logs?page=${page - 1}${action ? `&action=${action}` : ""}${entity ? `&entity=${entity}` : ""}`}
-                className="rounded-lg border border-overlay/10 px-3 py-1.5 hover:bg-overlay/10"
-              >
-                ← Sebelumnya
-              </Link>
-            )}
-            {page < totalPages && (
-              <Link
-                href={`/app/admin/audit-logs?page=${page + 1}${action ? `&action=${action}` : ""}${entity ? `&entity=${entity}` : ""}`}
-                className="rounded-lg border border-overlay/10 px-3 py-1.5 hover:bg-overlay/10"
-              >
-                Selanjutnya →
-              </Link>
-            )}
-          </div>
-        </footer>
-      </section>
-    </div>
+          </Table>
+        )}
+        <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
+      </Card>
+    </>
   );
 }
