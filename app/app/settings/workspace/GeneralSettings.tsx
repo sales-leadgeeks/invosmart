@@ -5,11 +5,11 @@ import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
+import { CurrencyOptions } from "@/components/ui/CurrencyOptions";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
-import { SUPPORTED_CURRENCIES } from "@/lib/money";
 import type { WorkspaceSettings } from "@/lib/workspace-settings";
 
 export function GeneralSettings({ settings, timeZones }: { settings: WorkspaceSettings; timeZones: string[] }) {
@@ -57,11 +57,7 @@ export function GeneralSettings({ settings, timeZones }: { settings: WorkspaceSe
             value={form.defaultCurrency}
             onChange={(event) => setForm({ ...form, defaultCurrency: event.target.value })}
           >
-            {SUPPORTED_CURRENCIES.map(({ code, name }) => (
-              <option key={code} value={code}>
-                {code} – {name}
-              </option>
-            ))}
+            <CurrencyOptions current={settings.defaultCurrency} />
           </SelectField>
           <SelectField
             label={t("workspaceSettings.timeZone")}

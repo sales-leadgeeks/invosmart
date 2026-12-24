@@ -214,7 +214,7 @@ test.describe("account: signed in", () => {
       };
       const signOut = async () => {
         await page.getByRole("button", { name: "Account menu" }).click();
-        await page.getByRole("button", { name: "Log Out" }).click();
+        await page.getByRole("button", { name: "Sign out", exact: true }).click();
         await expect(login.heading).toBeVisible();
       };
 

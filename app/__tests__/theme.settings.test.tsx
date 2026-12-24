@@ -47,7 +47,7 @@ describe("theme settings", () => {
   it("says so when saving fails, and confirms when it works", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ error: "x", code: "UNAUTHORIZED" }, { status: 401 }));
     fireEvent.click(screen.getByRole("button", { name: "Save theme" }));
-    expect(await screen.findByText("Your session has ended. Log in again.")).toBeInTheDocument();
+    expect(await screen.findByText("Your session has ended. Sign in again.")).toBeInTheDocument();
     expect(screen.queryByText("Theme saved")).toBeNull();
 
     fetchMock.mockResolvedValueOnce(Response.json({ data: {} }));

@@ -5,13 +5,13 @@ import { useState, type FormEvent } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
+import { CurrencyOptions } from "@/components/ui/CurrencyOptions";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
 import { useToast } from "@/context/ToastContext";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { ApiRequestError, apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
-import { SUPPORTED_CURRENCIES } from "@/lib/money";
 
 const TEXT_FIELDS = ["name", "company", "email", "phone", "taxId", "address", "notes"] as const;
 type ClientDraft = Record<(typeof TEXT_FIELDS)[number], string> & { currency: string; documentLocale: string };
@@ -91,13 +91,7 @@ export function ClientForm({ initial }: { initial: ClientFormInitial }) {
           <CardHeader title={t("clients.billing")} />
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <SelectField label={t("documents.currency")} {...bind("currency")}>
-              {(SUPPORTED_CURRENCIES.some(({ code }) => code === draft.currency) ? [] : [{ code: draft.currency, name: draft.currency }])
-                .concat(SUPPORTED_CURRENCIES)
-                .map(({ code, name }) => (
-                  <option key={code} value={code}>
-                    {code === name ? code : `${code} – ${name}`}
-                  </option>
-                ))}
+              <CurrencyOptions current={draft.currency} />
             </SelectField>
             <SelectField label={t("clients.form.language")} hint={t("clients.form.languageHint")} {...bind("documentLocale")}>
               <option value="">{t("clients.form.languageDefault")}</option>

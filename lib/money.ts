@@ -7,18 +7,19 @@
  * CSV/XLSX files, AI output and what a person types. Stripe has its own
  * convention for IDR; see lib/payments/money.ts.
  */
-export type CurrencyInfo = { code: string; symbol: string; name: string; locale: string; decimals: number };
+type CurrencyInfo = { code: string; symbol: string; locale: string; decimals: number };
 
-export const SUPPORTED_CURRENCIES: readonly CurrencyInfo[] = [
-  { code: "IDR", symbol: "Rp", name: "Indonesian Rupiah", locale: "id-ID", decimals: 0 },
-  { code: "USD", symbol: "$", name: "US Dollar", locale: "en-US", decimals: 2 },
-  { code: "EUR", symbol: "€", name: "Euro", locale: "de-DE", decimals: 2 },
-  { code: "SGD", symbol: "S$", name: "Singapore Dollar", locale: "en-SG", decimals: 2 },
-  { code: "MYR", symbol: "RM", name: "Malaysian Ringgit", locale: "ms-MY", decimals: 2 },
-  { code: "GBP", symbol: "£", name: "British Pound", locale: "en-GB", decimals: 2 },
-  { code: "AUD", symbol: "A$", name: "Australian Dollar", locale: "en-AU", decimals: 2 },
-  { code: "JPY", symbol: "¥", name: "Japanese Yen", locale: "ja-JP", decimals: 0 },
-];
+/** Names are translated: `currencies.<code>`. */
+export const SUPPORTED_CURRENCIES = [
+  { code: "IDR", symbol: "Rp", locale: "id-ID", decimals: 0 },
+  { code: "USD", symbol: "$", locale: "en-US", decimals: 2 },
+  { code: "EUR", symbol: "€", locale: "de-DE", decimals: 2 },
+  { code: "SGD", symbol: "S$", locale: "en-SG", decimals: 2 },
+  { code: "MYR", symbol: "RM", locale: "ms-MY", decimals: 2 },
+  { code: "GBP", symbol: "£", locale: "en-GB", decimals: 2 },
+  { code: "AUD", symbol: "A$", locale: "en-AU", decimals: 2 },
+  { code: "JPY", symbol: "¥", locale: "ja-JP", decimals: 0 },
+] as const satisfies readonly CurrencyInfo[];
 
 export const DEFAULT_CURRENCY = "IDR";
 
@@ -28,7 +29,7 @@ export const MAX_MONEY = 999_999_999_999_999;
 export const normalizeCurrencyCode = (currency: string | null | undefined): string =>
   currency?.trim().toUpperCase() || DEFAULT_CURRENCY;
 
-const findCurrency = (currency: string) => {
+const findCurrency = (currency: string): CurrencyInfo | undefined => {
   const code = normalizeCurrencyCode(currency);
   return SUPPORTED_CURRENCIES.find((entry) => entry.code === code);
 };

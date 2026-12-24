@@ -62,9 +62,8 @@
     "newInvoice": "Invoice baru",
     "workspaceSettings": "Workspace",
     "team": "Tim",
-    "api": "API key",
+    "api": "Kunci API",
     "platformAdmin": "Admin platform",
-    "switchWorkspace": "Ganti workspace",
     "switchWorkspaceFailed": "Gagal mengganti workspace",
     "noWorkspace": "Belum ada workspace",
     "manageWorkspaces": "Kelola workspace",
@@ -78,7 +77,8 @@
     "webhooks": "Webhook",
     "reminders": "Pengingat",
     "expenses": "Pengeluaran",
-    "reports": "Laporan"
+    "reports": "Laporan",
+    "switchWorkspaceFrom": "{name}: ganti workspace"
   },
   "settings": {
     "language": {
@@ -132,8 +132,8 @@
       "creditNoteCreated": "Nota kredit dibuat",
       "creditNoteHint": "Termasuk pajak."
     },
-    "edit": "Edit invoice",
-    "editNumber": "Edit {number}",
+    "edit": "Ubah invoice",
+    "editNumber": "Ubah {number}",
     "details": "Rincian",
     "issueDate": "Tanggal terbit",
     "paidDate": "Dibayar pada",
@@ -402,7 +402,7 @@
     "HTTP_401": "Sesi Anda sudah berakhir. Silakan masuk lagi.",
     "HTTP_404": "Data ini sudah tidak ada. Muat ulang halaman.",
     "REPORT_NOT_FOUND": "Laporan ini tidak ada.",
-    "API_KEY_NOT_FOUND": "API key ini sudah tidak ada.",
+    "API_KEY_NOT_FOUND": "Kunci API ini sudah tidak ada.",
     "ACCOUNT_NOT_FOUND": "Akun ini sudah tidak ada.",
     "TEMPLATE_CONTENT_REQUIRED": "Template memerlukan klien dan minimal satu item.",
     "PAYMENT_NOT_CONFIGURED": "Penyedia pembayaran ini belum diatur di server ini.",
@@ -435,7 +435,7 @@
     "discount": "Diskon",
     "tax": "Pajak",
     "taxes": "Pajak",
-    "taxOfDocument": "Sesuai dokumen",
+    "taxOfDocument": "Bawaan",
     "noTax": "Tanpa pajak",
     "noTaxesConfigured": "Belum ada pajak untuk workspace ini.",
     "amount": "Total",
@@ -579,14 +579,14 @@
     "title": "Template invoice",
     "description": "Simpan klien, item, dan pajak sekali lalu pakai lagi.",
     "new": "Template baru",
-    "edit": "Edit template",
+    "edit": "Ubah template",
     "name": "Nama template",
     "nameRequired": "Masukkan nama template",
     "save": "Simpan template",
     "saved": "Template tersimpan",
     "deleted": "Template dihapus",
     "use": "Pakai",
-    "useNamed": "Buat invoice dari {name}",
+    "useNamed": "Pakai {name} untuk invoice baru",
     "deleteNamed": "Hapus {name}",
     "deleteDescription": "Invoice yang sudah dibuat darinya tetap ada.",
     "empty": "Belum ada template",
@@ -1091,7 +1091,7 @@
       "answer": "Pemilik dan admin menemukan pajak di bagian Workspace. Dokumen baru dimulai dengan pajak bawaan. Anda bisa mengubah pajak satu dokumen atau satu baris tanpa mengubah pengaturannya."
     },
     "currency": {
-      "question": "Mengapa ada beberapa total di dasbor?",
+      "question": "Mengapa ada beberapa total di dashboard?",
       "answer": "Setiap mata uang punya total sendiri. InvoSmart tidak mengonversi atau menjumlahkan mata uang yang berbeda."
     },
     "roles": {
@@ -1104,7 +1104,7 @@
     },
     "api": {
       "question": "Bisakah saya menghubungkan perangkat lunak sendiri?",
-      "answer": "Bisa. Buat kunci di bagian API key dan gunakan REST API. Deskripsi yang bisa dibaca mesin ada di tautan di bawah."
+      "answer": "Bisa. Buat kunci di bagian Kunci API dan gunakan REST API. Deskripsi yang bisa dibaca mesin ada di tautan di bawah."
     },
     "openApi": "Deskripsi API (OpenAPI)",
     "contactTitle": "Masih ada kendala?",
@@ -1827,7 +1827,7 @@
     "remove": "Keluarkan",
     "removeNamed": "Keluarkan {name}",
     "removeTitle": "Keluarkan anggota ini?",
-    "removeDescription": "{name} langsung kehilangan akses ke workspace ini, dan API key buatannya berhenti berfungsi. Dokumen yang sudah dibuatnya tetap ada.",
+    "removeDescription": "{name} langsung kehilangan akses ke workspace ini, dan kunci API buatannya berhenti berfungsi. Dokumen yang sudah dibuatnya tetap ada.",
     "removed": "{name} sudah dikeluarkan",
     "invitations": "Undangan terbuka",
     "invitationsDescription": "Undangan adalah tautan sekali pakai untuk satu alamat email, berlaku tujuh hari.",
@@ -1949,5 +1949,15 @@
       "invoice": "Simpan sebagai draf dulu kalau ingin memeriksanya.",
       "sent": "Buka draf, terbitkan, lalu kirim lewat email atau bagikan tautannya."
     }
+  },
+  "currencies": {
+    "IDR": "Rupiah Indonesia",
+    "USD": "Dolar AS",
+    "EUR": "Euro",
+    "SGD": "Dolar Singapura",
+    "MYR": "Ringgit Malaysia",
+    "GBP": "Pound Inggris",
+    "AUD": "Dolar Australia",
+    "JPY": "Yen Jepang"
   }
 }

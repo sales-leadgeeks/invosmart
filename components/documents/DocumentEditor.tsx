@@ -27,7 +27,7 @@ type DocumentEditorProps = {
 export function DocumentEditor({ draft, errors, taxes, onChange, children }: DocumentEditorProps) {
   const { t } = useTranslation();
   const amounts = previewAmounts(draft, taxes);
-  const currencies = SUPPORTED_CURRENCIES.map(({ code }) => code);
+  const currencies: string[] = SUPPORTED_CURRENCIES.map(({ code }) => code);
 
   const update = (changes: Partial<DocumentDraft>) => onChange({ ...draft, ...changes });
   const updateLine = (key: string, changes: Partial<LineDraft>) =>

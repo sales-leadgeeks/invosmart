@@ -67,7 +67,7 @@ const WorkspaceSwitcher = () => {
   const switchTo = useSwitchWorkspace();
   return (
     <Popover
-      label={t("nav.switchWorkspace")}
+      label={t("nav.switchWorkspaceFrom", { name: workspace?.name ?? t("nav.noWorkspace") })}
       align="start"
       triggerClassName="min-w-0 max-w-full border border-line bg-surface"
       trigger={

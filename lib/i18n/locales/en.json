@@ -9,7 +9,7 @@
     "loading": "Loading...",
     "error": "An error occurred",
     "success": "Success",
-    "logout": "Log out",
+    "logout": "Sign out",
     "welcome": "Welcome, {{name}}",
     "search": "Search",
     "filter": "Filter",
@@ -64,7 +64,6 @@
     "team": "Team",
     "api": "API keys",
     "platformAdmin": "Platform admin",
-    "switchWorkspace": "Switch workspace",
     "switchWorkspaceFailed": "Could not switch workspace",
     "noWorkspace": "No workspace",
     "manageWorkspaces": "Manage workspaces",
@@ -78,7 +77,8 @@
     "webhooks": "Webhooks",
     "reminders": "Reminders",
     "expenses": "Expenses",
-    "reports": "Reports"
+    "reports": "Reports",
+    "switchWorkspaceFrom": "{name}: switch workspace"
   },
   "settings": {
     "language": {
@@ -241,7 +241,7 @@
     "label": "Site information",
     "tagline": "Invoices, payments and reminders for freelancers and small businesses in Indonesia.",
     "home": "Home",
-    "login": "Log in",
+    "login": "Sign in",
     "register": "Create account",
     "version": "Version {version}",
     "openApp": "Open the app",
@@ -294,7 +294,7 @@
   },
   "errors": {
     "NETWORK_ERROR": "No connection to the server. Check your network and try again.",
-    "UNAUTHORIZED": "Your session has ended. Log in again.",
+    "UNAUTHORIZED": "Your session has ended. Sign in again.",
     "WORKSPACE_ACCESS_DENIED": "Your role in this workspace does not allow this.",
     "WORKSPACE_NOT_FOUND": "Workspace not found.",
     "INVALID_REQUEST": "Some of the information is not valid. Check the form and try again.",
@@ -399,7 +399,7 @@
     "OWNS_SHARED_WORKSPACES": "You own a workspace that others use. Transfer or close it first.",
     "ALREADY_OWNER": "This member already owns the workspace.",
     "MEMBERSHIP_NOT_FOUND": "This person is no longer a member.",
-    "HTTP_401": "Your session has ended. Log in again.",
+    "HTTP_401": "Your session has ended. Sign in again.",
     "HTTP_404": "This no longer exists. Reload the page.",
     "REPORT_NOT_FOUND": "This report does not exist.",
     "API_KEY_NOT_FOUND": "This API key no longer exists.",
@@ -435,7 +435,7 @@
     "discount": "Discount",
     "tax": "Tax",
     "taxes": "Taxes",
-    "taxOfDocument": "As document",
+    "taxOfDocument": "Default",
     "noTax": "No tax",
     "noTaxesConfigured": "No taxes are set up for this workspace.",
     "amount": "Amount",
@@ -586,7 +586,7 @@
     "saved": "Template saved",
     "deleted": "Template deleted",
     "use": "Use",
-    "useNamed": "Create an invoice from {name}",
+    "useNamed": "Use {name} for a new invoice",
     "deleteNamed": "Delete {name}",
     "deleteDescription": "Invoices already created from it are kept.",
     "empty": "No templates yet",
@@ -1774,7 +1774,7 @@
     "colorInvalid": "Enter a color code such as #1e3a8a.",
     "suggest": "Suggest a color with AI",
     "save": "Save theme",
-    "saveHint": "This device already shows your changes. Save them to see them wherever you log in.",
+    "saveHint": "This device already shows your changes. Save them to see them wherever you sign in.",
     "saved": "Theme saved"
   },
   "branding": {
@@ -1949,5 +1949,15 @@
       "invoice": "Save it as a draft first if you want to check it.",
       "sent": "Open the draft, issue it, and email it or share the link."
     }
+  },
+  "currencies": {
+    "IDR": "Indonesian rupiah",
+    "USD": "US dollar",
+    "EUR": "Euro",
+    "SGD": "Singapore dollar",
+    "MYR": "Malaysian ringgit",
+    "GBP": "British pound",
+    "AUD": "Australian dollar",
+    "JPY": "Japanese yen"
   }
 }

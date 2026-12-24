@@ -95,7 +95,7 @@ test(
     expect(await cachedPaths(page)).toEqual(["/offline.html"]);
 
     await page.getByRole("button", { name: "Account menu" }).click();
-    await page.getByRole("button", { name: "Log Out" }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL(/\/auth\/login/);
     expect(await cachedPaths(page)).toEqual(["/offline.html"]);
   },
