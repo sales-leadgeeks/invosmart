@@ -1,3 +1,5 @@
+import { redactTokens } from "@/lib/redact-tokens";
+
 type TelemetryProperties = Record<string, unknown> | undefined;
 
 type PosthogClient = {
@@ -75,6 +77,7 @@ export function initTelemetry(): Promise<void> {
         capture_pageview: false,
         capture_pageleave: true,
         persistence: "localStorage+cookie",
+        before_send: (event: { properties: unknown } | null) => event && { ...event, properties: redactTokens(event.properties) },
       });
       posthogClient = client;
       initialized = true;

@@ -191,3 +191,25 @@ describe("Signature-verified CSRF exemption (webhooks and share checkout)", () =
     expect(res.headers.get("set-cookie")).toContain("__Host-csrf-token=");
   });
 });
+
+describe("account routes need the CSRF token, with or without a session", () => {
+  it.each([
+    ["POST", "/api/account/password/forgot"],
+    ["POST", "/api/account/password/reset"],
+    ["POST", "/api/account/email/confirm"],
+    ["POST", "/api/account/email/confirmation"],
+    ["PUT", "/api/account/email"],
+    ["PUT", "/api/account/password"],
+    ["DELETE", "/api/account/sessions"],
+    ["PATCH", "/api/account"],
+  ])("%s %s", (method, path) => {
+    process.env.NODE_ENV = "production";
+    expect(handleCsrfAndResponse(new NextRequest(`http://localhost:3000${path}`, { method })).status).toBe(403);
+  });
+
+  it("the public account pages issue the token their forms need", () => {
+    process.env.NODE_ENV = "production";
+    const response = handleCsrfAndResponse(new NextRequest("http://localhost:3000/auth/forgot"));
+    expect(setCookies(response).some((cookie) => cookie.startsWith("__Host-csrf-token="))).toBe(true);
+  });
+});

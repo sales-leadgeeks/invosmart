@@ -99,7 +99,7 @@ invosmart/
 ├── app/                  # Next.js App Router pages & API routes
 │   ├── api/             # Route handlers (see API Reference below)
 │   ├── app/             # Authenticated app pages (dashboard, invoices, clients, workspaces, admin, settings)
-│   ├── auth/            # Login/register pages
+│   ├── auth/            # Sign-in, registration, password reset and email confirmation pages
 │   ├── devtools/        # AI monitoring dashboards (platform admins)
 │   ├── receipts/        # Public receipt verification
 │   └── share/           # Public signed invoice links
@@ -157,7 +157,8 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 
 | Domain | Route prefixes | Reference |
 |--------|----------------|-----------|
-| **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md) |
+| **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md#authentication) |
+| **Account** | `/api/account` (name), `/api/account/password` (+ `/forgot`, `/reset`), `/api/account/email` (+ `/confirm`, `/confirmation`), `/api/account/sessions` | [SECURITY.md](./SECURITY.md#authentication) |
 | **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`), `/api/invoices/export` (CSV, or `?format=xlsx` for an Excel 2003 XML Spreadsheet served as `.xml`), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
 | **Payments** | `/api/payments`, `/api/payments/[attemptId]`, `/api/payments/{stripe,midtrans}/*` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |
 | **Public share** | `/api/share/checkout` (checkout from the invoice share link, authorised by the share token, no session) | [SECURITY.md](./SECURITY.md#public-links), [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#payments) |
@@ -176,7 +177,8 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 ## 🔐 Authentication
 
 InvoSmart uses [NextAuth.js](https://next-auth.js.org/) for robust and secure authentication. 
-- **Flow**: Session-based authentication integrated tightly with Next.js App Router.
+- **Flow**: Signed session tokens that the server checks against the account on every request, so a password change or "sign out everywhere" ends them at once.
+- **Accounts**: Email confirmation, password reset by email, password and address changes, and recent sign-ins on `/app/profile`.
 - **Route Protection**: Middleware requires a session for `/app/*`; `/devtools/*` and global admin pages/APIs additionally require platform-admin identity (`ADMIN_USER_IDS`) enforced in the page, API route or server action itself.
 - **Providers**: Out-of-the-box support for Google OAuth. Configure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to enable social login.
 

@@ -16,6 +16,7 @@ vi.mock("@/lib/hash", () => ({
   verify: vi.fn(),
 }));
 
+vi.mock("@/lib/after-response", () => ({ afterResponse: vi.fn() }));
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
 
 const getServerSessionMock = vi.mocked(getServerSession);
@@ -50,13 +51,13 @@ describe("Smoke tests for critical routes", () => {
     db.organization.create.mockResolvedValueOnce({ id: "org-1", name: "Tester's Workspace" } as never);
     db.membership.findFirst.mockResolvedValueOnce(null);
 
-  const request = new Request("http://localhost/api/auth/register", {
+    const request = new NextRequest("http://localhost/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: "Tester",
         email: "tester@example.com",
-        password: "rahasia123",
+        password: "rahasia1234",
       }),
     });
 

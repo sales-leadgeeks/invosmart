@@ -66,7 +66,7 @@ export async function csrfHeaders(request: APIRequestContext): Promise<Record<st
 
 export type Credentials = { email: string; password: string };
 
-export type SessionUser = { id: string; email: string; name?: string | null };
+export type SessionUser = { id: string; email: string; name?: string | null; emailVerified?: boolean };
 
 /** GET /api/auth/session; null when the context has no valid session. */
 export async function getSessionUser(request: APIRequestContext): Promise<SessionUser | null> {

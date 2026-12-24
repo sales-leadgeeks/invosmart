@@ -5,7 +5,7 @@ import { clearRequestCounts, countRequest, isOverLimit } from "@/lib/request-cou
 import { getClientIp } from "@/lib/security";
 
 /**
- * Requests per minute and bucket. Signed-in routes count per user, so people
+ * Requests per minute (or per window in WINDOWS) and bucket. Signed-in routes count per user, so people
  * behind one office address do not share a limit; the others count per address.
  */
 const LIMITS: Record<string, number> = {
@@ -25,7 +25,11 @@ const LIMITS: Record<string, number> = {
   "invoice-pdf": 60,
   "invoice-send-email": 30,
   receipts: 60,
+  // Routes that ask for the current password again
+  "account-password": 10,
 };
+/** Minutes, for buckets that count over more than one. */
+const WINDOWS: Record<string, number> = { "account-password": 15 };
 /** Everyday reads and writes of the app: far above what a person does by hand. */
 const DEFAULT_USER_LIMIT = 240;
 const DEFAULT_ADDRESS_LIMIT = 30;
@@ -57,7 +61,7 @@ export const rateLimit = async (
 ): Promise<Response | null> => {
   const caller = userId ? `user:${userId}` : `ip:${network(getClientIp(request))}`;
   const limit = maxRequests ?? LIMITS[bucket] ?? (userId ? DEFAULT_USER_LIMIT : DEFAULT_ADDRESS_LIMIT);
-  const count = await countRequest(`app:${bucket}:${caller}`, limit);
+  const count = await countRequest(`app:${bucket}:${caller}`, limit, (WINDOWS[bucket] ?? 1) * 60_000);
   return isOverLimit(count) ? tooManyRequests(count.resetAt) : null;
 };
 

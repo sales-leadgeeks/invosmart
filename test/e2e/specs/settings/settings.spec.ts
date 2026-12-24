@@ -22,9 +22,7 @@
 //   GET -> 405) and answers { data: { logoUrl, primaryColor, fontFamily,
 //   brandingSyncWithTheme, useThemeForPdf } }. /app/settings/branding renders
 //   the stored values server-side into BrandingForm.
-// - /app/profile renders session name (h1 and "Nama" dd) and email ("Email"
-//   dd); it has no form or inputs and there is no profile update API, so it is
-//   not editable (SET-04 asserts that).
+// - /app/profile is the account page; its flows are in specs/auth/account.spec.ts.
 // - /app/settings/performance: h1 "AI predictive optimization", panel h2
 //   "Predictive Prefetch" with a role=switch.
 // - /app/settings/api: link "Unduh OpenAPI JSON" -> /api/openapi.json (public,
@@ -195,28 +193,22 @@ test.describe("settings and profile", () => {
   );
 
   test(
-    "SET-04 the profile page renders the session name and email and is read-only",
-    { annotation: covers("/app/profile") },
-    async ({ page, api }) => {
-      const session = await api.get("/api/auth/session");
-      expect(session.status()).toBe(200);
-      const { user } = (await session.json()) as { user: { name: string; email: string } };
-      expect(user.name).toBeTruthy();
-      expect(user.email).toBeTruthy();
-
+    "SET-04 the account page changes the name and shows it in the session",
+    { annotation: covers("/app/profile", "/api/account") },
+    async ({ isolatedUser }) => {
+      const { page, api, user } = isolatedUser;
       await page.goto("/app/profile");
-      await expect(page.getByRole("heading", { level: 1, name: user.name, exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "Detail akun" })).toBeVisible();
-      const details = page.locator("dl");
-      await expect(details.locator("div").filter({ hasText: "Nama" }).locator("dd")).toHaveText(user.name);
-      await expect(details.locator("div").filter({ hasText: "Email" }).locator("dd")).toHaveText(user.email);
-      // The profile page's own <main> (the innermost one; the app shell may wrap it).
-      const main = page.locator("main").filter({ has: page.getByRole("heading", { name: "Detail akun" }) }).last();
-      await expect(main.getByRole("link", { name: "Kembali ke dashboard" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Account" })).toBeVisible();
+      await expect(page.getByLabel("Name", { exact: true })).toHaveValue(user.name);
+      await expect(page.getByText(user.email).first()).toBeVisible();
 
-      // Not editable: no profile form or inputs on the page (and no profile update API).
-      await expect(main.locator("form")).toHaveCount(0);
-      await expect(main.locator("input, textarea, select")).toHaveCount(0);
+      const name = `${user.name} Baru`;
+      await page.getByLabel("Name", { exact: true }).fill(name);
+      const saved = page.waitForResponse(isApi("PATCH", "/api/account"));
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      expect((await saved).status()).toBe(200);
+      const { user: sessionUser } = (await (await api.get("/api/auth/session")).json()) as { user: { name: string } };
+      expect(sessionUser.name).toBe(name);
     },
   );
 

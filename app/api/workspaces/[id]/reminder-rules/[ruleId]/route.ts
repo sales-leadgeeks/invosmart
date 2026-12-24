@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authOptions } from "@/server/auth";
+import { emailNotConfirmed, mayEmailClients } from "@/lib/auth/confirmed-email";
 import { db } from "@/lib/db";
 import { hasWorkspacePermission, resolveWorkspaceContext } from "@/lib/workspaces";
 
@@ -29,6 +30,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   if (!context) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
   const parsed = updateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  const rule = await db.invoiceReminderRule.findFirst({ where: { id: ruleId, organizationId: id }, select: { enabled: true, channels: true } });
+  if (!rule) return NextResponse.json({ error: "Reminder rule not found" }, { status: 404 });
+  const { enabled, channels } = { ...rule, ...parsed.data };
+  if (enabled && Array.isArray(channels) && channels.includes("EMAIL") && !(await mayEmailClients(db, session.user.id))) return emailNotConfirmed();
   const updated = await db.invoiceReminderRule.updateMany({ where: { id: ruleId, organizationId: id }, data: parsed.data });
   if (updated.count !== 1) return NextResponse.json({ error: "Reminder rule not found" }, { status: 404 });
   return NextResponse.json({ success: true });

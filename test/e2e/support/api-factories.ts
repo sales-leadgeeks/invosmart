@@ -10,6 +10,7 @@ import type { APIRequestContext, APIResponse } from "@playwright/test";
 
 import { toStripeAmount } from "../../../lib/payments/money";
 import { csrfHeaders, loginViaCredentialsApi, uniqueForwardedFor, type SessionUser } from "./auth";
+import { confirmEmailAddress } from "./mailbox";
 import { signMidtrans, signStripe } from "./webhooks";
 
 type Json = Record<string, unknown>;
@@ -154,8 +155,8 @@ export async function ensureActiveWorkspace(request: APIRequestContext): Promise
 export type LoggedInUser = RegisteredUser & { id: string; workspace: WorkspaceMembership };
 
 /**
- * Register a fresh user, log `request` in through the credentials API and
- * make sure it has an active workspace. The building block for personas and
+ * Register a fresh user, confirm the address, log `request` in through the
+ * credentials API and make sure it has an active workspace. The building block for personas and
  * `isolatedUser`.
  */
 export async function registerAndLogin(
@@ -163,6 +164,7 @@ export async function registerAndLogin(
   input: Partial<RegisteredUser> = {},
 ): Promise<LoggedInUser> {
   const user = await registerUser(request, input);
+  await confirmEmailAddress(request, user.email);
   const session: SessionUser = await loginViaCredentialsApi(request, user);
   const workspace = await ensureActiveWorkspace(request);
   return { ...user, id: session.id, workspace };

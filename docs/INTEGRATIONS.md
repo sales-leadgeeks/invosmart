@@ -160,16 +160,20 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 
 ## Email: Resend
 
-- **Purpose**: invoice emails with a signed payment link, and reminder emails.
+- **Purpose**: invoice emails with a signed payment link, reminder emails, and
+  account emails (confirm an address, reset a password, notices).
 - **Code**:
-  - `lib/email/resend.ts`: client and webhook verification
+  - `lib/email/send.ts`: sends one email; `isEmailConfigured()` says whether
+    this deployment can
+  - `lib/auth/account-mail.ts`: account emails, at most 5 an hour per address
+    and kind
+  - `lib/email/resend.ts`: webhook verification
   - `app/api/invoices/[id]/send-email/route.ts`
   - `lib/invoice-delivery.ts`: status model and retry policy
   - `lib/team/reminder-delivery.ts`
   - `app/api/webhooks/resend/route.ts`
-- **Env**: `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (defaults to
-  `onboarding@resend.dev`), `RESEND_WEBHOOK_SECRET`, and `NEXT_PUBLIC_APP_URL`
-  for links.
+- **Env**: `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (email is off unless both
+  are set), `RESEND_WEBHOOK_SECRET`, and `NEXT_PUBLIC_APP_URL` for links.
 - **Retries**:
   - Invoice email allows 3 retries after the first attempt, with delays of
     1 min, 5 min and 30 min. Only transient failures are retried (timeouts,
@@ -191,9 +195,9 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
     | `400` | Invalid signature, or the secret is missing |
     | `200` | Accepted, including unknown event types, unmatched emails and duplicates (shown in the response body) |
     | `500` | Processing failed; Resend retries |
-- **Not configured**: there is no explicit check. With no `RESEND_API_KEY`,
-  the client uses a placeholder key, sends are rejected by Resend and recorded
-  as failed deliveries.
+- **Not configured**: account features that need email say so (`503`
+  `ACCOUNT_EMAIL_NOT_CONFIGURED`), nobody is asked to confirm an address, and
+  registration, sign-in and password changes keep working.
 
 ## Sign-in: Google OAuth
 
@@ -204,9 +208,11 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 - **Rules**:
   - Requires `email_verified: true`.
   - Refuses an email that already has a password account.
+  - Marks the address as confirmed. The account has no password; its address,
+    password and two-step verification are managed at Google.
   - Creates a user and personal workspace on first sign-in.
-- **Not configured**: the provider is not registered and only email/password
-  sign-in is available.
+- **Not configured**: the provider is not registered and the sign-in page does
+  not offer it.
 
 ## AI: Gemini and OpenAI
 

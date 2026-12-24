@@ -7,9 +7,9 @@
 // at run time. So serve.mjs runs this short-lived script after the schema is
 // applied and BEFORE it reports `ready`; playwright.env.ts sets
 // ADMIN_USER_IDS=E2E_PLATFORM_ADMIN_ID for the app, and setup/personas.setup.ts
-// only logs the persona in (registration answers 409 for it).
+// only logs the persona in.
 //
-// Writes exactly one row: "User" { id, email, name, password } with a bcrypt
+// Writes exactly one row: "User" { id, email, name, password, emailVerifiedAt } with a bcrypt
 // hash made the same way as lib/hash.ts (bcrypt, 10 rounds). Credentials
 // sign-in (server/auth.ts authorize) needs nothing else. The workspace is
 // created through the app API by personas.setup.ts.
@@ -54,8 +54,8 @@ async function main() {
     // upsert: a rerun against the same in-memory database keeps one row.
     await client.user.upsert({
       where: { id },
-      create: { id, email, name, password: hashed },
-      update: { email, name, password: hashed },
+      create: { id, email, name, password: hashed, emailVerifiedAt: new Date() },
+      update: { email, name, password: hashed, emailVerifiedAt: new Date() },
     });
     const recommendation = {
       route: "/app/insight",

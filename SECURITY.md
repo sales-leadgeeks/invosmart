@@ -27,27 +27,87 @@ report.
 
 ## Authentication
 
-Configuration: `server/auth.ts` (NextAuth).
+Configuration: `server/auth.ts` (NextAuth). Account rules: `lib/auth/`.
 
-- **Sessions** are stateless JWTs (`session: { strategy: "jwt" }`), signed with
-  `NEXTAUTH_SECRET`. There is no database session table; rotating
-  `NEXTAUTH_SECRET` signs every user out.
-- **Email and password** (Credentials provider): input is validated with
-  `LoginSchema`, and passwords are hashed with bcrypt, cost 10 (`lib/hash.ts`,
-  used by `app/api/auth/register/route.ts`). Registration is rate limited
-  (`rateLimit(request, "auth")`). Registration does not verify email
-  ownership, which is why platform-admin access is granted by user id, never
-  by email (see below).
+- **Sessions** are signed JWTs (`session: { strategy: "jwt" }`, signed with
+  `NEXTAUTH_SECRET`); there is no session table. Each token carries the
+  account's `sessionVersion`, and the server compares it with the database every
+  time it reads a session (`refreshToken` in `lib/auth/session.ts`). A password
+  change, a password reset and "sign out everywhere" raise the version, so every
+  older token stops working **with its next request**. The middleware runs
+  without a database and only checks the signature; the app layout, every page
+  and every API route make the full check. When the database does not answer,
+  the request counts as signed out but the cookie is kept. Rotating
+  `NEXTAUTH_SECRET` also signs every user out.
+- **Email and password** (Credentials provider): passwords are hashed with
+  bcrypt, cost 10 (`lib/hash.ts`). A new password needs 10 characters and at
+  most 72 bytes, because bcrypt ignores the rest (`NewPasswordSchema` in
+  `lib/schemas.ts`). Signing in does not apply that rule, so accounts with older
+  passwords keep working.
 - **Google OAuth** is enabled only when `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET` are both set. Sign-in fails closed unless Google
   asserts `email_verified: true`, and a Google login is refused when a password
-  account already owns that email (`handleGoogleSignIn`). Error codes on
-  `/auth/login?error=` are fixed strings; raw error messages never reach the
-  URL.
+  account already owns that email (`handleGoogleSignIn`). A Google account has a
+  confirmed address and no password; its password, address and two-step
+  verification are managed at Google. Error codes on `/auth/login?error=` are
+  fixed strings; raw error messages never reach the URL.
 - **Route protection**: `middleware.ts` requires a session token for `/app/*`.
   API routes check the session themselves.
-- Login successes and failures are written to the audit log (see
-  [Audit logging](#audit-logging)).
+- Sign-ins, failures and account changes are written to the audit log (see
+  [Audit logging](#audit-logging)). `/app/profile` shows the last sign-ins.
+
+### Confirmed addresses
+
+Registering emails a link that confirms the address. An account with an
+unconfirmed address can use the whole app except for **emailing clients**:
+sending an invoice by email and enabling an email reminder rule answer `403`
+`EMAIL_NOT_VERIFIED` (`lib/auth/confirmed-email.ts`). Otherwise anyone could
+register and send mail through the deployment. The app shows a banner until the
+address is confirmed. Accounts that existed before this rule confirm once;
+Google accounts count as confirmed.
+
+On a deployment without email (`RESEND_API_KEY` or `RESEND_FROM_EMAIL` missing)
+nobody is asked to confirm anything, and the pages say that a forgotten password
+cannot be reset.
+
+### Emailed links
+
+`lib/auth/tokens.ts`. A link carries 256 random bits; the database holds only
+their SHA-256 hash, the purpose, the address and the expiry.
+
+| Link | Works for | Effect |
+|---|---|---|
+| Confirm address | 24 hours | Marks the address as confirmed. If it is a new address, also changes the account to it; that needs the session of that account, so a mistyped address cannot hand it to a stranger, and the old address is told |
+| Reset password | 1 hour | Sets the password, ends every session, voids every other link of the account and tells the owner by email |
+
+- Using a link deletes it, so it works once; of two concurrent uses one wins.
+- Opening the page does not use the link, because mail scanners open links.
+- Asking for a new link does not void earlier ones, so a stranger cannot break
+  the link its owner is about to open. One address gets at most 5 emails of a
+  kind per hour.
+- Links are built from `NEXT_PUBLIC_APP_URL` or `NEXTAUTH_URL`, never from the
+  `Host` header.
+- Tokens are removed from the addresses in Sentry and PostHog events
+  (`lib/redact-tokens.ts`). Pages under `/auth` send no referrer and are not
+  indexed.
+
+### Account enumeration
+
+Nothing tells a visitor whether an address has an account:
+
+- Registration answers `201` for a new and for a taken address, after the same
+  minimum time. The owner of a taken address gets an email; the account does not
+  change.
+- Sign-in answers the same for an unknown address, a wrong password and a
+  Google-only account, and always runs one bcrypt comparison.
+- "Forgot password" and changing the address answer before they look the address
+  up.
+- Workspace invitations accept any address and do not say whether it has an
+  account.
+
+One way remains: whoever registers an address and can then sign in with the
+password they chose knows that the address was free. That creates an account and
+is limited to 10 registrations per minute and address.
 
 ## Authorization
 
@@ -318,6 +378,7 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
 | Model | Personal data | Purpose |
 |---|---|---|
 | `User` | `name`, `email`, bcrypt `password` hash | Accounts and login |
+| `AccountToken` | `email` an account link was sent to | Confirming addresses, password reset |
 | `Client` | `name`, `email`, `phone`, `address` | Invoice recipients |
 | `Invoice` | `client` (name), `items`, `notes`, `emailLog` | Billing and delivery history |
 | `WorkspaceInvitation` | invitee `email` | Team invitations |
@@ -330,7 +391,8 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
 ### Where personal data leaves the system
 
 - **Resend**: recipient email address, invoice details and a signed payment
-  link (`app/api/invoices/[id]/send-email/route.ts`, `lib/team/reminder-delivery.ts`).
+  link (`app/api/invoices/[id]/send-email/route.ts`, `lib/team/reminder-delivery.ts`);
+  account emails with the name and address of the user (`lib/auth/account-mail.ts`).
 - **Stripe and Midtrans**: invoice amount, currency and reference; the
   customer enters payment details on the provider's page, not in InvoSmart.
 - **Workspace Slack endpoints**: reminder notifications to the URL each
@@ -385,7 +447,9 @@ logged to the console and dropped. No code path updates or deletes audit rows.
 
 Logged actions (`AuditAction`): invoice create, update, delete and automatic
 overdue; client create, update and delete; register, login success, login
-failure and logout; AI auto-actions, auto-reverts and recovery rollbacks;
+failure and logout; password change, reset request and reset, address
+confirmation and change, name change, and signing out everywhere (these belong
+to the person, not to a workspace, so `tenantId` is empty); AI auto-actions, auto-reverts and recovery rollbacks;
 invoice email accepted, delivered, delayed, failed, bounced, complained and
 suppressed. Payment webhooks log received, refunded,
 duplicate-payment-refund-required and manual-review events as

@@ -150,7 +150,7 @@ Do NOT re-run the personal-workspace block of `prisma/migrations/20260813120000_
 
 ## Required test cases
 
-- Registration and first Google sign-in create the user, personal organization, `OWNER` membership, and `activeOrganizationId` atomically in both auth modes; a duplicate email returns `409` and creates no workspace.
+- Registration and first Google sign-in create the user, personal organization, `OWNER` membership, and `activeOrganizationId` atomically in both auth modes; a duplicate email gets the same answer, creates nothing, and tells the owner of the address by email.
 - Personal-workspace backfill (`npm run db:backfill-workspaces`) selects only users without a membership, is a no-op on a second run, and writes nothing in dry-run mode.
 - Concurrent provisioning for the same user yields exactly one personal workspace.
 - A user can read and mutate resources in a workspace where they are a member, but cannot access another workspace by changing a URL or request body.

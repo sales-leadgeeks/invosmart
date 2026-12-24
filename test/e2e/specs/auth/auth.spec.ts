@@ -4,19 +4,21 @@
 // - Registration: POST /api/auth/register (app/api/auth/register/route.ts) is
 //   exempt from CSRF (/api/auth/*), rate-limited per x-forwarded-for in the
 //   "auth" bucket of lib/rate-limit.ts (10 per 60 s window, then 429 with
-//   Retry-After), validates with RegisterSchema (400 + details.fieldErrors),
-//   answers 409 for a duplicate email and returns only { ok: true }.
+//   Retry-After), validates with RegisterSchema (400 + details.fieldErrors)
+//   and answers 201 { ok: true } for a new and for a taken address alike; only
+//   the inbox tells them apart (AUTH-04).
 // - The register page validates client-side first, so malformed input never
 //   reaches the API from the UI (AUTH-10 checks both layers).
 // - middleware.ts guards /app/* with next-auth withAuth, whose own sign-in
 //   page default is /api/auth/signin?callbackUrl=<path>; next-auth then
 //   redirects to authOptions.pages.signIn (/auth/login) (AUTH-05).
-// - /auth/login is outside the middleware matcher and the page never reads
-//   the session, so a signed-in user is shown the form (AUTH-12).
+// - The /auth/login page never reads the session, so a signed-in user is shown
+//   the form (AUTH-12).
 import { expect, test } from "../../fixtures";
 import { LoginPage } from "../../pages/LoginPage";
 import { RegisterPage } from "../../pages/RegisterPage";
 import { apiRequest, ensureActiveWorkspace, registerUser, uniqueEmail } from "../../support/api-factories";
+import { emailedLink, emailsTo } from "../../support/mailbox";
 import {
   E2E_SESSION_COOKIE,
   getSessionUser,
@@ -27,7 +29,7 @@ import {
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
-const GENERIC_LOGIN_ERROR = "Email atau password salah.";
+const GENERIC_LOGIN_ERROR = "The email or password is not correct.";
 const PASSWORD = "E2e-Passw0rd!";
 
 /** `/auth/login` with the next-auth callbackUrl ending in `path` (relative or absolute). */
@@ -59,7 +61,7 @@ test.describe("auth: signed out", () => {
       await expect(page).toHaveURL(/\/auth\/login\?registered=1$/);
       const login = new LoginPage(page);
       await expect(login.heading).toBeVisible();
-      await expect(login.formSuccess).toContainText("Registrasi berhasil");
+      await expect(login.formSuccess).toContainText("Thanks for signing up");
 
       // Log in with the new credentials (AUTH-02 covers the UI login).
       const sessionUser = await loginViaCredentialsApi(page.request, user);
@@ -96,7 +98,7 @@ test.describe("auth: signed out", () => {
       await expect(page).toHaveURL(/\/app(\/|$)/);
       await page.goto("/app/dashboard");
       await expect(page).toHaveURL(/\/app\/dashboard$/);
-      await expect(page.getByRole("heading", { name: "Dashboard invoice" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(user.name);
     },
   );
 
@@ -116,26 +118,24 @@ test.describe("auth: signed out", () => {
   );
 
   test(
-    "AUTH-04 a duplicate email shows a 4xx error and the original password still works",
+    "AUTH-04 a taken address looks like a new one; its owner gets an email and keeps the password",
     { annotation: covers("/auth/register", "/api/auth/register") },
     async ({ page, api }) => {
       const original = await registerUser(api.request);
+      await emailedLink(api.request, original.email, "/auth/verify");
       const register = new RegisterPage(page);
       await register.goto();
-
-      const registerResponse = page.waitForResponse(
-        (response) => response.url().endsWith("/api/auth/register") && response.request().method() === "POST",
-      );
+      const answers = page.waitForResponse((response) => response.url().endsWith("/api/auth/register"));
       await register.register({ name: "E2E Duplicate", email: original.email, password: "Other-Passw0rd!" });
-      const status = (await registerResponse).status();
-      expect(status).toBeGreaterThanOrEqual(400);
-      expect(status).toBeLessThan(500);
-      await expect(register.formError).toBeVisible();
-      await expect(register.formError).not.toBeEmpty();
-      await expect(page).toHaveURL((url) => url.pathname === "/auth/register");
+      const response = await answers;
+      expect([response.status(), await response.json()]).toEqual([201, { ok: true }]);
+      await expect(page).toHaveURL(/\/auth\/login\?registered=1$/);
 
+      await expect
+        .poll(async () => (await emailsTo(api.request, original.email)).at(-1)?.subject)
+        .toBe("You already have an InvoSmart account");
       const session = await loginViaCredentialsApi(page.request, original);
-      expect(session.email).toBe(original.email);
+      expect(session).toMatchObject({ email: original.email, name: original.name });
       await expect(loginViaCredentialsApi(api.request, { email: original.email, password: "Other-Passw0rd!" })).rejects.toThrow(
         /CredentialsSignin/,
       );
@@ -257,7 +257,7 @@ test.describe("auth: signed out", () => {
       });
       await register.register(shortPassword);
       await expect(register.password).toHaveAttribute("aria-invalid", "true");
-      await expect(register.formError).toBeVisible();
+      await expect(page.getByText("Use at least 10 characters")).toBeVisible();
       await register.password.fill(PASSWORD);
       await register.email.fill(badEmail.email);
       await register.submit.click();
@@ -314,11 +314,10 @@ test.describe("auth: signed in", () => {
     async ({ isolatedUser }) => {
       const { page } = isolatedUser;
       await page.goto("/app/dashboard");
-      await expect(page.getByRole("heading", { name: "Dashboard invoice" })).toBeVisible();
       expect((await page.request.get("/api/invoices")).status()).toBe(200);
 
-      // AppSidebar SignOutButton, label from lib/i18n (en "Log Out", id "Keluar").
-      await page.getByRole("complementary").getByRole("button", { name: /^(Log Out|Keluar)$/ }).click();
+      await page.getByRole("button", { name: "Account menu" }).click();
+      await page.getByRole("button", { name: "Log Out" }).click();
       await expect(page).toHaveURL((url) => url.pathname === "/auth/login");
 
       await page.goto("/app/dashboard");
@@ -331,9 +330,6 @@ test.describe("auth: signed in", () => {
     "AUTH-12 a signed-in user opening /auth/login is shown the sign-in form (no redirect) and keeps the session",
     { annotation: covers("/auth/login") },
     async ({ isolatedUser }) => {
-      // Documented behaviour: /auth/login is outside the middleware matcher
-      // (["/app/:path*", "/api/:path*"]) and login-form.tsx never reads the
-      // session, so the form renders for a signed-in user.
       const { page, user } = isolatedUser;
       const response = await page.goto("/auth/login");
       expect(response?.status()).toBe(200);

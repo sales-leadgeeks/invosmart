@@ -2,10 +2,12 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { ConfirmEmailBanner } from "@/components/auth/ConfirmEmailBanner";
 import { AppShell } from "@/components/layout/AppShell";
 import { WorkspaceProvider, type ActiveWorkspace } from "@/components/layout/WorkspaceContext";
 import { db } from "@/lib/db";
 import { isPlatformAdmin } from "@/lib/devtools/access";
+import { isEmailConfigured } from "@/lib/email/send";
 import { DEFAULT_DISPLAY_TIME_ZONE } from "@/lib/i18n/format";
 import { TimeZoneProvider } from "@/lib/i18n/time-zone";
 import { resolveWorkspaceContext, workspacePermissions } from "@/lib/workspaces";
@@ -37,6 +39,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         }
       : null;
 
+  const needsConfirmation = isEmailConfigured() && session.user?.emailVerified === false;
+
   return (
     <TimeZoneProvider timeZone={workspace?.timeZone ?? DEFAULT_DISPLAY_TIME_ZONE}>
       <WorkspaceProvider
@@ -47,7 +51,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           isPlatformAdmin: isPlatformAdmin(session),
         }}
       >
-        <AppShell>{children}</AppShell>
+        <AppShell>
+          {needsConfirmation && session.user?.email ? <ConfirmEmailBanner email={session.user.email} /> : null}
+          {children}
+        </AppShell>
       </WorkspaceProvider>
     </TimeZoneProvider>
   );

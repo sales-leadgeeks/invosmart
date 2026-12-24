@@ -86,7 +86,7 @@ export default withAuth(
       authorized: ({ req, token }) => {
         const pathname = req?.nextUrl?.pathname;
         if (pathname && pathname.startsWith("/app")) {
-          return !!token;
+          return !!token?.sub;
         }
         return true;
       },
@@ -95,5 +95,5 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/app/:path*", "/api/:path*"],
+  matcher: ["/app/:path*", "/api/:path*", "/auth/:path*"],
 };

@@ -52,7 +52,7 @@
     "manualInvoiceDesc": "Susun invoice profesional secara manual",
     "aiGenerator": "Generator AI",
     "aiGeneratorDesc": "Gunakan AI untuk membuat draft invoice",
-    "profile": "Profil",
+    "profile": "Akun",
     "profileDesc": "Kelola identitas dan keamanan akun",
     "theme": "Tema",
     "themeDesc": "Personalisasi warna aplikasi",
@@ -346,7 +346,17 @@
     "PAYMENT_REFUNDED": "Pembayaran yang sudah dikembalikan tidak bisa dibuatkan kuitansi.",
     "RECEIPT_NOT_FOUND": "Kuitansi ini sudah tidak ada.",
     "INVALID_STATUS_FILTER": "Status ini tidak ada.",
-    "RATE_LIMITED": "Terlalu banyak permintaan. Tunggu satu menit lalu coba lagi."
+    "RATE_LIMITED": "Terlalu banyak permintaan. Tunggu satu menit lalu coba lagi.",
+    "LINK_EXPIRED": "Tautan ini sudah kedaluwarsa atau sudah dipakai.",
+    "WRONG_PASSWORD": "Ini bukan kata sandi Anda saat ini.",
+    "ACCOUNT_USES_GOOGLE": "Akun ini masuk dengan Google dan tidak memiliki kata sandi.",
+    "ACCOUNT_EMAIL_NOT_CONFIGURED": "Email belum diatur di server ini, jadi fitur ini tidak tersedia.",
+    "EMAIL_UNAVAILABLE": "Email belum bisa dikirim. Coba lagi beberapa menit lagi.",
+    "TOO_MANY_EMAILS": "Beberapa email sudah dikirim ke alamat ini. Coba lagi satu jam lagi.",
+    "EMAIL_UNCHANGED": "Ini sudah menjadi alamat Anda.",
+    "EMAIL_IN_USE": "Alamat ini sekarang dipakai akun lain.",
+    "SIGN_IN_TO_CONFIRM": "Masuk untuk menyelesaikan penggantian alamat.",
+    "EMAIL_NOT_VERIFIED": "Konfirmasi alamat email Anda sebelum mengirim email ke klien. Anda bisa melakukannya di halaman akun."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -560,6 +570,162 @@
       "save": "Simpan klien",
       "nameRequired": "Isi nama",
       "emailInvalid": "Isi alamat email yang benar"
+    }
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Kata sandi",
+    "passwordHint": "Minimal {min} karakter. Beberapa kata yang tidak berhubungan sudah cukup kuat.",
+    "newPassword": "Kata sandi baru",
+    "showPassword": "Tampilkan kata sandi",
+    "hidePassword": "Sembunyikan kata sandi",
+    "backToSignIn": "Kembali ke halaman masuk",
+    "switchLanguage": "English",
+    "loading": "Memuat…",
+    "validation": {
+      "name": "Masukkan nama minimal 2 karakter",
+      "email": "Masukkan alamat email yang benar",
+      "passwordRequired": "Masukkan kata sandi Anda",
+      "passwordShort": "Gunakan minimal {min} karakter",
+      "passwordLong": "Kata sandi ini terlalu panjang"
+    },
+    "signIn": {
+      "title": "Masuk",
+      "submit": "Masuk",
+      "forgot": "Lupa kata sandi?",
+      "noAccount": "Baru di InvoSmart?",
+      "register": "Buat akun",
+      "or": "atau",
+      "google": "Lanjutkan dengan Google",
+      "registered": "Terima kasih sudah mendaftar. Masuk dengan email dan kata sandi yang Anda pilih. Jika Anda sudah punya akun, kata sandinya tidak berubah.",
+      "registeredEmail": "Terima kasih sudah mendaftar. Masuk dengan email dan kata sandi yang Anda pilih, lalu periksa email dari kami di kotak masuk Anda.",
+      "passwordChanged": "Kata sandi Anda sudah diganti dan semua perangkat sudah keluar. Masuk dengan kata sandi yang baru.",
+      "signedOutEverywhere": "Semua perangkat sudah keluar."
+    },
+    "signInErrors": {
+      "CredentialsSignin": "Email atau kata sandi salah.",
+      "GoogleEmailNotVerified": "Alamat email akun Google Anda belum dikonfirmasi. Konfirmasi di Google, lalu coba lagi.",
+      "GooglePasswordAccountExists": "Alamat ini sudah punya akun dengan kata sandi. Masuk dengan email dan kata sandi Anda.",
+      "AccessDenied": "Akses ditolak. Coba lagi atau gunakan cara masuk lain.",
+      "OAuthCallback": "Gagal masuk dengan Google. Coba lagi.",
+      "Unavailable": "Saat ini tidak bisa masuk. Coba lagi sebentar lagi."
+    },
+    "register": {
+      "title": "Buat akun Anda",
+      "name": "Nama Anda",
+      "submit": "Buat akun",
+      "haveAccount": "Sudah punya akun?",
+      "signIn": "Masuk"
+    },
+    "forgot": {
+      "title": "Atur ulang kata sandi",
+      "description": "Masukkan alamat email akun Anda. Kami akan mengirim tautan untuk memilih kata sandi baru.",
+      "submit": "Kirim tautan",
+      "sentTitle": "Periksa kotak masuk Anda",
+      "sent": "Jika {email} memiliki akun, email sedang dikirim. Tautan di dalamnya berlaku satu jam. Jika tidak ada yang masuk, periksa folder spam.",
+      "again": "Gunakan alamat lain",
+      "notConfiguredTitle": "Atur ulang kata sandi tidak tersedia",
+      "notConfigured": "Email belum diatur di server ini, jadi tautan tidak bisa dikirim. Minta bantuan kepada pengelola server."
+    },
+    "reset": {
+      "title": "Pilih kata sandi baru",
+      "description": "Semua perangkat akan keluar, lalu Anda bisa masuk dengan kata sandi baru.",
+      "submit": "Simpan kata sandi",
+      "expiredTitle": "Tautan ini sudah tidak berlaku",
+      "expired": "Tautan sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.",
+      "newLink": "Minta tautan baru"
+    },
+    "verify": {
+      "title": "Konfirmasi alamat email Anda",
+      "description": "Konfirmasi bahwa {email} adalah alamat Anda.",
+      "submit": "Konfirmasi alamat",
+      "doneTitle": "Alamat Anda sudah dikonfirmasi",
+      "done": "Sekarang Anda bisa mengirim invoice lewat email ke klien.",
+      "continue": "Buka InvoSmart",
+      "expiredTitle": "Tautan ini sudah tidak berlaku",
+      "expired": "Tautan sudah kedaluwarsa atau sudah dipakai. Jika alamat Anda belum dikonfirmasi, minta tautan baru di halaman akun.",
+      "openAccount": "Buka akun Anda"
+    }
+  },
+  "account": {
+    "title": "Akun",
+    "description": "Nama, cara masuk, dan perangkat Anda.",
+    "saved": "Tersimpan",
+    "profile": "Profil",
+    "name": "Nama",
+    "nameHint": "Tim Anda melihat nama ini.",
+    "email": "Alamat email",
+    "confirmed": "Terkonfirmasi",
+    "unconfirmed": "Belum dikonfirmasi",
+    "unconfirmedHint": "Konfirmasi alamat Anda untuk mengirim invoice dan pengingat lewat email ke klien.",
+    "googleEmail": "Alamat ini berasal dari akun Google Anda.",
+    "emailOff": "Email belum diatur di server ini. Alamat tidak bisa dikonfirmasi atau diganti, dan kata sandi yang lupa tidak bisa diatur ulang lewat email.",
+    "sendLink": "Kirim tautan konfirmasi",
+    "linkSent": "Kami mengirim tautan ke {email}. Tautan berlaku 24 jam.",
+    "changeEmail": "Ganti alamat",
+    "changeEmailDescription": "Kami mengirim tautan ke alamat baru. Alamat Anda berganti saat tautan itu dibuka di perangkat tempat Anda sudah masuk.",
+    "newEmail": "Alamat email baru",
+    "changeEmailSubmit": "Kirim tautan",
+    "password": "Kata sandi",
+    "passwordDescription": "Menggantinya membuat semua perangkat keluar, termasuk perangkat ini.",
+    "currentPassword": "Kata sandi saat ini",
+    "changePassword": "Ganti kata sandi",
+    "googlePassword": "Anda masuk dengan Google, jadi akun ini tidak memiliki kata sandi. Atur kata sandi dan verifikasi dua langkah di akun Google Anda.",
+    "sessions": "Perangkat dan riwayat masuk",
+    "recentSignIns": "Riwayat masuk terakhir",
+    "noSignIns": "Belum ada riwayat masuk.",
+    "signInMethod": "Cara masuk",
+    "methods": {
+      "credentials": "Kata sandi",
+      "google": "Google"
+    },
+    "ipAddress": "Alamat IP",
+    "signOutEverywhere": "Keluar dari semua perangkat",
+    "signOutEverywhereDescription": "Mengakhiri semua sesi akun Anda, termasuk yang ini. Lakukan jika perangkat Anda hilang atau ada riwayat masuk yang tidak Anda kenal.",
+    "banner": {
+      "text": "Konfirmasi alamat email Anda untuk mengirim invoice lewat email. Kami sudah mengirim tautan ke {email}.",
+      "send": "Kirim lagi"
+    }
+  },
+  "accountEmail": {
+    "greeting": "Halo,",
+    "expires": "Tautan hanya bisa dipakai sekali dan berlaku selama {hours} jam.",
+    "footer": "Anda menerima email ini karena ada akun InvoSmart yang memakai alamat Anda.",
+    "confirm": {
+      "subject": "Konfirmasi alamat email Anda",
+      "body": "Konfirmasi bahwa ini alamat Anda, supaya Anda bisa mengirim invoice dan pengingat lewat email dari InvoSmart.",
+      "button": "Konfirmasi alamat",
+      "notYou": "Jika Anda tidak memintanya, abaikan saja email ini."
+    },
+    "reset": {
+      "subject": "Atur ulang kata sandi InvoSmart Anda",
+      "body": "Ada permintaan untuk mengatur ulang kata sandi akun Anda. Buka tautan ini untuk memilih kata sandi baru.",
+      "button": "Pilih kata sandi baru",
+      "notYou": "Jika bukan Anda, abaikan email ini. Kata sandi Anda tidak berubah."
+    },
+    "signInWithGoogle": {
+      "subject": "Akun InvoSmart Anda memakai Google",
+      "body": "Ada permintaan untuk mengatur ulang kata sandi akun Anda. Akun ini tidak memiliki kata sandi: Anda masuk dengan Google.",
+      "button": "Masuk",
+      "notYou": "Jika bukan Anda, abaikan saja email ini."
+    },
+    "accountExists": {
+      "subject": "Anda sudah punya akun InvoSmart",
+      "body": "Ada yang mencoba memakai alamat Anda untuk akun InvoSmart, tetapi alamat ini sudah punya akun. Tidak ada yang berubah. Jika itu Anda, silakan masuk, atau atur ulang kata sandi di sana jika lupa.",
+      "button": "Masuk",
+      "notYou": "Jika bukan Anda, abaikan saja email ini."
+    },
+    "passwordChanged": {
+      "subject": "Kata sandi InvoSmart Anda sudah diganti",
+      "body": "Kata sandi akun Anda sudah diganti dan semua perangkat sudah keluar.",
+      "button": "Atur ulang kata sandi",
+      "notYou": "Jika itu Anda, tidak perlu melakukan apa-apa. Jika bukan, atur ulang kata sandi sekarang."
+    },
+    "emailChanged": {
+      "subject": "Alamat email InvoSmart Anda sudah diganti",
+      "body": "Akun Anda sekarang memakai {email}. Alamat ini tidak bisa lagi dipakai untuk masuk.",
+      "button": "Buka InvoSmart",
+      "notYou": "Jika itu Anda, tidak perlu melakukan apa-apa. Jika bukan, segera hubungi dukungan."
     }
   }
 }

@@ -27,6 +27,11 @@ model User {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
+  /// When the owner of the address last proved it is theirs: a link we emailed, or Google.
+  emailVerifiedAt DateTime?
+  /// Copied into every session token; raising it signs out all sessions.
+  sessionVersion  Int       @default(0)
+
   invoices         Invoice[]
   auditLogs        AuditLog[]
   clients          Client[]
@@ -34,6 +39,29 @@ model User {
   memberships      Membership[]
   sentInvitations  WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
   createdApiKeys   ApiKey[]              @relation("ApiKeyCreator")
+  accountTokens    AccountToken[]
+}
+
+enum AccountTokenPurpose {
+  CONFIRM_EMAIL
+  RESET_PASSWORD
+}
+
+/// A single-use link sent by email. Using a token deletes it.
+model AccountToken {
+  id        String              @id @default(cuid())
+  userId    String
+  purpose   AccountTokenPurpose
+  /// SHA-256 of the token; the token itself is only in the email.
+  tokenHash String              @unique
+  /// The address the link was sent to, which using the link proves.
+  email     String
+  expiresAt DateTime
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
 }
 
 enum WorkspaceRole {

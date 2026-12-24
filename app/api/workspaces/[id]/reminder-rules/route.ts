@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authOptions } from "@/server/auth";
+import { emailNotConfirmed, mayEmailClients } from "@/lib/auth/confirmed-email";
 import { db } from "@/lib/db";
 import { hasWorkspacePermission, resolveWorkspaceContext } from "@/lib/workspaces";
 
@@ -39,6 +40,8 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (!context) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
   const parsed = reminderSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  const { enabled, channels } = parsed.data;
+  if (enabled && channels.includes("EMAIL") && !(await mayEmailClients(db, session.user.id))) return emailNotConfirmed();
   const rule = await db.invoiceReminderRule.create({
     data: { organizationId: id, ...parsed.data },
   });

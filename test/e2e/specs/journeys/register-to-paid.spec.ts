@@ -41,6 +41,7 @@ import {
 } from "../../support/api-factories";
 import { getSessionUser } from "../../support/auth";
 import { jakartaDate } from "../../support/dates";
+import { confirmEmailAddress } from "../../support/mailbox";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -100,12 +101,13 @@ test.describe("journey: register to paid", () => {
       await register.register(account);
       await expect(page).toHaveURL(/\/auth\/login\?registered=1$/);
       const login = new LoginPage(page);
-      await expect(login.formSuccess).toContainText("Registrasi berhasil");
+      await expect(login.formSuccess).toContainText("Thanks for signing up");
       await login.signIn(account.email, account.password);
       await expect(page).toHaveURL(/\/app(\/|$)/);
       const sessionUser = (await getSessionUser(page.request))!;
       expect(sessionUser.email).toBe(account.email);
       const request = page.request;
+      await confirmEmailAddress(request, account.email);
 
       // 2. Client through the form.
       const clientName = `JRN-01 Klien ${id}`;

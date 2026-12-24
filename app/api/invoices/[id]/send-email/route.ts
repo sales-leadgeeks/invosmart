@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 import { authOptions } from "@/server/auth";
+import { emailNotConfirmed, mayEmailClients } from "@/lib/auth/confirmed-email";
 import { db } from "@/lib/db";
 import { buildInvoiceEmail, invoiceEmailContent } from "@/lib/email/invoice-email";
 import { resend } from "@/lib/email/resend";
@@ -67,6 +68,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!workspace || !canWriteWorkspace(workspace)) {
       return NextResponse.json({ error: "Workspace access denied" }, { status: 403 });
     }
+    if (!(await mayEmailClients(db, session.user.id))) return emailNotConfirmed();
     const body = await request.json().catch(() => ({})) as { to?: unknown };
     const invoice = await db.invoice.findUnique({
       where: { id },
