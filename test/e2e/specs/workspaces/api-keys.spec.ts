@@ -88,7 +88,7 @@ test(
 
     // Revoked in the UI, the key stops working at once.
     await row.getByRole("button", { name: `Revoke ${name}` }).click();
-    await page.getByRole("dialog", { name: "Revoke this key?" }).getByRole("button", { name: "Revoke" }).click();
+    await page.getByRole("alertdialog", { name: "Revoke this key?" }).getByRole("button", { name: "Revoke" }).click();
     await expect(page.getByText("API key revoked")).toBeVisible();
     expect((await v1(anonymous, "/api/v1/invoices", token)).status()).toBe(401);
 

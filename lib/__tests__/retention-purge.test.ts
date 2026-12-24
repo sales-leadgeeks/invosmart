@@ -21,6 +21,7 @@ const config = (overrides: Partial<RetentionConfig> = {}): RetentionConfig => ({
   ipDays: 90,
   reminderDays: 365,
   notificationDays: 90,
+  closedWorkspaceDays: 3_650,
   batchSize: 2,
   maxBatches: 3,
   ...overrides,
@@ -75,6 +76,7 @@ describe("readRetentionConfig", () => {
       ipDays: 90,
       reminderDays: 365,
       notificationDays: 90,
+      closedWorkspaceDays: 3_650,
       batchSize: 1000,
       maxBatches: 20,
     });
@@ -88,10 +90,11 @@ describe("readRetentionConfig", () => {
         RETENTION_IP_DAYS: "30",
         RETENTION_REMINDER_DAYS: "180",
         RETENTION_NOTIFICATION_DAYS: "30",
+        RETENTION_CLOSED_WORKSPACE_DAYS: "4000",
         RETENTION_BATCH_SIZE: "50",
         RETENTION_MAX_BATCHES: "5",
       }),
-    ).toEqual({ auditLogDays: 400, ipDays: 30, reminderDays: 180, notificationDays: 30, batchSize: 50, maxBatches: 5 });
+    ).toEqual({ auditLogDays: 400, ipDays: 30, reminderDays: 180, notificationDays: 30, closedWorkspaceDays: 4_000, batchSize: 50, maxBatches: 5 });
   });
 
   it.each([

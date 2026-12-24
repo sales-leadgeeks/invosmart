@@ -8,6 +8,7 @@ import { DomainError, notFoundError } from '@/lib/errors';
 import { documentRelations } from '@/lib/invoices/issuer';
 import { nextDocumentNumber, numberingScope } from '@/lib/numbering';
 import { getDocumentDefaults } from '@/lib/tax';
+import { inOpenWorkspace } from '@/lib/workspaces';
 import { randomBytes, createHash } from 'crypto';
 
 export type CreateReceiptInput = {
@@ -80,7 +81,7 @@ export async function getReceipt(db: DbTx, id: string, organizationId?: string |
 
 /** A receipt for whoever may see the invoice it belongs to. */
 export async function findInvoiceReceipt(db: DbTx, id: string, invoiceId: string) {
-  return db.receipt.findFirst({ where: { id, payment: { invoiceId } }, include: receiptRelations });
+  return db.receipt.findFirst({ where: { id, payment: { invoiceId, invoice: inOpenWorkspace } }, include: receiptRelations });
 }
 
 export function generateVerifyToken(): string {

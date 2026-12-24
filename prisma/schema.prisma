@@ -36,6 +36,8 @@ model User {
   twoFactorEnabledAt DateTime?
   /// Time step of the last code used, so no code works twice.
   twoFactorLastStep  Int?
+  /// The account was deleted: personal data is gone, records it created still point here.
+  deletedAt          DateTime?
 
   invoices           Invoice[]
   recurringInvoices  RecurringInvoice[]
@@ -96,25 +98,27 @@ enum WorkspaceRole {
 }
 
 model Organization {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   name            String
   logoUrl         String?
   primaryColor    String?
   fontFamily      String?
-  defaultCurrency String   @default("IDR")
+  defaultCurrency String    @default("IDR")
   /// IANA zone for document dates, numbering periods and schedules.
-  timeZone        String   @default("Asia/Jakarta")
+  timeZone        String    @default("Asia/Jakarta")
   /// Default for new documents: prices already include tax.
-  taxInclusive    Boolean  @default(false)
+  taxInclusive    Boolean   @default(false)
   /// Language of PDFs and emails for recipients; Client.documentLocale overrides it.
-  documentLocale  String   @default("en")
+  documentLocale  String    @default("en")
   /// Business identity printed on documents.
   address         String?
   taxId           String?
   email           String?
   phone           String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  /// Closed by its owner: nobody has access, only financial records are left.
+  closedAt        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   taxRates              TaxRate[]
   memberships           Membership[]
@@ -134,6 +138,7 @@ model Organization {
   expenses              Expense[]
 
   @@index([createdAt])
+  @@index([closedAt])
 }
 
 /// One event for one member (lib/notifications). Text is made from `type` and

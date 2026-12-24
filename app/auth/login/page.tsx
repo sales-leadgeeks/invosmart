@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const NOTICES = { "password-changed": "auth.signIn.passwordChanged", "signed-out": "auth.signIn.signedOutEverywhere" } as const;
+const NOTICES = { "password-changed": "auth.signIn.passwordChanged", "signed-out": "auth.signIn.signedOutEverywhere", "account-deleted": "auth.signIn.accountDeleted" } as const;
 
 const isNotice = (value: string | undefined): value is keyof typeof NOTICES => value !== undefined && Object.hasOwn(NOTICES, value);
 

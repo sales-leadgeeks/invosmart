@@ -4,6 +4,7 @@ import { AuditAction, AuditEntity, logAuditEvent } from "@/lib/audit/auditLogger
 import { requireCronAuthorization } from "@/lib/cron-auth";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { purgeClosedWorkspaces } from "@/lib/retention/closed-workspaces";
 import {
   RetentionConfigError,
   RetentionPurgeError,
@@ -73,12 +74,15 @@ async function handle(request: NextRequest) {
   let failure: { partial: RetentionPurgeResult; failedStep: RetentionPurgeStep | null } | undefined;
   try {
     result = await runRetentionPurge({ now, dryRun, config, db });
+    Object.assign(result, await purgeClosedWorkspaces(db, { now, dryRun, config }));
   } catch (error) {
     const cause = error instanceof RetentionPurgeError ? error.cause : error;
     failure =
       error instanceof RetentionPurgeError
         ? { partial: error.partial, failedStep: error.failedStep }
-        : {
+        : result
+          ? { partial: result, failedStep: "closedWorkspaces" }
+          : {
             partial: {
               dryRun,
               auditLogsDeleted: 0,
