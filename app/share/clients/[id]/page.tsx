@@ -67,6 +67,12 @@ export default async function ClientPortalPage({ params, searchParams }: { param
             <div className="mt-1 text-2xl font-semibold">
               <MoneyTotals totals={outstanding} emptyCurrency={client.currency} />
             </div>
+            {outstanding.length > 0 && client.organization?.paymentInstructions ? (
+              <div className="mt-4 text-sm">
+                <h2 className="text-sm text-muted">{t("pdf.howToPay")}</h2>
+                <p className="mt-1 whitespace-pre-line break-words">{client.organization.paymentInstructions}</p>
+              </div>
+            ) : null}
           </CardBody>
         </Card>
         {quotes.length > 0 ? (

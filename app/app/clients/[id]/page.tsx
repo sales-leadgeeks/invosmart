@@ -111,7 +111,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 <thead>
                   <tr>
                     <Th>{t("invoices.number")}</Th>
-                    <Th>{t("invoices.issueDate")}</Th>
+                    <Th className="max-sm:hidden">{t("invoices.issueDate")}</Th>
                     <Th>{t("common.status")}</Th>
                     <Th numeric>{t("invoices.total")}</Th>
                   </tr>
@@ -123,8 +123,9 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                         <Link href={`/app/invoices/${invoice.id}`} className="text-primary-ink underline-offset-2 hover:underline">
                           {invoice.number}
                         </Link>
+                        <span className="block text-xs font-normal text-muted sm:hidden">{format.date(invoice.issuedAt)}</span>
                       </Td>
-                      <Td className="whitespace-nowrap text-muted">{format.date(invoice.issuedAt)}</Td>
+                      <Td className="whitespace-nowrap text-muted max-sm:hidden">{format.date(invoice.issuedAt)}</Td>
                       <Td>
                         <StatusBadge status={invoice.status} partiallyPaid={invoice.paid > 0} />
                       </Td>
