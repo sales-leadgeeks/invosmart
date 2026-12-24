@@ -113,10 +113,11 @@ test.describe("account: signed out", () => {
     },
   );
 
-  test("ACC-03 account pages are not indexed and send no referrer", { annotation: covers("/auth/login", "/auth/register", "/auth/forgot") }, async ({ page }) => {
+  test("ACC-03 pages behind emailed links are not indexed, and no account page sends a referrer", { annotation: covers("/auth/login", "/auth/register", "/auth/forgot") }, async ({ page }) => {
     for (const path of ["/auth/login", "/auth/register", "/auth/forgot", "/auth/reset", "/auth/verify"]) {
       await page.goto(path);
-      await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", "noindex, nofollow");
+      const isEntry = ["/auth/login", "/auth/register"].includes(path);
+      await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", isEntry ? "index, follow" : "noindex, nofollow");
       await expect(page.locator('meta[name="referrer"]'), path).toHaveAttribute("content", "no-referrer");
     }
   });

@@ -16,6 +16,8 @@ import { resolve } from "node:path";
 import { generateMetadata as landing } from "@/app/(site)/page";
 import { generateMetadata as privacy } from "@/app/(site)/privacy/page";
 import { generateMetadata as terms } from "@/app/(site)/terms/page";
+import { generateMetadata as login } from "@/app/auth/login/page";
+import { generateMetadata as register } from "@/app/auth/register/page";
 import { generateMetadata as root } from "@/app/layout";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -35,6 +37,8 @@ describe("search engines", () => {
   it("index each public page once, under one address for both languages", async () => {
     for (const [generate, path] of [
       [landing, "/"],
+      [login, "/auth/login"],
+      [register, "/auth/register"],
       [privacy, "/privacy"],
       [terms, "/terms"],
     ] as const) {
@@ -47,6 +51,8 @@ describe("search engines", () => {
   it("find the public pages in the sitemap and nothing private", () => {
     expect(sitemap().map(({ url }) => url)).toEqual([
       "https://invosmart.test/",
+      "https://invosmart.test/auth/login",
+      "https://invosmart.test/auth/register",
       "https://invosmart.test/privacy",
       "https://invosmart.test/terms",
     ]);

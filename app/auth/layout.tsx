@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { LanguageSwitch } from "@/components/auth/LanguageSwitch";
 
 export const metadata: Metadata = {
+  // Sign-in and registration opt in; the pages behind emailed links do not.
   robots: { index: false, follow: false },
   // Links from emails carry a token in the address.
   referrer: "no-referrer",

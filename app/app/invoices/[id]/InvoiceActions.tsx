@@ -168,7 +168,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
         )}
       </Popover>
 
-      {providers.includes("midtrans") && isOpen ? <SnapScript /> : null}
+      {dialog === "pay" && providers.includes("midtrans") ? <SnapScript /> : null}
       <CheckoutDialog open={dialog === "pay"} invoiceId={invoice.id} providers={providers} onClose={close} />
       <SendEmailDialog
         open={dialog === "email"}

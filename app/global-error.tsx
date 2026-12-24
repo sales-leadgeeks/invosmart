@@ -1,10 +1,10 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { createTranslator, DEFAULT_LOCALE, isValidLocale, LOCALE_COOKIE } from "@/lib/i18n/core";
+import { loadSentry } from "@/lib/monitoring/sentry-browser";
 import { DEFAULT_THEME, parseTheme, THEME_COOKIE } from "@/lib/theme/colors";
 
 import "./globals.css";
@@ -30,7 +30,9 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   const t = createTranslator(locale);
 
   useEffect(() => {
-    Sentry.captureException(error);
+    void loadSentry()
+      ?.then(({ captureException }) => captureException(error))
+      .catch(() => undefined);
   }, [error]);
 
   return (
