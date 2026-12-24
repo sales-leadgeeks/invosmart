@@ -16,6 +16,9 @@ import { countInvoicesByStatus } from "@/lib/invoices/list";
 import { loadAppPage } from "@/lib/invoices/page-data";
 import { outstandingByCurrency, paymentsByCurrency } from "@/lib/invoices/revenue";
 import { formatMoney } from "@/lib/money";
+import { availableCheckoutProviders } from "@/lib/payments/checkout";
+
+import { SetupChecklist } from "./SetupChecklist";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("nav.dashboard") };
@@ -23,17 +26,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DashboardPage() {
   const { t, format, scope, settings, session, can } = await loadAppPage();
+  const setup = can("manage_workspace") && !settings.setupSkipped;
   const now = new Date();
   await markOverdueInvoices(db, scope, now);
   const monthStart = toInstant(`${toCalendarDate(now, settings.timeZone).slice(0, 8)}01`, settings.timeZone);
 
-  const [counts, received, outstanding, overdue, overdueInvoices, recentInvoices] = await Promise.all([
+  const [counts, received, outstanding, overdue, overdueInvoices, recentInvoices, client] = await Promise.all([
     countInvoicesByStatus(db, scope),
     paymentsByCurrency(db, { invoice: scope, paidAt: { gte: monthStart } }),
     outstandingByCurrency(db, scope),
     outstandingByCurrency(db, { ...scope, status: "OVERDUE" }),
     db.invoice.findMany({ where: { ...scope, status: "OVERDUE" }, orderBy: [{ dueAt: "asc" }, { id: "asc" }], take: 5 }),
     db.invoice.findMany({ where: scope, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 8 }),
+    setup ? db.client.findFirst({ where: scope, select: { id: true } }) : null,
   ]);
   const currency = settings.defaultCurrency;
   const create = can("write") ? (
@@ -50,6 +55,18 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader title={t("dashboard.greeting", { name: session.user?.name || settings.name })} description={settings.name} />
+      {setup ? (
+        <SetupChecklist
+          workspaceId={settings.id}
+          done={{
+            business: Boolean(settings.address),
+            payment: Boolean(settings.paymentInstructions) || availableCheckoutProviders(currency).length > 0,
+            client: client !== null,
+            invoice: counts.ALL > 0,
+            sent: counts.ALL > counts.DRAFT,
+          }}
+        />
+      ) : null}
 
       <dl className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {tiles.map(({ label, href, totals, note }) => (

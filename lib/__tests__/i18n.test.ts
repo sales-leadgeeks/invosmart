@@ -103,10 +103,10 @@ describe("i18n Framework (lib/i18n/)", () => {
       expect(getTranslation("id", "common.cancel")).toBe("Batal");
       expect(getTranslation("id", "settings.language.save")).toBe("Simpan bahasa");
       expect(getTranslation("id", "invoices.status.paid")).toBe("Lunas");
-      expect(getTranslation("id", "invoices.status.unpaid")).toBe("Belum Lunas");
+      expect(getTranslation("id", "invoices.status.unpaid")).toBe("Belum lunas");
       expect(getTranslation("id", "invoices.status.draft")).toBe("Draf");
       expect(getTranslation("id", "invoices.status.sent")).toBe("Terkirim");
-      expect(getTranslation("id", "invoices.status.overdue")).toBe("Jatuh Tempo");
+      expect(getTranslation("id", "invoices.status.overdue")).toBe("Terlambat");
       expect(getTranslation("id", "nav.dashboard")).toBe("Dashboard");
       expect(getTranslation("id", "nav.clients")).toBe("Klien");
     });

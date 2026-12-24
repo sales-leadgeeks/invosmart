@@ -103,7 +103,7 @@
     "title": "Invoices",
     "total": "Total",
     "subtotal": "Subtotal",
-    "dueDate": "Due Date",
+    "dueDate": "Due date",
     "notes": "Notes",
     "actions": {
       "more": "More actions",
@@ -288,7 +288,9 @@
     "email": "Contact email",
     "phone": "Phone",
     "saveIdentity": "Save business details",
-    "identityInvalid": "Check the email address and try again."
+    "identityInvalid": "Check the email address and try again.",
+    "howToPay": "How clients can pay",
+    "howToPayHint": "For example your bank, account number and account name. Printed on every invoice that is not paid yet."
   },
   "errors": {
     "NETWORK_ERROR": "No connection to the server. Check your network and try again.",
@@ -541,7 +543,8 @@
     "paidStamp": "Paid",
     "verifyAt": "Check that this receipt is genuine:",
     "quote": "Quote",
-    "quoteFor": "For"
+    "quoteFor": "For",
+    "howToPay": "How to pay"
   },
   "share": {
     "title": "Invoice",
@@ -579,7 +582,6 @@
     "deleted": "Template deleted",
     "use": "Use",
     "useNamed": "Create an invoice from {name}",
-    "editNamed": "Edit {name}",
     "deleteNamed": "Delete {name}",
     "deleteDescription": "Invoices already created from it are kept.",
     "empty": "No templates yet",
@@ -597,7 +599,8 @@
     "noResults": "Nothing matches",
     "noResultsDescription": "Try another search or clear the filters.",
     "issuedFrom": "Issued from",
-    "issuedTo": "Issued to"
+    "issuedTo": "Issued to",
+    "filters": "Filters"
   },
   "dashboard": {
     "greeting": "Hello, {name}",
@@ -1112,9 +1115,10 @@
   },
   "crash": {
     "title": "Something went wrong",
-    "body": "The page could not be shown. Try again, or go back to the home page. What you saved before is not affected.",
+    "body": "The page could not be shown. What you saved before is not affected.",
     "reference": "Reference: {digest}",
-    "home": "Go to the home page"
+    "home": "Go to the home page",
+    "dashboard": "Go to the dashboard"
   },
   "spreadsheet": {
     "invoice": {
@@ -1914,5 +1918,30 @@
     "deleteConfirm": "Delete your account?",
     "deleteCloses": "These workspaces close with it: {names}. Issued invoices, payments and expenses are kept locked for {years} years and then erased.",
     "deleteBlocked": "You own workspaces that others use: {names}. Transfer or close them first."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The address may be wrong, or the page has moved.",
+    "appDescription": "It may have been deleted, or it belongs to another workspace."
+  },
+  "setup": {
+    "title": "Set up your workspace",
+    "progress": "Done: {count} of {total}",
+    "skip": "Hide this list",
+    "done": "(done)",
+    "steps": {
+      "business": "Add your business details",
+      "payment": "Say how clients can pay",
+      "client": "Add your first client",
+      "invoice": "Create your first invoice",
+      "sent": "Issue it and send it"
+    },
+    "hints": {
+      "business": "Your address and tax ID appear on every document.",
+      "payment": "Your bank account, printed on open invoices.",
+      "client": "A name is enough. Add an email address to send invoices.",
+      "invoice": "Save it as a draft first if you want to check it.",
+      "sent": "Open the draft, issue it, and email it or share the link."
+    }
   }
 }

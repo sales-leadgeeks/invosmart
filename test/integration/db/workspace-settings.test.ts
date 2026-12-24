@@ -92,6 +92,15 @@ describe("TAX-INT-02 tax rates on invoices", () => {
     expect((await response.json()).code).toBe("TOO_MANY_DEFAULT_TAXES");
   });
 
+  it("keeps payment instructions and the hidden setup list, and treats blank text as not set", async () => {
+    const { user, organization } = await createUserWithWorkspace();
+    signInAs(user);
+    const read = async (body: unknown) => (await (await patch(organization.id, body)).json()).data;
+    expect(await read({ paymentInstructions: " BCA 123\na.n. Rani " })).toMatchObject({ paymentInstructions: "BCA 123\na.n. Rani", setupSkipped: false });
+    expect(await read({ paymentInstructions: "  ", setupSkipped: true })).toMatchObject({ paymentInstructions: null, setupSkipped: true });
+    expect((await patch(organization.id, { paymentInstructions: "x".repeat(501) })).status).toBe(400);
+  });
+
   it("rejects invalid settings and rates", async () => {
     const { user, organization } = await createUserWithWorkspace();
     signInAs(user);

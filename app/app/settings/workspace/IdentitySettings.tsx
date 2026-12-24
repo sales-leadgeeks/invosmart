@@ -21,6 +21,7 @@ export function IdentitySettings({ settings }: { settings: WorkspaceSettings }) 
     taxId: settings.taxId ?? "",
     email: settings.email ?? "",
     phone: settings.phone ?? "",
+    paymentInstructions: settings.paymentInstructions ?? "",
     documentLocale: settings.documentLocale,
   });
   const [saving, setSaving] = useState(false);
@@ -79,6 +80,15 @@ export function IdentitySettings({ settings }: { settings: WorkspaceSettings }) 
               </option>
             ))}
           </SelectField>
+          <TextAreaField
+            className="sm:col-span-2"
+            label={t("workspaceSettings.howToPay")}
+            hint={t("workspaceSettings.howToPayHint")}
+            rows={3}
+            maxLength={500}
+            value={form.paymentInstructions}
+            onChange={(event) => change({ paymentInstructions: event.target.value })}
+          />
           {error ? (
             <Notice tone="danger" className="sm:col-span-2">
               {error}

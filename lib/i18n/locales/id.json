@@ -96,14 +96,14 @@
       "draft": "Draf",
       "sent": "Terkirim",
       "paid": "Lunas",
-      "unpaid": "Belum Lunas",
-      "overdue": "Jatuh Tempo",
+      "unpaid": "Belum lunas",
+      "overdue": "Terlambat",
       "void": "Dibatalkan"
     },
     "title": "Invoice",
     "total": "Total",
     "subtotal": "Subtotal",
-    "dueDate": "Jatuh Tempo",
+    "dueDate": "Jatuh tempo",
     "notes": "Catatan",
     "actions": {
       "more": "Tindakan lain",
@@ -288,7 +288,9 @@
     "email": "Email kontak",
     "phone": "Telepon",
     "saveIdentity": "Simpan data usaha",
-    "identityInvalid": "Periksa alamat email lalu coba lagi."
+    "identityInvalid": "Periksa alamat email lalu coba lagi.",
+    "howToPay": "Cara klien membayar",
+    "howToPayHint": "Misalnya bank, nomor rekening, dan nama pemilik rekening. Dicetak di setiap invoice yang belum lunas."
   },
   "errors": {
     "NETWORK_ERROR": "Tidak terhubung ke server. Periksa jaringan Anda lalu coba lagi.",
@@ -541,7 +543,8 @@
     "paidStamp": "Lunas",
     "verifyAt": "Periksa keaslian kuitansi ini:",
     "quote": "Penawaran",
-    "quoteFor": "Untuk"
+    "quoteFor": "Untuk",
+    "howToPay": "Cara membayar"
   },
   "share": {
     "title": "Invoice",
@@ -579,7 +582,6 @@
     "deleted": "Template dihapus",
     "use": "Pakai",
     "useNamed": "Buat invoice dari {name}",
-    "editNamed": "Edit {name}",
     "deleteNamed": "Hapus {name}",
     "deleteDescription": "Invoice yang sudah dibuat darinya tetap ada.",
     "empty": "Belum ada template",
@@ -597,7 +599,8 @@
     "noResults": "Tidak ada yang cocok",
     "noResultsDescription": "Coba pencarian lain atau hapus filter.",
     "issuedFrom": "Terbit dari",
-    "issuedTo": "Terbit sampai"
+    "issuedTo": "Terbit sampai",
+    "filters": "Filter"
   },
   "dashboard": {
     "greeting": "Halo, {name}",
@@ -1112,9 +1115,10 @@
   },
   "crash": {
     "title": "Terjadi kesalahan",
-    "body": "Halaman ini tidak dapat ditampilkan. Coba lagi atau kembali ke beranda. Data yang sudah Anda simpan tidak terpengaruh.",
+    "body": "Halaman ini tidak dapat ditampilkan. Data yang sudah Anda simpan tidak terpengaruh.",
     "reference": "Kode referensi: {digest}",
-    "home": "Ke beranda"
+    "home": "Ke beranda",
+    "dashboard": "Ke dashboard"
   },
   "spreadsheet": {
     "invoice": {
@@ -1914,5 +1918,30 @@
     "deleteConfirm": "Hapus akun Anda?",
     "deleteCloses": "Workspace ini ikut ditutup: {names}. Invoice yang sudah terbit, pembayaran, dan pengeluaran disimpan terkunci selama {years} tahun, lalu dihapus.",
     "deleteBlocked": "Anda memiliki workspace yang dipakai orang lain: {names}. Alihkan atau tutup lebih dulu."
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "description": "Alamatnya mungkin salah, atau halamannya sudah pindah.",
+    "appDescription": "Mungkin sudah dihapus, atau ada di workspace lain."
+  },
+  "setup": {
+    "title": "Siapkan workspace Anda",
+    "progress": "Selesai: {count} dari {total}",
+    "skip": "Sembunyikan daftar ini",
+    "done": "(selesai)",
+    "steps": {
+      "business": "Isi data usaha Anda",
+      "payment": "Jelaskan cara klien membayar",
+      "client": "Tambah klien pertama",
+      "invoice": "Buat invoice pertama",
+      "sent": "Terbitkan dan kirim"
+    },
+    "hints": {
+      "business": "Alamat dan NPWP Anda muncul di setiap dokumen.",
+      "payment": "Rekening bank Anda, dicetak di invoice yang belum lunas.",
+      "client": "Nama saja cukup. Tambahkan alamat email untuk mengirim invoice.",
+      "invoice": "Simpan sebagai draf dulu kalau ingin memeriksanya.",
+      "sent": "Buka draf, terbitkan, lalu kirim lewat email atau bagikan tautannya."
+    }
   }
 }
