@@ -1,5 +1,7 @@
 import { Redis } from "@upstash/redis";
 
+import { logger } from "@/lib/logger";
+
 let client: Redis | null | undefined;
 
 const REQUEST_TIMEOUT_MS = 1_000;
@@ -17,7 +19,7 @@ export const getApiRedis = (): Redis | null => {
 
   if (!url || !token) {
     if (process.env.NODE_ENV === "production") {
-      console.warn("[api-v1] Upstash Redis is not configured; rate limits and idempotency keys are process-local.");
+      logger.warn("Upstash Redis is not configured: API rate limits and idempotency keys are per process");
     }
     client = null;
     return client;

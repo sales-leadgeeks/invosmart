@@ -17,6 +17,7 @@ import {
   type PolicyEvaluation,
 } from "@/lib/ai/policy";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 
 const observabilityMetricSchema = z.object({
   route: z.string().min(1),
@@ -227,13 +228,13 @@ export const fetchMetrics = async ({ intervalMinutes = 60 } = {}): Promise<Obser
   try {
     await collectPosthogMetrics(metrics, intervalMinutes);
   } catch (error) {
-    console.warn("Failed to collect PostHog metrics", error);
+    logger.warn("PostHog metrics could not be collected", { error });
   }
 
   try {
     await collectSentryMetrics(metrics);
   } catch (error) {
-    console.warn("Failed to collect Sentry metrics", error);
+    logger.warn("Sentry metrics could not be collected", { error });
   }
 
   return Array.from(metrics.values()).map((metric) =>
@@ -341,7 +342,7 @@ export const generateOptimizationRecommendations = async (
     const filtered = parsedRecommendations.filter((recommendation) => isNonCriticalRoute(recommendation.route));
     return await applyConfidenceRecalibration(filtered);
   } catch (error) {
-    console.warn("AI optimizer fallback triggered", error);
+    logger.warn("AI optimizer used its fallback", { error });
     return await applyConfidenceRecalibration(buildFallbackRecommendations(parsedMetrics));
   }
 };

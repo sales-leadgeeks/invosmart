@@ -334,9 +334,14 @@ dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
   `secrets`, `authToken`, `accessToken` and `session` at any depth. It is a
   key denylist, so PII stored under any other key name is not removed.
 - **Sentry**: error events (`instrumentation.ts`, `sentry.server.config.ts`, `instrumentation-client.ts`).
-  `sendDefaultPii` is not enabled and no user is attached to events.
+  `lib/monitoring/sentry-privacy.ts` turns off user info, cookies, headers,
+  bodies, query strings, SQL parameters and local variables, and cleans
+  addresses and tokens out of error messages.
 - **PostHog**: product analytics; no `identify()` call with user details
-  exists in the app code.
+  exists in the app code. Server events pass through `lib/redact.ts`.
+- **Server logs** (the host's log viewer): written by `lib/logger.ts`, which
+  removes secrets and contact details (`lib/redact.ts`); see
+  [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md#structured-logging).
 - **OpenAI or Gemini**: invoice text and receipt images sent to the AI
   routes (`/api/invoices/ai`, `/api/receipts/ai-scan`, `/api/ai/*`).
 

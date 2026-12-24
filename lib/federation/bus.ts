@@ -13,6 +13,7 @@ import {
   parseFederationPayload,
   validateFederationEvent,
 } from "@/lib/federation/protocol";
+import { logger } from "@/lib/logger";
 
 const DEFAULT_RECENT_LIMIT = 25;
 
@@ -406,10 +407,7 @@ export class FederationBus {
       // Listeners run detached from publish()/ingest(); a failing one must not
       // throw into the emitter or become an unhandled rejection.
       const report = (error: unknown) => {
-        console.error("[federation] subscriber failed", {
-          type,
-          message: error instanceof Error ? error.message : String(error),
-        });
+        logger.error("Federation subscriber failed", { type, error });
       };
       try {
         void Promise.resolve(listener(event as FederationEvent<TType>)).catch(report);

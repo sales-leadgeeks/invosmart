@@ -1,5 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
+// Relative: scripts/reencrypt-workspace-secrets.ts runs without the "@/" alias.
+import { logger } from "../logger";
+
 /**
  * Encryption for per-workspace provider credentials (Slack webhook URLs).
  *
@@ -65,8 +68,8 @@ export const getKeyring = (provided?: string): Buffer[] => {
       const position = `${index + 1}/${entries.length}`;
       if (!warnedKeyringEntries.has(position)) {
         warnedKeyringEntries.add(position);
-        console.warn(
-          `[secrets] ignoring WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING entry ${position}: it does not encode 32 bytes`,
+        logger.warn(
+          `Ignoring WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING entry ${position}: it does not encode 32 bytes`,
         );
       }
       return;

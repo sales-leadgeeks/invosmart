@@ -7,6 +7,7 @@ import type { ObservabilityMetric, OptimizationRecommendation } from "@/lib/ai/o
 import { processAutoRollback } from "@/lib/ai/rollback";
 import { emitInsightReport } from "@/lib/ai/insightAgent";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 
 const evaluationOptionsSchema = z.object({
   intervalMinutes: z.number().int().min(5).max(24 * 60).default(60),
@@ -251,7 +252,7 @@ const summarizeInsights = async (evaluations: LearningEvaluation[], model: strin
 
     return response.choices?.[0]?.message?.content ?? null;
   } catch (error) {
-    console.warn("Failed to generate learning insight", error);
+    logger.warn("Learning insight could not be generated", { error });
     return null;
   }
 };

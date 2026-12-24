@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient, DEFAULT_MODEL } from "@/lib/ai";
 import { DomainError } from "@/lib/errors";
 import type { LineInput } from "@/lib/invoices/calculate";
+import { logger } from "@/lib/logger";
 import { currencyDecimals, isSupportedCurrency, MAX_MONEY, normalizeCurrencyCode, toMinorUnits } from "@/lib/money";
 
 /** What the model returns: amounts in major units, as printed or spoken. */
@@ -105,7 +106,7 @@ export const requestInvoiceDraft = async (source: DraftSource, fallbackCurrency:
     });
     content = answer.choices[0]?.message?.content ?? "";
   } catch (error) {
-    console.error("ai draft request failed", { kind: source.kind, name: error instanceof Error ? error.name : "unknown" });
+    logger.error("AI draft request failed", { kind: source.kind, cause: error instanceof Error ? error.name : "unknown" });
     throw new DomainError("AI_UNAVAILABLE", "The AI service did not answer", 502);
   }
   try {

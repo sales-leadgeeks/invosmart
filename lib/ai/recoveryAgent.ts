@@ -3,6 +3,7 @@ import { type AgentRole, agentRoleSchema } from "./protocol";
 import { dispatchEvent, isOrchestrationEnabled, registerAgent } from "./orchestrator";
 import { getTrustScore } from "./trustScore";
 import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
+import { logger } from "@/lib/logger";
 
 export type RecoverySignal = {
   agent?: AgentRole;
@@ -143,7 +144,7 @@ export const runRecoverySweep = async (signal?: Partial<RecoverySignal>): Promis
         },
       });
     } catch (error) {
-      console.warn("Failed to dispatch recovery event", error);
+      logger.warn("Recovery event could not be dispatched", { error });
     }
   }
 

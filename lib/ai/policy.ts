@@ -1,6 +1,7 @@
 import { PolicyStatus } from "@prisma/client";
 
 import { dispatchEvent, isOrchestrationEnabled, registerAgent } from "@/lib/ai/orchestrator";
+import { logger } from "@/lib/logger";
 import { captureServerEvent } from "@/lib/server-telemetry";
 
 export type PolicyCategory = "UI" | "API" | "DATA";
@@ -141,7 +142,7 @@ export const recordGovernanceDecision = async ({
     trust = await getTrustScore();
   } catch (error) {
     if (process.env.NODE_ENV !== "test") {
-      console.warn("Failed to compute trust score", error);
+      logger.warn("Trust score could not be computed", { error });
     }
     trust = {
       score: 0,

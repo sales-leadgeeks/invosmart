@@ -8,6 +8,7 @@ import {
   buildInvoiceShareUrl,
   verifyInvoiceShareToken,
 } from '@/lib/invoice-delivery';
+import { logger } from '@/lib/logger';
 import { isStripeConfigured } from '@/lib/payments/stripe';
 import { PAYMENT_PROVIDERS, isInvoicePayable } from '@/lib/payments/lifecycle';
 import {
@@ -162,7 +163,7 @@ export async function POST(request: NextRequest) {
     if (!attempt.providerToken) return json({ error: 'Checkout is being prepared', retry: true }, 409);
     return json({ provider: PAYMENT_PROVIDERS.MIDTRANS, token: attempt.providerToken, redirectUrl: attempt.checkoutUrl });
   } catch (error) {
-    console.error('Error starting share-link checkout:', error instanceof Error ? error.message : 'unknown error');
+    logger.error('Share-link checkout failed', { error });
     return json({ error: 'Failed to start checkout' }, 500);
   }
 }

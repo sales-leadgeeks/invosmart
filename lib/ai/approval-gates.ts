@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { dispatchWebhookAlert } from "@/lib/ai/webhooks";
 import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
+import { logger } from "@/lib/logger";
 
 const DEFAULT_MIN_SAMPLE = 50;
 
@@ -170,8 +171,8 @@ export const logAutoAction = async ({
     },
   });
 
-  dispatchWebhookAlert(created).catch((err) => {
-    console.error("Failed to dispatch webhook alert in logAutoAction:", err);
+  dispatchWebhookAlert(created).catch((error: unknown) => {
+    logger.error("Auto-action alert could not be sent", { error });
   });
 
   void logAuditEvent({
@@ -216,8 +217,8 @@ export const markAutoActionReverted = async ({
     data: { status: AutoActionStatus.reverted, reason: reason ?? "Manual revert" },
   });
 
-  dispatchWebhookAlert(updated).catch((err) => {
-    console.error("Failed to dispatch webhook alert in markAutoActionReverted:", err);
+  dispatchWebhookAlert(updated).catch((error: unknown) => {
+    logger.error("Auto-revert alert could not be sent", { error });
   });
 
   void logAuditEvent({

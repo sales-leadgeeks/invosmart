@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { authOptions } from "@/server/auth";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { hasWorkspacePermission, resolveWorkspaceContext } from "@/lib/workspaces";
 import { encryptWorkspaceSecret } from "@/lib/team/secrets";
 import { isValidSlackWebhookUrl } from "@/lib/team/slack";
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   try {
     secretCiphertext = encryptWorkspaceSecret(parsed.data.webhookUrl);
   } catch (error) {
-    console.error("[WorkspaceNotifications] Encryption is not configured:", error instanceof Error ? error.message : error);
+    logger.error("Notification encryption is not configured", { error });
     return NextResponse.json({ error: "Notification encryption is not configured" }, { status: 503 });
   }
 

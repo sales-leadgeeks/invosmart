@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Redis } from "@upstash/redis";
 
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 
 import {
   AGENT_NAMES,
@@ -165,7 +166,7 @@ const truncateStreamIfNeeded = async () => {
       await redis.xtrim(EVENT_STREAM_KEY, "MAXLEN", DEFAULT_STREAM_LENGTH);
     }
   } catch (error) {
-    console.warn("Failed to truncate orchestrator stream", error);
+    logger.warn("Orchestrator stream could not be truncated", { error });
   }
 };
 
@@ -173,7 +174,7 @@ const persistEvent = async (event: MapEvent) => {
   const agentEventLog = getAgentEventLog();
   if (!agentEventLog?.create) {
     if (process.env.NODE_ENV !== 'test') {
-      console.warn('AgentEventLog delegate unavailable, skipping persistence');
+      logger.warn('Agent event log is unavailable, events are not saved');
     }
     return;
   }
@@ -236,7 +237,7 @@ export const getOrchestratorSnapshot = async ({ limit = 25 } = {}): Promise<Orch
   try {
     rawEntries = await redis.xrange(EVENT_STREAM_KEY, "-", "+", { count: limit });
   } catch (error) {
-    console.warn("Failed to read orchestrator events", error);
+    logger.warn("Orchestrator events could not be read", { error });
   }
 
   const parsedEvents: MapEvent[] = [];
@@ -247,7 +248,7 @@ export const getOrchestratorSnapshot = async ({ limit = 25 } = {}): Promise<Orch
       const parsed = mapEventSchema.parse(JSON.parse(payload));
       parsedEvents.push(parsed);
     } catch (error) {
-      console.warn("Skipping invalid event payload", error);
+      logger.warn("Invalid orchestrator event skipped", { error });
     }
   });
 

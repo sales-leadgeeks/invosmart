@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireCronAuthorization } from "@/lib/cron-auth";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { createReminderOccurrenceKey, getReminderOccurrenceAt } from "@/lib/team/reminders";
 
 /**
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
         // Unique occurrenceKey means an already-materialized reminder is a
         // successful idempotent retry, not an operational failure.
         if (!(error instanceof Error && /unique|duplicate|P2002/i.test(error.message))) {
-          console.error("[Cron Reminders] Failed to materialize occurrence:", error);
+          logger.error("Reminder occurrence could not be created", { error });
         }
       }
     }

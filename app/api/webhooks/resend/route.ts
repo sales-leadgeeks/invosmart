@@ -8,6 +8,7 @@ import {
   normalizeResendEventStatus,
   parseInvoiceDeliveryLog,
 } from "@/lib/invoice-delivery";
+import { logger } from "@/lib/logger";
 
 type ResendEventData = {
   email_id?: unknown;
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
       signature: request.headers.get("svix-signature") || request.headers.get("webhook-signature") || undefined,
     }) as unknown as ResendEvent;
   } catch (error) {
-    console.warn("[ResendWebhook] signature verification failed", error instanceof Error ? error.message : error);
+    logger.warn("Resend webhook signature was refused", { error });
     return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
   }
 
@@ -156,7 +157,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ received: true, matched: true, status }, { status: 200 });
   } catch (error) {
-    console.error("[ResendWebhook] failed to persist delivery event", error);
+    logger.error("Resend delivery event could not be saved", { error });
     // A 5xx tells Resend to retry a valid event when our database is down.
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }

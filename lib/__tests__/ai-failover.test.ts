@@ -62,7 +62,7 @@ describe("lib/ai provider failover", () => {
     expect(result).toEqual(openAiResult);
     expect(openAiFetch).toHaveBeenCalledTimes(1);
     expect(openAiBody()).toEqual({ model: "gpt-4o-mini", messages, temperature: 0.2 });
-    expect(warn).toHaveBeenCalledWith("ai provider failover", { from: "gemini", to: "openai", reason: "http_503" });
+    expect(warn).toHaveBeenCalledWith("[warn] AI provider failover from=gemini to=openai reason=http_503");
     // Neither key nor prompt is logged.
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/test-key|hello/);
   });
@@ -93,14 +93,14 @@ describe("lib/ai provider failover", () => {
 
     await expect(pending).resolves.toEqual(openAiResult);
     expect(aborted).toBe(true);
-    expect(warn).toHaveBeenCalledWith("ai provider failover", { from: "gemini", to: "openai", reason: "timeout" });
+    expect(warn).toHaveBeenCalledWith("[warn] AI provider failover from=gemini to=openai reason=timeout");
   });
 
   it("falls back to OpenAI on a Gemini network error", async () => {
     geminiFetch.mockRejectedValue(new TypeError("fetch failed"));
 
     await expect(createClient().chat.completions.create({ model: "gemini-2.5-flash", messages })).resolves.toEqual(openAiResult);
-    expect(warn).toHaveBeenCalledWith("ai provider failover", { from: "gemini", to: "openai", reason: "network" });
+    expect(warn).toHaveBeenCalledWith("[warn] AI provider failover from=gemini to=openai reason=network");
   });
 
   it.each([400, 401, 403, 404])("propagates Gemini HTTP %i without calling OpenAI", async (status) => {

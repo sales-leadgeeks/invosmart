@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { runScheduledTick } from "@/lib/ai/loop-scheduler";
 import { requireCronAuthorization } from "@/lib/cron-auth";
+import { logger } from "@/lib/logger";
 
 /**
  * Autonomy loop tick (vercel.json, every 5 minutes). See lib/ai/loop-scheduler.ts
@@ -21,12 +22,10 @@ async function handle(request: NextRequest) {
 
   try {
     const result = await runScheduledTick({ now: new Date(), force });
-    console.info("[cron/autonomy]", JSON.stringify(result));
+    logger.info("Autonomy tick finished", { result });
     return NextResponse.json(result);
   } catch (error) {
-    console.error("[cron/autonomy] tick failed", {
-      message: error instanceof Error ? error.message : String(error),
-    });
+    logger.error("Autonomy tick failed", { error });
     return NextResponse.json({ error: "Autonomy tick failed" }, { status: 500 });
   }
 }

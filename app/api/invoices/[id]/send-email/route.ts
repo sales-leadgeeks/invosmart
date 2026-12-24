@@ -19,6 +19,7 @@ import {
   getNextEmailRetryAt,
   type InvoiceDeliveryLogEntry,
 } from "@/lib/invoice-delivery";
+import { logger } from "@/lib/logger";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -39,7 +40,7 @@ const recordDelivery = async (
     });
   } catch (error) {
     // Delivery response should remain useful even if audit persistence fails.
-    console.error("Failed to persist invoice delivery log:", error);
+    logger.error("Invoice delivery log could not be saved", { error });
   }
 };
 
@@ -248,7 +249,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ success: true, messageId, attempt, status: "accepted" });
   } catch (error) {
-    console.error("Error sending invoice email:", error);
+    logger.error("Invoice email failed", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

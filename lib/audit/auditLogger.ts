@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
 
@@ -116,7 +117,7 @@ export async function logAuditEvent(input: LogAuditEventInput) {
       },
     });
   } catch (error) {
-    console.error("[AuditLogger] Failed to persist audit log entry:", error);
+    logger.error("Audit entry could not be saved", { error });
     return null;
   }
 }

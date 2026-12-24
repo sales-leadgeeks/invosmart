@@ -24,6 +24,7 @@ import {
 } from '@/lib/payments/settlement';
 import { lockInvoice, lockPaymentAttempt } from '@/lib/payments/locks';
 import { recordInvoiceEvent, refreshInvoiceBalance } from '@/lib/invoices/ledger';
+import { logger } from '@/lib/logger';
 
 type NotificationPayload = Record<string, unknown>;
 
@@ -382,9 +383,12 @@ export async function POST(request: Request) {
 
     if (result.duplicateSettlement?.firstDetection) {
       const { marker } = result.duplicateSettlement;
-      console.error(
-        `[payments] Duplicate settlement: Midtrans payment ${providerPaymentId} (order ${orderId}) arrived for invoice ${result.invoiceId}, which is already settled or void. No Payment was created; manual refund required.`,
-      );
+      logger.error('Duplicate settlement: no payment was created, manual refund required', {
+        provider: 'midtrans',
+        providerPaymentId,
+        orderId,
+        invoiceId: result.invoiceId,
+      });
       void logAuditEvent({
         tenantId: result.organizationId,
         userId: result.userId,
@@ -404,9 +408,11 @@ export async function POST(request: Request) {
     }
 
     if (result.manualReview) {
-      console.warn(
-        `[payments] Midtrans payment ${providerPaymentId} was recorded for invoice ${result.invoiceId}, which had already been marked PAID by hand. Review required.`,
-      );
+      logger.warn('Payment recorded for an invoice already marked paid by hand, review required', {
+        provider: 'midtrans',
+        providerPaymentId,
+        invoiceId: result.invoiceId,
+      });
       void logAuditEvent({
         tenantId: result.organizationId,
         userId: result.userId,
@@ -437,7 +443,7 @@ export async function POST(request: Request) {
     if (error instanceof PaymentLifecycleError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    console.error('Error handling Midtrans notification:', error);
+    logger.error('Midtrans notification failed', { error });
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

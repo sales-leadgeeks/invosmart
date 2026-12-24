@@ -5,6 +5,7 @@ import { getFederationAgent } from "@/lib/ai/federationAgent";
 import { requireFederationBearer } from "@/lib/federation/auth";
 import { federationBus } from "@/lib/federation/bus";
 import { federationEventSchema } from "@/lib/federation/protocol";
+import { logger } from "@/lib/logger";
 import { rateLimit } from "@/lib/rate-limit";
 
 /**
@@ -106,7 +107,7 @@ export async function POST(request: NextRequest) {
     if (DECRYPT_ERROR.test(message) || error instanceof ZodError) {
       return json({ error: "Invalid federation event" }, 400);
     }
-    console.error("[federation] inbound event failed", { message });
+    logger.error("Inbound federation event failed", { error });
     return json({ error: "Internal server error" }, 500);
   }
 }

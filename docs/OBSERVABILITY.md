@@ -14,14 +14,16 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 | Web vitals and navigation timing | `lib/rum.ts` -> `trackEvent("web_vital" / "navigation_timing")` -> PostHog (browser) | PostHog events `web_vital`, `navigation_timing` | None |
 | Product and AI server events | `captureServerEvent` (`lib/server-telemetry.ts`): `invoice_created`, `invoice_updated`, `invoice_paid`, `invoice_deleted`, `invoice_pdf_generated`, `ai_*`, `ai_policy_violation` | PostHog events | None |
 | Uptime of monitored URLs | `/api/cron/uptime` -> `runUptimeChecks` (`lib/monitoring/uptime.ts`) every 5 min | `UptimeCheck` table; `/app/admin/uptime`; `GET /api/admin/uptime` | Slack and/or Discord, if `SLACK_WEBHOOK_URL` / `DISCORD_WEBHOOK_URL` are set |
-| Cron failures | HTTP status of each cron route; `console.error` lines | Vercel **Cron Jobs** page and runtime logs | Nobody by code |
+| Cron failures | HTTP status of each cron route; `error` log lines | Vercel **Cron Jobs** page and runtime logs | Nobody by code |
 | AI auto-action created / reverted | `lib/ai/approval-gates.ts` -> `dispatchWebhookAlert` | `AiAutoAction` rows, `/app/admin/auto-actions`; Slack / Discord | Slack and/or Discord, if configured |
 | AI auto-action, recovery, rollback audit | `logAuditEvent` in `lib/ai/approval-gates.ts`, `lib/ai/recoveryAgent.ts` | `AuditLog`; `/app/admin/audit-logs` | Nobody |
 | Invoice, client, auth, workspace, API-key, payment-webhook audit | `logAuditEvent` in the routes listed under [Audit logs](#audit-logs) | `AuditLog` | Nobody |
 | Reminder delivery state changes | `auditDelivery` in `lib/team/reminder-delivery.ts` -> `AuditLog` (`INVOICE_REMINDER_*`) | `AuditLog`; `InvoiceReminderDelivery` rows | Nobody |
 | Invoice email delivery events (delivered, bounced, complained...) | `app/api/webhooks/resend/route.ts` -> `AuditLog` (`INVOICE_EMAIL_*`) | `AuditLog`; `Invoice.emailLog` | Nobody |
 | Platform admin misconfiguration | `warnAboutAdminConfig` (`lib/devtools/access.ts`), called from `instrumentation.ts` `register()` | Runtime logs (`[security] ...`) | Nobody |
-| Liveness | `GET /api/health` returns `{status:"ok"}` | Uptime check, manual `curl` | See Uptime row |
+| Unhandled server error | `onRequestError` in `instrumentation.ts` | `Unhandled request error` log line with the request id; Sentry | Same as Sentry errors |
+| Liveness | `GET /api/health/live` (same as `/api/health`) returns `{status:"ok"}` without touching the database | Load balancer, manual `curl` | None |
+| Readiness | `GET /api/health/ready` (same as `/api/health?db=1`) runs `SELECT 1` with a 2 s timeout; `503` when it fails (`lib/monitoring/health.ts`) | Uptime check, load balancer | See Uptime row |
 
 > **Gap:** there is no on-call, paging or incident tooling in the repository. Slack/Discord webhooks are the only outbound alert path in code, and they cover only uptime and AI auto-actions. Everything marked "Nobody" depends on someone looking.
 
@@ -31,7 +33,7 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 - **Env** (see [.env.example](../.env.example)): `SENTRY_DSN` (server), `NEXT_PUBLIC_SENTRY_DSN` (browser), `NEXT_PUBLIC_SENTRY_ENV` / `SENTRY_ENV` (environment name; default `NODE_ENV`), `ENABLE_TELEMETRY` and `NEXT_PUBLIC_ENABLE_TELEMETRY` (set `false` to disable). With no DSN, `enabled` is `false` and nothing is sent. `SENTRY_AUTH_TOKEN`, `SENTRY_ORG_SLUG`, `SENTRY_PROJECT_SLUG` are read by the AI optimizer (`lib/ai/optimizer.ts`) to pull issue metrics, not by the SDK.
 - **Release tag:** `invo-smart@<NEXT_PUBLIC_APP_VERSION>` (`lib/release.ts`, default `v1.0.0`). Check "the Sentry release for new errors" after each deploy ([DEPLOYMENT.md](./DEPLOYMENT.md#after-every-production-deploy)).
 - **Sampling:** traces 0.1 in the browser and on the server. Session replay is not enabled.
-- **PII posture.** No `sendDefaultPii` option, no `beforeSend` and no scrubbing are configured anywhere in the repository, so the SDK defaults apply (default PII collection is off, but request URLs, headers the SDK keeps, and error messages are still sent). Do not put secrets or customer data in thrown error messages. `captureException` is called explicitly in only one place (`app/global-error.tsx`).
+- **PII posture.** `lib/monitoring/sentry-privacy.ts` turns off every data category of the SDK (user info, cookies, headers, request and response bodies, query strings, SQL parameters, local variables, AI prompts), which Sentry collects by default since v11. `beforeSend` removes addresses, tokens and keys from error messages and drops Prisma messages. Do not put secrets or customer data in thrown error messages all the same. `captureException` is called explicitly in `app/global-error.tsx` and `middleware/withTiming.ts`.
 - **CSP:** `connect-src` allows `https://*.ingest.sentry.io` (`lib/security/csp.ts`). A self-hosted or regional Sentry host needs a CSP change.
 
 > **Gap:** no source-map upload configuration (`org`, `project`, `authToken` options for `withSentryConfig`) is present in `next.config.ts`; stack traces may be minified.
@@ -41,15 +43,13 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 ## PostHog
 
 - **Browser:** `lib/telemetry.ts` (`initTelemetry`, `trackEvent`) using `posthog-js`; started by `components/telemetry/TelemetryProvider.tsx`, which also starts RUM. Pageviews are not auto-captured (`capture_pageview: false`); page leave is. Persistence is `localStorage+cookie`.
-- **Server:** `lib/server-telemetry.ts` (`captureServerEvent`, `captureServerMetric`) with `posthog-node`, `flushAt: 1`, `flushInterval: 0`. Events carry `release` and `environment` and use `distinctId` `"system"` unless the caller passes one.
+- **Server:** `lib/server-telemetry.ts` (`captureServerEvent`, `captureServerMetric`) posts each event to PostHog's `/batch/` endpoint with the project key `NEXT_PUBLIC_POSTHOG_KEY`. Inside a request (routes, webhooks, cron) the send is handed to Next's `after()`: the response is not delayed and the function stays alive until the event is out. Outside a request (scripts) the call itself waits. A failed send is a `warn` log line, never an exception; the timeout is 3 s. Events carry `release` and `environment`, use `distinctId` `"system"` unless the caller passes one, create no person profile, and pass through `lib/redact.ts`.
 - **RUM:** `lib/rum.ts` reports CLS, FCP, LCP, TTFB and INP (FID fallback) plus navigation timing. Sampling per page load is `NEXT_PUBLIC_RUM_SAMPLE_RATE` (default `0.2`, clamped 0..1), overridable by `globalThis.__INVOSMART_RUM_RATE__` or `localStorage["invosmart:rum-sample-rate"]`. Bots (`/bot|crawler|spider|crawling/i`) are not sampled. Events include route, theme, viewport and connection information and the PostHog distinct id.
-- **Env:** `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `POSTHOG_API_KEY`, `POSTHOG_API_HOST`, `POSTHOG_PROJECT_ID`, `ENABLE_TELEMETRY`, `NEXT_PUBLIC_ENABLE_TELEMETRY`. `POSTHOG_API_KEY` and `POSTHOG_PROJECT_ID` also let the AI optimizer query PostHog metrics.
+- **Env:** `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `POSTHOG_API_KEY`, `POSTHOG_API_HOST`, `POSTHOG_PROJECT_ID`, `ENABLE_TELEMETRY`, `NEXT_PUBLIC_ENABLE_TELEMETRY`. `POSTHOG_API_KEY` (a personal key) and `POSTHOG_PROJECT_ID` are only for the AI optimizer, which queries PostHog metrics.
 - **CSP:** only `https://app.posthog.com` is allowed; another host needs a change in `lib/security/csp.ts` ([INTEGRATIONS.md](./INTEGRATIONS.md#observability)).
 - **PII posture:** server events include organization and invoice identifiers and AI metadata, not names or email addresses in the call sites reviewed (`app/api/invoices/route.ts`, `lib/team/reminder-delivery.ts`). RUM events include the PostHog distinct id. Any new event must follow the same rule.
 
 > **Gap:** PostHog is the only consumer of web vitals. The `/api/dev/perf/summary` devtools endpoint builds its LCP/INP/FCP series with a deterministic generator (`generateTimeseries`), not from stored data, so it is not a monitoring source.
->
-> **Gap:** `lib/team/reminder-delivery.ts` reports `invoice_reminder_delivery` through `trackEvent` (the browser SDK). Server-side capture from a cron run was not verified; use `AuditLog` for reminder health.
 >
 > **Gap:** no PostHog dashboards, alerts or event dictionary are in the repository.
 
@@ -57,14 +57,10 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 
 - **Code:** `lib/monitoring/uptime.ts`, `app/api/cron/uptime/route.ts`, `app/api/admin/uptime/route.ts`, `app/app/admin/uptime/page.tsx`. Table `UptimeCheck`.
 - **Schedule:** `*/5 * * * *` in `vercel.json`. Authenticated with `CRON_SECRET` (`lib/cron-auth.ts`).
-- **Targets:** `UPTIME_MONITORED_ENDPOINTS` (comma-separated; relative paths are resolved against `NEXTAUTH_URL`, then `VERCEL_URL`), else `DEFAULT_ENDPOINTS`, which are `http://localhost:3000/api/health` and `http://localhost:3000/api/invoices`. Each is probed sequentially with `GET`, a 5 s timeout and user agent `InvoSmart-Uptime-Monitor/1.0`. Only HTTP `200` counts as `UP`.
+- **Targets:** `UPTIME_MONITORED_ENDPOINTS` (comma-separated; relative paths are resolved against `NEXT_PUBLIC_APP_URL`, `NEXTAUTH_URL`, then `VERCEL_URL`), else `/api/health?db=1`. Each is probed sequentially with `GET`, a 5 s timeout and user agent `InvoSmart-Uptime-Monitor/1.0`. Only HTTP `200` counts as `UP`.
 - **Alerting:** on every `DOWN` result, `dispatchWebhookAlert` posts to `SLACK_WEBHOOK_URL` and `DISCORD_WEBHOOK_URL` if set, with `actionType: "UPTIME_ALERT"`. Delivery errors are caught and logged, never thrown.
 - **Viewing:** admin page `/app/admin/uptime` and `GET /api/admin/uptime` (platform admins only, `isPlatformAdmin`); 24-hour availability and average latency per URL (`getUptime24hStats`).
 
-> **Gap:** if `UPTIME_MONITORED_ENDPOINTS` is unset in production, the monitor probes `localhost:3000` from inside the serverless function, which will report `DOWN` (or fail) rather than test the real site. [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) says the defaults are built from `NEXTAUTH_URL`/`VERCEL_URL`, but that applies only to relative entries in the variable, not to `DEFAULT_ENDPOINTS`. Set `UPTIME_MONITORED_ENDPOINTS` (for example `/api/health`).
->
-> **Gap:** `/api/health` returns a static body and does not touch the database, so it proves the function runs, not that PostgreSQL is reachable. The default `/api/invoices` target needs a session and will return non-200 to the monitor.
->
 > **Gap:** the monitor runs inside the application it monitors (Vercel cron), so a total outage of the deployment or of Vercel crons also silences the alerts. There is no external probe.
 >
 > **Gap:** alerts fire on every failed check (every 5 minutes), with no de-duplication, no recovery notification, no consecutive-failure threshold and no retention/pruning of `UptimeCheck` rows.
@@ -91,11 +87,15 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 
 ## Structured logging
 
-What exists: unstructured `console.error` / `console.warn` calls (about 59 in `app/` and `lib/` outside tests), usually with a bracketed prefix such as `[Cron Reminder Delivery GET]`, `[UptimeCheck]`, `[ResendWebhook]`, `[security]`. They go to Vercel runtime logs. Responses from `withSpan`-wrapped routes carry an `x-trace-id` header that matches the Sentry trace.
+Server code logs through `logger` (`lib/logger.ts`): `logger.info | warn | error(message, fields)`. The message is a constant sentence, everything that varies is a field. ESLint (`no-console`) refuses `console.*` in API routes, `lib/` and `server/`.
 
-> **Gap:** there is no logging library (`pino`, `winston`) and no JSON log format, no request id or tenant id on log lines, no log levels beyond `error`/`warn`, and no documented log drain or retention. Searching incidents means grepping Vercel's log viewer by the prefixes above.
->
-> **Gap:** `GET /api/health` is the only health endpoint; there is no readiness check, metrics endpoint or dependency check.
+- **Format**: in production one JSON object per line, for example `{"time":"…","level":"error","message":"Stripe webhook failed","requestId":"…","error":{"name":"…","code":"…","message":"…","stack":["at …"]}}`. In development one readable line. `info` goes to `console.log`, `warn` and `error` to their own streams, so Vercel shows the right level.
+- **Request id**: `middleware.ts` gives every page and API request an `x-request-id` (it keeps a well-formed id sent by a proxy), forwards it to the route and returns it on the response. Every log line written during the request carries it as `requestId`. To investigate a report, ask for the `x-request-id` response header and filter the logs by it. Requests answered by the CSRF check or the sign-in redirect have none: nothing ran.
+- **Redaction**: `lib/redact.ts` replaces fields whose key names a secret or contact detail (`password`, `token`, `cookie`, `email`, `phone`, `address`, `ip`…) and cleans addresses, bearer tokens, provider keys, signed-link parameters, webhook URLs and database passwords out of any text. Prisma errors are logged without their message, which can quote query arguments. Client names and amounts are not recognised: log ids instead.
+- **Per API request**: `withTiming` writes `API request` with method, path, status and duration for the invoice, template and AI routes.
+- Responses from `withSpan`-wrapped routes also carry an `x-trace-id` header that matches the Sentry trace.
+
+> **Gap:** no log drain or retention is configured; Vercel's own retention applies.
 
 ## Ownership and next steps (suggested, not implemented)
 

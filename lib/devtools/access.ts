@@ -1,5 +1,7 @@
 import type { Session } from "next-auth";
 
+import { logger } from "@/lib/logger";
+
 /**
  * Platform-admin access (devtools, global admin APIs and admin pages).
  *
@@ -40,18 +42,16 @@ export const warnAboutAdminConfig = () => {
 
   if (hasLegacyAdminEmails() && !warnedLegacyEmails) {
     warnedLegacyEmails = true;
-    console.warn(
+    logger.warn(
       noAdmins
-        ? "[security] ADMIN_EMAILS is deprecated and no longer grants platform-admin access, and ADMIN_USER_IDS is empty: nobody can reach admin/devtools routes. Set ADMIN_USER_IDS to a comma-separated list of User ids."
-        : "[security] ADMIN_EMAILS is deprecated and ignored. Platform-admin access is granted only to ids listed in ADMIN_USER_IDS; remove ADMIN_EMAILS.",
+        ? "ADMIN_EMAILS is deprecated and no longer grants platform-admin access, and ADMIN_USER_IDS is empty: nobody can reach admin/devtools routes. Set ADMIN_USER_IDS to a comma-separated list of User ids."
+        : "ADMIN_EMAILS is deprecated and ignored. Platform-admin access is granted only to ids listed in ADMIN_USER_IDS; remove ADMIN_EMAILS.",
     );
   }
 
   if (noAdmins && !warnedNoAdmins && process.env.NODE_ENV === "production") {
     warnedNoAdmins = true;
-    console.warn(
-      "[security] ADMIN_USER_IDS is empty: platform-admin and devtools routes are denied to everyone.",
-    );
+    logger.warn("ADMIN_USER_IDS is empty: platform-admin and devtools routes are denied to everyone.");
   }
 };
 

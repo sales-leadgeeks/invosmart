@@ -686,14 +686,11 @@ describe("FederationBus subscribers", () => {
 
       expect(after).toHaveBeenCalledTimes(1);
       expect(rejections).toEqual([]);
-      expect(errorSpy).toHaveBeenCalledWith(
-        "[federation] subscriber failed",
-        expect.objectContaining({ type: "telemetry_sync", message: "async listener failed" }),
-      );
-      expect(errorSpy).toHaveBeenCalledWith(
-        "[federation] subscriber failed",
-        expect.objectContaining({ message: "sync listener failed" }),
-      );
+      const lines = errorSpy.mock.calls.map(([line]) => String(line));
+      for (const message of ["async listener failed", "sync listener failed"]) {
+        const logged = expect.stringMatching(`Federation subscriber failed type=telemetry_sync .*"message":"${message}"`);
+        expect(lines).toContainEqual(logged);
+      }
     } finally {
       process.off("unhandledRejection", onRejection);
       errorSpy.mockRestore();

@@ -5,6 +5,12 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Server code logs through lib/logger.ts, which redacts and adds the request id.
+    files: ["app/api/**/*.ts", "lib/**/*.ts", "server/**/*.ts", "middleware/**/*.ts", "*.ts"],
+    ignores: ["lib/logger.ts", "lib/rum.ts"],
+    rules: { "no-console": "error" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

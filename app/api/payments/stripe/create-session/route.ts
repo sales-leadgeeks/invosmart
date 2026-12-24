@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/server/auth';
 import { db } from '@/lib/db';
+import { logger } from '@/lib/logger';
 import { canWriteWorkspace, resolveWorkspaceContextForRequest } from '@/lib/workspaces';
 import { isStripeConfigured } from '@/lib/payments/stripe';
 import { PAYMENT_PROVIDERS, isInvoicePayable } from '@/lib/payments/lifecycle';
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(serializeAttempt(attempt));
   } catch (error) {
-    console.error('Error creating Stripe session:', error);
+    logger.error('Stripe session could not be created', { error });
     return NextResponse.json({ error: 'Failed to create session' }, { status: 500 });
   }
 }
