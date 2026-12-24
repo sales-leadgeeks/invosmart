@@ -18,8 +18,6 @@ export default defineConfig({
       { find: /^posthog-js$/, replacement: path.resolve(__dirname, "test/mocks/posthog-js.ts") },
       { find: /^@sentry\/nextjs$/, replacement: path.resolve(__dirname, "test/mocks/sentry-nextjs.ts") },
       { find: /^@sentry\/core$/, replacement: path.resolve(__dirname, "test/mocks/sentry-core.ts") },
-      { find: /^reactflow\/dist\/style\.css$/, replacement: path.resolve(__dirname, "test/mocks/empty.css") },
-      { find: /^reactflow$/, replacement: path.resolve(__dirname, "test/mocks/reactflow.ts") },
     ],
   },
   test: {
