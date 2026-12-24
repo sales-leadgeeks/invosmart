@@ -77,7 +77,7 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
             const lineErrors = errors.lines[line.key] ?? {};
             const label = t("documents.itemNumber", { number: index + 1 });
             return (
-              <li key={line.key} aria-label={label} className="grid grid-cols-2 gap-3 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_5rem_9rem_7rem_9rem_8rem_2.5rem] lg:items-start">
+              <li key={line.key} aria-label={label} className="grid grid-cols-2 gap-3 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_4.5rem_8rem_5.5rem_12rem_8rem_2.5rem] lg:items-start">
                 <TextField
                   className="col-span-2 lg:col-span-1"
                   label={t("documents.itemName")}

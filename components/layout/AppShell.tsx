@@ -4,7 +4,7 @@ import { Check, ChevronsUpDown, CircleHelp, LogOut, Menu, Plus, ShieldCheck, Use
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -29,6 +29,10 @@ const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
   const pathname = usePathname();
   const sections = useVisibleSections();
   const current = activeHref(pathname, sections.flatMap((section) => section.items));
+  const currentLink = useRef<HTMLAnchorElement>(null);
+
+  // The list is longer than a small screen.
+  useEffect(() => currentLink.current?.scrollIntoView({ block: "nearest" }), [current]);
 
   return (
     <nav aria-label={t("nav.mainNavigation")} className="flex flex-col gap-5">
@@ -39,6 +43,7 @@ const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
             {section.items.map(({ href, label, icon: Icon }) => (
               <li key={href}>
                 <Link
+                  ref={href === current ? currentLink : undefined}
                   href={href}
                   onClick={onNavigate}
                   aria-current={href === current ? "page" : undefined}
@@ -229,8 +234,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {can("write") && pathname !== "/app/invoices/new" ? (
-              <ButtonLink href="/app/invoices/new" size="sm" icon={<Plus className="size-4" aria-hidden />} className="max-sm:hidden">
-                {t("nav.newInvoice")}
+              <ButtonLink href="/app/invoices/new" size="sm" icon={<Plus className="size-4" aria-hidden />} className="max-sm:min-h-10 max-sm:w-10 max-sm:px-0">
+                <span className="max-sm:sr-only">{t("nav.newInvoice")}</span>
               </ButtonLink>
             ) : null}
             <NotificationBell />

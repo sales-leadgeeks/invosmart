@@ -111,7 +111,7 @@ test.describe("templates", () => {
       const renamed = `E2E TPL-03 renamed ${tag()}`;
 
       await page.goto("/app/invoices/templates");
-      await page.getByRole("link", { name: `Edit ${template.name}` }).click();
+      await page.getByRole("link", { name: template.name }).click();
       const name = page.getByLabel("Template name");
       await expect(name).toHaveValue(template.name);
       await name.fill(renamed);
