@@ -103,11 +103,7 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
           </>
         )}
       </ol>
-      {error ? (
-        <div role="alert">
-          <Notice tone="danger">{error}</Notice>
-        </div>
-      ) : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
       <div ref={end} className="scroll-mb-24" />
       <form onSubmit={submit} className="flex flex-col gap-3">
         <TextAreaField

@@ -21,7 +21,7 @@ npm run test:e2e:smoke                 # @smoke tier, ~25 s
 | `npm run test:e2e` | Full local tier: everything except `@staging` |
 | `npm run test:e2e:contract` | No-DB contract gate (`E2E_CONTRACT_ONLY=1`, app server only, `specs/contracts/**`) |
 | `npm run test:e2e:staging` | `@staging` specs against `PLAYWRIGHT_BASE_URL` (user-run, see Tiers) |
-| `npm run test:integration` | Vitest DB integration layer (`vitest.integration.config.mts`, own PGlite) |
+| `npm run test:integration` | Vitest DB integration layer (`vitest.integration.config.mts`, own PGlite). `INTEGRATION_POSTGRES_PORT=5432` runs it on a real PostgreSQL on that loopback port (user and password `postgres`), with parallel connections; the harness drops and creates the database `invosmart_integration` |
 | `npm run test:stub` | `node:test` suite for the provider stub |
 | `npm run test:db-support` | `node:test` suites for the DB guard, schema helper and the pglite-server filter |
 | `npm run typecheck:e2e` | `tsc` over `test/e2e/**` and `playwright.config.ts` (the root `tsconfig.json` excludes `test/**`) |
@@ -134,7 +134,7 @@ E2E_APP_PORT=3107 npm run test:e2e:smoke
 
 | Job | File | Steps of note | Limit |
 |---|---|---|---|
-| `build-and-test` | `.github/workflows/release.yml` | lint, typecheck, unit tests, `npm run test:integration`, migration replay and drift check, plain `npm run build`, `release:check` | |
+| `build-and-test` | `.github/workflows/release.yml` | lint, typecheck, unit tests, `npm run test:integration` on PGlite and on PostgreSQL 16, migration replay and drift check, plain `npm run build`, `release:check` | |
 | `e2e-smoke` | `release.yml` | `npm ci`, `prisma generate`, cached Chromium, `npm run e2e:build`, `node scripts/e2e-coverage-check.mjs`, `npm run test:e2e:smoke`, per-spec durations, `QA-report` artifact (7 days) | 20 min (Playwright `globalTimeout` 15) |
 | `e2e-full` | `.github/workflows/e2e-full.yml` | nightly + manual; matrix `enforce`/`compat`; migration replay and drift check; `npm run test:e2e`; measured gate warns above 18 min; artifacts 14 days | 25 min (`globalTimeout` 22) |
 | `post-deploy-tests` | `release.yml` | `@staging` only, `environment: staging` | 20 min |

@@ -29,6 +29,16 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder
+    # For the second run of the integration tests, below.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -82,6 +92,14 @@ jobs:
       - name: Integration tests (PGlite)
         run: npm run test:integration
         env:
+          NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
+          ENABLE_TELEMETRY: "false"
+      # The same tests on a real server with parallel connections, where races
+      # between requests, webhooks and cron runs can happen.
+      - name: Integration tests (PostgreSQL)
+        run: npm run test:integration
+        env:
+          INTEGRATION_POSTGRES_PORT: "5432"
           NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
           ENABLE_TELEMETRY: "false"
       # Blocking: prisma/migrations must build an empty database (in-memory

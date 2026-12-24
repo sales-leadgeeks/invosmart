@@ -10,10 +10,12 @@ import {
   buildIntegrationEnv,
   integrationDatabaseUrl,
   integrationDbPort,
+  postgresPort,
+  postgresUrl,
 } from "./harness/env";
 
 describe("integration harness: database target", () => {
-  it("targets the injected pglite URL, whatever the ambient DATABASE_URL was", async () => {
+  it("targets the injected loopback database, whatever the ambient DATABASE_URL was", async () => {
     const injected = inject("integrationDatabaseUrl");
     const ambient = (globalThis as { __integrationAmbientDatabaseUrl?: string | null }).__integrationAmbientDatabaseUrl;
     const port = new URL(injected).port;
@@ -22,7 +24,7 @@ describe("integration harness: database target", () => {
     expect(process.env.DATABASE_URL).toBe(injected);
     expect(process.env.DIRECT_URL).toBe(injected);
     expect(new URL(injected).hostname).toBe("127.0.0.1");
-    expect(Number(port)).toBe(integrationDbPort());
+    expect(Number(port)).toBe(postgresPort() ?? integrationDbPort());
     expect(Number(port)).toBe(inject("integrationDbPort"));
 
     // The connection that @/lib/db actually uses is the one the harness built
@@ -33,7 +35,7 @@ describe("integration harness: database target", () => {
     // localhost:5432 (or any ambient host) would not report emscripten.
     const [{ version }] = await db.$queryRaw<{ version: string }[]>`SELECT version() AS version`;
     console.log(`[integration] connected server: ${version}`);
-    expect(version).toMatch(/PGlite/);
+    if (postgresPort() === null) expect(version).toMatch(/PGlite/);
   });
 });
 
@@ -79,6 +81,14 @@ describe("integration harness: setup guard", () => {
     const other = integrationDatabaseUrl(54349);
     expect(() => assertIntegrationDatabaseUrl(other, 54349, env)).toThrow(/E2E_DB_PORT\+10/);
     expect(() => assertIntegrationDatabaseUrl(good, 54349, env)).toThrow(/guard/);
+  });
+
+  it("accepts only its own database on a real PostgreSQL", () => {
+    const real = { INTEGRATION_POSTGRES_PORT: "5432" };
+    expect(assertIntegrationDatabaseUrl(postgresUrl(5432), 5432, real)).toBe(postgresUrl(5432));
+    expect(() => assertIntegrationDatabaseUrl(postgresUrl(5432, "invosmart"), 5432, real)).toThrow(/guard/);
+    expect(() => assertIntegrationDatabaseUrl(good, 54339, real)).toThrow(/guard/);
+    expect(() => postgresPort({ INTEGRATION_POSTGRES_PORT: "db.example.com" })).toThrow(/TCP port/);
   });
 
   it("only accepts a loopback http stub URL", () => {
