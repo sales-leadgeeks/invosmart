@@ -157,6 +157,7 @@ for (const { mode, viewport } of LOOKS) {
     await page.setViewportSize(viewport);
 
     await page.goto(`/app/invoices/${sent.id}`);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
     for (const name of ["Switch workspace", "Account menu", /notifications/i, "More actions"]) {
       const trigger = page.getByRole("button", { name });
       await trigger.click();
