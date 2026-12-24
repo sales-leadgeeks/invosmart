@@ -4,7 +4,7 @@ import type { DbTx, PaymentRow } from '@/lib/db';
 import { buildAttemptMetadata, settleInvoiceOnce } from '@/lib/payments/settlement';
 
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/invoices/ledger', () => ({ refreshInvoiceBalance: refresh, recordInvoiceEvent: vi.fn() }));
+vi.mock('@/lib/invoices/ledger', () => ({ refreshInvoiceBalance: refresh, overpaid: () => 0 }));
 
 const payment = (overrides: Partial<PaymentRow> = {}) =>
   ({ id: 'payment-own', attemptId: 'attempt-1', gatewayProvider: 'stripe', gatewayPaymentId: 'gw-1', paidAmount: 100, refundedAmount: 0, ...overrides }) as PaymentRow;
@@ -19,7 +19,7 @@ function fakeTx(status: string, payments: PaymentRow[] = []) {
   return {
     order,
     $queryRaw: step('lock', []),
-    invoice: { findUniqueOrThrow: step('status', { status }) },
+    invoice: { findUniqueOrThrow: step('status', { status, currency: 'IDR' }) },
     payment: {
       findFirst: step('own', payments.find((row) => row.attemptId === 'attempt-1') ?? null),
       findMany: step('payments', payments),
@@ -28,7 +28,7 @@ function fakeTx(status: string, payments: PaymentRow[] = []) {
 }
 
 const settle = (tx: ReturnType<typeof fakeTx>, createPayment: () => Promise<PaymentRow>) =>
-  settleInvoiceOnce(tx as unknown as DbTx, { attemptId: 'attempt-1', invoiceId: 'invoice-1', gatewayPaymentId: 'gw-1', createPayment });
+  settleInvoiceOnce(tx as unknown as DbTx, { attemptId: 'attempt-1', invoiceId: 'invoice-1', gatewayPaymentId: 'gw-1', currency: 'IDR', createPayment });
 
 describe('settleInvoiceOnce', () => {
   beforeEach(() => vi.clearAllMocks());

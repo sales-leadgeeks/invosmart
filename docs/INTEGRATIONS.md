@@ -116,7 +116,9 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - Handled events: `checkout.session.completed`,
     `checkout.session.async_payment_succeeded`,
     `checkout.session.async_payment_failed`, `checkout.session.expired`,
-    `charge.refunded`. Other events get `200 { ignored: true }`.
+    `charge.refunded`, `charge.dispute.created`. Other events get `200 { ignored: true }`.
+  - A dispute changes nothing on the invoice, because the bank decides later;
+    the team gets a notification.
   - Responses:
 
     | Status | When |
@@ -126,6 +128,10 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
     | `404` | Unknown attempt or invoice |
     | `403` | Payment ownership mismatch |
     | `500` | Unexpected error; Stripe retries |
+
+    Money for an invoice that is void, was paid online already, or now has
+    another currency creates no payment: the attempt is marked as needing a
+    refund and the team is notified. The same rule applies to Midtrans.
 - **Not configured**: both routes return `503`.
 
 ### Midtrans
@@ -146,6 +152,14 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
     An empty server key always fails.
   - Event id: `notification_id` when present, otherwise a fingerprint of
     transaction id, order id and statuses (`createMidtransEventId`).
+  - Times come without an offset and are Jakarta time (GMT+7).
+  - `settlement` and `capture` count only with `status_code` 200, which the
+    signature covers.
+  - Refunds: the entries of `refunds` are added up once per
+    `refund_chargeback_id`; without the list, `refund_amount` is the total.
+  - `cancel` after `capture` means that the card was never charged. The payment
+    is taken back in full and the invoice is open again.
+  - `chargeback` and `partial_chargeback` notify the team and change nothing.
   - Unknown transaction statuses get `200 { ignored: true }` so Midtrans
     stops retrying.
   - Responses:
@@ -156,8 +170,7 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
     | `403` | Invalid signature |
     | `404` | Unknown attempt |
     | `500` | Unexpected error; Midtrans retries |
-- **Not configured**: the create route has no explicit configuration check, so
-  the Snap call fails and the route returns `500`. Notifications fail the
+- **Not configured**: the create route returns `503`. Notifications fail the
   signature check (`403`).
 
 ## Email: Resend

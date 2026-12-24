@@ -302,6 +302,10 @@ export const deleteInvoice = async (db: Db, actor: InvoiceActor, id: string): Pr
     }
     const hasRecords = (await tx.payment.count({ where: { invoiceId: id } })) + (await tx.creditNote.count({ where: { invoiceId: id } }));
     if (hasRecords > 0) throw new DomainError("INVOICE_HAS_PAYMENTS", "The invoice has payments or credit notes", 409);
+    // The client can still pay on a page that was opened; the payment would have nowhere to go.
+    if ((await tx.paymentAttempt.count({ where: { invoiceId: id } })) > 0) {
+      throw new DomainError("INVOICE_HAS_PAYMENTS", "An online payment was started for this invoice; void it instead", 409);
+    }
     await tx.invoice.delete({ where: { id } });
     if (invoice.organizationId) {
       await publish(tx, invoice.organizationId, [

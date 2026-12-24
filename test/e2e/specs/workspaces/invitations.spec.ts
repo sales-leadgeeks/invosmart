@@ -11,7 +11,7 @@
 // - /app/workspace-invitations/accept?token=... names the workspace and the
 //   role; "Join workspace" POSTs /api/workspace-invitations/<token>/accept,
 //   makes the workspace active and opens its dashboard. A link that cannot be
-//   used says why (invitationProblem in lib/team/invitations.ts).
+//   used says why (invitationProblem in lib/team/members.ts).
 // - Accept: unknown token -> 404; signed-in email differs from the invitation
 //   -> 403; already claimed -> 409; revoked or expired -> 410.
 // - PATCH /api/workspaces/[id]/members/[membershipId] accepts ADMIN|MEMBER|VIEWER
@@ -116,7 +116,7 @@ test(
     const page = await (await _newBrowserContext(await invitee.api.request.storageState())).newPage();
     await page.goto(`/app/workspace-invitations/accept?token=${encodeURIComponent(token)}`);
     await expect(page.getByRole("heading", { level: 1, name: "This invitation cannot be used" })).toBeVisible();
-    await expect(page.getByText("This invitation was already accepted.")).toBeVisible();
+    await expect(page.getByText("This invitation was already used.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Join workspace" })).toHaveCount(0);
 
     // An unknown token.
@@ -151,6 +151,28 @@ test(
 
     // The owner has no controls for themselves.
     await expect(workspace.member(isolatedUser.user.email).getByRole("button")).toHaveCount(0);
+  },
+);
+
+test(
+  "WS-17 a revoked invitation disappears from the page and its link stops working",
+  { annotation: covers("/app/workspaces/[id]", "/api/workspaces/[id]/invitations/[invitationId]", "/app/workspace-invitations/accept") },
+  async ({ isolatedUser, newApiUser, _newBrowserContext }) => {
+    const { page, factory } = isolatedUser;
+    const org = isolatedUser.user.workspace;
+    const invitee = await newApiUser("ws17-invitee");
+    const { token } = await factory.inviteMember(org.organizationId, { email: invitee.user.email, role: "MEMBER" });
+
+    const workspace = new WorkspacePage(page);
+    await workspace.gotoDetail(org.organizationId, org.organization.name);
+    await workspace.invitation(invitee.user.email).getByRole("button", { name: /^Revoke / }).click();
+    await expect(page.getByText("Invitation revoked")).toBeVisible();
+    await expect(workspace.invitation(invitee.user.email)).toHaveCount(0);
+
+    const inviteePage = await (await _newBrowserContext(await invitee.api.request.storageState())).newPage();
+    await inviteePage.goto(`/app/workspace-invitations/accept?token=${encodeURIComponent(token)}`);
+    await expect(inviteePage.getByText("This invitation has expired or was withdrawn.")).toBeVisible();
+    await expect(inviteePage.getByRole("button", { name: "Join workspace" })).toHaveCount(0);
   },
 );
 

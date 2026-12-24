@@ -87,7 +87,7 @@ describe("WS-INT-01 invitation tokens", () => {
     };
     const invitee = await createUser();
     await invite(owner, invitee.email);
-    expect(await post({ email: invitee.email.toUpperCase() })).toEqual([409, "INVITATION_EXISTS"]);
+    expect(await post({ email: invitee.email.toUpperCase() })).toEqual([409, "INVITATION_PENDING"]);
     expect(await post({ email: owner.user.email })).toEqual([409, "ALREADY_MEMBER"]);
     expect(await post({ email: "nobody" })).toEqual([400, "INVALID_REQUEST"]);
 

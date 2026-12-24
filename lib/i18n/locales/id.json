@@ -390,14 +390,11 @@
     "TWO_FACTOR_NOT_CONFIGURED": "Verifikasi dua langkah belum diatur di server ini.",
     "TWO_FACTOR_ENABLED": "Verifikasi dua langkah sudah aktif. Muat ulang halaman.",
     "TWO_FACTOR_NOT_STARTED": "Pengaturan ini sudah tidak berlaku. Tutup jendela ini lalu mulai lagi.",
-    "ADMIN_NEEDS_OWNER": "Hanya pemilik yang bisa menjadikan seseorang admin.",
-    "ALREADY_MEMBER": "Orang ini sudah menjadi anggota.",
-    "INVITATION_EXISTS": "Sudah ada undangan terbuka untuk alamat ini. Cabut dulu untuk membuat tautan baru.",
-    "INVITATION_NOT_FOUND": "Undangan ini tidak ada. Minta tautan baru.",
-    "INVITATION_OTHER_ACCOUNT": "Undangan ini untuk alamat email lain. Masuk dengan alamat yang diundang.",
-    "INVITATION_USED": "Undangan ini sudah diterima.",
-    "INVITATION_REVOKED": "Undangan ini sudah dicabut. Minta tautan baru.",
-    "INVITATION_EXPIRED": "Undangan ini sudah kedaluwarsa. Minta tautan baru.",
+    "ADMIN_NEEDS_OWNER": "Hanya pemilik yang dapat menjadikan seseorang admin.",
+    "ALREADY_MEMBER": "Orang ini sudah menjadi anggota workspace.",
+    "INVITATION_NOT_FOUND": "Undangan ini sudah tidak berlaku.",
+    "INVITATION_USED": "Undangan ini sudah dipakai.",
+    "INVITATION_EXPIRED": "Undangan ini sudah kedaluwarsa atau ditarik. Minta undangan baru.",
     "CONFIRMATION_MISMATCH": "Ketik alamat email akun Anda untuk mengonfirmasi.",
     "OWNS_SHARED_WORKSPACES": "Anda memiliki workspace yang dipakai orang lain. Alihkan atau tutup lebih dulu.",
     "ALREADY_OWNER": "Anggota ini sudah menjadi pemilik workspace.",
@@ -407,7 +404,15 @@
     "REPORT_NOT_FOUND": "Laporan ini tidak ada.",
     "API_KEY_NOT_FOUND": "API key ini sudah tidak ada.",
     "ACCOUNT_NOT_FOUND": "Akun ini sudah tidak ada.",
-    "TEMPLATE_CONTENT_REQUIRED": "Template memerlukan klien dan minimal satu item."
+    "TEMPLATE_CONTENT_REQUIRED": "Template memerlukan klien dan minimal satu item.",
+    "PAYMENT_NOT_CONFIGURED": "Penyedia pembayaran ini belum diatur di server ini.",
+    "INVOICE_ALREADY_PAID": "Invoice ini sudah dibayar.",
+    "PAYMENT_CURRENCY_UNSUPPORTED": "Penyedia pembayaran ini tidak mendukung mata uang invoice.",
+    "PAYMENT_PROVIDER_FAILED": "Penyedia pembayaran tidak menjawab. Coba lagi sebentar lagi.",
+    "INVITATION_PENDING": "Sudah ada undangan terbuka untuk alamat ini. Cabut dulu untuk membuat tautan baru.",
+    "OWNER_ROLE_FIXED": "Peran pemilik tidak dapat diubah. Alihkan kepemilikannya lebih dulu.",
+    "INVITATION_OTHER_EMAIL": "Undangan ini untuk alamat email lain. Masuk dengan alamat itu.",
+    "NOTIFICATION_ENDPOINT_NOT_FOUND": "Koneksi Slack ini sudah tidak ada."
   },
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
@@ -810,7 +815,7 @@
     "types": {
       "paymentReceived": "{client} membayar {amount} untuk {number}",
       "paymentRefunded": "{amount} dari {number} dikembalikan kepada {client}",
-      "paymentReview": "Periksa pembayaran {number}: {client} mungkin membayar dua kali",
+      "paymentReview": "Periksa pembayaran {number}: {client} mungkin membayar terlalu banyak atau keliru",
       "quoteAccepted": "{client} menyetujui penawaran {number} ({amount})",
       "quoteDeclined": "{client} menolak penawaran {number}",
       "invoiceOverdue": "{number} untuk {client} sudah jatuh tempo: {amount}",
@@ -819,7 +824,8 @@
       "emailBounced": "Email ke {client} tidak sampai. Periksa alamatnya.",
       "recurringFailed": "Jadwal untuk {client} perlu diperiksa",
       "webhookDisabled": "Webhook {name} dimatikan setelah gagal berulang kali",
-      "memberJoined": "{name} bergabung ke workspace"
+      "memberJoined": "{name} bergabung ke workspace",
+      "paymentDisputed": "{client} menyanggah pembayaran {number} melalui banknya"
     }
   },
   "webhooks": {

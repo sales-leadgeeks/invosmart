@@ -1,8 +1,10 @@
+import { PDFDocument } from "pdf-lib";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/net/safe-request", () => ({ safeRequest: vi.fn().mockRejectedValue(new Error("no network")) }));
 
 import { calculateInvoice, type LineInput, type TaxRef } from "@/lib/invoices/calculate";
+import { safeRequest } from "@/lib/net/safe-request";
 import { pdfResponse, renderInvoicePdf, type InvoiceDocument } from "@/lib/invoices/pdf";
 
 import { extractPdfText, pdfContent } from "../../test/helpers/pdf-text";
@@ -42,6 +44,27 @@ const invoice = ({ items = [{ name: "Desain", qty: 2, price: 1_050 }], currency 
 };
 
 const textOf = async (document: InvoiceDocument) => extractPdfText(await renderInvoicePdf(document));
+
+describe("logo", () => {
+  /** The first bytes of a PNG that claims these dimensions; there is no picture behind them. */
+  const png = (width: number, height: number) => {
+    const bytes = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"));
+    new DataView(bytes.buffer).setUint32(16, width);
+    new DataView(bytes.buffer).setUint32(20, height);
+    return bytes;
+  };
+  const embed = vi.spyOn(PDFDocument.prototype, "embedPng");
+
+  it("is left out when unpacking it would exhaust the server", async () => {
+    vi.mocked(safeRequest).mockResolvedValueOnce({ status: 200, headers: {}, body: png(14_000, 14_000) });
+    expect((await renderInvoicePdf(invoice())).byteLength).toBeGreaterThan(1_000);
+    expect(embed).not.toHaveBeenCalled();
+
+    vi.mocked(safeRequest).mockResolvedValueOnce({ status: 200, headers: {}, body: png(1, 1) });
+    await renderInvoicePdf(invoice());
+    expect(embed).toHaveBeenCalledOnce();
+  });
+});
 
 describe("renderInvoicePdf", () => {
   it("prints the workspace as issuer and every amount with cents", async () => {

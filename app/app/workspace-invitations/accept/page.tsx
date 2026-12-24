@@ -8,7 +8,8 @@ import { Card, EmptyState } from "@/components/ui/Card";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
-import { hashInvitationToken, invitationProblem } from "@/lib/team/invitations";
+import { hashInvitationToken } from "@/lib/team/invitations";
+import { invitationProblem } from "@/lib/team/members";
 import { authOptions } from "@/server/auth";
 
 import { JoinButton } from "./JoinButton";

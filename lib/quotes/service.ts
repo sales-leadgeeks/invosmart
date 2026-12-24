@@ -126,6 +126,8 @@ export const createQuote = async (db: Db, actor: InvoiceActor, input: QuoteInput
 
 /** Locks the quote, so an answer and an edit cannot pass each other. */
 const lockQuote = async (tx: DbTx, where: { id: string; organizationId?: string }): Promise<QuoteRow> => {
+  // Checked before locking, so another workspace's row is never locked.
+  if (!(await tx.quote.findFirst({ where, select: { id: true } }))) throw notFoundError("Quote");
   await tx.$queryRaw`SELECT "id" FROM "Quote" WHERE "id" = ${where.id} FOR UPDATE`;
   const quote = await tx.quote.findFirst({ where });
   if (!quote) throw notFoundError("Quote");

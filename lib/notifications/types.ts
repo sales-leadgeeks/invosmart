@@ -6,6 +6,7 @@ export const NOTIFICATION_TYPES = {
   paymentReceived: "payments",
   paymentRefunded: "payments",
   paymentReview: "problems",
+  paymentDisputed: "problems",
   quoteAccepted: "quotes",
   quoteDeclined: "quotes",
   invoiceOverdue: "overdue",

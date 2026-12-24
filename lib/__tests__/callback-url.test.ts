@@ -13,6 +13,8 @@ describe("callbackPath", () => {
     ["https://evil.test/app", "/app/dashboard"],
     ["//evil.test/app", "/app/dashboard"],
     ["/\\evil.test", "/app/dashboard"],
+    ["/.//evil.test/login", "/app/dashboard"],
+    [`${ORIGIN}//evil.test/login`, "/app/dashboard"],
     ["javascript:alert(1)", "/app/dashboard"],
     ["/api/account/sessions", "/app/dashboard"],
     ["http://", "/app/dashboard"],

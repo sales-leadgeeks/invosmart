@@ -18,6 +18,15 @@ export const hexColor = (hex: string): RGB => {
   return rgb(((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255);
 };
 
+const MAX_PNG_PIXELS = 10_000_000;
+
+/** Width times height, from the header chunk every PNG starts with. */
+const pngPixels = (bytes: Uint8Array): number => {
+  if (bytes.length < 24) return Infinity;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return view.getUint32(16) * view.getUint32(20);
+};
+
 type TextOptions = { size?: number; bold?: boolean; color?: RGB; align?: "left" | "right" };
 
 /**
@@ -157,6 +166,8 @@ export class PdfWriter {
     let image: PDFImage;
     try {
       const png = bytes[0] === 0x89 && bytes[1] === 0x50;
+      // A PNG is unpacked to embed it, and a tiny file can hold a huge picture.
+      if (png && pngPixels(bytes) > MAX_PNG_PIXELS) return;
       image = png ? await this.document.embedPng(bytes) : await this.document.embedJpg(bytes);
     } catch {
       return;

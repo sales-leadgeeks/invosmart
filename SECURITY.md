@@ -93,6 +93,9 @@ accounts use Google's two-step verification.
 - **A password reset keeps it on.** The one exception is an account whose
   address had never been confirmed: opening the link is then the first proof of
   who owns the address, and whoever set up two-factor before may be a stranger.
+  For the same reason that reset revokes the API keys and open invitations of
+  the workspaces the account owns and turns their webhooks and Slack off. People
+  who already joined stay and are listed on the team page.
 - Somebody who lost both the phone and the recovery codes needs an operator, who
   checks who they are and then runs:
   `UPDATE "User" SET "twoFactorSecret" = NULL, "twoFactorEnabledAt" = NULL, "twoFactorLastStep" = NULL WHERE "id" = '…';`

@@ -41,6 +41,24 @@ type Owner = { organizationId: string } | { userId: string };
 /** Invoices a client is billed for; drafts are unknown to them and void ones are not owed. */
 export const billedInvoices = (scope: Owner, clientId: string) => ({ ...scope, clientId, status: { notIn: ["DRAFT" as const, "VOID" as const] } });
 
+type SettledInvoice = { status: string; total: number; paid: number; credited: number; payments: Array<{ paidAmount: number; refundedAmount: number; paidAt: Date }> };
+
+/**
+ * What each payment settled. Refunds have no date of their own, so a payment
+ * counts with what was kept of it. A refund that left the invoice paid is not
+ * owed again (lib/invoices/ledger.ts), so that part still counts.
+ */
+const keptPayments = ({ status, total, paid, credited, payments }: SettledInvoice) => {
+  let waived = status === "PAID" ? Math.max(0, total - paid - credited) : 0;
+  return payments
+    .map(({ paidAmount, refundedAmount, paidAt }) => {
+      const share = Math.min(waived, refundedAmount);
+      waived -= share;
+      return { paidAt, kept: paidAmount - refundedAmount + share };
+    })
+    .filter(({ kept }) => kept > 0);
+};
+
 /** The client's account in one currency: every invoice, payment and credit note with a running balance. */
 export const loadStatement = async (
   db: Pick<DbTx, "invoice">,
@@ -55,7 +73,10 @@ export const loadStatement = async (
     where: { ...billedInvoices(scope, clientId), currency },
     select: {
       number: true,
+      status: true,
       total: true,
+      paid: true,
+      credited: true,
       issuedAt: true,
       payments: { select: { paidAmount: true, refundedAmount: true, paidAt: true } },
       creditNotes: { select: { number: true, amount: true, issuedAt: true } },
@@ -66,10 +87,7 @@ export const loadStatement = async (
     .flatMap((invoice): Array<Omit<StatementEntry, "balance">> => [
       { date: invoice.issuedAt, kind: "invoice", reference: invoice.number, amount: invoice.total },
       ...invoice.creditNotes.map((note) => ({ date: note.issuedAt, kind: "creditNote" as const, reference: note.number, amount: -note.amount })),
-      // Refunds have no date of their own, so a payment counts with what was kept of it.
-      ...invoice.payments
-        .filter((payment) => payment.paidAmount > payment.refundedAmount)
-        .map((payment) => ({ date: payment.paidAt, kind: "payment" as const, reference: invoice.number, amount: payment.refundedAmount - payment.paidAmount })),
+      ...keptPayments(invoice).map((payment) => ({ date: payment.paidAt, kind: "payment" as const, reference: invoice.number, amount: -payment.kept })),
     ])
     .filter(({ date }) => date <= end)
     .sort((left, right) => left.date.getTime() - right.date.getTime() || order[left.kind] - order[right.kind] || left.reference.localeCompare(right.reference));

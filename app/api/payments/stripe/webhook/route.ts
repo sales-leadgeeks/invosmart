@@ -23,6 +23,7 @@ import {
 } from '@/lib/payments/settlement';
 import { lockInvoice, lockPaymentAttempt } from '@/lib/payments/locks';
 import { refreshInvoiceBalance } from '@/lib/invoices/ledger';
+import { reportChargeback } from '@/lib/payments/chargebacks';
 import { logger } from '@/lib/logger';
 
 type StripePayload = Record<string, unknown>;
@@ -89,6 +90,13 @@ export async function POST(request: Request) {
   } catch (error: unknown) {
     logger.warn('Stripe webhook signature was refused', { error });
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
+  }
+
+  if (event.type === 'charge.dispute.created') {
+    const { id, payment_intent: intent } = event.data.object;
+    const providerPaymentId = typeof intent === 'string' ? intent : intent?.id;
+    if (providerPaymentId) await reportChargeback(db, PAYMENT_PROVIDERS.STRIPE, { providerPaymentId }, id);
+    return NextResponse.json({ received: true, review: true }, { status: 200 });
   }
 
   const nextStatus = mapStripeStatus(event.type, event.data.object as unknown as StripePayload);
@@ -255,6 +263,7 @@ export async function POST(request: Request) {
           attemptId: txAttempt.id,
           invoiceId: txAttempt.invoiceId,
           gatewayPaymentId,
+          currency: txAttempt.currency,
           createPayment: () => tx.payment.create({
             data: {
               invoiceId: txAttempt.invoiceId,

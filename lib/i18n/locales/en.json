@@ -390,14 +390,11 @@
     "TWO_FACTOR_NOT_CONFIGURED": "Two-factor is not set up on this server.",
     "TWO_FACTOR_ENABLED": "Two-factor is already on. Reload the page.",
     "TWO_FACTOR_NOT_STARTED": "This set-up is no longer valid. Close this window and start again.",
-    "ADMIN_NEEDS_OWNER": "Only an owner can make someone an admin.",
-    "ALREADY_MEMBER": "This person is already a member.",
-    "INVITATION_EXISTS": "There is already an open invitation for this address. Revoke it to create a new link.",
-    "INVITATION_NOT_FOUND": "This invitation does not exist. Ask for a new link.",
-    "INVITATION_OTHER_ACCOUNT": "This invitation is for another email address. Log in with the address it was sent to.",
-    "INVITATION_USED": "This invitation was already accepted.",
-    "INVITATION_REVOKED": "This invitation was revoked. Ask for a new link.",
-    "INVITATION_EXPIRED": "This invitation has expired. Ask for a new link.",
+    "ADMIN_NEEDS_OWNER": "Only the owner can make somebody an admin.",
+    "ALREADY_MEMBER": "This person is already a member of the workspace.",
+    "INVITATION_NOT_FOUND": "This invitation is no longer open.",
+    "INVITATION_USED": "This invitation was already used.",
+    "INVITATION_EXPIRED": "This invitation has expired or was withdrawn. Ask for a new one.",
     "CONFIRMATION_MISMATCH": "Type the email address of your account to confirm.",
     "OWNS_SHARED_WORKSPACES": "You own a workspace that others use. Transfer or close it first.",
     "ALREADY_OWNER": "This member already owns the workspace.",
@@ -407,7 +404,15 @@
     "REPORT_NOT_FOUND": "This report does not exist.",
     "API_KEY_NOT_FOUND": "This API key no longer exists.",
     "ACCOUNT_NOT_FOUND": "This account no longer exists.",
-    "TEMPLATE_CONTENT_REQUIRED": "A template needs a client and at least one item."
+    "TEMPLATE_CONTENT_REQUIRED": "A template needs a client and at least one item.",
+    "PAYMENT_NOT_CONFIGURED": "This payment provider is not set up on this server.",
+    "INVOICE_ALREADY_PAID": "This invoice is already paid.",
+    "PAYMENT_CURRENCY_UNSUPPORTED": "This payment provider does not support the currency of the invoice.",
+    "PAYMENT_PROVIDER_FAILED": "The payment provider did not answer. Try again in a moment.",
+    "INVITATION_PENDING": "There is already an open invitation for this address. Revoke it to create a new link.",
+    "OWNER_ROLE_FIXED": "The owner's role cannot be changed. Transfer the ownership first.",
+    "INVITATION_OTHER_EMAIL": "This invitation is for another email address. Sign in with that one.",
+    "NOTIFICATION_ENDPOINT_NOT_FOUND": "This Slack connection no longer exists."
   },
   "unsaved": {
     "title": "Leave without saving?",
@@ -810,7 +815,7 @@
     "types": {
       "paymentReceived": "{client} paid {amount} for {number}",
       "paymentRefunded": "{amount} of {number} was refunded to {client}",
-      "paymentReview": "Check a payment for {number}: {client} may have paid twice",
+      "paymentReview": "Check a payment for {number}: {client} may have paid too much or by mistake",
       "quoteAccepted": "{client} accepted quote {number} ({amount})",
       "quoteDeclined": "{client} declined quote {number}",
       "invoiceOverdue": "{number} for {client} is overdue: {amount}",
@@ -819,7 +824,8 @@
       "emailBounced": "Email to {client} does not arrive. Check the address.",
       "recurringFailed": "The schedule for {client} needs attention",
       "webhookDisabled": "The webhook {name} was turned off after repeated failures",
-      "memberJoined": "{name} joined the workspace"
+      "memberJoined": "{name} joined the workspace",
+      "paymentDisputed": "{client} disputes a payment for {number} with their bank"
     }
   },
   "webhooks": {
