@@ -70,7 +70,7 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
             {keys.map((key) => {
               const { tone, label } = state(key);
               return (
-                <li key={key.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <li key={key.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {key.name} <Badge tone={tone}>{label}</Badge>

@@ -49,7 +49,7 @@ const loadNow = async () => {
 };
 
 const Figure = ({ href, label, children }: { href: string; label: string; children: ReactNode }) => (
-  <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+  <div className="flex items-baseline justify-between gap-4 border-b border-line px-1 py-2.5 last:border-b-0">
     <dt className="text-sm">
       <Link href={href} className="ink-link">
         {label}

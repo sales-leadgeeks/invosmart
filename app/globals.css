@@ -20,7 +20,6 @@
   --color-success: 11 95 63;
   --color-warning: 125 67 0;
   --color-danger: 168 21 40;
-  --color-shadow: 20 24 43;
 
   /* The ground, and what lies on it: a menu or a dialog, and where something can be filled in. */
   --color-bg: 255 251 248;
@@ -62,7 +61,6 @@
   --color-success: 140 236 190;
   --color-warning: 243 195 107;
   --color-danger: 255 176 182;
-  --color-shadow: 0 0 0;
 
   --color-bg: 9 8 18;
   --color-slip: 28 23 47;

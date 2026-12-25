@@ -249,7 +249,7 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
                 ))}
               </tbody>
             </Table>
-            <SectionBody className="flex flex-col gap-4">
+            <SectionBody className="flex flex-col gap-4 pt-5">
               {error && !report ? <Notice tone="danger">{error}</Notice> : null}
               <Button className="self-start" variant={report ? "secondary" : "primary"} loading={busy === "check"} disabled={busy !== null} onClick={() => void check()}>
                 {t("imports.columns.check")}

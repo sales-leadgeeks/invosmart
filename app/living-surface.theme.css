@@ -45,7 +45,7 @@ html {
 
 /* A well inside a well, or in a card that is one already, would be a hole in a hole. */
 .ls-well .ls-well {
-  padding: 0;
+  padding: 0 0.25rem;
   background: none;
   box-shadow: none;
 }
