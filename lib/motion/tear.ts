@@ -43,8 +43,9 @@ export const photograph = (sheet: HTMLElement | null = document.getElementById(S
 };
 
 /** The movement itself, for a sheet that lies on its copy. */
-export const leaveAsOriginal = (sheet: HTMLElement): Animation =>
-  sheet.animate(
+export const leaveAsOriginal = (sheet: HTMLElement): Animation => {
+  sheet.classList.add("lifted");
+  return sheet.animate(
     [
       { transform: "none", easing: EASING.settle },
       // The perforation gives way at the top first.
@@ -53,6 +54,7 @@ export const leaveAsOriginal = (sheet: HTMLElement): Animation =>
     ],
     { duration: DURATION.signature, fill: "forwards" },
   );
+};
 
 /**
  * The signature of the interface: the original leaves, the copy stays. Call it

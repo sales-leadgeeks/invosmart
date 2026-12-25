@@ -264,6 +264,11 @@ dialog.opens[data-leaving]::backdrop {
   transition-duration: theme(transitionDuration.leave);
 }
 
+/* Paper that came off lies above what stays. */
+.lifted {
+  box-shadow: 0 0 0 1px rgb(var(--color-primary-ink) / 0.34), 0 24px 60px -20px rgb(var(--color-shadow) / 0.45);
+}
+
 /* The original on its way out (lib/motion/tear.ts). It never catches a click. */
 .torn-sheet {
   position: fixed;
@@ -272,7 +277,6 @@ dialog.opens[data-leaving]::backdrop {
   z-index: 20;
   overflow: hidden;
   background: rgb(var(--paper-original));
-  box-shadow: -1px 0 0 rgb(var(--color-primary-ink) / 0.34), 0 24px 60px -20px rgb(var(--color-shadow) / 0.45);
   pointer-events: none;
   transform-origin: 0 100%;
   will-change: transform;
