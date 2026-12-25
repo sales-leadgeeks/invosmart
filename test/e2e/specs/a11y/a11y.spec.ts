@@ -240,8 +240,8 @@ test(
 );
 
 test(
-  "A11Y-05 on a tablet the menu never locks the page, and the bars never cover the focus",
-  { annotation: covers("/app/invoices", "/app/settings/workspace") },
+  "A11Y-05 the menu never locks or moves the page, and the bars of a phone never cover the focus",
+  { annotation: covers("/app/invoices", "/app/profile", "/app/settings/workspace") },
   async ({ isolatedUser }) => {
     const { page } = isolatedUser;
     await page.setViewportSize({ width: 820, height: 1180 });
@@ -253,6 +253,12 @@ test(
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await page.getByRole("link", { name: "Quotes", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/quotes$/);
+
+    // The menu scrolls to its current entry. The page has to stay where it is, or a press lands beside its button.
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await page.goto("/app/profile");
+    await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Account" })).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/app/settings/workspace");

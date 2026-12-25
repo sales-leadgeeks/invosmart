@@ -14,6 +14,7 @@ import { menuItemClass, Popover } from "@/components/ui/Popover";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { useTranslation } from "@/lib/i18n";
 import { SHEET_ID } from "@/lib/motion/tear";
+import { showWithin } from "@/lib/scroll";
 
 import { activeHref, MOBILE_TABS, NAV_SECTIONS, type NavItem } from "./navigation";
 import { NavigationProgress } from "./NavigationProgress";
@@ -38,7 +39,8 @@ const NavigationLinks = ({ onNavigate, marker }: { onNavigate?: () => void; mark
 
   // The list is longer than a small screen.
   useEffect(() => {
-    currentLink.current?.scrollIntoView({ block: "nearest" });
+    const box = currentLink.current?.closest<HTMLElement>("[data-scrolls]");
+    if (box) showWithin(box, currentLink.current!);
   }, [current]);
 
   return (
@@ -198,6 +200,7 @@ const MobileMenu = ({ onClose }: { onClose: () => void }) => {
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
+      data-scrolls
       data-from="side"
       data-leaving={leaving || undefined}
       className="slip opens m-0 h-dvh max-h-none w-72 max-w-[85vw] p-0 lg:hidden"
@@ -260,7 +263,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NotificationBell />
           <AccountMenu />
         </div>
-        <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6 max-lg:hidden">
+        <div data-scrolls className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6 max-lg:hidden">
           <NavigationLinks marker="marker" />
         </div>
         <span aria-hidden className="perforated-y absolute inset-y-0 -right-[1.5px] max-lg:hidden" />

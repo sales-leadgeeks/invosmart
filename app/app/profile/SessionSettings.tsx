@@ -55,7 +55,7 @@ export function SessionSettings({ signIns }: { signIns: SignIn[] }) {
       ) : (
         <SectionBody className="text-sm text-muted">{t("account.noSignIns")}</SectionBody>
       )}
-      <SectionBody className="border-t border-line">
+      <SectionBody>
         <Button variant="danger" onClick={() => setConfirming(true)}>
           {t("account.signOutEverywhere")}
         </Button>

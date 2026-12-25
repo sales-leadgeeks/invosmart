@@ -123,4 +123,6 @@ Another reviewer who had not seen the work, on the result of the second:
 | No loading line when code opens a page; "Duplicate" could be pressed twice | `hooks/useOpenPage.ts`; it is off while it works |
 | Three filled buttons on the account page | One |
 
+The browser tests found one more, caused by the space kept for the bar: the menu scrolled to its current entry and took the page along, so a press could land beside its button (6 of 93 on a busy machine). `lib/scroll.ts` scrolls the menu alone (0 of 125).
+
 Kept: in dialogs the actions are at the end with cancel first, as in the systems people use every day. DESIGN.md says so now.
