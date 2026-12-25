@@ -1,17 +1,17 @@
 import type { CSSProperties } from "react";
 
-import { Coins, Envelope, NotaPad, Pen, Stamp } from "./objects";
+import { GlossyNota } from "./GlossyNota";
 import { move } from "./move";
+import { Coins, Envelope, Pen } from "./objects";
 
 const at = (left: string, top: string, width: string, turn = 0): CSSProperties => ({ left, top, width, rotate: `${turn}deg` });
 
-/** The nota, ready to be written on. For pages with a short form or a few words. */
+/** The nota, ready to be picked up, with a few of the things that belong to it. For pages with a short form or a few words. */
 export const Desk = () => (
-  <div aria-hidden className="relative aspect-[10/9]">
-    <div className="absolute" style={at("0%", "36%", "44%", -8)}><div {...move("translateY(-4px)")}><Envelope /></div></div>
-    <div className="absolute" style={at("26%", "0%", "54%")}><NotaPad /></div>
-    <div className="absolute" style={at("62%", "40%", "34%")}><div {...move("translate(-10px, 8px)")}><Pen /></div></div>
-    <div className="absolute" style={at("6%", "72%", "30%")}><Coins /></div>
-    <div className="absolute" style={at("76%", "66%", "22%")}><div {...move("translateY(6px)", { delay: 40 })}><Stamp /></div></div>
+  <div aria-hidden className="moves relative mx-auto aspect-square w-full max-w-[30rem]">
+    <div className="absolute" style={at("0%", "4%", "30%", -10)}><div {...move("translateY(-6px)")}><Envelope /></div></div>
+    <div className="absolute" style={at("70%", "0%", "22%", 6)}><div {...move("translate(-8px, 8px)", { delay: 40 })}><Pen /></div></div>
+    <div className="absolute" style={at("2%", "72%", "24%")}><div {...move("translateY(-5px)", { delay: 70 })}><Coins /></div></div>
+    <GlossyNota className="absolute left-[14%] top-[12%] w-[74%]" />
   </div>
 );

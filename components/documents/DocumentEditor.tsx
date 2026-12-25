@@ -22,12 +22,14 @@ type DocumentEditorProps = {
   onChange: (draft: DocumentDraft) => void;
   /** Fields next to the client that differ per document: dates, names. */
   children?: ReactNode;
+  /** Below the total: what can be done with it. */
+  actions: ReactNode;
 };
 
-const COLUMNS = "xl:grid-cols-[minmax(0,1fr)_4.5rem_8.5rem_5.5rem_10rem_9rem_2.75rem]";
+const COLUMNS = "xl:grid-cols-[minmax(0,1fr)_4rem_7.5rem_5rem_8.5rem_8rem_2.5rem]";
 
 /** Edits client, lines, taxes, discount and notes of any priced document. */
-export function DocumentEditor({ draft, errors, taxes, onChange, children }: DocumentEditorProps) {
+export function DocumentEditor({ draft, errors, taxes, onChange, children, actions }: DocumentEditorProps) {
   const { t } = useTranslation();
   const amounts = previewAmounts(draft, taxes);
   const currencies: string[] = SUPPORTED_CURRENCIES.map(({ code }) => code);
@@ -41,32 +43,32 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
   const customSets = [...new Set(draft.lines.map((line) => line.taxes).filter((value) => value.includes("|")))];
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-          <div>
-            <ClientCombobox
-              value={draft.client}
-              clientId={draft.clientId}
-              error={message(errors.client)}
-              onChange={(client, option) =>
-                update({
-                  client,
-                  clientId: option?.id ?? null,
-                  // The client's currency applies until something is priced.
-                  ...(option && draft.lines.every((line) => !line.price.trim()) ? { currency: option.currency } : {}),
-                })
-              }
-            />
-          </div>
-          <SelectField label={t("documents.currency")} value={draft.currency} onChange={(event) => update({ currency: event.target.value })}>
-            {(currencies.includes(draft.currency) ? currencies : [draft.currency, ...currencies]).map((code) => (
-              <option key={code}>{code}</option>
-            ))}
-          </SelectField>
-          {children}
-      </div>
+    <div className="flex flex-col gap-7">
+      <Section className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+        <div>
+          <ClientCombobox
+            value={draft.client}
+            clientId={draft.clientId}
+            error={message(errors.client)}
+            onChange={(client, option) =>
+              update({
+                client,
+                clientId: option?.id ?? null,
+                // The client's currency applies until something is priced.
+                ...(option && draft.lines.every((line) => !line.price.trim()) ? { currency: option.currency } : {}),
+              })
+            }
+          />
+        </div>
+        <SelectField label={t("documents.currency")} value={draft.currency} onChange={(event) => update({ currency: event.target.value })}>
+          {(currencies.includes(draft.currency) ? currencies : [draft.currency, ...currencies]).map((code) => (
+            <option key={code}>{code}</option>
+          ))}
+        </SelectField>
+        {children}
+      </Section>
 
-      <Section>
+      <Section sunk>
         <SectionHeader
           title={t("documents.items")}
           actions={
@@ -76,20 +78,20 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
           }
         />
         {/* The header of the form. On phones every cell has its own label instead. */}
-        <div aria-hidden className={cn(COLUMNS, "type-label hidden border-b border-edge pb-1.5 xl:grid [&>span]:px-3")}>
-          <span className="pl-0!">{t("documents.itemName")}</span>
+        <div aria-hidden className={cn(COLUMNS, "type-label hidden gap-2 pb-1.5 xl:grid [&>span]:px-3.5")}>
+          <span>{t("documents.itemName")}</span>
           <span>{t("documents.quantity")}</span>
           <span>{t("documents.price")}</span>
           <span>{t("documents.discount")}</span>
           <span>{t("documents.tax")}</span>
           <span className="text-right">{t("documents.amount")}</span>
         </div>
-        <ol className="max-xl:divide-y max-xl:divide-line xl:pt-px">
+        <ol className="flex flex-col gap-2 max-xl:divide-y max-xl:divide-line">
           {draft.lines.map((line, index) => {
             const lineErrors = errors.lines[line.key] ?? {};
             const label = t("documents.itemNumber", { number: index + 1 });
             return (
-              <li key={line.key} aria-label={label} className={cn(COLUMNS, !written.has(line.key) && "came-in", "grid grid-cols-2 gap-2 py-4 xl:items-start xl:gap-0 xl:py-0 xl:pl-px")}>
+              <li key={line.key} aria-label={label} className={cn(COLUMNS, !written.has(line.key) && "came-in", "grid grid-cols-2 gap-2 max-xl:py-4 xl:items-start")}>
                 <TextField
                   inRow
                   className="col-span-2 xl:col-span-1"
@@ -139,7 +141,7 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
                     </option>
                   ))}
                 </SelectField>
-                <div className="flex flex-col justify-center xl:-ml-px xl:-mt-px xl:min-h-[42px] xl:border xl:border-edge xl:px-3">
+                <div className="flex flex-col justify-center xl:min-h-[42px]">
                   <span className="type-label xl:sr-only">{t("documents.amount")}</span>
                   <output className="whitespace-nowrap font-semibold tabular-nums xl:text-right">
                     {formatMoney(amounts?.lines[index] ?? 0, draft.currency)}
@@ -160,51 +162,43 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
         </ol>
       </Section>
 
-      <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-            <TextAreaField
-              label={t("documents.notes")}
-              optionalLabel={t("common.optional")}
-              maxLength={2000}
-              value={draft.notes}
-              onChange={(event) => update({ notes: event.target.value })}
-            />
-          <div className="flex flex-col gap-4">
-            <TextField
-              label={t("documents.documentDiscount")}
-              optionalLabel={t("common.optional")}
-              hint={t("documents.discountHint")}
-              value={draft.discount}
-              error={message(errors.discount)}
-              onChange={(event) => update({ discount: event.target.value })}
-            />
-            <fieldset className="flex flex-col gap-2">
-              <legend className="type-label mb-1.5">{t("documents.taxes")}</legend>
-              {taxes.length === 0 ? <p className="text-sm text-muted">{t("documents.noTaxesConfigured")}</p> : null}
-              {taxes.map((tax) => (
-                <CheckboxField
-                  key={tax.key}
-                  label={`${tax.name} ${formatRate(tax.rateBps)}`}
-                  checked={draft.taxes.includes(tax.key)}
-                  onChange={(event) =>
-                    update({ taxes: event.target.checked ? [...draft.taxes, tax.key] : draft.taxes.filter((key) => key !== tax.key) })
-                  }
-                />
-              ))}
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <Section className="flex flex-col gap-5">
+          <TextAreaField
+            label={t("documents.notes")}
+            optionalLabel={t("common.optional")}
+            maxLength={2000}
+            value={draft.notes}
+            onChange={(event) => update({ notes: event.target.value })}
+          />
+          <TextField
+            className="max-w-sm"
+            label={t("documents.documentDiscount")}
+            optionalLabel={t("common.optional")}
+            hint={t("documents.discountHint")}
+            value={draft.discount}
+            error={message(errors.discount)}
+            onChange={(event) => update({ discount: event.target.value })}
+          />
+          <fieldset className="flex flex-col gap-2">
+            <legend className="type-label mb-1.5">{t("documents.taxes")}</legend>
+            {taxes.length === 0 ? <p className="text-sm text-muted">{t("documents.noTaxesConfigured")}</p> : null}
+            {taxes.map((tax) => (
               <CheckboxField
-                label={t("tax.inclusive")}
-                checked={draft.taxInclusive}
-                onChange={(event) => update({ taxInclusive: event.target.checked })}
+                key={tax.key}
+                label={`${tax.name} ${formatRate(tax.rateBps)}`}
+                checked={draft.taxes.includes(tax.key)}
+                onChange={(event) => update({ taxes: event.target.checked ? [...draft.taxes, tax.key] : draft.taxes.filter((key) => key !== tax.key) })}
               />
-            </fieldset>
-            {amounts ? (
-              <TotalsList
-                className="border-t-2 border-primary-ink pt-3"
-                document={{ ...amounts, currency: draft.currency, taxInclusive: draft.taxInclusive }}
-              />
-            ) : (
-              <p className="text-sm text-danger">{t("documents.errors.tooLarge")}</p>
-            )}
-          </div>
+            ))}
+            <CheckboxField label={t("tax.inclusive")} checked={draft.taxInclusive} onChange={(event) => update({ taxInclusive: event.target.checked })} />
+          </fieldset>
+        </Section>
+        {/* What changes while somebody types, and what to do with it. */}
+        <div className="ls-night flex flex-col gap-6 p-5 text-text sm:p-6">
+          {amounts ? <TotalsList document={{ ...amounts, currency: draft.currency, taxInclusive: draft.taxInclusive }} /> : <p className="text-sm text-danger">{t("documents.errors.tooLarge")}</p>}
+          {actions}
+        </div>
       </div>
     </div>
   );

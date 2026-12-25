@@ -60,7 +60,7 @@ export function Toast({ toast: { title, description, variant = "default" }, leav
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
-      className="slip opens pointer-events-auto relative overflow-hidden shadow-slip"
+      className="slip opens pointer-events-auto relative overflow-hidden"
     >
       {/* A pointer can use the whole message; the button does the same for a keyboard. */}
       <div onClick={keep} className="flex min-h-11 cursor-pointer items-center gap-2.5 py-1 pl-3.5 pr-1.5">

@@ -115,7 +115,7 @@ export function ExpenseForm({ initial, categories }: { initial: ExpenseFormIniti
   const optional = t("common.optional");
   return (
     <form onSubmit={submit} noValidate>
-      <fieldset disabled={!hydrated || saving} className="flex min-w-0 flex-col gap-5">
+      <fieldset disabled={!hydrated || saving} className="flex min-w-0 flex-col gap-7">
         <Section>
           <SectionHeader title={t("expenses.form.details")} />
           <SectionBody className="grid gap-4 sm:grid-cols-2">

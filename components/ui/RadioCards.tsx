@@ -19,8 +19,8 @@ export const RadioCards = <Value extends string>({ legend, name, value, onChange
         <label
           key={option.value}
           className={cn(
-            "flex cursor-pointer items-start gap-3 rounded-sm border bg-surface px-3 py-2.5 transition-colors duration-press has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
-            value === option.value ? "border-primary-ink shadow-[inset_0_0_0_1px_rgb(var(--color-primary-ink))]" : "border-edge hover:border-primary-ink",
+            "field flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors duration-press has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
+            value === option.value ? "chosen" : "hover:border-primary-ink",
           )}
         >
           <input

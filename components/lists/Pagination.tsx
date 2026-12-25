@@ -10,7 +10,7 @@ export const Pagination = ({ info: { page, pageSize, pageCount, total }, basePat
   const href = (target: number) => listHref(basePath, params, { page: target > 1 ? target : null });
   const from = Math.min(total, (page - 1) * pageSize + 1);
   return (
-    <nav aria-label={t("lists.pagination")} className="flex flex-wrap items-center justify-between gap-3 py-4">
+    <nav aria-label={t("lists.pagination")} className="flex flex-wrap items-center justify-between gap-3 px-1 pt-4">
       <p className="text-sm text-muted tabular-nums">{t("lists.range", { from, to: Math.min(total, page * pageSize), total })}</p>
       <div className="flex gap-2">
         {page > 1 ? (

@@ -4,24 +4,25 @@
  * and the dark theme. The three hues follow the ink a person picked
  * (lib/theme/colors.ts).
  */
-:root:has(.ls-ground) {
-  --color-bg: 255 251 248;
-  /* On a phone the bars float, a little further from the edges than elsewhere. */
+/* On a phone the bars float above the page: what gets the focus is not hidden behind them. */
+html {
   scroll-padding-block: 5.5rem 7rem;
-}
-
-/* The icons of the menu have a little of the lightest hue. */
-.ls-ground {
-  --art-accent: var(--c1);
-  /* What a pressed button sends out (src/motion/living-ui.css). */
-  --living-ring: var(--c1);
 }
 
 /* The tokens of the text, links, marks and focus rings on a surface that is not paper. */
 .ls-color {
   --color-text: 13 22 54;
   --color-primary-ink: 13 22 54;
+  --color-success: 6 68 44;
+  --color-warning: 84 42 0;
   --color-danger: 110 8 30;
+}
+.ls-night {
+  --color-bg: 9 8 18;
+  --color-slip: 28 23 47;
+  --color-surface: 15 13 28;
+  --color-warning: 243 195 107;
+  --edge-light: 0.28;
 }
 .ls-night,
 [data-theme="dark"] .ls-card {
@@ -31,39 +32,41 @@
   --color-success: 140 236 190;
 }
 
-/* A quiet button or a label: a raised card, as round as it is high. */
-.pill {
+/* A quiet button or a label: a raised card, as round as it is high, with a shadow of its size. */
+.ls-card.pill {
   --r: 99px;
-  display: inline-flex;
-  min-height: 2.5rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding-inline: 1.125rem;
-  color: rgb(var(--color-text));
-  font-size: 0.9375rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform theme(transitionDuration.press);
+  box-shadow:
+    inset 0 1.5px 0 #fff,
+    inset 0 -1px 0 rgb(var(--tint) / 0.1),
+    0 0 0 1px rgb(var(--tint) / 0.1),
+    0 2px 4px rgb(var(--tint) / 0.08),
+    0 10px 18px -8px rgb(var(--tint) / 0.28);
+}
 
-  &:active {
-    transform: translateY(1px);
-  }
+/* A well inside a well, or in a card that is one already, would be a hole in a hole. */
+.ls-well .ls-well {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
 
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
+/* The pink and the yellow copy of a set, where the words speak of them. */
+.ls-card.sheet-pink {
+  background: linear-gradient(180deg, #ffeef1, #fbd9e1);
+}
+.ls-card.sheet-yellow {
+  background: linear-gradient(180deg, #fff8dc, #fbeaae);
+}
+[data-theme="dark"] .ls-card.sheet-pink {
+  background: linear-gradient(180deg, #4b2539, #311a2a);
+}
+[data-theme="dark"] .ls-card.sheet-yellow {
+  background: linear-gradient(180deg, #453b16, #2c2610);
 }
 
 /* A dial on night: its empty part is light, not a shadow. */
 .ls-night .ls-dial {
   --tint: 255 255 255;
-}
-
-[data-theme="dark"]:root:has(.ls-ground) {
-  --color-bg: 9 8 18;
 }
 
 /* The same lights in the same corners, on near-black. */
@@ -98,11 +101,39 @@
 }
 
 /* A pill is too small for the lights of a card. */
-.ls-night .pill,
-[data-theme="dark"] .pill {
+.ls-night .ls-card.pill,
+[data-theme="dark"] .ls-card.pill {
+  --color-danger: 255 200 204;
   background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.07));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.4),
     inset 0 0 0 1px rgb(255 255 255 / 0.12),
     0 10px 20px -10px rgb(0 0 0 / 0.7);
+}
+
+/* Glass on a dark card lets less light through than glass on the colored one. */
+[data-theme="dark"] .ls-card .ls-glass {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 10px 22px -12px rgb(0 0 0 / 0.6);
+}
+[data-theme="dark"] .ls-card .ls-color .ls-glass {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.3));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+
+/* The colored card is as bright at night, so a button on it stays white. */
+[data-theme="dark"] .ls-color .ls-card.pill {
+  --tint: 24 44 120;
+  --color-text: 13 22 54;
+  --color-primary-ink: 13 22 54;
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--c3) 9%, #fff));
+  box-shadow:
+    inset 0 1.5px 0 #fff,
+    0 0 0 1px rgb(var(--tint) / 0.1),
+    0 10px 18px -8px rgb(var(--tint) / 0.45);
 }

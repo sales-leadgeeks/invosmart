@@ -116,13 +116,13 @@ export function LineChart({ title, series, points, unit }: LineChartProps) {
                 value === null ? null : (
                   <span
                     key={series[index]}
-                    className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 border-2 border-primary-ink bg-bg"
+                    className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary-ink bg-slip"
                     style={{ left: `${x(active)}%`, top: `${y(value)}%` }}
                     aria-hidden
                   />
                 ),
               )}
-              <div className={cn("pointer-events-none slip absolute top-1 z-10 px-3 py-2 text-xs shadow-slip", x(active) < 50 ? "right-1" : "left-1")}>
+              <div className={cn("pointer-events-none slip absolute top-1 z-10 px-3 py-2 text-xs", x(active) < 50 ? "right-1" : "left-1")}>
                 <p className="text-muted">{format.dateTime(current.at)}</p>
                 {current.values.map((value, index) => (
                   <p key={series[index]} className="mt-1 flex items-center gap-2 whitespace-nowrap">

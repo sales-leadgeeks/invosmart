@@ -79,7 +79,7 @@ export function ClientForm({ initial }: { initial: ClientFormInitial }) {
   const optional = t("common.optional");
   return (
     <form onSubmit={submit} noValidate>
-      <fieldset disabled={!hydrated || saving} className="flex min-w-0 flex-col gap-5">
+      <fieldset disabled={!hydrated || saving} className="flex min-w-0 flex-col gap-7">
         <Section>
           <SectionHeader title={t("clients.contact")} />
           <SectionBody className="grid gap-4 sm:grid-cols-2">

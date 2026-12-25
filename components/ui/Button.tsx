@@ -7,23 +7,26 @@ import { cn } from "@/lib/cn";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
+/** The materials are in app/living-surface.css: gloss for the one main action, a quiet raised pill for the others. */
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "border-transparent bg-primary-fill text-on-primary hover:bg-primary-fill/88",
-  secondary: "border-edge text-text hover:bg-overlay/10",
-  ghost: "border-transparent text-primary-ink underline decoration-1 underline-offset-4 hover:bg-overlay/10",
-  danger: "border-danger/65 text-danger hover:bg-danger/10",
+  primary: "ls-btn",
+  secondary: "ls-card pill text-text",
+  ghost: "rounded-full text-primary-ink underline decoration-1 underline-offset-4 hover:bg-overlay/10",
+  danger: "ls-card pill text-danger",
 };
 
+/** The stylesheet of the materials gives its button a size of its own. */
 const SIZES: Record<ButtonSize, string> = {
-  sm: "min-h-8 gap-1.5 px-3",
-  md: "min-h-10 gap-2 px-4",
+  sm: "min-h-9 gap-1.5 px-4! py-1!",
+  md: "min-h-11 gap-2 px-5! py-2!",
 };
 
-const buttonClasses = (variant: ButtonVariant, size: ButtonSize, className?: string) =>
+/** For what must be a <label> or <a> but looks like a button. */
+export const buttonClasses = (variant: ButtonVariant, size: ButtonSize, className?: string) =>
   cn(
-    "inline-flex items-center justify-center whitespace-nowrap rounded-sm border text-sm font-semibold",
-    "transition-[background-color,transform] duration-press active:translate-y-px",
-    "aria-disabled:pointer-events-none aria-disabled:opacity-60 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0",
+    "inline-flex cursor-pointer items-center justify-center whitespace-nowrap text-sm! font-semibold",
+    "transition-transform duration-press aria-disabled:pointer-events-none aria-disabled:opacity-60 disabled:cursor-not-allowed disabled:opacity-60",
+    variant === "primary" ? null : "active:translate-y-px disabled:active:translate-y-0",
     VARIANTS[variant],
     SIZES[size],
     className,

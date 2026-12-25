@@ -13,14 +13,13 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
 import { useModalDialog } from "@/components/ui/useModalDialog";
-import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
+import { followLight } from "@/lib/motion/light";
 import { SHEET_ID } from "@/lib/motion/tear";
 import { showWithin } from "@/lib/scroll";
 
 import { activeHref, MOBILE_TABS, NAV_SECTIONS, type NavItem } from "./navigation";
 import { NavigationProgress } from "./NavigationProgress";
-import { isLivingSurface, paperOf } from "./paper";
 import { useSwitchWorkspace } from "./useSwitchWorkspace";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -37,7 +36,6 @@ const NavigationLinks = ({ onNavigate, marker }: { onNavigate?: () => void; mark
   const pathname = usePathname();
   const sections = useVisibleSections();
   const current = activeHref(pathname, sections.flatMap((section) => section.items));
-  const living = isLivingSurface(pathname) && marker === "marker";
   const currentLink = useRef<HTMLAnchorElement>(null);
 
   // The list is longer than a small screen.
@@ -49,7 +47,7 @@ const NavigationLinks = ({ onNavigate, marker }: { onNavigate?: () => void; mark
   return (
     <nav aria-label={t("nav.mainNavigation")} className="flex flex-col gap-4">
       {sections.map((section) => (
-        <div key={section.label} className={living ? "pt-1" : "border-t border-line pt-2"}>
+        <div key={section.label} className="pt-1">
           <p className="type-label mb-0.5">{t(section.label)}</p>
           <ul>
             {section.items.map(({ href, label, icon: Icon }) => (
@@ -59,13 +57,9 @@ const NavigationLinks = ({ onNavigate, marker }: { onNavigate?: () => void; mark
                   href={href}
                   onClick={onNavigate}
                   aria-current={href === current ? "page" : undefined}
-                  className={cn("moves relative flex items-center gap-2.5 text-sm focus-visible:outline-offset-0 aria-[current=page]:font-bold", living ? "isolate min-h-9 rounded-xl" : "min-h-8 rounded-sm")}
+                  className="moves relative isolate flex min-h-9 items-center gap-2.5 rounded-xl text-sm focus-visible:outline-offset-0 aria-[current=page]:font-bold"
                 >
-                  {href !== current ? null : living ? (
-                    <span aria-hidden className="ls-card absolute! -inset-x-2 inset-y-0 -z-10 [--r:12px]" />
-                  ) : (
-                    <Travel name={marker} fit="bar" className="absolute inset-y-1 -left-5 w-1 bg-primary-ink" />
-                  )}
+                  {href === current ? <Travel name={marker} fit="bar" className="ls-card pill absolute! -inset-x-2 inset-y-0 -z-10 [--r:12px]" /> : null}
                   <Icon className="text-primary-ink" />
                   <span className="truncate">{t(label)}</span>
                 </Link>
@@ -82,16 +76,12 @@ const WorkspaceSwitcher = () => {
   const { t } = useTranslation();
   const { workspace, workspaces } = useWorkspace();
   const switchTo = useSwitchWorkspace();
-  const living = isLivingSurface(usePathname());
   return (
     <Popover
       label={t("nav.switchWorkspaceFrom", { name: workspace?.name ?? t("nav.noWorkspace") })}
       align="start"
-      triggerClassName={cn(
-        "w-full min-w-0 max-w-full justify-between max-lg:w-auto max-lg:justify-start max-lg:px-0",
-        // On a phone the bar itself is the raised card.
-        living ? "ls-card pill justify-between! max-lg:justify-start! max-lg:bg-none! max-lg:px-0! max-lg:shadow-none! lg:px-4!" : "border border-edge px-3 max-lg:border-transparent",
-      )}
+      // On a phone the bar itself is the raised card.
+      triggerClassName="ls-card pill w-full min-w-0 max-w-full justify-between max-lg:w-auto max-lg:justify-start max-lg:bg-none! max-lg:px-0 max-lg:shadow-none! lg:min-h-11 lg:px-4"
       trigger={
         <>
           <span className="truncate text-base font-bold">{workspace?.name ?? t("nav.noWorkspace")}</span>
@@ -131,13 +121,12 @@ const WorkspaceSwitcher = () => {
 const AccountMenu = () => {
   const { t } = useTranslation();
   const { user, isPlatformAdmin } = useWorkspace();
-  const living = isLivingSurface(usePathname());
   const initial = (user.name || user.email || "?").trim().charAt(0).toUpperCase();
   return (
     <Popover
       label={t("nav.accountMenu")}
       trigger={
-        <span aria-hidden className={cn("rounded-full text-xs font-bold", living ? "ls-icon size-9! rounded-full!" : "flex size-7 items-center justify-center border border-primary-ink text-primary-ink")}>
+        <span aria-hidden className="ls-icon size-9! rounded-full! text-xs font-bold">
           {initial}
         </span>
       }
@@ -174,24 +163,14 @@ const MobileTabs = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const { t } = useTranslation();
   const { can } = useWorkspace();
   const pathname = usePathname();
-  const living = isLivingSurface(pathname);
   const tabs = MOBILE_TABS.filter(({ permission }) => !permission || can(permission));
   const current = activeHref(pathname, tabs);
   const tabClass = "moves relative isolate flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium aria-[current=page]:font-bold";
   return (
-    <nav aria-label={t("nav.quickNavigation")} className={cn(
-        "z-30 flex lg:hidden",
-        living
-          ? "ls-card fixed! inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] px-2 [--r:22px]"
-          : "fixed inset-x-0 bottom-0 border-t border-edge bg-bg pb-[env(safe-area-inset-bottom)] transition-colors duration-small",
-      )}>
+    <nav aria-label={t("nav.quickNavigation")} className="ls-card fixed! inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex px-2 [--r:22px] lg:hidden">
       {tabs.map(({ href, label, icon: Icon }) => (
         <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={tabClass}>
-          {href !== current ? null : living ? (
-            <span aria-hidden className="ls-well absolute inset-x-1 inset-y-1.5 -z-10" />
-          ) : (
-            <Travel name="tab" fit="bar" className="absolute inset-x-3 -top-px h-[3px] bg-primary-ink" />
-          )}
+          {href === current ? <Travel name="tab" fit="bar" className="ls-well absolute inset-x-1 inset-y-1.5 -z-10" /> : null}
           <Icon />
           {t(label)}
         </Link>
@@ -255,8 +234,6 @@ const Page = ({ children }: { children: ReactNode }) => children;
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { can } = useWorkspace();
-  const pathname = usePathname();
-  const living = isLivingSurface(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -267,19 +244,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [menuOpen]);
 
   return (
-    <div data-paper={paperOf(pathname)} className={cn("min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]", living && "ls-ground")}>
+    <div className="ls-ground min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
       <NavigationProgress />
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
         {t("nav.skipToContent")}
       </a>
-      {/* The stub: what stays bound when a sheet is torn off. On phones it is the strip at the top. */}
-      <aside
-        className={cn(
-          "sticky z-30 flex h-14 items-center gap-1.5 px-5 sm:px-8 lg:top-0 lg:h-dvh lg:flex-col lg:items-stretch lg:gap-4 lg:px-5 lg:pt-5",
-          living ? "isolate max-lg:top-3 max-lg:mx-3 max-lg:px-4!" : "top-0 bg-bg transition-colors duration-small",
-        )}
-      >
-        {living ? <span aria-hidden className="ls-card absolute! inset-0 -z-10 [--r:20px] lg:hidden" /> : null}
+      {/* Lies on the ground beside the page. On a phone it is a raised bar at the top. */}
+      <aside className="sticky isolate z-30 flex h-14 items-center gap-1.5 px-5 max-lg:top-3 max-lg:mx-3 max-lg:px-4! sm:px-8 lg:top-0 lg:h-dvh lg:flex-col lg:items-stretch lg:gap-4 lg:px-5 lg:pt-5">
+        <span aria-hidden className="ls-card absolute! inset-0 -z-10 [--r:20px] lg:hidden" />
         <Link href="/app/dashboard" className="text-lg font-bold max-lg:hidden">
           InvoSmart
         </Link>
@@ -288,17 +260,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="flex shrink-0 items-center gap-1 lg:-mr-2">
           {can("write") ? (
-            living ? (
-              <Link href="/app/invoices/new" className="ls-card pill max-sm:w-10 max-sm:px-0! lg:flex-1 lg:px-3!">
-                <Plus className="size-4 sm:hidden" aria-hidden />
-                <span className="max-sm:sr-only">{t("nav.newInvoice")}</span>
-              </Link>
-            ) : (
-              <ButtonLink href="/app/invoices/new" variant="secondary" className="max-sm:w-10 max-sm:px-0! lg:flex-1 lg:px-3!">
-                <Plus className="size-4 sm:hidden" aria-hidden />
-                <span className="max-sm:sr-only">{t("nav.newInvoice")}</span>
-              </ButtonLink>
-            )
+            <ButtonLink href="/app/invoices/new" variant="secondary" className="max-sm:w-10 max-sm:px-0! lg:flex-1 lg:px-3!">
+              <Plus className="size-4 sm:hidden" aria-hidden />
+              <span className="max-sm:sr-only">{t("nav.newInvoice")}</span>
+            </ButtonLink>
           ) : null}
           <NotificationBell />
           <AccountMenu />
@@ -306,15 +271,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div data-scrolls className="-mx-5 min-h-0 flex-1 overflow-y-auto px-5 pb-6 max-lg:hidden">
           <NavigationLinks marker="marker" />
         </div>
-        {living ? null : (
-          <>
-            <span aria-hidden className="perforated-y absolute inset-y-0 -right-[1.5px] max-lg:hidden" />
-            <span aria-hidden className="perforated-x absolute inset-x-0 -bottom-[1.5px] lg:hidden" />
-          </>
-        )}
       </aside>
-      <div id={SHEET_ID} className="min-w-0">
-        <main id="main" tabIndex={-1} className="w-full max-w-[78.75rem] px-5 pb-28 pt-6 focus:outline-none sm:px-8 lg:px-10 lg:pb-16 lg:pt-8">
+      <div id={SHEET_ID} className="min-w-0" onPointerMove={followLight}>
+        <main id="main" tabIndex={-1} className="w-full max-w-[78.75rem] px-3 pb-28 pt-6 focus:outline-none sm:px-8 lg:px-10 lg:pb-16 lg:pt-8">
           <Page>{children}</Page>
         </main>
       </div>

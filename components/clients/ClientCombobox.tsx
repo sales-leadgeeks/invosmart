@@ -106,7 +106,7 @@ export function ClientCombobox({ value, clientId, error, hint, optionalLabel, on
             id={`${id}-list`}
             role="listbox"
             aria-label={t("documents.client")}
-            className="slip opens absolute -inset-x-px top-full z-20 mt-1 max-h-64 overflow-y-auto py-1 shadow-slip"
+            className="slip opens absolute -inset-x-px top-full z-20 mt-1 max-h-64 overflow-y-auto p-1.5"
             data-from="button"
           >
             {options.map((option, index) => (

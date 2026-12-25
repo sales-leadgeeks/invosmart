@@ -1,6 +1,6 @@
 import { DURATION, EASING, mayMove } from "./tokens";
 
-/** The part of the window that is paper, without the stub (components/layout/AppShell.tsx). */
+/** The part of the window that is the page, without the menu (components/layout/AppShell.tsx). */
 export const SHEET_ID = "sheet";
 
 /** The page underneath usually needs less than a second. After this the sheet leaves anyway. */
@@ -25,12 +25,10 @@ export const photograph = (sheet: HTMLElement | null = document.getElementById(S
     if (field.type !== "file") field.value = fields[index].value;
     field.checked = fields[index].checked;
   });
-  // The dialog that asked for it is a slip on the sheet, not part of it.
+  // The dialog that asked for it floats above the sheet, it is not part of it.
   copy.querySelectorAll("dialog").forEach((dialog) => dialog.remove());
   copy.removeAttribute("id");
   copy.querySelectorAll("[id], [name]").forEach((element) => ["id", "name"].forEach((attribute) => element.removeAttribute(attribute)));
-  // Otherwise the page would still count as the original (app/globals.css).
-  copy.querySelectorAll("[data-paper]").forEach((element) => element.removeAttribute("data-paper"));
   copy.style.marginTop = `${top - visibleTop}px`;
 
   const frame = document.createElement("div");

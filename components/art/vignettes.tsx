@@ -35,7 +35,7 @@ export const Recurring = ({ className }: { className?: string }) => (
     <path d="M28 204a8 8 0 0 1 8-8h408a8 8 0 0 1 8 8v4H28z" fill={DEEP} />
     <circle cx="404" cy="241" r="19" fill={YELLOW} />
     <g {...move("rotate(180deg)")}>
-      <path d="M394 241a10 10 0 0 1 17-7M414 241a10 10 0 0 1-17 7" fill="none" stroke={DEEP} strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M394 241a10 10 0 0 1 17-7M414 241a10 10 0 0 1-17 7" fill="none" stroke="var(--art-deep-line)" strokeWidth="3.5" strokeLinecap="round" />
       <path d="m412 227 1 9-9-1zM396 255l-1-9 9 1z" fill={DEEP} />
     </g>
     <path d="M54 234h70v8H54zM54 248h40v6H54z" fill={PAPER} opacity=".55" />
@@ -47,13 +47,13 @@ export const Quote = ({ className }: { className?: string }) => (
   <Art width={240} height={150} className={className}>
     <g {...move("translateX(-10px) rotate(-3deg)")}>
       <rect x="42" y="16" width="86" height="116" rx="3" fill={PINK} />
-      <rect x="49" y="23" width="72" height="102" rx="2" fill="none" stroke={ROSE} strokeWidth="2.5" strokeDasharray="6 5" />
+      <rect x="49" y="23" width="72" height="102" rx="2" fill="none" stroke="var(--art-rose-line)" strokeWidth="2.5" strokeDasharray="6 5" />
       <path d="M60 38h32v7H60zM60 56h48v5H60zM60 69h38v5H60z" fill={ROSE} />
     </g>
     <g {...move("translateX(10px) rotate(3deg)", { delay: 40 })}><Sheet x={108} y={14} /></g>
     <g {...move("scale(1.18)", { delay: 100 })}>
       <circle cx="110" cy="106" r="20" fill={YELLOW} />
-      <path d="m101 107 6 6 12-13" fill="none" stroke={DEEP} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m101 107 6 6 12-13" fill="none" stroke="var(--art-deep-line)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
     </g>
   </Art>
 );
@@ -94,7 +94,7 @@ export const Team = ({ className }: { className?: string }) => (
     <Person x={182} y={104} color={YELLOW} delay={120} />
     <Person x={120} y={108} color={INK} delay={60} />
     <g transform="translate(120 118)">
-      <circle cx="-9" r="7" fill="none" stroke={YELLOW} strokeWidth="4" />
+      <circle cx="-9" r="7" fill="none" stroke="var(--art-yellow-line)" strokeWidth="4" />
       <path d="M-2-2h20v4h-3v5h-4V2h-3v5H4V2h-6z" fill={YELLOW} />
     </g>
   </Art>
@@ -103,14 +103,14 @@ export const Team = ({ className }: { className?: string }) => (
 /** A price tag on its string. */
 export const Discount = ({ className }: { className?: string }) => (
   <Art width={240} height={150} className={className}>
-    <path d="M84 0c0 18 4 26 12 36" fill="none" stroke={TINT} strokeWidth="3" />
+    <path d="M84 0c0 18 4 26 12 36" fill="none" stroke="var(--art-tint-line)" strokeWidth="3" />
     <g {...move("rotate(12deg)", { origin: "14% 22%" })}>
       <path d="M78 34a10 10 0 0 1 10-10l38 2a10 10 0 0 1 7 3l52 52a10 10 0 0 1 0 14l-37 37a10 10 0 0 1-14 0L82 80a10 10 0 0 1-3-7z" fill={YELLOW} />
       <circle cx="98" cy="45" r="7" fill={GOLD} />
       <g transform="translate(134 84)">
-        <circle cx="-14" cy="-9" r="7" fill="none" stroke={DEEP} strokeWidth="5" />
-        <circle cx="14" cy="9" r="7" fill="none" stroke={DEEP} strokeWidth="5" />
-        <path d="M-10 17 10-17" stroke={DEEP} strokeWidth="5" strokeLinecap="round" />
+        <circle cx="-14" cy="-9" r="7" fill="none" stroke="var(--art-deep-line)" strokeWidth="5" />
+        <circle cx="14" cy="9" r="7" fill="none" stroke="var(--art-deep-line)" strokeWidth="5" />
+        <path d="M-10 17 10-17" stroke="var(--art-deep-line)" strokeWidth="5" strokeLinecap="round" />
       </g>
     </g>
   </Art>
@@ -131,7 +131,7 @@ export const Report = ({ className }: { className?: string }) => (
     <rect x="26" y="20" width="428" height="258" rx="4" fill={PAPER} />
     <path d="M46 40h110v11H46z" fill={DEEP} />
     <path d="M46 60h70v7H46z" fill={TINT} />
-    <path d="M46 116h388M46 164h388M46 212h388" stroke={TINT} strokeWidth="1.5" opacity=".7" />
+    <path d="M46 116h388M46 164h388M46 212h388" stroke="var(--art-tint-line)" strokeWidth="1.5" opacity=".7" />
     {BARS.map(([x, height, color], index) => (
       <g key={x} {...move("scaleY(1.13)", { origin: "50% 100%", delay: index * 40 })}>
         <rect x={x} y={254 - height} width="40" height={height} rx="2" fill={color} />
@@ -187,7 +187,7 @@ export const Rows = ({ className }: { className?: string }) => (
   <Art width={240} height={150} className={className}>
     <rect x="22" y="22" width="96" height="106" rx="3" fill={PAPER} />
     <path d="M22 25a3 3 0 0 1 3-3h90a3 3 0 0 1 3 3v15H22z" fill={INK} />
-    <path d="M22 62h96M22 84h96M22 106h96M54 40v88M86 40v88" stroke={TINT} strokeWidth="2" />
+    <path d="M22 62h96M22 84h96M22 106h96M54 40v88M86 40v88" stroke="var(--art-tint-line)" strokeWidth="2" />
     <g transform="translate(142 14)"><Sheet x={0} y={0} header={GOLD} /></g>
     <g {...move("translateX(112px)")}><path d="M26 66h88v14H26z" fill={PINK} /></g>
     <g {...move("translateX(-108px)", { delay: 60 })}><path d="M152 88h72v12h-72z" fill={YELLOW} /></g>
@@ -204,7 +204,7 @@ export const Portal = ({ className }: { className?: string }) => (
     <path d="M50 74h66v6H50zM50 90h50v6H50z" fill={TINT} />
     <rect x="50" y="106" width="58" height="16" rx="3" fill={YELLOW} />
     <g {...move("translate(-58px, 14px)")}>
-      <path d="m150 84 4 38 10-9 9 17 9-5-9-16 13-2z" fill={DEEP} stroke={PAPER} strokeWidth="3" strokeLinejoin="round" />
+      <path d="m150 84 4 38 10-9 9 17 9-5-9-16 13-2z" fill={DEEP} stroke="var(--art-paper-line)" strokeWidth="3" strokeLinejoin="round" />
     </g>
   </Art>
 );

@@ -5,9 +5,9 @@ import { cn } from "@/lib/cn";
 import { move } from "./move";
 
 /**
- * The things on the desk of somebody who sends invoices, in one style: flat
- * shapes, no outlines, the colors of the three sheets (--art-* in
- * app/globals.css). They say nothing that the words next to them do not say.
+ * The things on the desk of somebody who sends invoices, in one style:
+ * plain shapes without outlines, lit from above by the paints of the page
+ * (ArtPaints.tsx). They say nothing that the words next to them do not say.
  */
 export const Art = ({ width, height, className, children }: { width: number; height: number; className?: string; children: ReactNode }) => (
   <svg viewBox={`0 0 ${width} ${height}`} aria-hidden focusable="false" className={cn("block h-auto overflow-visible", className)}>
@@ -90,7 +90,7 @@ export const Phone = ({ className }: ArtProps) => (
     <rect x="21" y="22" width="88" height="176" rx="5" fill={PAPER} />
     <path d="M52 11h26v4H52z" fill={TINT} opacity=".5" />
     <circle cx="65" cy="78" r="26" fill={INK} />
-    <path d="m53 79 9 9 16-18" fill="none" stroke={PAPER} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="m53 79 9 9 16-18" fill="none" stroke="var(--art-paper-line)" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
     <path d="M40 120h50v8H40z" fill={DEEP} />
     <path d="M48 135h34v5H48z" fill={TINT} />
     <rect x="35" y="162" width="60" height="20" rx="3" fill={YELLOW} />
@@ -135,7 +135,7 @@ export const Receipt = ({ className }: ArtProps) => (
     <path d="M32 28h38v8H32z" fill={DEEP} />
     <path d="M32 46h42v5H32zM86 46h12v5H86zM32 60h34v5H32zM86 60h12v5H86z" fill={TINT} />
     <path d="M32 80h66v4H32z" fill={INK} />
-    <circle cx="65" cy="124" r="23" fill="none" stroke={INK} strokeWidth="5" />
-    <path d="m55 125 7.5 7.5L76 118" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="65" cy="124" r="23" fill="none" stroke="var(--art-ink-line)" strokeWidth="5" />
+    <path d="m55 125 7.5 7.5L76 118" fill="none" stroke="var(--art-ink-line)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
   </Art>
 );
