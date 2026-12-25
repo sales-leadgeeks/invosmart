@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
+  process.env.ONLINE_PAYMENT_WORKSPACE_IDS = 'org-1';
   process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-test';
   process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-client-test';
   process.env.STRIPE_SECRET_KEY = 'sk_test_create_route_payload';

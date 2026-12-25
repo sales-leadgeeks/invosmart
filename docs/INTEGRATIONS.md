@@ -15,8 +15,8 @@ not repeated here.
 
 | System | Direction | Required in production | If not configured |
 |---|---|---|---|
-| Stripe | Out (checkout) + in (webhook) | If Stripe checkout is offered | Checkout and webhook return `503` |
-| Midtrans | Out (Snap) + in (notification) | If Midtrans checkout is offered | Checkout returns `503`; notifications fail the signature check (`403`) |
+| Stripe | Out (checkout) + in (webhook) | If Stripe checkout is offered | Checkout and webhook return `503`. Checkout also does for workspaces outside `ONLINE_PAYMENT_WORKSPACE_IDS` |
+| Midtrans | Out (Snap) + in (notification) | If Midtrans checkout is offered | Checkout returns `503`, also for workspaces outside `ONLINE_PAYMENT_WORKSPACE_IDS`; notifications fail the signature check (`403`) |
 | Resend | Out (email) + in (webhook) | Yes, for all email | Sending answers `503 EMAIL_NOT_CONFIGURED`; webhook returns `400` |
 | WhatsApp Cloud API | Out + in (webhook) | No | The channel cannot be chosen; reminders on it are skipped |
 | Customer webhooks | Out | No | The settings page says that they are not set up |
@@ -49,6 +49,10 @@ Both payment providers share one lifecycle (`lib/payments/lifecycle.ts`,
   `Payment` is flagged for manual review.
 - Refunds update the attempt. A full refund moves the invoice back to
   `UNPAID`.
+- There is one Stripe and one Midtrans account per deployment. A checkout can
+  be started only in a workspace listed in `ONLINE_PAYMENT_WORKSPACE_IDS`
+  (`lib/payments/workspaces.ts`); the pay buttons are hidden in others. Webhooks
+  do not check it, so a payment that was already started is still recorded.
 - Checkout routes require the workspace `write` capability; reading payment
   status requires `read` ([WORKSPACE_RBAC.md](WORKSPACE_RBAC.md)).
 - A checkout can be started only for invoices in `SENT`, `UNPAID` or
@@ -71,7 +75,8 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   currency, that one is used. The other configured provider is offered as a
   secondary button. With `action=pay` the default provider starts once on
   load.
-- **Configured means**: Stripe `STRIPE_SECRET_KEY`; Midtrans
+- **Configured means**: the workspace is in `ONLINE_PAYMENT_WORKSPACE_IDS`, and
+  Stripe `STRIPE_SECRET_KEY`; Midtrans
   `MIDTRANS_SERVER_KEY` and `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` (snap.js is
   loaded on the share page only when Midtrans is offered).
 - **Idempotency**: the route ignores a client `Idempotency-Key` and uses

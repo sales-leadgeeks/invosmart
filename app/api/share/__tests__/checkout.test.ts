@@ -18,6 +18,7 @@ type Attempt = {
 
 const mocks = vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = 'sk_test_share_checkout';
+  process.env.ONLINE_PAYMENT_WORKSPACE_IDS = '*';
   process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-share';
   process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-client-share';
   process.env.INVOICE_SHARE_SECRET = 'share-checkout-test-secret';

@@ -63,7 +63,7 @@ export default async function DashboardPage() {
           workspaceId={settings.id}
           done={{
             business: Boolean(settings.address),
-            payment: Boolean(settings.paymentInstructions) || availableCheckoutProviders(currency).length > 0,
+            payment: Boolean(settings.paymentInstructions) || availableCheckoutProviders({ currency, organizationId: settings.id }).length > 0,
             client: client !== null,
             invoice: counts.ALL > 0,
             sent: counts.ALL > counts.DRAFT,

@@ -58,7 +58,7 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
       ? db.receipt.findMany({ where: { payment: { invoiceId: id } }, select: { id: true, receiptNo: true }, orderBy: { createdAt: "asc" } })
       : [],
   ]);
-  const providers = availableCheckoutProviders(invoice.currency);
+  const providers = availableCheckoutProviders(invoice);
   const stripeEnabled = providers.includes("stripe");
   const midtransEnabled = providers.includes("midtrans");
   const defaultProvider = isInvoicePayable(invoice.status)

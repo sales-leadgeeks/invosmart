@@ -45,17 +45,18 @@ rate limits between instances.
 | Resend | resend.com: verify your sending domain (SPF, DKIM), then create an API key | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Register a new account: the confirmation arrives |
 | Resend webhook | Resend → Webhooks: `$URL/api/webhooks/resend`, all email events | `RESEND_WEBHOOK_SECRET` | Send an invoice; it changes to delivered |
 | Upstash Redis | upstash.com, or Vercel → Storage | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | The logs have no warning about process memory |
+| Who takes online payments | Sign in, open `$URL/api/workspaces`, copy the `organizationId` of your business | `ONLINE_PAYMENT_WORKSPACE_IDS` | The logs have no warning that no workspace can take online payments |
 | Midtrans | dashboard.midtrans.com → Settings → Access Keys. Sandbox first, then production | `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | The page behind an invoice link offers payment |
 | Midtrans notifications | Midtrans → Settings → Configuration → Payment Notification URL: `$URL/api/payments/midtrans/notification` | — | Pay a sandbox invoice; it becomes paid. Then test a partial refund and a cancelled card payment, which only the provider stub has covered |
 | Stripe | dashboard.stripe.com → Developers → API keys. Test mode first | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | A USD invoice link offers payment |
 | Stripe webhook | Stripe → Webhooks: `$URL/api/payments/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created` | `STRIPE_WEBHOOK_SECRET` | Pay in test mode; the invoice becomes paid |
 
-> **Decide first who receives the money.** There is one Midtrans and one Stripe
-> account for the whole deployment, so every online payment of every workspace
-> arrives at the operator. That is right when you run the app for your own
-> business. Offering it to others means collecting money for them, which needs
-> a payout process and may need a licence. Leave both providers unset until
-> this is settled; workspaces can still record payments by hand.
+> **Online payments are for your own business.** There is one Midtrans and one
+> Stripe account for the whole deployment, so the money of every online payment
+> arrives there. Anyone can register, so only the workspaces in
+> `ONLINE_PAYMENT_WORKSPACE_IDS` take online payments; others record payments by
+> hand. Listing the workspace of another business means collecting money for it,
+> which needs a payout process and may need a licence.
 
 ### 3. Optional
 
@@ -313,6 +314,9 @@ with the list of missing names, before any migration or deploy.
 | Secret | `STAGING_CRON_SECRET` | both |
 | Variable | `E2E_STAGING_INBOX` | both |
 | Secret | `STAGING_DATABASE_URL`, `STAGING_NEXTAUTH_SECRET`, `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET`, `STAGING_STRIPE_PUBLISHABLE_KEY`, `STAGING_MIDTRANS_SERVER_KEY`, `STAGING_MIDTRANS_CLIENT_KEY`, `STAGING_RESEND_API_KEY`, `STAGING_RESEND_FROM_EMAIL`, `STAGING_RESEND_WEBHOOK_SECRET` | `staging-certification` only |
+
+The staging deployment itself also needs `ONLINE_PAYMENT_WORKSPACE_IDS=*` with
+sandbox keys, because the tests pay invoices of workspaces they create.
 
 Without the `staging` secrets, `post-deploy-tests` fails after a successful
 production deploy; production is already live at that point.

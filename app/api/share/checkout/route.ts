@@ -9,7 +9,6 @@ import {
 } from '@/lib/invoice-delivery';
 import { assertLinkSecretConfigured } from '@/lib/signed-links';
 import { logger } from '@/lib/logger';
-import { isStripeConfigured } from '@/lib/payments/stripe';
 import { PAYMENT_PROVIDERS, isInvoicePayable } from '@/lib/payments/lifecycle';
 import { inOpenWorkspace } from '@/lib/workspaces';
 import {
@@ -17,7 +16,7 @@ import {
   createMidtransCheckout,
   createStripeCheckout,
   findOrCreatePaymentAttempt,
-  isMidtransCheckoutConfigured,
+  isCheckoutAvailable,
   secondsUntilNextShareWindow,
   shareCheckoutIdempotencyKey,
   shareCheckoutKeyPrefix,
@@ -93,13 +92,12 @@ export async function POST(request: NextRequest) {
   // Same answer for a bad, expired or foreign token and for a missing invoice.
   if (!token || !verifyInvoiceShareToken(token, invoiceId)) return notFound();
 
-  if (provider === PAYMENT_PROVIDERS.STRIPE ? !isStripeConfigured : !isMidtransCheckoutConfigured()) {
-    return json({ error: 'Payment provider is not configured' }, 503);
-  }
-
   try {
     const invoice = await db.invoice.findFirst({ where: { id: invoiceId, ...inOpenWorkspace } });
     if (!invoice) return notFound();
+    if (!isCheckoutAvailable(provider, invoice.organizationId)) {
+      return json({ error: 'Payment provider is not configured' }, 503);
+    }
 
     if (!isInvoicePayable(invoice.status)) {
       return json({ error: 'Invoice is not payable' }, 409);

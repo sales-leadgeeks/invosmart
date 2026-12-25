@@ -427,7 +427,7 @@
     "API_KEY_NOT_FOUND": "This API key no longer exists.",
     "ACCOUNT_NOT_FOUND": "This account no longer exists.",
     "TEMPLATE_CONTENT_REQUIRED": "A template needs a client and at least one item.",
-    "PAYMENT_NOT_CONFIGURED": "This payment provider is not set up on this server.",
+    "PAYMENT_NOT_CONFIGURED": "Online payment is not set up for this workspace.",
     "INVOICE_ALREADY_PAID": "This invoice is already paid.",
     "PAYMENT_CURRENCY_UNSUPPORTED": "This payment provider does not support the currency of the invoice.",
     "PAYMENT_PROVIDER_FAILED": "The payment provider did not answer. Try again in a moment.",

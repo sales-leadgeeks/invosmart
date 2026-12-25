@@ -427,7 +427,7 @@
     "API_KEY_NOT_FOUND": "Kunci API ini sudah tidak ada.",
     "ACCOUNT_NOT_FOUND": "Akun ini sudah tidak ada.",
     "TEMPLATE_CONTENT_REQUIRED": "Template memerlukan klien dan minimal satu item.",
-    "PAYMENT_NOT_CONFIGURED": "Penyedia pembayaran ini belum diatur di server ini.",
+    "PAYMENT_NOT_CONFIGURED": "Pembayaran online belum diatur untuk workspace ini.",
     "INVOICE_ALREADY_PAID": "Invoice ini sudah dibayar.",
     "PAYMENT_CURRENCY_UNSUPPORTED": "Penyedia pembayaran ini tidak mendukung mata uang invoice.",
     "PAYMENT_PROVIDER_FAILED": "Penyedia pembayaran tidak menjawab. Coba lagi sebentar lagi.",

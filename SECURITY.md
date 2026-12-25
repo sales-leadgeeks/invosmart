@@ -359,7 +359,8 @@ the routes are open when it is unset.
   cap, schema validation, token verification (`503` when the share secret is
   missing in production; `404` for a missing, bad, expired or foreign token
   and for a missing invoice, so the route never reveals whether an invoice
-  exists), provider configured, invoice payable (`SENT`/`UNPAID`/`OVERDUE`,
+  exists), provider configured and the workspace allowed to take online payments
+  (`ONLINE_PAYMENT_WORKSPACE_IDS`), invoice payable (`SENT`/`UNPAID`/`OVERDUE`,
   else `409`), currency. A client `Idempotency-Key` header is ignored; the
   server derives the key from provider, invoice and a 30-second window, so
   concurrent requests from any instance collapse onto one `PaymentAttempt`

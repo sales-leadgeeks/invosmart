@@ -3,6 +3,7 @@ import { balanceDue } from '@/lib/invoices/ledger';
 import { SUPPORTED_CURRENCIES } from '@/lib/money';
 import { midtransSnap } from '@/lib/payments/midtrans';
 import { isStripeConfigured, stripe } from '@/lib/payments/stripe';
+import { takesOnlinePayments } from '@/lib/payments/workspaces';
 import {
   buildMidtransItemDetails,
   buildStripeLineItems,
@@ -337,13 +338,14 @@ export function isMidtransCheckoutConfigured(env: Record<string, string | undefi
   return Boolean(env.MIDTRANS_SERVER_KEY?.trim() && env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY?.trim());
 }
 
-/** Providers that are configured and can charge `currency`, for the member's checkout dialog. */
-export function availableCheckoutProviders(currency: string): CheckoutProvider[] {
-  const configured: Record<CheckoutProvider, boolean> = {
-    midtrans: isMidtransCheckoutConfigured(),
-    stripe: isStripeConfigured,
-  };
-  return (['midtrans', 'stripe'] as const).filter((provider) => configured[provider] && !checkoutCurrencyError(provider, currency));
+/** The provider is configured and this workspace may use it. */
+export function isCheckoutAvailable(provider: CheckoutProvider, organizationId: string | null): boolean {
+  return takesOnlinePayments(organizationId) && (provider === PAYMENT_PROVIDERS.STRIPE ? isStripeConfigured : isMidtransCheckoutConfigured());
+}
+
+/** Providers that can charge a document of this workspace in its currency. */
+export function availableCheckoutProviders({ currency, organizationId }: { currency: string; organizationId: string | null }): CheckoutProvider[] {
+  return (['midtrans', 'stripe'] as const).filter((provider) => isCheckoutAvailable(provider, organizationId) && !checkoutCurrencyError(provider, currency));
 }
 
 /**

@@ -6,7 +6,7 @@ import { db, type PaymentAttemptRow } from '@/lib/db';
 import { DomainError, notFoundError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 
-import { checkoutCurrencyError, findOrCreatePaymentAttempt, type CheckoutInvoice, type CheckoutProvider } from './checkout';
+import { checkoutCurrencyError, findOrCreatePaymentAttempt, isCheckoutAvailable, type CheckoutInvoice, type CheckoutProvider } from './checkout';
 import { isInvoicePayable } from './lifecycle';
 
 /** Stripe takes 255 characters, with our prefix. */
@@ -16,16 +16,15 @@ const CheckoutSchema = z.object({ invoiceId: z.string().min(1).max(64) });
 
 type CheckoutRouteOptions = {
   provider: CheckoutProvider;
-  isConfigured: () => boolean;
   /** Creates the checkout at the provider for a new attempt. */
   create: (input: { invoice: CheckoutInvoice; attempt: PaymentAttemptRow; actorUserId: string }) => Promise<PaymentAttemptRow>;
   toResponse: (attempt: PaymentAttemptRow) => Record<string, unknown>;
 };
 
 /** A member starts an online payment. An open attempt for the same balance is used again. */
-export const checkoutRoute = ({ provider, isConfigured, create, toResponse }: CheckoutRouteOptions) =>
+export const checkoutRoute = ({ provider, create, toResponse }: CheckoutRouteOptions) =>
   workspaceRoute({ permission: 'write', bucket: 'payment-create', maxRequests: 30 }, async ({ request, scope, actor }) => {
-    if (!isConfigured()) throw new DomainError('PAYMENT_NOT_CONFIGURED', `${provider} is not configured`, 503);
+    if (!isCheckoutAvailable(provider, actor.organizationId)) throw new DomainError('PAYMENT_NOT_CONFIGURED', `${provider} is not set up for this workspace`, 503);
     const { invoiceId } = await readJson(request, CheckoutSchema);
     const invoice = await db.invoice.findFirst({ where: { id: invoiceId, ...scope } });
     if (!invoice) throw notFoundError('Invoice');

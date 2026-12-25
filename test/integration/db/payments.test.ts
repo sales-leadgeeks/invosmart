@@ -11,6 +11,8 @@ import { POST as midtransNotification } from "@/app/api/payments/midtrans/notifi
 import { POST as midtransCheckout } from "@/app/api/payments/midtrans/create/route";
 import { POST as stripeCheckout } from "@/app/api/payments/stripe/create-session/route";
 import { POST as stripeWebhook } from "@/app/api/payments/stripe/webhook/route";
+import { POST as shareCheckout } from "@/app/api/share/checkout/route";
+import { createInvoiceShareToken } from "@/lib/invoice-delivery";
 import { recordPayment } from "@/lib/invoices/ledger";
 import { deleteInvoice } from "@/lib/invoices/service";
 import { toStripeAmount } from "@/lib/payments/money";
@@ -19,6 +21,8 @@ import { signMidtrans, signStripe } from "../../e2e/support/webhooks";
 import { createInvoice, createMember, createUserWithWorkspace, db, forceStubStatus, request, resetStub, routeParams, signInAs, stubRequests, uid, waitFor } from "./harness/fixtures";
 
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
+
+afterEach(() => vi.unstubAllEnvs());
 
 const TOTAL = 150_000;
 
@@ -527,6 +531,35 @@ describe("PAY-INT-06 starting a checkout", () => {
     await resetStub();
     return workspace;
   };
+
+  it("is only for the workspaces the money is meant for, in the app and on the shared page", async () => {
+    const own = await ownInvoice();
+    const stranger = await ownInvoice();
+    vi.stubEnv("ONLINE_PAYMENT_WORKSPACE_IDS", own.organization.id);
+    const share = async (invoiceId: string, provider: string) =>
+      (await shareCheckout(request("/api/share/checkout", { method: "POST", body: { invoiceId, token: createInvoiceShareToken(invoiceId), provider } }))).status;
+
+    signInAs(stranger.user);
+    for (const [provider, handler] of [["stripe", stripeCheckout], ["midtrans", midtransCheckout]] as const) {
+      expect(await start(handler, stranger.invoice.id)).toMatchObject({ status: 503, body: { code: "PAYMENT_NOT_CONFIGURED" } });
+      expect(await share(stranger.invoice.id, provider)).toBe(503);
+    }
+    expect((await ledger(stranger.invoice.id)).attempts).toEqual([]);
+    expect(await stubRequests()).toEqual([]);
+
+    expect(await share(own.invoice.id, "midtrans")).toBe(200);
+    signInAs(own.user);
+    expect((await start(stripeCheckout, own.invoice.id)).status).toBe(200);
+  });
+
+  it("still records a payment that was started before its workspace was taken off the list", async () => {
+    const { invoice } = await ownInvoice();
+    expect((await start(midtransCheckout, invoice.id)).status).toBe(200);
+    vi.stubEnv("ONLINE_PAYMENT_WORKSPACE_IDS", "");
+    const [attempt] = (await ledger(invoice.id)).attempts;
+    await postMidtrans(midtransNotificationBody(attempt.providerOrderId!, `mid-tx-${uid()}`, "settlement"));
+    expect((await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).status).toBe("PAID");
+  });
 
   it.each([
     ["stripe", stripeCheckout, "/v1/checkout/sessions"],

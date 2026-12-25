@@ -20,6 +20,7 @@ Related: [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-jobs) (crons and post-deploy 
 | Reminder delivery state changes | `lib/reminders/deliver.ts` -> `AuditLog` (`INVOICE_REMINDER_*`) | `AuditLog`; `InvoiceReminderDelivery` rows | Nobody |
 | Invoice email delivery events (delivered, bounced, complained...) | `app/api/webhooks/resend/route.ts` -> `AuditLog` (`INVOICE_EMAIL_*`) | `AuditLog`; `Invoice.emailLog` | Nobody |
 | Platform admin misconfiguration | `warnAboutAdminConfig` (`lib/devtools/access.ts`), called from `instrumentation.ts` `register()` | Runtime logs (`[security] ...`) | Nobody |
+| Payment keys without a workspace that may use them | `warnAboutPaymentConfig` (`lib/payments/workspaces.ts`), called from `instrumentation.ts` `register()` | Runtime logs | Nobody |
 | Unhandled server error | `onRequestError` in `instrumentation.ts` | `Unhandled request error` log line with the request id; Sentry | Same as Sentry errors |
 | Liveness | `GET /api/health/live` (same as `/api/health`) returns `{status:"ok"}` without touching the database | Load balancer, manual `curl` | None |
 | Readiness | `GET /api/health/ready` (same as `/api/health?db=1`) runs `SELECT 1` with a 2 s timeout; `503` when it fails (`lib/monitoring/health.ts`) | Uptime check, load balancer | See Uptime row |

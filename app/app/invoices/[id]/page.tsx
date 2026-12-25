@@ -85,7 +85,7 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
         actions={
           <InvoiceActions
             canWrite={can("write")}
-            providers={availableCheckoutProviders(invoice.currency)}
+            providers={availableCheckoutProviders(invoice)}
             invoice={{
               id: invoice.id,
               number: invoice.number,

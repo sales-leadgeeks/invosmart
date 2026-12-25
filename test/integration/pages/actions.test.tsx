@@ -414,6 +414,21 @@ describe("PAGE-INT-08 what a client opens from a link", () => {
     }
   });
 
+  it("an invoice without a way to pay online, when the workspace is not on the list", async () => {
+    const { actor, client } = await workspace();
+    const invoice = await createInvoice(db, actor, { ...content(client), currency: "USD", dueAt: null, status: "SENT" });
+    const pay = () => screen.queryByRole("button", { name: t("invoices.actions.takePayment") });
+    await visit(`/app/invoices/${invoice.id}`);
+    expect(pay()).not.toBeNull();
+    vi.stubEnv("ONLINE_PAYMENT_WORKSPACE_IDS", "another-workspace");
+    await visit(`/app/invoices/${invoice.id}`);
+    expect(pay()).toBeNull();
+    signInAs(null);
+    const { container } = await visit(`/share/${invoice.id}?token=${encodeURIComponent(createInvoiceShareToken(invoice.id))}`);
+    expect(container.textContent).toContain(invoice.number);
+    expect(screen.queryByRole("button", { name: t("share.payNow") })).toBeNull();
+  });
+
   it("a receipt, recorded once an hour however often it is opened, and not without limit", async () => {
     const { actor, organizationId, client } = await workspace();
     const invoice = await createInvoice(db, actor, { ...content(client), dueAt: null, status: "SENT" });
