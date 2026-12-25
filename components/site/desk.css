@@ -1,0 +1,132 @@
+/*
+ * The desk comes together: the things around the headline move to the step they
+ * belong to while the page is scrolled. Without scroll timelines, or for somebody
+ * who wants less motion, everything already lies in its place below the headline.
+ */
+.desk {
+  --hero: calc(100svh - 4.0625rem);
+  --lead: 9.5rem;
+  --row: 12rem;
+}
+
+.desk-hero {
+  padding-block: 4rem;
+}
+
+.desk-lead {
+  min-height: var(--lead);
+}
+
+.desk-art {
+  position: relative;
+  height: var(--row);
+}
+
+/* Its center is the center of the art of its step, moved by --dx and --dy. */
+.desk-piece {
+  position: absolute;
+  left: calc(50% + var(--dx, 0rem));
+  top: calc(50% + var(--dy, 0rem));
+  width: var(--size);
+  translate: -50% -50%;
+}
+
+/* Where its step is: from the left of the window, and below the title of the steps. */
+.desk-piece {
+  --step-x: calc(1.25rem + 4rem);
+  --step-y: calc((var(--i) + 0.5) * var(--row));
+}
+
+@media (min-width: 40rem) {
+  .desk-piece {
+    --step-x: calc(2rem + 4rem);
+  }
+}
+
+@media (min-width: 64rem) {
+  .desk {
+    --row: 14rem;
+    --width: min(76rem, 100vw - 6rem);
+  }
+
+  .desk-piece {
+    --step-x: calc(50vw - var(--width) / 2 + (var(--i) + 0.5) * var(--width) / 5);
+    --step-y: calc(var(--row) / 2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .desk-hero {
+      min-height: var(--hero);
+      padding-block: 1rem;
+    }
+
+    .desk-piece,
+    .desk-turn {
+      --from-x: calc(var(--px) * 1vw - var(--step-x) - var(--dx, 0rem));
+      --from-y: calc((var(--py) - 1) * var(--hero) - var(--lead) - var(--step-y) - var(--dy, 0rem));
+      --px: var(--sx);
+      --py: var(--sy);
+      --grow: var(--sg);
+      animation-duration: 1ms;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 calc(var(--hero) * 0.85);
+      will-change: transform;
+    }
+
+    /* A phone has no margin to travel along, so the things are not seen while they pass the words. */
+    .desk-piece {
+      animation-name: drop, unseen;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1), linear;
+    }
+
+    .desk-turn {
+      animation-name: slide;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);
+    }
+
+    /* A wide window has one: first down beside the headline, then in below the title of the steps. */
+    @media (min-width: 64rem) {
+      .desk-piece,
+      .desk-turn {
+        --px: var(--hx);
+        --py: var(--hy);
+        --grow: var(--hg);
+      }
+
+      .desk-piece {
+        animation-name: drop;
+        animation-timing-function: cubic-bezier(0.3, 0.5, 0.4, 1);
+      }
+
+      .desk-turn {
+        animation-timing-function: cubic-bezier(0.7, 0, 0.7, 0.7);
+      }
+    }
+  }
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(var(--from-y));
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(var(--from-x)) rotate(var(--turn)) scale(var(--grow));
+  }
+}
+
+@keyframes unseen {
+  8%,
+  92% {
+    opacity: 1;
+  }
+  28%,
+  68% {
+    opacity: 0;
+  }
+}

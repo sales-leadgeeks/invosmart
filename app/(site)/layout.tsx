@@ -16,7 +16,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
         {t("nav.skipToContent")}
       </a>
-      <header className="mx-auto flex w-full max-w-[82rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12">
+      <header className="sticky top-0 z-40 border-b border-edge bg-bg">
+        <div className="mx-auto flex w-full max-w-[82rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12">
         <Link href="/" className="text-lg font-bold">
           InvoSmart
         </Link>
@@ -37,6 +38,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             ) : null}
           </div>
         )}
+        </div>
       </header>
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}

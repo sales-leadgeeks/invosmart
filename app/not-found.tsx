@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Desk } from "@/components/art/Desk";
 import { SheetPage } from "@/components/layout/SheetPage";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/Section";
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NotFound() {
   const [{ t }, signedIn] = await Promise.all([getI18n(), isSignedIn()]);
   return (
-    <SheetPage>
+    <SheetPage art={<Desk />}>
       <EmptyState
         titleAs="h1"
         className="border-0! pt-0!"

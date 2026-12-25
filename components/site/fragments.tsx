@@ -2,7 +2,7 @@ import type { Translate } from "@/lib/i18n/core";
 
 /** What happened to the example invoice, as the history of a real one says it. */
 export const ExampleHistory = ({ t }: { t: Translate }) => (
-  <ol className="mt-10 max-w-xs">
+  <ol className="w-full max-w-xs">
     {[
       [t("invoices.timeline.EMAILED"), t("landing.example.sentOn")],
       [t("invoices.timeline.REMINDED"), t("landing.example.remindedOn")],

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { Desk } from "@/components/art/Desk";
 import { LanguageSwitch } from "@/components/auth/LanguageSwitch";
 import { SheetPage } from "@/components/layout/SheetPage";
 
@@ -13,6 +14,6 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <SheetPage tools={<LanguageSwitch />}>{children}</SheetPage>
+    <SheetPage tools={<LanguageSwitch />} art={<Desk />}>{children}</SheetPage>
   );
 }

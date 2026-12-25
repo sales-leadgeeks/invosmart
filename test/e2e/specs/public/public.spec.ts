@@ -1,4 +1,4 @@
-// F21 Static pages and health: PUB-01..05.
+// F21 Static pages and health: PUB-01..06.
 //
 // - `/`, `/privacy` and `/terms` share app/(site)/layout.tsx (header, footer,
 //   language switch) and need no session. The language is a cookie
@@ -32,6 +32,26 @@ test.describe("public pages: signed out", () => {
 
       await page.getByRole("banner").getByRole("link", { name: "Buat akun" }).click();
       await expect(page).toHaveURL(/\/auth\/register$/);
+    },
+  );
+
+  test(
+    "PUB-06 the things around the headline come together at their steps while the page is scrolled, and lie there at once with less motion",
+    { annotation: covers("/") },
+    async ({ page }) => {
+      const pen = page.locator(".desk-piece").nth(1);
+      const step = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Write", exact: true }) });
+      const inStep = async () => {
+        const [thing, around] = [(await pen.boundingBox())!, (await step.boundingBox())!];
+        return thing.y >= around.y - 1 && thing.y + thing.height <= around.y + around.height + 1;
+      };
+      for (const reducedMotion of ["no-preference", "reduce"] as const) {
+        await page.emulateMedia({ reducedMotion });
+        await page.goto("/");
+        await expect.poll(inStep).toBe(reducedMotion === "reduce");
+        await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+        await expect.poll(inStep).toBe(true);
+      }
     },
   );
 
