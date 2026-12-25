@@ -651,7 +651,8 @@
     "recentInvoices": "Recent invoices",
     "viewAll": "View all",
     "needsAttention": "Overdue invoices",
-    "nothingOverdue": "Nothing is overdue."
+    "nothingOverdue": "Nothing is overdue.",
+    "openInvoice": "Open invoice"
   },
   "clients": {
     "description": "Who you invoice, and what they paid.",
@@ -1995,6 +1996,7 @@
     "title": "Set up your workspace",
     "progress": "Done: {count} of {total}",
     "skip": "Hide this list",
+    "start": "Start",
     "done": "(done)",
     "steps": {
       "business": "Add your business details",

@@ -25,8 +25,9 @@ This directory contains the Architecture Decision Records (ADRs) for the InvoSma
 | [017](017-money-in-minor-units.md) | [Money in Minor Units, Status from a Ledger](017-money-in-minor-units.md) | Accepted |
 | [018](018-agents-opt-in-ledger-postgres.md) | [AI Agents: Opt-in, One Ledger of Actions, State in PostgreSQL](018-agents-opt-in-ledger-postgres.md) | Accepted |
 | [019](019-plain-design-system.md) | [Plain Design System on Semantic Tokens](019-plain-design-system.md) | Superseded by [020](020-nota-book-design.md) |
-| [020](020-nota-book-design.md) | [The Interface Is a Nota Book](020-nota-book-design.md) | Accepted, extended by [021](021-drawings-and-lottie.md) |
+| [020](020-nota-book-design.md) | [The Interface Is a Nota Book](020-nota-book-design.md) | Accepted, extended by [021](021-drawings-and-lottie.md) and [022](022-dashboard-cards-and-guide.md) |
 | [021](021-drawings-and-lottie.md) | [Drawings, Icons and Two Lottie Animations](021-drawings-and-lottie.md) | Accepted |
+| [022](022-dashboard-cards-and-guide.md) | [The Dashboard Is the Desk: Cards, a Guide and a Motion Kit](022-dashboard-cards-and-guide.md) | Accepted |
 
 ## Conventions
 

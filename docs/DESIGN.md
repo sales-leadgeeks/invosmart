@@ -22,12 +22,12 @@ Assumptions made, because the brief was blank:
 
 ## Paper
 
-One sheet fills the window. There are no cards. `components/layout/paper.ts` decides which copy a page is.
+One sheet fills the window. There are no cards, except on the dashboard, which is not one sheet but the desk on which they lie ([ADR 022](./adr/022-dashboard-cards-and-guide.md)). `components/layout/paper.ts` decides which copy a page is.
 
 | Paper | Means | Pages | Light | Dark (the carbon sheet) |
 |---|---|---|---|---|
-| `original` | What you write, and what others receive | Editors, imports, settings, account, sign-in, landing, shared pages, drafts | `#ffffff` | `#141c36` |
-| `copy` | Your copy of what happened | Dashboard, invoices, quotes, schedules, templates, clients, receipts, reminders | `#fbdfe4` | `#331b2b` |
+| `original` | What you write, and what others receive | The dashboard, editors, imports, settings, account, sign-in, landing, shared pages, drafts | `#ffffff` | `#141c36` |
+| `copy` | Your copy of what happened | Invoices, quotes, schedules, templates, clients, receipts, reminders | `#fbdfe4` | `#331b2b` |
 | `books` | For bookkeeping | Reports, insights, expenses | `#fbeeb4` | `#2e2810` |
 | `office` | Not your workspace: the whole installation. Neutral, so the interface keeps three main colors: ink, pink, yellow | Platform administration, developer tools | `#eceef3` | `#1d212d` |
 
@@ -136,7 +136,7 @@ What the product is about is on the desk of the person who uses it: a nota, a pe
 
 | Where | What |
 |---|---|
-| `objects.tsx` | The eight things: landing page, empty lists, sign-in |
+| `objects.tsx` | The eight things: landing page, empty lists, sign-in. And Slip, the guide of the dashboard |
 | `vignettes.tsx` | One small drawing per feature, for the cards of the landing page and for empty lists |
 | `icons.tsx` | The icons of the menu: lines in the ink with one part in color |
 | `move.ts` | `move("rotate(14deg)")` gives a part its one small move. It happens while the `moves` around it is hovered or focused, or once when a card comes into view on a touch screen (`PlayInView`) |
@@ -151,7 +151,7 @@ In the app the same idea is the tear: when a draft is issued, the white sheet le
 
 ## Motion
 
-Every movement explains a change, confirms an action or guides attention. The tokens are in `lib/motion/tokens.ts`; `tailwind.config.ts` turns them into `duration-*` and `ease-*`, and scripts read the same file. No component has numbers of its own.
+Every movement explains a change, confirms an action or guides attention. The tokens are in `lib/motion/tokens.ts`; `tailwind.config.ts` turns them into `duration-*` and `ease-*`, and scripts read the same file. Components have no numbers of their own; the scene of the dashboard takes its from the motion kit below.
 
 | Token | Value | For |
 |---|---|---|
@@ -181,11 +181,29 @@ Every movement explains a change, confirms an action or guides attention. The to
 | Dialog, menu | Where it came from | `@starting-style` |
 | Page, search or filter loading | Feedback | CSS animation |
 
-- **No entrance animations.** Content is there when the page is.
+- **No entrance animations.** Content is there when the page is. The scene of the dashboard moves figures and a drawing that are already there.
 - **View Transitions are not used.** The installed React (18.3) has no `<ViewTransition>`, and the browser's own would freeze the page from the click until the server has answered. Measuring positions after the new page is there never blocks.
 - **Interruptible**: moving things do not catch clicks, and a second change starts from where the first one is.
 - **Reduced motion**: nothing moves. Menus, dialogs, messages and what replaces something still fade in, in place; Lottie shows its last frame, which is a complete picture. The words say the same.
 - **Hover** only where a pointer can hover. Everything works with the keyboard and with a visible focus.
+
+### The scene of the dashboard
+
+"This is what you are owed, and this is the one thing to do next." Every choice on the page serves that sentence: one large card for the money, one main button on the page, and Slip, a yellow slip of paper that got up, who stands next to that button.
+
+What there is to do next is the invoice that is overdue the longest; else the next step of the setup; else a new invoice.
+
+| Moment | What moves | What to notice |
+|---|---|---|
+| The dashboard opens, once per session | The amounts count up while their parts of the bar fill, 800 ms. Slip sits on the edge of the card | How much is out, and how much of it is late |
+| In a new workspace | The checks of the finished steps are drawn | What is done already |
+| Then | Slip flies to the main button, 600 ms, and presses it: the button dips and sends out one ring | The one thing to do next |
+| Later, when a step is finished or the invoice is paid | Its check is drawn, and Slip flies on from there | What comes next now |
+| Hover or focus in that row | Slip raises its arm | |
+
+After about two seconds everything is calm, and nothing of it repeats. The title and the menu never move, and nothing blocks a click. The server sends the page in its last state, so it is complete without JavaScript, and with less motion it stays like that. If the page was painted more than 400 ms before the script could start, its figures have been read and are not counted again.
+
+`app/app/dashboard/Scene.tsx` directs; the functions are in `src/motion/living-ui.js`, a plain module on the Web Animations API without dependencies: `countUp`, `fill`, `glide`, `press`. Each returns a promise, goes to its last state at once with less motion, and can be called twice. Travelling and counting use `cubic-bezier(.65, 0, .35, 1)`, arriving `cubic-bezier(.22, 1, .36, 1)`.
 
 ### Lottie
 
@@ -208,6 +226,7 @@ Every movement explains a change, confirms an action or guides attention. The to
 | `Steps`, `StepMark` | Something that takes several steps: numbers that become drawn green checks |
 | `Toast` | Through `useToast` |
 | `Dialog`, `FormDialog`, `ConfirmActionDialog`, `Popover` | Slips. Native `<dialog>`: focus stays inside and returns, Escape closes |
+| `card` (a utility) | The sheets on the desk of the dashboard: radius 22 px, white with a wide soft shadow; in the dark an edge in place of the shadow |
 | `Figure`, `MoneyTotals` | The amount of a page; one line per currency, because currencies are never added |
 
 Messages (`useToast`) confirm something that finished. They take one line, open to show more, and go away after six seconds, which a thin line shows; pointing at one pauses it and a click keeps it. What cannot be undone is asked in a dialog first; one about a problem stays until it is closed, and is shown inside the dialog that caused it, because the page behind a dialog is out of reach. Errors people have to act on are a `Notice` next to the form.
@@ -220,7 +239,7 @@ Messages (`useToast`) confirm something that finished. They take one line, open 
 - **Error**: `app/app/error.tsx` and `app/error.tsx` offer a retry and a way out and show a reference, never the error itself.
 - **Not found**: `app/app/not-found.tsx`, `app/not-found.tsx`, and `app/share/not-found.tsx` for links that expired.
 - **Not set up**: when an integration is missing the page says so and the control is not shown.
-- **New workspace**: the dashboard shows a setup checklist that follows the data and can be hidden.
+- **New workspace**: the dashboard shows a setup checklist that follows the data and can be hidden. Its next step has the main button and the guide.
 
 ## Charts (`components/charts`)
 

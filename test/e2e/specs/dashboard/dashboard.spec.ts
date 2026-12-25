@@ -1,4 +1,4 @@
-// F11 Dashboard and insight: DSH-01..03 (plan .plans/e2e-scenarios.md, "F11 Dashboard and insight").
+// F11 Dashboard and insight: DSH-01..05 (plan .plans/e2e-scenarios.md, "F11 Dashboard and insight").
 //
 // Verified against the code:
 // - /app/dashboard (server page): h1 "Who owes you", "Outstanding" (balance of
@@ -158,6 +158,43 @@ test.describe("dashboard", () => {
       await page.reload();
       await expect(dashboardHeading(page)).toBeVisible();
       await expect(page.getByRole("heading", { name: "Set up your workspace" })).toHaveCount(0);
+    },
+  );
+
+  test(
+    "DSH-05 the page has one thing to do next, the oldest overdue invoice, and the guide ends next to its button",
+    { annotation: covers("/app/dashboard", "/app/invoices/[id]") },
+    async ({ isolatedUser }) => {
+      const { page, factory } = isolatedUser;
+      const day = 24 * 60 * 60 * 1000;
+      const late = (days: number) => factory.createInvoice({ status: "SENT", dueAt: new Date(Date.now() - days * day), items: [{ name: "Retainer", qty: 1, price: 200_000 }] });
+      const [newer, older] = [await late(3), await late(12)];
+
+      const guide = page.locator("[data-guide]");
+      const button = page.getByRole("link", { name: `Open invoice ${older.number}` });
+      const seen = () => page.evaluate(() => sessionStorage.getItem("invosmart.dashboard"));
+      /** Left of the button, at its height, and not over it. */
+      const isBeside = async () => {
+        const [who, what] = [(await guide.boundingBox())!, (await button.boundingBox())!];
+        const gap = what.x - (who.x + who.width);
+        return gap >= 0 && gap < 24 && Math.abs(who.y + who.height / 2 - (what.y + what.height / 2)) < 12;
+      };
+      for (const reducedMotion of ["reduce", "no-preference"] as const) {
+        await page.emulateMedia({ reducedMotion });
+        await page.goto("/app/dashboard");
+        await page.evaluate(() => sessionStorage.clear());
+        await page.reload();
+        // It is remembered when the scene is over.
+        await expect.poll(seen).toContain(older.id);
+        await expect(fact(page, "Outstanding")).toHaveText(idr(newer.total + older.total));
+        await expect(fact(page, "Overdue")).toHaveText(idr(newer.total + older.total));
+        expect(await isBeside()).toBe(true);
+        await expect(page.getByRole("link", { name: /^Open invoice/ })).toHaveCount(1);
+      }
+
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`/app/invoices/${older.id}$`));
     },
   );
 });

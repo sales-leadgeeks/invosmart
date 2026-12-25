@@ -7,7 +7,7 @@ const RULES: Array<[RegExp, Paper]> = [
   [/\/(new|edit|import|scan)$/, "original"],
   [/^\/app\/invoices\/templates\/[^/]+$/, "original"],
   [/^\/app\/(reports|insight|expenses)(\/|$)/, "books"],
-  [/^\/app\/(dashboard|invoices|quotes|clients|receipts|reminders|notifications)(\/|$)/, "copy"],
+  [/^\/app\/(invoices|quotes|clients|receipts|reminders|notifications)(\/|$)/, "copy"],
 ];
 
 export const paperOf = (pathname: string): Paper => RULES.find(([pattern]) => pattern.test(pathname))?.[1] ?? "original";

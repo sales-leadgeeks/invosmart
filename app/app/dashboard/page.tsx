@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Lottie } from "@/components/motion/Lottie";
 import { ButtonLink } from "@/components/ui/Button";
 import { Figure, MoneyTotals } from "@/components/ui/MoneyTotals";
-import { EmptyState, Section, SectionHeader } from "@/components/ui/Section";
+import { EmptyState, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { daysLate, toCalendarDate, toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -20,6 +20,8 @@ import { outstandingByCurrency, paymentsByCurrency } from "@/lib/invoices/revenu
 import { formatMoney, type MoneyTotal } from "@/lib/money";
 import { availableCheckoutProviders } from "@/lib/payments/checkout";
 
+import { Guide, Scene } from "./Scene";
+import { nextStep, SETUP_STEPS } from "./setup";
 import { SetupChecklist } from "./SetupChecklist";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,157 +47,228 @@ export default async function DashboardPage() {
   const currency = settings.defaultCurrency;
   const amountIn = (totals: MoneyTotal[]) => totals.find((total) => total.currency === currency)?.amount ?? 0;
   const [open, late] = [amountIn(outstanding), amountIn(overdue)];
-  const create = can("write") ? <ButtonLink href="/app/invoices/new">{t("nav.newInvoice")}</ButtonLink> : null;
+  const done = {
+    business: Boolean(settings.address),
+    payment: Boolean(settings.paymentInstructions) || availableCheckoutProviders({ currency, organizationId: settings.id }).length > 0,
+    client: client !== null,
+    invoice: counts.ALL > 0,
+    sent: counts.ALL > counts.DRAFT,
+  };
+  const step = setup ? nextStep(done) : undefined;
+  // One thing to do next: the invoice that is late the longest, else the next step of the setup, else a new invoice.
+  const [first] = overdueInvoices;
+  const next = first ? `invoice:${first.id}` : step ? `setup:${step}` : can("write") ? "new" : null;
 
   return (
-    <>
-      <h1 className="type-title mb-7">{t("dashboard.title")}</h1>
+    <Scene next={next} done={setup ? SETUP_STEPS.filter((entry) => done[entry.step]).map((entry) => entry.step) : []}>
+      <h1 className="type-title mb-8">{t("dashboard.title")}</h1>
 
-      <div className="mb-12 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,0.7fr)_10rem]">
-        <dl>
-          <dt className="type-label">
-            <Link href="/app/reports" className="ink-link">
-              {t("dashboard.outstanding")}
-            </Link>
-          </dt>
-          <dd className="mt-1">
-            <Figure totals={outstanding} first={currency} />
-          </dd>
-          {open > 0 ? (
-            <dd aria-hidden className="mt-5 flex h-4 border border-primary-ink">
-              <span className="bg-danger" style={{ width: `${(late / open) * 100}%` }} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 max-sm:-mx-2">
+        <section aria-label={t("dashboard.title")} className="card relative grid gap-x-8 gap-y-6 p-4 sm:p-8 lg:grid-cols-[minmax(0,1fr)_3px_15rem]">
+          {/* Where the guide sits before it flies: on the edge of the card, above everything that can be read. */}
+          <span data-seat aria-hidden className="absolute bottom-[calc(100%-0.75rem)] right-10 h-13 w-11" />
+          <dl>
+            <dt className="type-label">
+              <Link href="/app/reports" className="ink-link">
+                {t("dashboard.outstanding")}
+              </Link>
+            </dt>
+            <dd className="mt-1">
+              <Figure totals={outstanding} first={currency} counted={currency} />
             </dd>
-          ) : null}
-          <dd className="mt-2">
-            <dl className="flex flex-wrap justify-between gap-x-8 gap-y-2">
+            {open > 0 ? (
+              // Each amount has its own part of the bar, and both fill at the same time.
+              <dd aria-hidden className="mt-6 flex h-6 gap-1 overflow-hidden rounded-lg">
+                {late > 0 ? (
+                  <span className="min-w-1.5 bg-danger/18" style={{ width: `${(late / open) * 100}%` }}>
+                    <span data-fill className="block h-full bg-danger" />
+                  </span>
+                ) : null}
+                {open > late ? (
+                  <span className="flex-1 bg-overlay/14">
+                    <span data-fill className="block h-full bg-primary-fill" />
+                  </span>
+                ) : null}
+              </dd>
+            ) : null}
+            <dd className="mt-3">
+              <dl className="flex flex-wrap justify-between gap-x-8 gap-y-3">
+                <div>
+                  <dt className="type-label">
+                    <Link href="/app/invoices?status=OVERDUE" className="ink-link font-semibold text-danger">
+                      {t("dashboard.overdue")}
+                    </Link>
+                  </dt>
+                  <dd className="text-xl font-bold font-narrow sm:text-2xl">
+                    <MoneyTotals totals={overdue} emptyCurrency={currency} counted={currency} />
+                  </dd>
+                </div>
+                <div className="sm:text-right">
+                  <dt className="type-label">{t("dashboard.notDue")}</dt>
+                  <dd className="text-xl font-bold font-narrow sm:text-2xl">
+                    <MoneyTotals
+                      totals={outstanding.map((total) => ({ ...total, amount: total.amount - (overdue.find((entry) => entry.currency === total.currency)?.amount ?? 0) })).filter(({ amount }) => amount > 0)}
+                      emptyCurrency={currency}
+                      counted={currency}
+                    />
+                  </dd>
+                </div>
+              </dl>
+            </dd>
+          </dl>
+
+          <span aria-hidden className="perforated-y max-lg:hidden" />
+          <span aria-hidden className="perforated-x lg:hidden" />
+
+          <div className="flex items-start justify-between gap-6 lg:flex-col">
+            <dl className="flex flex-1 gap-x-10 gap-y-5 max-sm:justify-between lg:flex-col">
               <div>
                 <dt className="type-label">
-                  <Link href="/app/invoices?status=OVERDUE" className="ink-link font-semibold text-danger">
-                    {t("dashboard.overdue")}
+                  <Link href="/app/receipts" className="ink-link">
+                    {t("dashboard.receivedThisMonth")}
                   </Link>
                 </dt>
-                <dd className="text-2xl font-bold font-narrow">
-                  <MoneyTotals totals={overdue} emptyCurrency={currency} />
+                <dd className="text-lg font-semibold">
+                  <MoneyTotals totals={received} emptyCurrency={currency} />
                 </dd>
               </div>
-              <div className="sm:text-right">
-                <dt className="type-label">{t("dashboard.notDue")}</dt>
-                <dd className="text-lg font-semibold">
-                  <MoneyTotals
-                    totals={outstanding.map((total) => ({ ...total, amount: total.amount - (overdue.find((entry) => entry.currency === total.currency)?.amount ?? 0) })).filter(({ amount }) => amount > 0)}
-                    emptyCurrency={currency}
-                  />
-                </dd>
+              <div>
+                <dt className="type-label">
+                  <Link href="/app/invoices?status=DRAFT" className="ink-link">
+                    {t("dashboard.drafts")}
+                  </Link>
+                </dt>
+                <dd className="text-lg font-semibold tabular-nums">{format.number(counts.DRAFT)}</dd>
               </div>
             </dl>
-          </dd>
-        </dl>
-        <dl className="flex gap-x-12 gap-y-6 max-sm:justify-between lg:flex-col">
-          <div>
-            <dt className="type-label">
-              <Link href="/app/receipts" className="ink-link">
-                {t("dashboard.receivedThisMonth")}
-              </Link>
-            </dt>
-            <dd className="text-lg font-semibold">
-              <MoneyTotals totals={received} emptyCurrency={currency} />
-            </dd>
+            {/* The same in one picture: something is late, something is on its way, everything has arrived, or nothing was sent yet. */}
+            <div className="moves w-28 self-end max-sm:hidden">{late > 0 ? <Calendar /> : open > 0 ? <Envelope /> : counts.ALL > counts.DRAFT ? <Coins /> : <NotaPad />}</div>
           </div>
-          <div>
-            <dt className="type-label">
-              <Link href="/app/invoices?status=DRAFT" className="ink-link">
-                {t("dashboard.drafts")}
-              </Link>
-            </dt>
-            <dd className="text-lg font-semibold tabular-nums">{format.number(counts.DRAFT)}</dd>
-          </div>
-        </dl>
-        {/* The same in one picture: something is late, something is on its way, everything has arrived, or nothing was sent yet. */}
-        <div className="moves self-start max-xl:hidden">{late > 0 ? <Calendar /> : open > 0 ? <Envelope /> : counts.ALL > counts.DRAFT ? <Coins /> : <NotaPad />}</div>
-      </div>
 
-      {setup ? (
-        <SetupChecklist
-          workspaceId={settings.id}
-          done={{
-            business: Boolean(settings.address),
-            payment: Boolean(settings.paymentInstructions) || availableCheckoutProviders({ currency, organizationId: settings.id }).length > 0,
-            client: client !== null,
-            invoice: counts.ALL > 0,
-            sent: counts.ALL > counts.DRAFT,
-          }}
-        />
-      ) : null}
+          {first ? null : (
+            <div data-next={next === "new" ? next : undefined} className="moves flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-5 lg:col-span-full">
+              <p className="text-muted">{t("dashboard.nothingOverdue")}</p>
+              {next === "new" ? (
+                <span className="flex items-center gap-3">
+                  <Guide />
+                  <ButtonLink href="/app/invoices/new" className="rounded-xl!" data-press>
+                    {t("nav.newInvoice")}
+                  </ButtonLink>
+                </span>
+              ) : null}
+            </div>
+          )}
+        </section>
 
-      <Section className="mb-12">
-        <SectionHeader title={t("dashboard.needsAttention")} />
-        {overdueInvoices.length === 0 ? (
-          <p className="border-t border-line py-4 text-muted">{t("dashboard.nothingOverdue")}</p>
-        ) : (
-          <ol>
-            {overdueInvoices.map((invoice) => (
-              <li key={invoice.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-t border-line py-3 last:border-b sm:grid-cols-[minmax(0,1fr)_8rem_9rem_10rem]">
-                <Link href={`/app/invoices/${invoice.id}`} className="ink-link justify-self-start text-lg font-semibold">
-                  {invoice.client}
-                </Link>
-                <span className="tabular-nums max-sm:order-3">{invoice.number}</span>
-                <span className="whitespace-nowrap text-right font-semibold tabular-nums text-danger max-sm:order-4">{t("dashboard.daysLate", { days: invoice.dueAt ? daysLate(invoice.dueAt, now, settings.timeZone) : 0 })}</span>
-                <span className="whitespace-nowrap text-right text-lg font-bold tabular-nums font-narrow max-sm:order-2">{formatMoney(balanceDue(invoice), invoice.currency)}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Section>
+        {step ? <SetupChecklist workspaceId={settings.id} done={done} leads={!first} /> : null}
 
-      <Section>
-        <SectionHeader
-          title={t("dashboard.recentInvoices")}
-          actions={
-            counts.ALL > 0 ? (
-              <Link href="/app/invoices" className="ink-link">
-                {t("dashboard.viewAll")}
-              </Link>
-            ) : null
-          }
-        />
-        {recentInvoices.length === 0 ? (
-          <EmptyState art={<Lottie name="sleeping-nota" />} title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
-        ) : (
-          <Table label={t("dashboard.recentInvoices")}>
-            <thead>
-              <tr>
-                <Th>{t("invoices.number")}</Th>
-                <Th className="max-sm:hidden">{t("documents.client")}</Th>
-                <Th className="max-md:hidden">{t("invoices.dueDate")}</Th>
-                <Th>{t("common.status")}</Th>
-                <Th numeric>{t("invoices.total")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentInvoices.map((invoice) => (
-                <Tr key={invoice.id}>
-                  <Td className="whitespace-nowrap font-medium tabular-nums">
-                    <Link href={`/app/invoices/${invoice.id}`}>
-                      <Travel oneWay name={`document:${invoice.id}`} className="ink-link inline-block">
-                        {invoice.number}
-                      </Travel>
+        {first ? (
+          <section className="card p-4 sm:p-8">
+            <SectionHeader title={t("dashboard.needsAttention")} className="pt-0!" />
+            <ol>
+              {overdueInvoices.map((invoice) => {
+                const days = t("dashboard.daysLate", { days: invoice.dueAt ? daysLate(invoice.dueAt, now, settings.timeZone) : 0 });
+                const amount = formatMoney(balanceDue(invoice), invoice.currency);
+                return invoice === first ? (
+                  <li key={invoice.id} data-next={next} className="moves grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 border-t border-line py-4 lg:grid-cols-[minmax(0,1fr)_10rem_auto]">
+                    <div className="min-w-0">
+                      <p className="text-xl font-bold font-narrow">{invoice.client}</p>
+                      <p className="flex flex-wrap gap-x-4">
+                        <span className="tabular-nums">{invoice.number}</span>
+                        <span className="font-semibold tabular-nums text-danger">{days}</span>
+                      </p>
+                    </div>
+                    <p className="whitespace-nowrap text-right text-xl font-bold tabular-nums font-narrow">{amount}</p>
+                    <span className="flex items-center gap-3 max-lg:col-span-full max-lg:mt-2">
+                      <Guide />
+                      <ButtonLink href={`/app/invoices/${invoice.id}`} className="rounded-xl! max-sm:flex-1" data-press>
+                        {t("dashboard.openInvoice")}
+                        <span className="sr-only"> {invoice.number}</span>
+                      </ButtonLink>
+                    </span>
+                  </li>
+                ) : (
+                  <li key={invoice.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-t border-line py-3 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_10rem]">
+                    <Link href={`/app/invoices/${invoice.id}`} className="ink-link justify-self-start font-semibold">
+                      {invoice.client}
                     </Link>
-                    <span className="type-label block max-w-32 truncate sm:hidden">{invoice.client}</span>
-                  </Td>
-                  <Td className="min-w-36 max-sm:hidden">{invoice.client}</Td>
-                  <Td className="whitespace-nowrap tabular-nums max-md:hidden">{format.date(invoice.dueAt)}</Td>
-                  <Td>
-                    <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} />
-                  </Td>
-                  <Td numeric className="whitespace-nowrap font-medium">
-                    {formatMoney(invoice.total, invoice.currency)}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Section>
-    </>
+                    <span className="tabular-nums max-sm:order-3">{invoice.number}</span>
+                    <span className="whitespace-nowrap text-right tabular-nums text-danger max-sm:order-4">{days}</span>
+                    <span className="whitespace-nowrap text-right font-bold tabular-nums max-sm:order-2">{amount}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ) : null}
+
+        <section className="card p-4 sm:p-8">
+          <SectionHeader
+            title={t("dashboard.recentInvoices")}
+            className="pt-0!"
+            actions={
+              counts.ALL > 0 ? (
+                <Link href="/app/invoices" className="ink-link">
+                  {t("dashboard.viewAll")}
+                </Link>
+              ) : null
+            }
+          />
+          {recentInvoices.length === 0 ? (
+            <EmptyState
+              art={<Lottie name="sleeping-nota" />}
+              title={t("invoices.empty")}
+              description={t("invoices.emptyDescription")}
+              action={
+                can("write") ? (
+                  <ButtonLink href="/app/invoices/new" variant="secondary" className="rounded-xl!">
+                    {t("nav.newInvoice")}
+                  </ButtonLink>
+                ) : null
+              }
+              className="border-b-0"
+            />
+          ) : (
+            <Table label={t("dashboard.recentInvoices")}>
+              <thead>
+                <tr>
+                  <Th>{t("invoices.number")}</Th>
+                  <Th className="max-sm:hidden">{t("documents.client")}</Th>
+                  <Th className="max-md:hidden">{t("invoices.dueDate")}</Th>
+                  <Th className="max-sm:hidden">{t("common.status")}</Th>
+                  <Th numeric>{t("invoices.total")}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentInvoices.map((invoice) => (
+                  <Tr key={invoice.id}>
+                    <Td className="whitespace-nowrap font-medium tabular-nums">
+                      <Link href={`/app/invoices/${invoice.id}`}>
+                        <Travel oneWay name={`document:${invoice.id}`} className="ink-link inline-block">
+                          {invoice.number}
+                        </Travel>
+                      </Link>
+                      <span className="type-label block max-w-40 truncate sm:hidden">{invoice.client}</span>
+                    </Td>
+                    <Td className="min-w-36 max-sm:hidden">{invoice.client}</Td>
+                    <Td className="whitespace-nowrap tabular-nums max-md:hidden">{format.date(invoice.dueAt)}</Td>
+                    <Td className="max-sm:hidden">
+                      <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} />
+                    </Td>
+                    <Td numeric className="whitespace-nowrap font-medium">
+                      {formatMoney(invoice.total, invoice.currency)}
+                      {/* A phone has no room for a column of its own. */}
+                      <span className="flex justify-end sm:hidden">
+                        <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} />
+                      </span>
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </section>
+      </div>
+    </Scene>
   );
 }
