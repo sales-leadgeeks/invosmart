@@ -1,9 +1,8 @@
-import { UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
@@ -32,11 +31,11 @@ export default async function AcceptInvitationPage({ searchParams }: { searchPar
   const problem = invitationProblem(invitation, user.email);
 
   return (
-    <Card className="mx-auto max-w-xl">
+    <div>
       {invitation && !problem ? (
         <EmptyState
           titleAs="h1"
-          icon={<UsersRound aria-hidden />}
+          className="border-b-0! pt-0!"
           title={t("team.joinTitle", { name: invitation.organization.name })}
           description={t("team.joinDescription", { role: t(`team.roles.${invitation.role}`), email: user.email })}
           action={<JoinButton token={token as string} />}
@@ -44,11 +43,12 @@ export default async function AcceptInvitationPage({ searchParams }: { searchPar
       ) : (
         <EmptyState
           titleAs="h1"
+          className="border-b-0! pt-0!"
           title={t("team.invitationUnusable")}
           description={t(`errors.${problem?.code}` as MessageKey)}
           action={<ButtonLink href="/app/workspaces">{t("nav.manageWorkspaces")}</ButtonLink>}
         />
       )}
-    </Card>
+    </div>
   );
 }

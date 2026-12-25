@@ -14,8 +14,9 @@ import "./globals.css";
 import { baseViewport, themeColor } from "./viewport";
 
 const sans = localFont({
-  src: "./fonts/plus-jakarta-sans-latin.woff2",
-  weight: "200 800",
+  src: "./fonts/archivo-latin.woff2",
+  weight: "400 800",
+  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
   variable: "--font-sans",
   display: "swap",
 });

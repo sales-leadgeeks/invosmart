@@ -1,15 +1,14 @@
 "use client";
 
 import type { WorkspaceRole } from "@prisma/client";
-import { Copy, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { Badge, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { ApiRequestError, apiRequest, describeError } from "@/lib/api/client";
@@ -73,23 +72,23 @@ export function Invitations({ workspaceId, roles, invitations, admitsNewPeople }
   };
 
   return (
-    <Card>
-      <CardHeader
+    <Section>
+      <SectionHeader
         title={t("team.invitations")}
         description={t("team.invitationsDescription")}
         actions={
-          <Button icon={<UserPlus className="size-4" aria-hidden />} onClick={() => setOpen(true)}>
+          <Button onClick={() => setOpen(true)}>
             {t("team.invite")}
           </Button>
         }
       />
-      {admitsNewPeople ? null : <CardBody className="border-b border-line text-sm text-muted">{t("team.existingAccountsOnly")}</CardBody>}
+      {admitsNewPeople ? null : <SectionBody className="border-b border-line text-sm text-muted">{t("team.existingAccountsOnly")}</SectionBody>}
       {invitations.length === 0 ? (
-        <CardBody className="text-sm text-muted">{t("team.noInvitations")}</CardBody>
+        <SectionBody className="text-sm text-muted">{t("team.noInvitations")}</SectionBody>
       ) : (
         <ul className="divide-y divide-line">
           {invitations.map((invitation) => (
-            <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
+            <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
               <div className="min-w-0">
                 <p className="break-all font-medium">{invitation.email}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-2 text-muted">
@@ -133,13 +132,13 @@ export function Invitations({ workspaceId, roles, invitations, admitsNewPeople }
           footer={<Button onClick={() => setCreated(null)}>{t("common.close")}</Button>}
         >
           <div className="flex flex-col gap-3">
-            <code className="block break-all rounded-lg border border-line bg-bg p-3 text-sm">{created.link}</code>
-            <Button variant="secondary" icon={<Copy className="size-4" aria-hidden />} onClick={() => void copy(created.link)}>
+            <code className="block break-all border border-line bg-bg p-3 text-sm">{created.link}</code>
+            <Button variant="secondary" onClick={() => void copy(created.link)}>
               {t("team.copyLink")}
             </Button>
           </div>
         </Dialog>
       ) : null}
-    </Card>
+    </Section>
   );
 }

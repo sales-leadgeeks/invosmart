@@ -1,7 +1,5 @@
 "use client";
 
-import { Send } from "lucide-react";
-
 import { useOperatorAction } from "@/components/operator/useOperatorAction";
 import { Button } from "@/components/ui/Button";
 import { apiRequest } from "@/lib/api/client";
@@ -14,7 +12,6 @@ export function ShareButton() {
   const share = () => apiRequest<{ peers: PeerStatus[] }>("/api/federation/status", { method: "POST" });
   return (
     <Button
-      icon={<Send className="size-4" aria-hidden />}
       loading={busy === "share"}
       onClick={() => void run("share", share, ({ peers }) => t("operator.federation.shared", { reached: peers.filter(({ reachable }) => reachable).length, total: peers.length }))}
     >

@@ -5,8 +5,8 @@ import { useState, type ComponentProps } from "react";
 
 import { DocumentForm } from "@/components/documents/DocumentForm";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/Field";
+import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { ApiRequestError, apiRequest, describeError } from "@/lib/api/client";
 import { parseCalendarDate, toInstant } from "@/lib/dates";
@@ -78,9 +78,9 @@ export function RecurringEditor({ id, initial, workspaceTaxes, settings: initial
           touch();
         };
         return (
-          <Card>
-            <CardHeader title={t("recurring.schedule")} />
-            <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Section>
+            <SectionHeader title={t("recurring.schedule")} />
+            <SectionBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <SelectField label={t("recurring.frequency")} value={settings.frequency} onChange={(event) => change({ frequency: event.target.value as Frequency })}>
                 {FREQUENCIES.map((frequency) => (
                   <option key={frequency} value={frequency}>
@@ -117,13 +117,13 @@ export function RecurringEditor({ id, initial, workspaceTaxes, settings: initial
                 {errors.autoSend ? <p className="mt-1 text-xs font-medium text-danger">{errors.autoSend}</p> : null}
               </div>
               <div className="sm:col-span-2" aria-live="polite">
-                <p className="text-sm font-medium">{t("recurring.next")}</p>
+                <p className="text-sm font-semibold">{t("recurring.next")}</p>
                 <p className="mt-1 text-sm text-muted">
                   {next.length > 0 ? next.map((date) => format.date(toInstant(date, format.timeZone))).join(" · ") : t("recurring.noNext")}
                 </p>
               </div>
-            </CardBody>
-          </Card>
+            </SectionBody>
+          </Section>
         );
       }}
       actions={(busy) => (

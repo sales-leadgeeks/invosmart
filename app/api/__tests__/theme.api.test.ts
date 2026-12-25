@@ -22,6 +22,12 @@ describe("/api/user/theme", () => {
     find.mockResolvedValue({ themePrimary: "#123abc", themeMode: "light" } as never);
     expect(await (await GET(new NextRequest(url))).json()).toEqual({ data: { primary: "#123abc", mode: "light" } });
     find.mockResolvedValue({ themePrimary: "teal", themeMode: null } as never);
+    expect(await (await GET(new NextRequest(url))).json()).toEqual({ data: { primary: "#1b45ae", mode: "light" } });
+    // What the columns hold for someone who never saved a theme.
+    find.mockResolvedValue({ themePrimary: "#6366F1", themeMode: "dark" } as never);
+    expect(await (await GET(new NextRequest(url))).json()).toEqual({ data: { primary: "#1b45ae", mode: "light" } });
+    // The same color, chosen on purpose.
+    find.mockResolvedValue({ themePrimary: "#6366f1", themeMode: "dark" } as never);
     expect(await (await GET(new NextRequest(url))).json()).toEqual({ data: { primary: "#6366f1", mode: "dark" } });
   });
 

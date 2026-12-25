@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { AuthCard } from "@/components/auth/AuthCard";
+import { AuthSheet } from "@/components/auth/AuthSheet";
 import { ButtonLink } from "@/components/ui/Button";
 import { findToken } from "@/lib/auth/tokens";
 import { db } from "@/lib/db";
@@ -18,9 +18,9 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
   const link = typeof token === "string" ? await findToken(db, token, "RESET_PASSWORD") : null;
   if (!link) {
     return (
-      <AuthCard title={t("auth.reset.expiredTitle")} description={t("auth.reset.expired")}>
+      <AuthSheet title={t("auth.reset.expiredTitle")} description={t("auth.reset.expired")}>
         <ButtonLink href="/auth/forgot">{t("auth.reset.newLink")}</ButtonLink>
-      </AuthCard>
+      </AuthSheet>
     );
   }
   return <ResetForm token={token as string} email={link.email} />;

@@ -3,7 +3,7 @@
 import { signOut } from "next-auth/react";
 
 import { AccountForm } from "@/components/auth/AccountForm";
-import { AuthCard } from "@/components/auth/AuthCard";
+import { AuthSheet } from "@/components/auth/AuthSheet";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { apiRequest } from "@/lib/api/client";
 import { newPasswordError } from "@/lib/auth/validation";
@@ -12,7 +12,7 @@ import { useTranslation } from "@/lib/i18n";
 export function ResetForm({ token, email }: { token: string; email: string }) {
   const { t } = useTranslation();
   return (
-    <AuthCard title={t("auth.reset.title")} description={t("auth.reset.description")}>
+    <AuthSheet title={t("auth.reset.title")} description={t("auth.reset.description")}>
       <AccountForm
         fields={["password"]}
         submitLabel={t("auth.reset.submit")}
@@ -30,6 +30,6 @@ export function ResetForm({ token, email }: { token: string; email: string }) {
           </>
         )}
       </AccountForm>
-    </AuthCard>
+    </AuthSheet>
   );
 }

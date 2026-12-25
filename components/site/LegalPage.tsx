@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 
-import { Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import { companyInfo } from "@/lib/company";
 import { interpolateParams } from "@/lib/i18n/core";
 import { getI18n } from "@/lib/i18n/server";
@@ -10,7 +10,7 @@ import { LEGAL_UPDATED_AT, type LegalDocument } from "@/lib/legal/document";
 const markOpenParts = (text: string): ReactNode =>
   text.split(/(\[[^\]]+\])/).map((part, index) =>
     part.startsWith("[") ? (
-      <mark key={index} className="rounded bg-warning/20 px-1 font-medium text-text">
+      <mark key={index} className="bg-[rgb(var(--paper-books))] px-1 font-semibold text-text">
         {part}
       </mark>
     ) : (
@@ -30,10 +30,10 @@ export async function LegalPage({ document }: { document: LegalDocument }) {
   const print = (text: string) => markOpenParts(interpolateParams(text, params));
 
   return (
-    <article className="mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 lg:pt-16">
+    <article className="mx-auto max-w-[82rem] px-5 pb-24 pt-10 sm:px-8 lg:px-12 lg:pt-16">
       <header className="max-w-3xl">
-        <h1 className="text-4xl leading-tight tracking-[-0.03em] sm:text-5xl">{title}</h1>
-        <p className="mt-4 text-lg text-muted">{summary}</p>
+        <h1 className="type-title sm:text-5xl">{title}</h1>
+        <p className="mt-4 text-lg">{summary}</p>
         <p className="mt-2 text-sm text-muted">{t("legal.updated", { date: format.longDate(LEGAL_UPDATED_AT) })}</p>
         <Notice tone="warning" title={t("legal.draftTitle")} className="mt-8">
           {t("legal.draftBody")}
@@ -45,7 +45,7 @@ export async function LegalPage({ document }: { document: LegalDocument }) {
           <ol className="mt-2">
             {sections.map((section) => (
               <li key={section.id}>
-                <a href={`#${section.id}`} className="inline-flex min-h-8 items-center text-muted underline-offset-4 hover:text-text hover:underline">
+                <a href={`#${section.id}`} className="ink-link inline-flex min-h-8 items-center">
                   {section.title}
                 </a>
               </li>
@@ -55,14 +55,14 @@ export async function LegalPage({ document }: { document: LegalDocument }) {
         <div className="max-w-2xl space-y-10">
           {sections.map((section) => (
             <section key={section.id} id={section.id} className="scroll-mt-8">
-              <h2 className="text-2xl">{section.title}</h2>
+              <h2 className="border-t-2 border-primary-ink pt-3 text-xl">{section.title}</h2>
               {section.body.map((block, index) =>
                 typeof block === "string" ? (
-                  <p key={index} className="mt-3 leading-relaxed text-muted">
+                  <p key={index} className="mt-3 leading-relaxed">
                     {print(block)}
                   </p>
                 ) : (
-                  <ul key={index} className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-muted">
+                  <ul key={index} className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
                     {block.map((item) => (
                       <li key={item}>{print(item)}</li>
                     ))}

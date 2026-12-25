@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -33,7 +33,7 @@ export function ScanDialog({ setup, onClose, onEnabled }: ScanDialogProps) {
         return false;
       }}
     >
-      <Image src={setup.qrCode} alt={t("account.twoFactor.qrLabel")} width={192} height={192} unoptimized className="self-center rounded-lg bg-white" />
+      <Image src={setup.qrCode} alt={t("account.twoFactor.qrLabel")} width={192} height={192} unoptimized className="self-center bg-white" />
       <div className="text-sm">
         <p className="text-muted">{t("account.twoFactor.manual")}</p>
         <p className="mt-1 font-mono">{setup.secret.match(/.{1,4}/g)?.join(" ")}</p>
@@ -74,19 +74,19 @@ export function RecoveryCodesDialog({ codes, onClose }: { codes: string[]; onClo
       description={t("account.twoFactor.codesDescription")}
       footer={<Button onClick={onClose}>{t("account.twoFactor.codesSaved")}</Button>}
     >
-      <ul className="grid gap-x-6 gap-y-1.5 rounded-lg border border-line bg-raised p-4 font-mono text-sm sm:grid-cols-2">
+      <ul className="grid gap-x-6 gap-y-1.5 border border-line bg-overlay/6 p-4 font-mono text-sm sm:grid-cols-2">
         {codes.map((code) => (
           <li key={code}>{code}</li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="secondary" size="sm" icon={<Copy className="size-4" aria-hidden />} onClick={() => void copy()}>
+        <Button variant="secondary" size="sm" onClick={() => void copy()}>
           {t("account.twoFactor.copyCodes")}
         </Button>
         <a
           href={`data:text/plain;charset=utf-8,${encodeURIComponent(`InvoSmart\n\n${text}\n`)}`}
           download="invosmart-recovery-codes.txt"
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-raised"
+          className="inline-flex min-h-8 items-center gap-1.5 border border-line bg-surface px-3 text-sm font-medium hover:bg-overlay/10"
         >
           <Download className="size-4" aria-hidden />
           {t("account.twoFactor.downloadCodes")}

@@ -46,7 +46,7 @@ export async function RevenueReport(context: ReportContext) {
                   <Tr key={`${row.clientId}:${row.client}`}>
                     <Td className="min-w-36 font-medium">
                       {row.clientId ? (
-                        <Link href={`/app/clients/${row.clientId}`} className="text-primary-ink underline-offset-2 hover:underline">
+                        <Link href={`/app/clients/${row.clientId}`} className="ink-link">
                           {row.client}
                         </Link>
                       ) : (
@@ -87,7 +87,7 @@ export async function RevenueReport(context: ReportContext) {
             </tfoot>
           </Table>
           {clients.length > MAX_ROWS ? (
-            <p className="border-t border-line px-4 py-3 text-sm text-muted sm:px-5">{t("reports.rowsLimited", { shown: MAX_ROWS, total: format.number(clients.length) })}</p>
+            <p className="border-t border-line py-3 text-sm text-muted">{t("reports.rowsLimited", { shown: MAX_ROWS, total: format.number(clients.length) })}</p>
           ) : null}
         </>
       )}

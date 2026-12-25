@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -62,11 +62,11 @@ export function FlagDialog({ flag }: { flag?: EditableFlag }) {
   return (
     <>
       {flag ? (
-        <Button variant="ghost" size="sm" className="px-2" aria-label={t("operator.flags.edit", { name: flag.name })} onClick={show}>
+        <Button variant="ghost" size="sm" className="px-2!" aria-label={t("operator.flags.edit", { name: flag.name })} onClick={show}>
           <Pencil className="size-4" aria-hidden />
         </Button>
       ) : (
-        <Button icon={<Plus className="size-4" aria-hidden />} onClick={show}>
+        <Button onClick={show}>
           {t("operator.flags.new")}
         </Button>
       )}

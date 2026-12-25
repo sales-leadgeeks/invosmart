@@ -1,6 +1,5 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -33,7 +32,7 @@ export function DeleteExpenseButton({ id, vendor, amount }: { id: string; vendor
 
   return (
     <>
-      <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setOpen(true)}>
+      <Button variant="danger" onClick={() => setOpen(true)}>
         {t("common.delete")}
       </Button>
       <ConfirmActionDialog

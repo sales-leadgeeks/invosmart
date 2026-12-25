@@ -36,7 +36,7 @@ export function ReportFilters({ currencies, currency, period, profit }: ReportFi
 
   if (!period && currencies.length < 2) return null;
   return (
-    <div aria-busy={pending} className="flex flex-wrap items-end gap-3 border-b border-line px-4 py-3 sm:px-5">
+    <div aria-busy={pending} className="flex flex-wrap items-start gap-2 pt-4">
       {period ? (
         <>
           <SelectField
@@ -90,10 +90,10 @@ function CustomPeriod({ period, onApply }: { period: Period; onApply: (range: { 
     if (from && to && !invalid) onApply({ from, to });
   };
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+    <form onSubmit={submit} className="flex flex-wrap items-start gap-2">
       <TextField label={t("reports.period.from")} type="date" required value={from} error={invalid ? t("reports.period.invalid") : null} onChange={(event) => setFrom(event.target.value)} />
       <TextField label={t("reports.period.to")} type="date" required value={to} onChange={(event) => setTo(event.target.value)} />
-      <Button type="submit" variant="secondary">
+      <Button type="submit" variant="secondary" className="min-h-[3.25rem]">
         {t("reports.period.apply")}
       </Button>
     </form>

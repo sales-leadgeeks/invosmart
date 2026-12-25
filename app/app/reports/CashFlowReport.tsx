@@ -1,5 +1,5 @@
 import { ColumnChart } from "@/components/charts/ColumnChart";
-import { EmptyState } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { cashFlowReport } from "@/lib/reports/cash-flow";
@@ -24,7 +24,7 @@ export async function CashFlowReport({ db, scope, today, t, format }: ReportCont
               { label: t("reports.cashFlow.overdue"), value: amount(overdue.amount), note: overdue.amount > 0 ? t("reports.cashFlow.overdueHint") : undefined },
             ]}
           />
-          <div className="border-t border-line px-4 py-4 sm:px-5">
+          <div className="mb-6">
             <ColumnChart
               title={t("reports.cashFlow.chart")}
               series={[t("reports.cashFlow.expected")]}
@@ -32,7 +32,7 @@ export async function CashFlowReport({ db, scope, today, t, format }: ReportCont
               groups={weeks.map((week) => ({ key: week.from, label: format.dayMonth(week.from), title: range(week), values: [week.amount] }))}
             />
           </div>
-          <Table label={t("reports.cashFlow.chart")} className="border-t border-line">
+          <Table label={t("reports.cashFlow.chart")}>
             <thead>
               <tr>
                 <Th>{t("reports.cashFlow.period")}</Th>

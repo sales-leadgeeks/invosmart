@@ -31,7 +31,7 @@ export async function ProfitReport(context: ReportContext) {
               { label: t("reports.profit.profit"), value: amount(totals.profit) },
             ]}
           />
-          <div className="border-t border-line px-4 py-4 sm:px-5">
+          <div className="mb-6">
             <ColumnChart
               title={t("reports.profit.chart")}
               series={[incomeLabel, t("reports.profit.expenses")]}
@@ -44,7 +44,7 @@ export async function ProfitReport(context: ReportContext) {
               }))}
             />
           </div>
-          <Table label={t("reports.names.profit")} className="border-t border-line">
+          <Table label={t("reports.names.profit")}>
             <thead>
               <tr>
                 <Th>{t("reports.profit.month")}</Th>
@@ -82,7 +82,7 @@ export async function ProfitReport(context: ReportContext) {
           </Table>
           <SectionTitle title={t("reports.profit.byCategory")} description={categories.length === 0 ? t("reports.profit.noExpenses") : undefined} />
           {categories.length > 0 ? (
-            <ul className="flex flex-col gap-3 px-4 pb-5 sm:px-5">
+            <ul className="flex flex-col gap-3 pb-5">
               {categories.map((row) => {
                 const name = categoryName(row.category, t);
                 return (

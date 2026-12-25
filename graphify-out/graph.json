@@ -13193,9 +13193,9 @@
       "id": "components_clientroot_clientroot"
     },
     {
-      "label": "AuthCard.tsx",
+      "label": "AuthSheet.tsx",
       "file_type": "code",
-      "source_file": "components/auth/AuthCard.tsx",
+      "source_file": "components/auth/AuthSheet.tsx",
       "source_location": "L1",
       "_origin": "ast",
       "community": 13,
@@ -13204,9 +13204,9 @@
       "id": "components_auth_authcard"
     },
     {
-      "label": "AuthCardProps",
+      "label": "AuthSheetProps",
       "file_type": "code",
-      "source_file": "components/auth/AuthCard.tsx",
+      "source_file": "components/auth/AuthSheet.tsx",
       "source_location": "L3",
       "_callable": true,
       "_callable_class": true,
@@ -13217,9 +13217,9 @@
       "id": "components_auth_authcard_authcardprops"
     },
     {
-      "label": "AuthCard()",
+      "label": "AuthSheet()",
       "file_type": "code",
-      "source_file": "components/auth/AuthCard.tsx",
+      "source_file": "components/auth/AuthSheet.tsx",
       "source_location": "L8",
       "_callable": true,
       "_origin": "ast",
@@ -76846,7 +76846,7 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "components/auth/AuthCard.tsx",
+      "source_file": "components/auth/AuthSheet.tsx",
       "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
@@ -76857,7 +76857,7 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "components/auth/AuthCard.tsx",
+      "source_file": "components/auth/AuthSheet.tsx",
       "source_location": "L3",
       "weight": 1.0,
       "_origin": "ast",

@@ -1,12 +1,25 @@
 "use client";
 
-import { Badge, type Tone } from "@/components/ui/Card";
+import { Mark } from "@/components/ui/Mark";
+import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 import type { QuoteState } from "@/lib/quotes/service";
 
-const TONES: Record<QuoteState, Tone> = { DRAFT: "neutral", SENT: "info", ACCEPTED: "success", DECLINED: "danger", EXPIRED: "warning" };
+const INKS: Record<QuoteState, string> = {
+  DRAFT: "text-primary-ink",
+  SENT: "text-primary-ink",
+  ACCEPTED: "text-success",
+  DECLINED: "text-danger",
+  EXPIRED: "text-warning",
+};
 
-export function QuoteStateBadge({ state }: { state: QuoteState }) {
+/** The state of a quote: its word, and a box that is full once the client accepted. */
+export function QuoteStateBadge({ state, className }: { state: QuoteState; className?: string }) {
   const { t } = useTranslation();
-  return <Badge tone={TONES[state]}>{t(`quotes.states.${state}`)}</Badge>;
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-semibold [font-stretch:92%]", INKS[state], className)}>
+      <Mark kind={state === "DRAFT" ? "draft" : state === "DECLINED" ? "void" : "open"} share={state === "ACCEPTED" ? 1 : 0} />
+      {t(`quotes.states.${state}`)}
+    </span>
+  );
 }

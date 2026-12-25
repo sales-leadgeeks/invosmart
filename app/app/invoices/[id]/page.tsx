@@ -3,11 +3,13 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { DocumentLines } from "@/components/documents/DocumentLines";
-import { TotalsList } from "@/components/documents/TotalsList";
+import { DocumentBody } from "@/components/documents/DocumentBody";
+import { PaidStamp } from "@/components/documents/PaidStamp";
+import { HeldPaper } from "@/components/motion/HeldPaper";
+import { Travel } from "@/components/motion/Travel";
 import { AutoRefresh } from "@/components/payments/AutoRefresh";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
-import { Card, CardBody, CardHeader, Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, Section, SectionHeader } from "@/components/ui/Section";
 import { getClientIp } from "@/lib/audit/auditLogger";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -73,16 +75,32 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
     ...(invoice.emailedAt ? [[t("invoices.lastSent"), format.dateTime(invoice.emailedAt)] as [string, string]] : []),
   ];
 
+  const isDraft = invoice.status === "DRAFT";
+  const settled = invoice.status === "PAID" || invoice.status === "VOID";
+
   return (
     <>
-      <PageHeader
-        title={
-          <span className="flex flex-wrap items-center gap-3">
-            {invoice.number}
-            <StatusBadge status={invoice.status} partiallyPaid={invoice.paid > 0} />
-          </span>
-        }
-        actions={
+      <HeldPaper paper={isDraft ? "original" : "copy"} />
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
+        <div className="min-w-0">
+          <h1 className="type-title flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Travel name={`document:${invoice.id}`} className="inline-block">
+              {invoice.number}
+            </Travel>
+            <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} className="text-lg" />
+          </h1>
+          <p className="mt-1.5 text-lg font-semibold">
+            {client ? (
+              <Link href={`/app/clients/${client.id}`} className="ink-link">
+                {invoice.client}
+              </Link>
+            ) : (
+              invoice.client
+            )}
+          </p>
+          {client?.email ? <p className="type-label break-all">{client.email}</p> : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <InvoiceActions
             canWrite={can("write")}
             providers={availableCheckoutProviders(invoice)}
@@ -98,51 +116,48 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
               recipientEmail: client?.email ?? "",
             }}
           />
-        }
-      />
+        </div>
+      </header>
       {(payment === "success" || payment === "pending") && invoice.status !== "PAID" ? (
-        <Notice tone="info" className="mb-5">
+        <Notice tone="info" className="mb-8">
           {t("payments.confirming")}
           <AutoRefresh />
         </Notice>
       ) : null}
       {payment === "cancelled" ? (
-        <Notice tone="warning" className="mb-5">
+        <Notice tone="warning" className="mb-8">
           {t("payments.cancelled")}
         </Notice>
       ) : null}
 
       {invoice.status === "VOID" ? (
-        <Notice tone="warning" className="mb-5" title={t("invoices.voidNotice")}>
+        <Notice tone="warning" className="mb-8" title={t("invoices.voidNotice")}>
           {invoice.voidReason}
         </Notice>
       ) : null}
       {excess > 0 ? (
-        <Notice tone="warning" className="mb-5">
+        <Notice tone="warning" className="mb-8">
           {t("invoices.overpaidNotice", { amount: formatMoney(excess, invoice.currency) })}
         </Notice>
       ) : null}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Card>
-            <CardHeader title={t("documents.items")} />
-            <DocumentLines items={readLineItems(invoice.items)} currency={invoice.currency} />
-            <CardBody className="flex justify-end border-t border-line">
-              <TotalsList
-                className="w-full max-w-xs"
-                document={{
-                  currency: invoice.currency,
-                  subtotal: invoice.subtotal,
-                  discount: invoice.discount,
-                  total: invoice.total,
-                  taxes: readTaxLines(invoice),
-                  taxInclusive: invoice.taxInclusive,
-                  settlement: { paid: invoice.paid, credited: invoice.credited, balance },
-                }}
-              />
-            </CardBody>
-          </Card>
+      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="flex min-w-0 flex-col gap-12">
+          <DocumentBody
+            label={t(settled || isDraft ? "invoices.total" : "invoices.balanceDue")}
+            amount={settled || isDraft ? invoice.total : balance}
+            stamp={<PaidStamp paidAt={invoice.status === "PAID" ? (invoice.paidAt ?? invoice.updatedAt).toISOString() : null} className="mr-4" />}
+            items={readLineItems(invoice.items)}
+            totals={{
+              currency: invoice.currency,
+              subtotal: invoice.subtotal,
+              discount: invoice.discount,
+              total: invoice.total,
+              taxes: readTaxLines(invoice),
+              taxInclusive: invoice.taxInclusive,
+              settlement: { paid: invoice.paid, credited: invoice.credited, balance },
+            }}
+          />
           <InvoicePayments
             invoiceId={invoice.id}
             currency={invoice.currency}
@@ -167,40 +182,25 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
             }))}
           />
           {invoice.notes ? (
-            <Card>
-              <CardHeader title={t("documents.notes")} />
-              <CardBody className="whitespace-pre-line text-sm">{invoice.notes}</CardBody>
-            </Card>
+            <Section>
+              <SectionHeader title={t("documents.notes")} />
+              <p className="max-w-[68ch] whitespace-pre-line">{invoice.notes}</p>
+            </Section>
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-5">
-        <Card>
-          <CardHeader title={t("invoices.details")} />
-          <CardBody>
-            <dl className="flex flex-col gap-3 text-sm">
-              <div>
-                <dt className="text-muted">{t("documents.client")}</dt>
-                <dd className="font-medium">
-                  {client ? (
-                    <Link href={`/app/clients/${client.id}`} className="text-primary-ink underline-offset-2 hover:underline">
-                      {invoice.client}
-                    </Link>
-                  ) : (
-                    invoice.client
-                  )}
-                </dd>
-                {client?.email ? <dd className="break-all text-muted">{client.email}</dd> : null}
-              </div>
+        <div className="flex min-w-0 flex-col gap-10">
+          <Section>
+            <SectionHeader title={t("invoices.details")} />
+            <dl className="grid gap-3 max-lg:grid-cols-2">
               {facts.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-muted">{label}</dt>
+                  <dt className="type-label">{label}</dt>
                   <dd className="font-medium">{value}</dd>
                 </div>
               ))}
             </dl>
-          </CardBody>
-        </Card>
-        <InvoiceTimeline entries={timeline} currency={invoice.currency} t={t} format={format} />
+          </Section>
+          <InvoiceTimeline entries={timeline} currency={invoice.currency} t={t} format={format} />
         </div>
       </div>
     </>

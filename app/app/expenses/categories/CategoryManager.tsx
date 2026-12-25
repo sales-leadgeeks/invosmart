@@ -1,14 +1,13 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Badge, Card } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { Badge, Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -49,7 +48,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
   };
 
   return (
-    <Card>
+    <Section>
       <Table label={t("expenses.categoryPage.title")}>
         <thead>
           <tr>
@@ -101,8 +100,8 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           ))}
         </tbody>
       </Table>
-      <div className="border-t border-line px-4 py-3 sm:px-5">
-        <Button variant="secondary" icon={<Plus className="size-4" aria-hidden />} onClick={() => open("new")}>
+      <div className="border-t border-line py-3">
+        <Button variant="secondary" onClick={() => open("new")}>
           {t("expenses.categoryPage.add")}
         </Button>
       </div>
@@ -134,6 +133,6 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           void run(() => apiRequest(`${BASE}/${removing.id}`, { method: "DELETE" }), t("expenses.categoryPage.deleted")).then(() => setRemoving(null));
         }}
       />
-    </Card>
+    </Section>
   );
 }

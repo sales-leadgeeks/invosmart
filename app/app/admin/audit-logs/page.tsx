@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { listAuditLogs } from "@/lib/audit/list";
 import { loadOperatorPage } from "@/lib/devtools/operator-page";
@@ -21,7 +21,7 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={t("operator.audit.title")} description={t("operator.audit.description")} />
-      <Card>
+      <Section>
         <ListToolbar
           searchLabel={t("operator.audit.search")}
           filters={[
@@ -47,10 +47,10 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
             <tbody>
               {logs.map((log) => (
                 <Tr key={log.id}>
-                  <Td className="whitespace-nowrap align-top text-muted">{format.dateTime(log.createdAt)}</Td>
+                  <Td className="whitespace-nowrap align-top">{format.dateTime(log.createdAt)}</Td>
                   <Td className="align-top">
                     <span className="font-mono text-xs">{log.action}</span>
-                    <span className="block text-xs text-muted">
+                    <span className="block type-label">
                       {log.entity} {log.entityId ? <span className="font-mono">{log.entityId}</span> : null}
                     </span>
                   </Td>
@@ -58,19 +58,19 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
                     {log.user ? (
                       <>
                         {log.user.name}
-                        <span className="block text-xs text-muted">{log.user.email}</span>
+                        <span className="block type-label">{log.user.email}</span>
                       </>
                     ) : (
                       <span className="text-muted">{log.userId ?? t("operator.system")}</span>
                     )}
                   </Td>
-                  <Td className="align-top font-mono text-xs text-muted">{log.tenantId ?? "–"}</Td>
-                  <Td className="align-top font-mono text-xs text-muted">{log.ipAddress ?? "–"}</Td>
+                  <Td className="align-top font-mono text-xs">{log.tenantId ?? "–"}</Td>
+                  <Td className="align-top font-mono text-xs">{log.ipAddress ?? "–"}</Td>
                   <Td className="align-top">
                     {log.details ? (
                       <details>
                         <summary className="cursor-pointer text-primary-ink">{t("operator.audit.showDetails")}</summary>
-                        <pre className="mt-2 max-h-60 max-w-96 overflow-auto rounded-lg border border-line bg-raised p-2 font-mono text-xs">{JSON.stringify(log.details, null, 2)}</pre>
+                        <pre className="mt-2 max-h-60 max-w-96 overflow-auto border border-line bg-overlay/6 p-2 font-mono text-xs">{JSON.stringify(log.details, null, 2)}</pre>
                       </details>
                     ) : (
                       "–"
@@ -82,7 +82,7 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
           </Table>
         )}
         <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
-      </Card>
+      </Section>
     </>
   );
 }

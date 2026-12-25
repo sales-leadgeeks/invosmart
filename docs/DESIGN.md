@@ -40,19 +40,19 @@ One sheet fills the window. There are no cards. `components/layout/paper.ts` dec
 | Token | Role | Light | Dark |
 |---|---|---|---|
 | `text` | Written: values, names, headings | `#14182b` | `#f1f3fb` |
-| `primary-ink` (also `muted`) | Printed: labels, hints, rules, the current page | `#1b45ae` | `#a3b8ff` |
-| `primary-fill`, `on-primary` | The one main action of a view | `#1b45ae`, white | `#1b45ae`, white |
+| `primary-ink` (also `muted`) | Printed: labels, hints, rules, the current page | `#1b45ae` | `#a8bdf2` |
+| `primary-fill`, `on-primary` | The one main action of a view | `#1b45ae`, white | the ink, `#141c36` |
 | `line` | Rules: the ink at 34%. Edges of controls: 65% | | |
 | `success`, `warning`, `danger` | A state, always with its word | `#0b5f3f` `#7d4300` `#a81528` | `#7fdcae` `#f3c36b` `#ffa3a8` |
 
-What is printed on the form is blue, what somebody wrote is near black. That difference replaces gray secondary text. The ink is the color a person picks on the theme page; `lib/theme/colors.ts` moves it until it is readable on every paper.
+What is printed on the form is blue, what somebody wrote is near black. That difference replaces gray secondary text. The ink is the color a person picks on the theme page; `lib/theme/colors.ts` makes it darker or lighter until it is readable on every paper.
 
 Lowest contrast on any of the four papers (`lib/__tests__/theme-colors.test.ts` checks it):
 
 | | text | ink | success | warning | danger | control edge |
 |---|---|---|---|---|---|---|
 | Light | 14.0 | 6.7 | 6.1 | 6.3 | 6.0 | 3.2 |
-| Dark | 13.3 | 7.6 | 8.9 | 9.0 | 7.7 | 4.1 |
+| Dark | 13.3 | 7.9 | 8.9 | 9.0 | 7.7 | 4.2 |
 
 - A link is underlined, because labels have the same color.
 - Color is never the only signal. States have a word, chart series have a pattern.
@@ -174,6 +174,7 @@ Every movement has one of five jobs: feedback, showing what changed, keeping the
 | Component | Notes |
 |---|---|
 | `Button`, `ButtonLink`, `FileLink` | `primary` once per view, `secondary`, `ghost`, `danger`. Words, no icon; a button with only an icon needs an `aria-label` |
+| `Facts` | Small facts about one thing, side by side instead of joined with dots |
 | `Section`, `SectionHeader`, `SectionBody`, `PageHeader` | A rule, an `h2`, content. Not a box |
 | `TextField`, `SelectField`, `TextAreaField`, `CheckboxField` | A cell with its label inside; hint and error below it, linked to the control |
 | `RadioCards`, `ColorField` | One choice out of a few; a color with its code |

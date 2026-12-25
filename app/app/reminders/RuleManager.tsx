@@ -1,14 +1,14 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { Badge, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation, type Translate } from "@/lib/i18n";
@@ -64,7 +64,7 @@ const RuleDialog = ({ rule, available, path, onClose }: { rule?: ReminderRuleVie
       </div>
       <p className="text-sm text-muted">{t("reminders.timeHint")}</p>
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 text-sm font-medium">{t("reminders.channel")}</legend>
+        <legend className="mb-2 text-sm font-semibold">{t("reminders.channel")}</legend>
         {REMINDER_CHANNELS.map((channel) => (
           <CheckboxField
             key={channel}
@@ -106,23 +106,23 @@ export function RuleManager({ workspaceId, rules, canManage, available }: RuleMa
   };
 
   return (
-    <Card>
-      <CardHeader
+    <Section>
+      <SectionHeader
         title={t("reminders.rules")}
         actions={
           canManage ? (
-            <Button size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => setOpen({ kind: "add" })}>
+            <Button size="sm" onClick={() => setOpen({ kind: "add" })}>
               {t("reminders.addRule")}
             </Button>
           ) : null
         }
       />
       {rules.length === 0 ? (
-        <CardBody className="text-sm text-muted">{t("reminders.noRules")}</CardBody>
+        <SectionBody className="text-sm text-muted">{t("reminders.noRules")}</SectionBody>
       ) : (
         <ul className="divide-y divide-line">
           {rules.map((rule) => (
-            <li key={rule.id} className="flex items-start justify-between gap-3 px-4 py-3 sm:px-5">
+            <li key={rule.id} className="flex items-start justify-between gap-3 py-3">
               <div className="min-w-0 text-sm">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {describeOffset(rule.offsetDays, t)}
@@ -132,10 +132,10 @@ export function RuleManager({ workspaceId, rules, canManage, available }: RuleMa
               </div>
               {canManage ? (
                 <div className="flex shrink-0 gap-1">
-                  <Button size="sm" variant="ghost" className="px-2" aria-label={t("reminders.editNamed", { name: describeOffset(rule.offsetDays, t) })} onClick={() => setOpen({ kind: "edit", rule })}>
+                  <Button size="sm" variant="ghost" className="px-2!" aria-label={t("reminders.editNamed", { name: describeOffset(rule.offsetDays, t) })} onClick={() => setOpen({ kind: "edit", rule })}>
                     <Pencil className="size-4" aria-hidden />
                   </Button>
-                  <Button size="sm" variant="ghost" className="px-2 text-danger" aria-label={t("reminders.deleteNamed", { name: describeOffset(rule.offsetDays, t) })} onClick={() => setOpen({ kind: "delete", rule })}>
+                  <Button size="sm" variant="ghost" className="px-2! text-danger!" aria-label={t("reminders.deleteNamed", { name: describeOffset(rule.offsetDays, t) })} onClick={() => setOpen({ kind: "delete", rule })}>
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
                 </div>
@@ -159,6 +159,6 @@ export function RuleManager({ workspaceId, rules, canManage, available }: RuleMa
           if (open?.kind === "delete") void remove(open.rule);
         }}
       />
-    </Card>
+    </Section>
   );
 }

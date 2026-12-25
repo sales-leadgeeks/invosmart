@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n";
 const GIVE_UP_MS = 15_000;
 
 /**
- * A bar at the top from the click on a link until the next page is there. A
+ * A line of ink at the top from the click on a link until the next page is there. A
  * loading.tsx would do this too, but then every link on the screen makes the
  * server start that page in advance, and a missing document answers 200.
  */
@@ -41,8 +41,8 @@ export function NavigationProgress() {
       {loading ? (
         <>
           <span className="sr-only">{t("common.loading")}</span>
-          <div className="h-0.5 animate-[appear_1ms_150ms_backwards] overflow-hidden">
-            <div className="h-full w-1/3 animate-[progress_1s_ease-in-out_infinite] bg-primary-ink motion-reduce:w-full" />
+          <div className="h-[3px] animate-[appear_1ms_150ms_backwards]">
+            <div className="h-full origin-left animate-[draw_1s_ease-in-out_infinite_alternate] bg-primary-ink" />
           </div>
         </>
       ) : null}

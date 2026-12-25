@@ -37,9 +37,9 @@ describe("app metadata", () => {
   });
 
   it("colors the browser chrome like the stored theme and never blocks zooming", async () => {
-    request.cookies = {};
+    request.cookies = { [THEME_COOKIE]: "dark.." };
     const dark = await generateViewport();
-    request.cookies = { [THEME_COOKIE]: "light.." };
+    request.cookies = {};
     const light = await generateViewport();
     expect(new Set([dark.themeColor, light.themeColor]).size).toBe(2);
     for (const viewport of [dark, light]) {

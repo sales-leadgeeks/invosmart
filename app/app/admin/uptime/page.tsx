@@ -1,7 +1,6 @@
-import { Activity } from "lucide-react";
 import type { Metadata } from "next";
 
-import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui/Card";
+import { Badge, EmptyState, PageHeader, Section, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { loadOperatorPage } from "@/lib/devtools/operator-page";
 import type { Translate } from "@/lib/i18n/core";
@@ -26,9 +25,9 @@ export default async function UptimePage() {
   return (
     <>
       <PageHeader title={t("operator.uptime.title")} description={t("operator.uptime.description")} actions={<CheckNow />} />
-      <div className="flex flex-col gap-5">
-        <Card>
-          <CardHeader title={t("operator.uptime.last24h")} />
+      <div className="flex flex-col gap-10">
+        <Section>
+          <SectionHeader title={t("operator.uptime.last24h")} />
           <Table label={t("operator.uptime.last24h")}>
             <thead>
               <tr>
@@ -58,16 +57,16 @@ export default async function UptimePage() {
                   <Td numeric className="max-md:hidden">
                     {format.number(checks)}
                   </Td>
-                  <Td className="whitespace-nowrap text-muted max-md:hidden">{format.dateTime(latest?.checkedAt)}</Td>
+                  <Td className="whitespace-nowrap max-md:hidden">{format.dateTime(latest?.checkedAt)}</Td>
                 </Tr>
               ))}
             </tbody>
           </Table>
-        </Card>
-        <Card>
-          <CardHeader title={t("operator.uptime.history")} />
+        </Section>
+        <Section>
+          <SectionHeader title={t("operator.uptime.history")} />
           {history.length === 0 ? (
-            <EmptyState icon={<Activity aria-hidden />} title={t("operator.uptime.empty")} description={t("operator.uptime.emptyHint")} />
+            <EmptyState title={t("operator.uptime.empty")} description={t("operator.uptime.emptyHint")} />
           ) : (
             <Table label={t("operator.uptime.history")}>
               <thead>
@@ -83,7 +82,7 @@ export default async function UptimePage() {
               <tbody>
                 {history.map(({ id, createdAt, url, status, statusCode, latencyMs, error }) => (
                   <Tr key={id}>
-                    <Td className="whitespace-nowrap text-muted">{format.dateTime(createdAt)}</Td>
+                    <Td className="whitespace-nowrap">{format.dateTime(createdAt)}</Td>
                     <Td className="max-w-80 break-all font-mono text-xs">{url}</Td>
                     <Td>
                       <StateBadge status={status} t={t} />
@@ -92,13 +91,13 @@ export default async function UptimePage() {
                     <Td numeric className="whitespace-nowrap">
                       {milliseconds(latencyMs)}
                     </Td>
-                    <Td className="min-w-32 text-muted">{error ?? "–"}</Td>
+                    <Td className="min-w-32">{error ?? "–"}</Td>
                   </Tr>
                 ))}
               </tbody>
             </Table>
           )}
-        </Card>
+        </Section>
       </div>
     </>
   );

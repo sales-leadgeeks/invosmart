@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 import { DocumentEditor } from "@/components/documents/DocumentEditor";
 import { ButtonLink } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { describeError } from "@/lib/api/client";
@@ -67,7 +67,7 @@ export function DocumentForm({ initial, workspaceTaxes, cancelHref, before, fiel
 
   return (
     <form onSubmit={submit} noValidate>
-      <fieldset disabled={!hydrated || busy !== null} className="flex min-w-0 flex-col gap-5">
+      <fieldset disabled={!hydrated || busy !== null} className="flex min-w-0 flex-col gap-8">
         {before?.(touch)}
         <DocumentEditor
           draft={draft}

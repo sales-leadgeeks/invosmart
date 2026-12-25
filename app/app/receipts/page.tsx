@@ -1,13 +1,13 @@
-import { Receipt, ScanLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { MovingRows } from "@/components/motion/MovingRows";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ReceiptAction } from "@/components/receipts/ReceiptAction";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -39,15 +39,15 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
         description={t("receipts.description")}
         actions={
           can("write") ? (
-            <ButtonLink href="/app/receipts/scan" variant="secondary" icon={<ScanLine className="size-4" aria-hidden />}>
+            <ButtonLink href="/app/receipts/scan" variant="secondary">
               {t("receipts.scanAction")}
             </ButtonLink>
           ) : null
         }
       />
-      <Card>
+      <Section>
         {empty ? (
-          <EmptyState icon={<Receipt aria-hidden />} title={t("receipts.empty")} description={t("receipts.emptyDescription")} />
+          <EmptyState title={t("receipts.empty")} description={t("receipts.emptyDescription")} />
         ) : (
           <>
             <ListToolbar searchLabel={t("receipts.search")} />
@@ -63,7 +63,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                     <SortableTh sort="client" className="max-sm:hidden" {...sortable}>
                       {t("documents.client")}
                     </SortableTh>
-                    <SortableTh sort="invoice" className="max-sm:pl-4" {...sortable}>
+                    <SortableTh sort="invoice" className="max-sm:pl-0" {...sortable}>
                       {t("invoices.number")}
                     </SortableTh>
                     <Th className="max-lg:hidden">{t("payments.method")}</Th>
@@ -73,16 +73,16 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                     <Th>{t("receipts.receipt")}</Th>
                   </tr>
                 </thead>
-                <tbody>
+                <MovingRows>
                   {payments.map((payment) => {
                     const methodKey = paymentMethodKey(payment.method);
                     const [receipt] = payment.receipts;
                     return (
-                      <Tr key={payment.id}>
-                        <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(payment.paidAt)}</Td>
+                      <Tr key={payment.id} data-row={payment.id}>
+                        <Td className="whitespace-nowrap max-md:hidden">{format.date(payment.paidAt)}</Td>
                         <Td className="min-w-36 max-sm:hidden">{payment.invoice.client}</Td>
-                        <Td className="whitespace-nowrap font-medium max-sm:pl-4">
-                          <Link href={`/app/invoices/${payment.invoice.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                        <Td className="whitespace-nowrap font-medium max-sm:pl-0">
+                          <Link href={`/app/invoices/${payment.invoice.id}`} className="ink-link">
                             {payment.invoice.number}
                           </Link>
                           <span className="block max-w-32 truncate text-xs font-normal text-muted sm:hidden">{payment.invoice.client}</span>
@@ -106,13 +106,13 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                       </Tr>
                     );
                   })}
-                </tbody>
+                </MovingRows>
               </Table>
             )}
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Card>
+      </Section>
     </>
   );
 }

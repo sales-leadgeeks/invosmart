@@ -3,7 +3,10 @@
 import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
+import { Mark } from "@/components/ui/Mark";
+import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
+import { DURATION, mayMove } from "@/lib/motion/tokens";
 
 type ToastVariant = "default" | "success" | "error";
 
@@ -13,7 +16,7 @@ type ToastMessage = {
   variant?: ToastVariant;
 };
 
-type ToastRecord = ToastMessage & { id: number };
+type ToastRecord = ToastMessage & { id: number; leaving?: true };
 
 type ToastContextValue = {
   notify: (toast: ToastMessage) => number;
@@ -21,12 +24,6 @@ type ToastContextValue = {
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
-
-const variantClassName: Record<ToastVariant, string> = {
-  default: "border-line",
-  success: "border-success/50",
-  error: "border-danger/60",
-};
 
 const AUTO_DISMISS_MS = 6000;
 
@@ -48,7 +45,11 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const dismiss = useCallback((id: number) => {
-    setToasts((current) => current.filter((toast) => toast.id !== id));
+    const remove = () => setToasts((current) => current.filter((toast) => toast.id !== id));
+    if (mayMove()) {
+      setToasts((current) => current.map((toast) => (toast.id === id ? { ...toast, leaving: true } : toast)));
+      window.setTimeout(remove, DURATION.leave);
+    } else remove();
     const timeout = timeouts.current.get(id);
     if (timeout) {
       window.clearTimeout(timeout);
@@ -86,19 +87,21 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
           <div
             key={toast.id}
             role={toast.variant === "error" ? "alert" : "status"}
-            className={`pointer-events-auto flex items-start justify-between gap-3 rounded-lg border bg-raised px-4 py-3 shadow-lg ${
-              variantClassName[toast.variant ?? "default"]
-            }`}
+            data-leaving={toast.leaving}
+            className="slip opens pointer-events-auto flex items-start justify-between gap-3 px-4 py-3 shadow-slip"
           >
             <div className="min-w-0">
-              <p className="text-sm font-medium text-text">{toast.title}</p>
-              {toast.description ? <p className="mt-0.5 text-sm text-muted">{toast.description}</p> : null}
+              <p className={cn("flex items-baseline gap-2 font-semibold", toast.variant === "error" && "text-danger")}>
+                {toast.variant === "success" ? <Mark share={1} className="translate-y-px text-success" /> : null}
+                {toast.title}
+              </p>
+              {toast.description ? <p className="mt-0.5">{toast.description}</p> : null}
             </div>
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label={t("common.dismiss")}
-              className="-m-1 rounded-md p-1 text-muted hover:text-text"
+              className="-m-1 rounded-sm p-1 text-muted hover:bg-overlay/10"
             >
               <X className="size-4" aria-hidden />
             </button>

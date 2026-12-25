@@ -1,10 +1,9 @@
-import { LineChart as LineChartIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AgentOffNotice, NeedsPosthogNotice } from "@/components/operator/notices";
 import { impactText } from "@/components/operator/text";
-import { Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui/Card";
+import { EmptyState, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { isAgentEnabled } from "@/lib/ai/flags";
 import { listRouteResults } from "@/lib/ai/learning";
@@ -29,16 +28,16 @@ export default async function ResultsPage() {
       <PageHeader title={t("operator.results.title")} description={t("operator.results.description")} actions={enabled && posthog ? <MeasureButton /> : null} />
       {enabled ? null : <AgentOffNotice t={t} name="ENABLE_AI_LEARNING" />}
       {enabled && !posthog ? <NeedsPosthogNotice t={t} /> : null}
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-10">
         {insight?.type === "insight_report" ? (
-          <Card>
-            <CardHeader title={t("operator.results.insight")} description={format.dateTime(insight.createdAt)} />
-            <CardBody className="max-w-prose whitespace-pre-line text-sm">{insight.payload.text}</CardBody>
-          </Card>
+          <Section>
+            <SectionHeader title={t("operator.results.insight")} description={format.dateTime(insight.createdAt)} />
+            <SectionBody className="max-w-prose whitespace-pre-line text-sm">{insight.payload.text}</SectionBody>
+          </Section>
         ) : null}
-        <Card>
+        <Section>
           {results.length === 0 ? (
-            <EmptyState icon={<LineChartIcon aria-hidden />} title={t("operator.results.empty")} description={t("operator.results.emptyHint")} />
+            <EmptyState title={t("operator.results.empty")} description={t("operator.results.emptyHint")} />
           ) : (
             <Table label={t("operator.results.title")}>
               <thead>
@@ -59,7 +58,7 @@ export default async function ResultsPage() {
                 {results.map(({ route, averageImpact, measured, improved, withdrawn, lastMeasuredAt }) => (
                   <Tr key={route}>
                     <Td className="break-all">
-                      <Link href={`/devtools/ai-tuning?q=${encodeURIComponent(route)}`} className="font-mono text-xs text-primary-ink underline-offset-2 hover:underline">
+                      <Link href={`/devtools/ai-tuning?q=${encodeURIComponent(route)}`} className="font-mono text-xs ink-link">
                         {route}
                       </Link>
                     </Td>
@@ -73,13 +72,13 @@ export default async function ResultsPage() {
                     <Td numeric className="max-sm:hidden">
                       {format.number(withdrawn)}
                     </Td>
-                    <Td className="whitespace-nowrap text-muted max-md:hidden">{format.dateTime(lastMeasuredAt)}</Td>
+                    <Td className="whitespace-nowrap max-md:hidden">{format.dateTime(lastMeasuredAt)}</Td>
                   </Tr>
                 ))}
               </tbody>
             </Table>
           )}
-        </Card>
+        </Section>
       </div>
     </>
   );

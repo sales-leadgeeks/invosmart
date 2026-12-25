@@ -1,7 +1,6 @@
 "use client";
 
 import type { ExperimentAxis } from "@prisma/client";
-import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -33,7 +32,7 @@ export function NewExperiment() {
 
   return (
     <>
-      <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         {t("operator.experiments.new")}
       </Button>
       <FormDialog

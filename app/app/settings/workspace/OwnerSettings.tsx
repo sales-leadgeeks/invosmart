@@ -6,8 +6,8 @@ import { useState } from "react";
 import type { Identity } from "@/components/auth/ConfirmIdentityField";
 import { IdentityDialog } from "@/components/auth/IdentityDialog";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { SelectField } from "@/components/ui/Field";
+import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -30,21 +30,21 @@ export function OwnerSettings({ workspace, identity, members, recordYears }: Own
   const close = () => setOpen(null);
 
   return (
-    <Card>
-      <CardHeader title={t("dataControls.ownerTitle")} description={t("dataControls.ownerDescription")} />
-      <CardBody className="flex flex-col items-start gap-3 text-sm">
+    <Section>
+      <SectionHeader title={t("dataControls.ownerTitle")} description={t("dataControls.ownerDescription")} />
+      <SectionBody className="flex flex-col items-start gap-3 text-sm">
         {members.length === 0 ? <p className="text-muted">{t("dataControls.noMembers")}</p> : null}
         <Button variant="secondary" disabled={members.length === 0} onClick={() => setOpen("transfer")}>
           {t("dataControls.transfer")}
         </Button>
-      </CardBody>
-      <CardBody className="flex flex-col items-start gap-3 border-t border-line text-sm">
+      </SectionBody>
+      <SectionBody className="flex flex-col items-start gap-3 border-t border-line text-sm">
         <h3 className="text-base font-medium">{t("dataControls.closeTitle")}</h3>
         <p className="text-muted">{t("dataControls.closeDescription", { years: recordYears })}</p>
         <Button variant="danger" onClick={() => setOpen("close")}>
           {t("dataControls.closeAction")}
         </Button>
-      </CardBody>
+      </SectionBody>
       {open === "transfer" ? (
         <IdentityDialog
           identity={identity}
@@ -84,6 +84,6 @@ export function OwnerSettings({ workspace, identity, members, recordYears }: Own
           }}
         />
       ) : null}
-    </Card>
+    </Section>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -20,7 +19,7 @@ export function NewWorkspace() {
   const [defaultCurrency, setDefaultCurrency] = useState(DEFAULT_CURRENCY);
   return (
     <>
-      <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         {t("team.create")}
       </Button>
       <FormDialog

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader } from "@/components/ui/Section";
 import { isAiConfigured } from "@/lib/ai/invoice-draft";
 import { getI18n } from "@/lib/i18n/server";
 import { loadAppPage } from "@/lib/invoices/page-data";

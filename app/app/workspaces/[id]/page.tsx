@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { ButtonLink } from "@/components/ui/Button";
-import { PageHeader } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { admitsNewPeople } from "@/lib/auth/registration";
@@ -58,7 +58,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
           ) : null
         }
       />
-      <div className="flex max-w-4xl flex-col gap-5">
+      <div className="flex max-w-4xl flex-col gap-10">
         <MemberList workspaceId={id} roles={roles} canManage={canManage} userId={userId} members={members} />
         {canManage ? <Invitations workspaceId={id} roles={roles} invitations={invitations} admitsNewPeople={newPeople} /> : null}
       </div>

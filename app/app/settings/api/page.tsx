@@ -1,8 +1,7 @@
-import { Download } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { apiKeyFields } from "@/lib/api-keys";
 import { appUrl } from "@/lib/app-url";
 import { db } from "@/lib/db";
@@ -32,12 +31,12 @@ export default async function ApiSettingsPage() {
         title={t("api.title")}
         description={t("api.description")}
         actions={
-          <ButtonLink href="/api/openapi.json" target="_blank" rel="noreferrer" prefetch={false} variant="secondary" icon={<Download className="size-4" aria-hidden />}>
+          <ButtonLink href="/api/openapi.json" target="_blank" rel="noreferrer" prefetch={false} variant="secondary">
             {t("api.openApi")}
           </ButtonLink>
         }
       />
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-10">
         {can("manage_workspace") ? (
           <ApiKeyManager
             workspaceId={organizationId}
@@ -46,11 +45,11 @@ export default async function ApiSettingsPage() {
         ) : (
           <Notice tone="warning">{t("api.noAccess")}</Notice>
         )}
-        <Card>
-          <CardHeader title={t("api.usage")} />
-          <CardBody className="flex flex-col gap-4 text-sm">
+        <Section>
+          <SectionHeader title={t("api.usage")} />
+          <SectionBody className="flex flex-col gap-4 text-sm">
             <p>{t("api.usageAuth")}</p>
-            <pre tabIndex={0} aria-label={t("api.example")} className="overflow-x-auto rounded-lg border border-line bg-bg p-3">
+            <pre tabIndex={0} aria-label={t("api.example")} className="overflow-x-auto border border-line bg-bg p-3">
               <code>{example}</code>
             </pre>
             <ul className="flex list-disc flex-col gap-2 pl-5 text-muted">
@@ -58,21 +57,21 @@ export default async function ApiSettingsPage() {
               <li>{t("api.usagePagination")}</li>
               <li>{t("api.usageAmounts")}</li>
             </ul>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title={t("api.operations")} description={t("api.operationsDescription")} />
-          <CardBody>
+          </SectionBody>
+        </Section>
+        <Section>
+          <SectionHeader title={t("api.operations")} description={t("api.operationsDescription")} />
+          <SectionBody>
             <ul className="grid gap-x-8 gap-y-2.5 text-sm md:grid-cols-2">
               {operations.map(({ path, methods }) => (
                 <li key={path} className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <code>{path}</code>
-                  <span className="text-xs text-muted">{methods.join(" · ")}</span>
+                  <span className="type-label">{methods.join(" · ")}</span>
                 </li>
               ))}
             </ul>
-          </CardBody>
-        </Card>
+          </SectionBody>
+        </Section>
       </div>
     </>
   );

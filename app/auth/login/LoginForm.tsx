@@ -6,11 +6,11 @@ import { signIn } from "next-auth/react";
 import { useState } from "react";
 
 import { AccountForm } from "@/components/auth/AccountForm";
-import { AuthCard, authLinkClass } from "@/components/auth/AuthCard";
+import { AuthSheet, authLinkClass } from "@/components/auth/AuthSheet";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Section";
 import { emailError, passwordError } from "@/lib/auth/validation";
 import { useTranslation, type MessageKey } from "@/lib/i18n";
 import { trackEvent } from "@/lib/telemetry";
@@ -64,7 +64,7 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
   if (waitingForCode) return <CodeForm onSubmit={(code) => submit({ ...waitingForCode, code })} onBack={() => setWaitingForCode(null)} />;
 
   return (
-    <AuthCard
+    <AuthSheet
       title={t("auth.signIn.title")}
       footer={
         registerHref ? (
@@ -101,7 +101,7 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
       </AccountForm>
       {googleEnabled ? (
         <>
-          <div className="flex items-center gap-3 text-xs text-muted" aria-hidden>
+          <div className="flex items-center gap-3 type-label" aria-hidden>
             <span className="h-px flex-1 bg-line" />
             {t("auth.signIn.or")}
             <span className="h-px flex-1 bg-line" />
@@ -118,6 +118,6 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
           </Button>
         </>
       ) : null}
-    </AuthCard>
+    </AuthSheet>
   );
 }

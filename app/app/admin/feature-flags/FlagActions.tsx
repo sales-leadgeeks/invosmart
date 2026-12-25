@@ -30,7 +30,7 @@ export function FlagActions({ flag }: { flag: EditableFlag }) {
         {toggleLabel}
       </Button>
       <FlagDialog flag={flag} />
-      <Button variant="ghost" size="sm" className="px-2 text-danger" aria-label={t("operator.flags.deleteTitle", { name: flag.name })} onClick={() => setConfirming(true)}>
+      <Button variant="ghost" size="sm" className="px-2! text-danger!" aria-label={t("operator.flags.deleteTitle", { name: flag.name })} onClick={() => setConfirming(true)}>
         <Trash2 className="size-4" aria-hidden />
       </Button>
       <ConfirmActionDialog

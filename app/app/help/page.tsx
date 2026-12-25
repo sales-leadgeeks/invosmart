@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 
-import { Card, CardBody, PageHeader } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/Section";
 import { companyInfo } from "@/lib/company";
 import { getI18n } from "@/lib/i18n/server";
 import { APP_VERSION } from "@/lib/release";
 
 const TOPICS = ["send", "online", "manual", "correct", "tax", "currency", "roles", "ai", "api"] as const;
-
-const linkClass = "text-primary-ink underline underline-offset-4";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("help.title") };
@@ -19,31 +17,33 @@ export default async function HelpPage() {
   return (
     <>
       <PageHeader title={t("help.title")} description={t("help.description")} />
-      <Card className="max-w-3xl divide-y divide-line">
+      <div className="border-t-2 border-primary-ink">
         {TOPICS.map((topic) => (
-          <CardBody key={topic}>
-            <h2 className="text-base">{t(`help.${topic}.question`)}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{t(`help.${topic}.answer`)}</p>
-            {topic === "api" ? (
-              <a href="/api/openapi.json" className={`mt-2 inline-block text-sm ${linkClass}`}>
-                {t("help.openApi")}
-              </a>
-            ) : null}
-          </CardBody>
+          <div key={topic} className="grid gap-x-10 gap-y-1.5 border-b border-line py-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+            <h2 className="text-lg">{t(`help.${topic}.question`)}</h2>
+            <div className="max-w-[68ch]">
+              {t(`help.${topic}.answer`)}
+              {topic === "api" ? (
+                <a href="/api/openapi.json" className="ink-link mt-2 block w-fit">
+                  {t("help.openApi")}
+                </a>
+              ) : null}
+            </div>
+          </div>
         ))}
-      </Card>
+      </div>
       {email ? (
         <section className="mt-6 max-w-3xl text-sm">
-          <h2 className="text-base">{t("help.contactTitle")}</h2>
-          <p className="mt-1 text-muted">
+          <h2 className="text-lg">{t("help.contactTitle")}</h2>
+          <p className="mt-1">
             {t("help.contactBody")}{" "}
-            <a href={`mailto:${email}`} className={linkClass}>
+            <a href={`mailto:${email}`} className="ink-link">
               {email}
             </a>
           </p>
         </section>
       ) : null}
-      <p className="mt-6 text-xs text-muted">{t("footer.version", { version: APP_VERSION })}</p>
+      <p className="mt-6 type-label">{t("footer.version", { version: APP_VERSION })}</p>
     </>
   );
 }

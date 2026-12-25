@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { AccountForm } from "@/components/auth/AccountForm";
-import { AuthCard, authLinkClass } from "@/components/auth/AuthCard";
+import { AuthSheet, authLinkClass } from "@/components/auth/AuthSheet";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { TextField } from "@/components/ui/Field";
 import { apiRequest } from "@/lib/api/client";
@@ -21,7 +21,7 @@ export function RegisterForm({ callbackPath, invitation }: RegisterFormProps) {
     return query ? `/auth/login?${query}` : "/auth/login";
   };
   return (
-    <AuthCard
+    <AuthSheet
       title={t("auth.register.title")}
       footer={
         <>
@@ -49,6 +49,6 @@ export function RegisterForm({ callbackPath, invitation }: RegisterFormProps) {
           </>
         )}
       </AccountForm>
-    </AuthCard>
+    </AuthSheet>
   );
 }

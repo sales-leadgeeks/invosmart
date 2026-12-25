@@ -1,9 +1,8 @@
 "use client";
 
-import { Camera } from "lucide-react";
 import { useId, useState, type ChangeEvent, type DragEvent } from "react";
 
-import { Card, CardBody, Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import type { ReceiptDraft } from "@/lib/ai/invoice-draft";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -61,20 +60,18 @@ export function ReceiptUpload({ onScanned }: { onScanned: (draft: ReceiptDraft) 
   };
 
   return (
-    <Card>
-      <CardBody className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
         <label
           htmlFor={id}
           onDrop={onDrop}
           onDragOver={(event) => event.preventDefault()}
           className={cn(
-            "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line px-6 py-10 text-center hover:border-primary-ink",
+            "flex min-h-44 cursor-pointer flex-col justify-end gap-1 border-2 border-dashed border-edge bg-surface p-5 transition-colors duration-feedback hover:border-primary-ink hover:bg-overlay/6",
             "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
             scanning && "pointer-events-none opacity-70",
           )}
         >
-          <Camera className="size-8 text-muted" aria-hidden />
-          <span className="font-medium">{t(scanning ? "receipts.scan.scanning" : "receipts.scan.choose")}</span>
+          <span className="ink-link w-fit text-lg font-bold">{t(scanning ? "receipts.scan.scanning" : "receipts.scan.choose")}</span>
           <span className="text-sm text-muted">{t("receipts.scan.hint")}</span>
           <input id={id} type="file" accept="image/*" disabled={scanning} onChange={onChange} className="sr-only" />
         </label>
@@ -83,7 +80,6 @@ export function ReceiptUpload({ onScanned }: { onScanned: (draft: ReceiptDraft) 
           {scanning ? t("receipts.scan.scanning") : ""}
         </p>
         {error ? <Notice tone="danger">{error}</Notice> : null}
-      </CardBody>
-    </Card>
+    </div>
   );
 }

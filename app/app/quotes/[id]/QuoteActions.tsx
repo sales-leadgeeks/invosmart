@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Download, FileText, Link2, Mail, MoreHorizontal, Pencil, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, MoreHorizontal, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -15,6 +15,7 @@ import { useCopy } from "@/hooks/useCopy";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
+import { tearOff } from "@/lib/motion/tear";
 import type { QuoteState } from "@/lib/quotes/service";
 
 type QuoteActionsProps = {
@@ -71,17 +72,17 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
     <>
       {quote.state === "ACCEPTED" ? (
         quote.invoiceId ? (
-          <ButtonLink href={`/app/invoices/${quote.invoiceId}`} icon={<FileText className="size-4" aria-hidden />}>
+          <ButtonLink href={`/app/invoices/${quote.invoiceId}`}>
             {t("quotes.openInvoice")}
           </ButtonLink>
         ) : (
-          <Button loading={busy} icon={<FileText className="size-4" aria-hidden />} onClick={() => void convert()}>
+          <Button loading={busy} onClick={() => void convert()}>
             {t("quotes.convert")}
           </Button>
         )
       ) : null}
       {isDraft || isOpen ? (
-        <Button variant={isDraft ? "primary" : "secondary"} icon={<Mail className="size-4" aria-hidden />} onClick={() => setDialog("email")}>
+        <Button variant={isDraft ? "primary" : "secondary"} onClick={() => setDialog("email")}>
           {t("invoices.actions.sendEmail")}
         </Button>
       ) : null}
@@ -91,21 +92,20 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
         </Button>
       ) : null}
       {link && isOpen ? (
-        <Button variant="secondary" icon={<Link2 className="size-4" aria-hidden />} onClick={() => void copy(link)}>
+        <Button variant="secondary" onClick={() => void copy(link)}>
           {t("share.copyLink")}
         </Button>
       ) : null}
       {quote.state === "ACCEPTED" ? null : (
-        <ButtonLink href={`/app/quotes/${quote.id}/edit`} variant="secondary" icon={<Pencil className="size-4" aria-hidden />}>
+        <ButtonLink href={`/app/quotes/${quote.id}/edit`} variant="secondary">
           {t("common.edit")}
         </ButtonLink>
       )}
-      <Popover label={t("invoices.actions.more")} trigger={<MoreHorizontal className="size-5" aria-hidden />} triggerClassName="border border-line px-2.5">
+      <Popover label={t("invoices.actions.more")} trigger={<MoreHorizontal className="size-5" aria-hidden />} triggerClassName="border border-edge px-2.5">
         {(closeMenu) => (
           <ul>
             <li>
               <a href={`${path}/pdf`} target="_blank" rel="noreferrer" onClick={closeMenu} className={menuItemClass}>
-                <Download className="size-4" aria-hidden />
                 {t("invoices.actions.downloadPdf")}
               </a>
             </li>
@@ -125,7 +125,6 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
             {quote.state === "ACCEPTED" ? null : (
               <li>
                 <button type="button" className={cn(menuItemClass, "text-danger")} onClick={() => { closeMenu(); setDialog("delete"); }}>
-                  <Trash2 className="size-4" aria-hidden />
                   {t("common.delete")}
                 </button>
               </li>
@@ -142,6 +141,7 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
         onClose={close}
         onSent={() => {
           notify({ title: t("quotes.sent"), variant: "success" });
+          if (isDraft) tearOff();
           router.refresh();
         }}
       />
@@ -152,7 +152,10 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
         confirmLabel={t("invoices.actions.markSent")}
         loading={busy}
         onClose={close}
-        onConfirm={() => void run(() => apiRequest(`${path}/status`, { method: "PATCH", body: { status: "SENT" } }), t("quotes.sent"))}
+        onConfirm={() => void run(async () => {
+          await apiRequest(`${path}/status`, { method: "PATCH", body: { status: "SENT" } });
+          tearOff();
+        }, t("quotes.sent"))}
       />
       <ConfirmActionDialog
         open={dialog === "accept"}

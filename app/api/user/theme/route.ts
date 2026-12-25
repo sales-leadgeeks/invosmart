@@ -8,11 +8,14 @@ import { DEFAULT_THEME, normalizeHex, type ThemeShape } from "@/lib/theme/colors
 
 const themeSelect = { themePrimary: true, themeMode: true } as const;
 
+/** What the column holds until a theme is saved. Saved colors are in lower case. */
+const NEVER_SAVED = "#6366F1";
+
 const themeResponse = (user: { themePrimary: string | null; themeMode: string | null } | null) => {
-  const theme: ThemeShape = {
-    primary: normalizeHex(user?.themePrimary, DEFAULT_THEME.primary),
-    mode: user?.themeMode === "light" ? "light" : "dark",
-  };
+  const theme: ThemeShape =
+    !user?.themePrimary || user.themePrimary === NEVER_SAVED
+      ? DEFAULT_THEME
+      : { primary: normalizeHex(user.themePrimary, DEFAULT_THEME.primary), mode: user.themeMode === "dark" ? "dark" : "light" };
   return NextResponse.json({ data: theme });
 };
 

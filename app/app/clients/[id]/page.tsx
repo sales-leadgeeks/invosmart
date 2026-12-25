@@ -1,4 +1,3 @@
-import { Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,9 +5,8 @@ import { notFound } from "next/navigation";
 import { StatementForm } from "@/components/clients/StatementForm";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
-import { MoneyTotals } from "@/components/ui/MoneyTotals";
-import { StatCard } from "@/components/ui/StatCard";
+import { Figure, MoneyTotals } from "@/components/ui/MoneyTotals";
+import { EmptyState, Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { portalLink } from "@/lib/clients/portal";
 import { billedInvoices } from "@/lib/clients/statement";
@@ -50,7 +48,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
     [t("clients.form.notes"), client.notes],
   ];
   const create = can("write") ? (
-    <ButtonLink href={`/app/invoices/new?client=${client.id}`} icon={<Plus className="size-4" aria-hidden />}>
+    <ButtonLink href={`/app/invoices/new?client=${client.id}`}>
       {t("nav.newInvoice")}
     </ButtonLink>
   ) : null;
@@ -64,7 +62,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           can("write") ? (
             <>
               {create}
-              <ButtonLink href={`/app/clients/${client.id}/edit`} variant="secondary" icon={<Pencil className="size-4" aria-hidden />}>
+              <ButtonLink href={`/app/clients/${client.id}/edit`} variant="secondary">
                 {t("common.edit")}
               </ButtonLink>
               {invoiceCount === 0 ? <DeleteClientButton id={client.id} name={client.name} /> : null}
@@ -73,28 +71,32 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         }
       />
       {client.emailProblem ? (
-        <Notice tone="warning" className="mb-5" title={t(client.emailProblem === "complained" ? "clients.emailComplained" : "clients.emailBounced")}>
+        <Notice tone="warning" className="mb-8" title={t(client.emailProblem === "complained" ? "clients.emailComplained" : "clients.emailBounced")}>
           {t(client.emailProblem === "complained" ? "clients.emailComplainedHint" : "clients.emailProblemHint")}
         </Notice>
       ) : null}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              { label: t("clients.received"), totals: received },
-              { label: t("dashboard.outstanding"), totals: outstanding },
-            ].map(({ label, totals }) => (
-              <StatCard key={label} label={label}>
-                <MoneyTotals totals={totals} emptyCurrency={client.currency} />
-              </StatCard>
-            ))}
-          </div>
-          <Card>
-            <CardHeader
+      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-10">
+          <dl className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
+            <div>
+              <dt className="type-label">{t("dashboard.outstanding")}</dt>
+              <dd className="mt-1">
+                <Figure totals={outstanding} first={client.currency} />
+              </dd>
+            </div>
+            <div>
+              <dt className="type-label">{t("clients.received")}</dt>
+              <dd className="mt-0.5 text-2xl font-bold [font-stretch:82%]">
+                <MoneyTotals totals={received} emptyCurrency={client.currency} />
+              </dd>
+            </div>
+          </dl>
+          <Section>
+            <SectionHeader
               title={t("dashboard.recentInvoices")}
               actions={
                 invoiceCount > 0 ? (
-                  <Link href={`/app/invoices?client=${client.id}`} className="text-sm text-primary-ink underline-offset-2 hover:underline">
+                  <Link href={`/app/invoices?client=${client.id}`} className="ink-link text-sm">
                     {t("clients.allInvoices", { count: format.number(invoiceCount) })}
                   </Link>
                 ) : null
@@ -116,14 +118,14 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                   {invoices.map((invoice) => (
                     <Tr key={invoice.id}>
                       <Td className="whitespace-nowrap font-medium">
-                        <Link href={`/app/invoices/${invoice.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                        <Link href={`/app/invoices/${invoice.id}`} className="ink-link">
                           {invoice.number}
                         </Link>
                         <span className="block text-xs font-normal text-muted sm:hidden">{format.date(invoice.issuedAt)}</span>
                       </Td>
-                      <Td className="whitespace-nowrap text-muted max-sm:hidden">{format.date(invoice.issuedAt)}</Td>
+                      <Td className="whitespace-nowrap max-sm:hidden">{format.date(invoice.issuedAt)}</Td>
                       <Td>
-                        <StatusBadge status={invoice.status} partiallyPaid={invoice.paid > 0} />
+                        <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} />
                       </Td>
                       <Td numeric className="whitespace-nowrap font-medium">
                         {formatMoney(invoice.total, invoice.currency)}
@@ -133,7 +135,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 </tbody>
               </Table>
             )}
-          </Card>
+          </Section>
           {currencies.length > 0 ? (
             <StatementForm
               action={`/api/clients/${client.id}/statement`}
@@ -145,20 +147,20 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             />
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-5">
-        <Card>
-          <CardHeader title={t("clients.contact")} />
-          <CardBody>
+        <div className="flex min-w-0 flex-col gap-10">
+        <Section>
+          <SectionHeader title={t("clients.contact")} />
+          <SectionBody>
             <dl className="flex flex-col gap-3 text-sm">
               {facts.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-muted">{label}</dt>
+                  <dt className="type-label">{label}</dt>
                   <dd className="whitespace-pre-line break-words font-medium">{value || "–"}</dd>
                 </div>
               ))}
             </dl>
-          </CardBody>
-        </Card>
+          </SectionBody>
+        </Section>
         {can("write") ? <PortalCard clientId={client.id} initialUrl={portalLink(client)} /> : null}
         </div>
       </div>

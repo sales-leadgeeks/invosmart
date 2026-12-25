@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ShareBar } from "@/components/charts/ShareBar";
-import { EmptyState } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { AGING_BUCKETS, agingReport } from "@/lib/reports/aging";
@@ -27,7 +27,7 @@ export async function AgingReport({ db, scope, today, t, format }: ReportContext
             ]}
           />
           <SectionTitle title={t("reports.aging.byAge")} />
-          <ul className="flex flex-col gap-3 px-4 pb-5 sm:px-5">
+          <ul className="flex flex-col gap-3 pb-5">
             {AGING_BUCKETS.map((bucket) => (
               <li key={bucket} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 text-sm sm:grid-cols-[11rem_minmax(0,1fr)_9rem]">
                 <span>{t(`reports.aging.buckets.${bucket}`)}</span>
@@ -56,7 +56,7 @@ export async function AgingReport({ db, scope, today, t, format }: ReportContext
                 <Tr key={`${row.clientId}:${row.client}`}>
                   <Td className="min-w-36 font-medium">
                     {row.clientId ? (
-                      <Link href={`/app/clients/${row.clientId}`} className="text-primary-ink underline-offset-2 hover:underline">
+                      <Link href={`/app/clients/${row.clientId}`} className="ink-link">
                         {row.client}
                       </Link>
                     ) : (
@@ -86,7 +86,7 @@ export async function AgingReport({ db, scope, today, t, format }: ReportContext
             </tfoot>
           </Table>
           {clients.length > MAX_ROWS ? (
-            <p className="border-t border-line px-4 py-3 text-sm text-muted sm:px-5">{t("reports.rowsLimited", { shown: MAX_ROWS, total: format.number(clients.length) })}</p>
+            <p className="border-t border-line py-3 text-sm text-muted">{t("reports.rowsLimited", { shown: MAX_ROWS, total: format.number(clients.length) })}</p>
           ) : null}
         </>
       )}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import { useHydrated } from "@/hooks/useHydrated";
 import { ApiRequestError, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";

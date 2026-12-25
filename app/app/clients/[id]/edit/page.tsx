@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { ClientForm } from "@/components/clients/ClientForm";
-import { PageHeader } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { loadAppPage } from "@/lib/invoices/page-data";

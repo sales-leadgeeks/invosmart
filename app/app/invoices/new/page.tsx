@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { InvoiceEditor } from "@/components/invoices/InvoiceEditor";
-import { Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader } from "@/components/ui/Section";
 import { toCalendarDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";

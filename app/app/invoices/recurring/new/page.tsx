@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader } from "@/components/ui/Section";
 import { daysBetween, toCalendarDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { isEmailConfigured } from "@/lib/email/send";

@@ -1,7 +1,6 @@
 "use client";
 
 import type { RecurringStatus } from "@prisma/client";
-import { Pause, Pencil, Play, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -38,19 +37,19 @@ export function RecurringActions({ id, status }: { id: string; status: Recurring
   return (
     <>
       {status === "ACTIVE" ? (
-        <Button variant="secondary" loading={busy && !deleting} icon={<Pause className="size-4" aria-hidden />} onClick={() => setStatus("PAUSED")}>
+        <Button variant="secondary" loading={busy && !deleting} onClick={() => setStatus("PAUSED")}>
           {t("recurring.pause")}
         </Button>
       ) : null}
       {status === "PAUSED" ? (
-        <Button loading={busy && !deleting} icon={<Play className="size-4" aria-hidden />} onClick={() => setStatus("ACTIVE")}>
+        <Button loading={busy && !deleting} onClick={() => setStatus("ACTIVE")}>
           {t("recurring.resume")}
         </Button>
       ) : null}
-      <ButtonLink href={`/app/invoices/recurring/${id}/edit`} variant="secondary" icon={<Pencil className="size-4" aria-hidden />}>
+      <ButtonLink href={`/app/invoices/recurring/${id}/edit`} variant="secondary">
         {t("common.edit")}
       </ButtonLink>
-      <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setDeleting(true)}>
+      <Button variant="danger" onClick={() => setDeleting(true)}>
         {t("common.delete")}
       </Button>
       <ConfirmActionDialog

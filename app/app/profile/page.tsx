@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 
-import { PageHeader } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/Section";
 import { isTwoFactorAvailable } from "@/lib/auth/two-factor";
 import { db } from "@/lib/db";
 import { isEmailConfigured } from "@/lib/email/send";
@@ -63,8 +63,8 @@ export default async function AccountPage() {
   return (
     <>
       <PageHeader title={t("account.title")} description={t("account.description")} />
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-10">
           <ProfileSettings name={account.name ?? ""} />
           <EmailSettings
             email={account.email}
@@ -80,7 +80,7 @@ export default async function AccountPage() {
             />
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-10">
           <PasswordSettings hasPassword={hasPassword} email={account.email} />
           <SessionSettings signIns={signIns} />
           <DataSettings identity={{ email: account.email, hasPassword }} {...owned} recordYears={closedRecordYears()} />

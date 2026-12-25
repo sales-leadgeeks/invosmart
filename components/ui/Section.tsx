@@ -2,30 +2,31 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
-export const Card = ({ className, ...rest }: ComponentProps<"section">) => (
-  <section {...rest} className={cn("rounded-xl border border-line bg-surface", className)} />
+/** A part of the sheet: a rule of ink, a title, content. Not a box. */
+export const Section = ({ className, ...rest }: ComponentProps<"section">) => (
+  <section {...rest} className={cn("border-t-2 border-primary-ink", className)} />
 );
 
-type CardHeaderProps = { title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string };
+type HeaderProps = { title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string };
 
-export const CardHeader = ({ title, description, actions, className }: CardHeaderProps) => (
-  <header className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3 sm:px-5", className)}>
+export const SectionHeader = ({ title, description, actions, className }: HeaderProps) => (
+  <header className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3 pb-3 pt-2.5", className)}>
     <div className="min-w-0">
-      <h2 className="text-base">{title}</h2>
-      {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
+      <h2 className="text-lg">{title}</h2>
+      {description ? <p className="type-label mt-0.5 max-w-[68ch]">{description}</p> : null}
     </div>
     {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
   </header>
 );
 
-export const CardBody = ({ className, ...rest }: ComponentProps<"div">) => <div {...rest} className={cn("p-4 sm:p-5", className)} />;
+export const SectionBody = ({ className, ...rest }: ComponentProps<"div">) => <div {...rest} className={cn("py-4", className)} />;
 
 /** Page title with its main actions; one per page. */
-export const PageHeader = ({ title, description, actions, className }: CardHeaderProps) => (
-  <div className={cn("mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3", className)}>
+export const PageHeader = ({ title, description, actions, className }: HeaderProps) => (
+  <div className={cn("mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4", className)}>
     <div className="min-w-0">
-      <h1 className="text-2xl">{title}</h1>
-      {description ? <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p> : null}
+      <h1 className="type-title">{title}</h1>
+      {description ? <p className="mt-2 max-w-[68ch] text-muted">{description}</p> : null}
     </div>
     {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
   </div>
@@ -35,40 +36,43 @@ type EmptyStateProps = {
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
-  icon?: ReactNode;
   className?: string;
   /** Set when the empty state is the whole page. */
   titleAs?: "p" | "h1";
 };
 
-export const EmptyState = ({ title, description, action, icon, className, titleAs: Title = "p" }: EmptyStateProps) => (
-  <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>
-    {icon ? <div className="mb-3 text-muted [&>svg]:size-8">{icon}</div> : null}
-    <Title className={cn("text-text", Title === "h1" ? "text-xl" : "font-medium")}>{title}</Title>
-    {description ? <p className="mt-1 max-w-md text-sm text-muted">{description}</p> : null}
-    {action ? <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div> : null}
+/** Stands where the first row will be, on ruled lines that wait for it. */
+export const EmptyState = ({ title, description, action, className, titleAs: Title = "p" }: EmptyStateProps) => (
+  <div className={cn("flex flex-col items-start border-b border-line py-8", className)}>
+    <Title className={Title === "h1" ? "type-title" : "text-lg font-semibold"}>{title}</Title>
+    {description ? <p className="mt-2 max-w-[60ch] text-muted">{description}</p> : null}
+    {action ? <div className="mt-5 flex flex-wrap gap-2">{action}</div> : null}
   </div>
 );
 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
 
-const TONES: Record<Tone, string> = {
-  neutral: "border-line bg-raised text-text",
-  info: "border-info/30 bg-info/10 text-info",
-  success: "border-success/30 bg-success/10 text-success",
-  warning: "border-warning/30 bg-warning/10 text-warning",
-  danger: "border-danger/30 bg-danger/10 text-danger",
+const INKS: Record<Tone, string> = {
+  neutral: "text-primary-ink",
+  info: "text-primary-ink",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
 };
 
+/** A state in one or two words, in a thin frame of its own ink. */
 export const Badge = ({ tone = "neutral", className, ...rest }: ComponentProps<"span"> & { tone?: Tone }) => (
-  <span {...rest} className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium", TONES[tone], className)} />
+  <span
+    {...rest}
+    className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-current px-1.5 text-xs font-semibold leading-5 [font-stretch:90%]", INKS[tone], className)}
+  />
 );
 
-/** A message about the page or form. Use role="alert" (danger) for new problems. */
+/** A message about the page or form. Use tone="danger" for new problems: it is announced at once. */
 export const Notice = ({ tone = "info", title, children, className, action }: { tone?: Tone; title?: ReactNode; children?: ReactNode; className?: string; action?: ReactNode }) => (
   <div
     role={tone === "danger" ? "alert" : "status"}
-    className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm", TONES[tone], className)}
+    className={cn("flex flex-wrap items-center justify-between gap-3 rounded-sm border border-current bg-surface px-4 py-3 text-sm", INKS[tone], className)}
   >
     <div className="min-w-0">
       {title ? <p className="font-semibold">{title}</p> : null}

@@ -1,4 +1,4 @@
-import { Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import type { Translate } from "@/lib/i18n/core";
 
 export const AgentOffNotice = ({ t, name }: { t: Translate; name: string }) => (

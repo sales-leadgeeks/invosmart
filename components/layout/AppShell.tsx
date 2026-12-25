@@ -1,20 +1,22 @@
 "use client";
 
-import { Check, ChevronsUpDown, CircleHelp, LogOut, Menu, Plus, ShieldCheck, UserRound, X } from "lucide-react";
+import { Check, ChevronsUpDown, Menu, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Travel } from "@/components/motion/Travel";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
 import { useModalDialog } from "@/components/ui/useModalDialog";
-import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
+import { SHEET_ID } from "@/lib/motion/tear";
 
 import { activeHref, MOBILE_TABS, NAV_SECTIONS, type NavItem } from "./navigation";
 import { NavigationProgress } from "./NavigationProgress";
+import { paperOf } from "./paper";
 import { useSwitchWorkspace } from "./useSwitchWorkspace";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -26,7 +28,7 @@ const useVisibleSections = () => {
   );
 };
 
-const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
+const NavigationLinks = ({ onNavigate, marker }: { onNavigate?: () => void; marker: string }) => {
   const { t } = useTranslation();
   const pathname = usePathname();
   const sections = useVisibleSections();
@@ -39,21 +41,21 @@ const NavigationLinks = ({ onNavigate }: { onNavigate?: () => void }) => {
   }, [current]);
 
   return (
-    <nav aria-label={t("nav.mainNavigation")} className="flex flex-col gap-5">
+    <nav aria-label={t("nav.mainNavigation")} className="flex flex-col gap-4">
       {sections.map((section) => (
-        <div key={section.label}>
-          <p className="mb-1 px-2.5 text-xs font-medium text-muted">{t(section.label)}</p>
-          <ul className="flex flex-col gap-0.5">
-            {section.items.map(({ href, label, icon: Icon }) => (
+        <div key={section.label} className="border-t border-line pt-2">
+          <p className="type-label mb-0.5">{t(section.label)}</p>
+          <ul>
+            {section.items.map(({ href, label }) => (
               <li key={href}>
                 <Link
                   ref={href === current ? currentLink : undefined}
                   href={href}
                   onClick={onNavigate}
                   aria-current={href === current ? "page" : undefined}
-                  className={cn(menuItemClass, "font-medium aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary-ink")}
+                  className="group flex min-h-8 items-center gap-2 rounded-sm text-sm hover:underline hover:decoration-1 hover:underline-offset-4 focus-visible:outline-offset-0 aria-[current=page]:font-bold"
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden />
+                  {href === current ? <Travel name={marker} fit="bar" className="h-0.5 w-4 shrink-0 bg-primary-ink" /> : null}
                   <span className="truncate">{t(label)}</span>
                 </Link>
               </li>
@@ -73,11 +75,11 @@ const WorkspaceSwitcher = () => {
     <Popover
       label={t("nav.switchWorkspaceFrom", { name: workspace?.name ?? t("nav.noWorkspace") })}
       align="start"
-      triggerClassName="min-w-0 max-w-full border border-line bg-surface"
+      triggerClassName="w-full min-w-0 max-w-full justify-between border border-edge px-3 max-lg:border-transparent max-lg:px-0"
       trigger={
         <>
-          <span className="truncate font-medium">{workspace?.name ?? t("nav.noWorkspace")}</span>
-          <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden />
+          <span className="truncate text-base font-bold [font-stretch:92%]">{workspace?.name ?? t("nav.noWorkspace")}</span>
+          <ChevronsUpDown className="size-4 shrink-0 text-primary-ink" aria-hidden />
         </>
       }
     >
@@ -101,7 +103,6 @@ const WorkspaceSwitcher = () => {
           ))}
           <li className="mt-1 border-t border-line pt-1">
             <Link href="/app/workspaces" onClick={close} className={menuItemClass}>
-              <Plus className="size-4" aria-hidden />
               {t("nav.manageWorkspaces")}
             </Link>
           </li>
@@ -119,34 +120,30 @@ const AccountMenu = () => {
     <Popover
       label={t("nav.accountMenu")}
       trigger={
-        <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-primary-ink">
+        <span aria-hidden className="flex size-7 items-center justify-center rounded-full border border-primary-ink text-xs font-bold text-primary-ink">
           {initial}
         </span>
       }
     >
       {(close) => (
         <>
-          <div className="border-b border-line px-2.5 pb-2 pt-1">
-            <p className="truncate text-sm font-medium">{user.name}</p>
-            <p className="truncate text-xs text-muted">{user.email}</p>
+          <div className="border-b border-line px-3 pb-2.5 pt-1.5">
+            <p className="truncate font-semibold">{user.name}</p>
+            <p className="type-label truncate">{user.email}</p>
           </div>
           <div className="pt-1">
             <Link href="/app/profile" onClick={close} className={menuItemClass}>
-              <UserRound className="size-4" aria-hidden />
               {t("nav.profile")}
             </Link>
             <Link href="/app/help" onClick={close} className={menuItemClass}>
-              <CircleHelp className="size-4" aria-hidden />
               {t("nav.help")}
             </Link>
             {isPlatformAdmin ? (
               <Link href="/app/admin" onClick={close} className={menuItemClass}>
-                <ShieldCheck className="size-4" aria-hidden />
                 {t("nav.platformAdmin")}
               </Link>
             ) : null}
             <button type="button" className={menuItemClass} onClick={() => void signOut({ callbackUrl: "/auth/login" })}>
-              <LogOut className="size-4" aria-hidden />
               {t("common.logout")}
             </button>
           </div>
@@ -162,17 +159,18 @@ const MobileTabs = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const pathname = usePathname();
   const tabs = MOBILE_TABS.filter(({ permission }) => !permission || can(permission));
   const current = activeHref(pathname, tabs);
-  const tabClass = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted aria-[current=page]:text-primary-ink";
+  const tabClass = "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium [font-stretch:90%] aria-[current=page]:font-bold";
   return (
-    <nav aria-label={t("nav.quickNavigation")} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label={t("nav.quickNavigation")} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge bg-bg pb-[env(safe-area-inset-bottom)] transition-colors duration-state lg:hidden">
       {tabs.map(({ href, label, icon: Icon }) => (
         <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={tabClass}>
-          <Icon className="size-5" aria-hidden />
+          {href === current ? <Travel name="tab" fit="bar" className="absolute inset-x-3 -top-px h-[3px] bg-primary-ink" /> : null}
+          {Icon ? <Icon className="size-5" strokeWidth={1.75} aria-hidden /> : null}
           {t(label)}
         </Link>
       ))}
       <button type="button" onClick={onOpenMenu} className={tabClass}>
-        <Menu className="size-5" aria-hidden />
+        <Menu className="size-5" strokeWidth={1.75} aria-hidden />
         {t("nav.menu")}
       </button>
     </nav>
@@ -191,16 +189,17 @@ const MobileMenu = ({ onClose }: { onClose: () => void }) => {
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-0 h-dvh max-h-none w-72 max-w-[85vw] border-r border-line bg-surface p-0 text-text backdrop:bg-black/60 lg:hidden"
+      data-from="side"
+      className="slip opens m-0 h-dvh max-h-none w-72 max-w-[85vw] p-0 lg:hidden"
     >
-      <div className="flex min-h-full flex-col gap-4 p-3">
-        <div className="flex items-center justify-between pl-2.5">
-          <span className="font-semibold">InvoSmart</span>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label={t("nav.closeMenu")} className="px-2">
+      <div className="flex min-h-full flex-col gap-3 px-5 py-3">
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-bold [font-stretch:92%]">InvoSmart</span>
+          <Button variant="ghost" size="sm" onClick={onClose} aria-label={t("nav.closeMenu")} className="-mr-2 px-2! no-underline!">
             <X className="size-5" aria-hidden />
           </Button>
         </div>
-        <NavigationLinks onNavigate={onClose} />
+        <NavigationLinks onNavigate={onClose} marker="menu-marker" />
       </div>
     </dialog>
   );
@@ -220,33 +219,37 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [menuOpen]);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div data-paper={paperOf(pathname)} className="min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
       <NavigationProgress />
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
         {t("nav.skipToContent")}
       </a>
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-4 overflow-y-auto border-r border-line bg-surface px-3 py-4 lg:flex">
-        <Link href="/app/dashboard" className="px-2.5 text-lg font-semibold tracking-tight">
+      {/* The stub: what stays bound when a sheet is torn off. On phones it is the strip at the top. */}
+      <aside className="sticky top-0 z-30 flex h-14 items-center gap-1.5 bg-bg px-5 transition-colors duration-state sm:px-8 lg:h-dvh lg:flex-col lg:items-stretch lg:gap-4 lg:px-5 lg:pt-5">
+        <Link href="/app/dashboard" className="text-lg font-bold [font-stretch:92%] max-lg:hidden">
           InvoSmart
         </Link>
-        <NavigationLinks />
+        <div className="min-w-0 max-lg:flex-1">
+          <WorkspaceSwitcher />
+        </div>
+        <div className="flex shrink-0 items-center gap-1 lg:-mr-2">
+          {can("write") ? (
+            <ButtonLink href="/app/invoices/new" className="max-sm:w-10 max-sm:px-0 lg:flex-1">
+              <Plus className="size-4 sm:hidden" aria-hidden />
+              <span className="max-sm:sr-only">{t("nav.newInvoice")}</span>
+            </ButtonLink>
+          ) : null}
+          <NotificationBell />
+          <AccountMenu />
+        </div>
+        <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6 max-lg:hidden">
+          <NavigationLinks marker="marker" />
+        </div>
+        <span aria-hidden className="perforated-y absolute inset-y-0 -right-[1.5px] max-lg:hidden" />
+        <span aria-hidden className="perforated-x absolute inset-x-0 -bottom-[1.5px] lg:hidden" />
       </aside>
-      <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 sm:px-6">
-          <div className="min-w-0 flex-1">
-            <WorkspaceSwitcher />
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {can("write") && pathname !== "/app/invoices/new" ? (
-              <ButtonLink href="/app/invoices/new" size="sm" icon={<Plus className="size-4" aria-hidden />} className="max-sm:min-h-10 max-sm:w-10 max-sm:px-0">
-                <span className="max-sm:sr-only">{t("nav.newInvoice")}</span>
-              </ButtonLink>
-            ) : null}
-            <NotificationBell />
-            <AccountMenu />
-          </div>
-        </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-5 focus:outline-none sm:px-6 lg:pb-10">
+      <div id={SHEET_ID} className="min-w-0">
+        <main id="main" tabIndex={-1} className="w-full max-w-[78.75rem] px-5 pb-28 pt-6 focus:outline-none sm:px-8 lg:px-10 lg:pb-16 lg:pt-8">
           {children}
         </main>
       </div>

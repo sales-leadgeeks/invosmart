@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader } from "@/components/ui/Section";
 import { isAssistantOn, loadConversation } from "@/lib/assistant/chat";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AssistantPage() {
   const { t, organizationId, userId, can } = await loadAppPage();
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col">
+    <div className="max-w-3xl">
       <PageHeader title={t("assistant.title")} description={t("assistant.description")} />
       {isAssistantOn() ? (
         <AssistantChat initial={await loadConversation(db, { organizationId, userId })} canWrite={can("write")} />

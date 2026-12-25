@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { openSnap, SnapScript } from "@/components/payments/snap";
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import { useTranslation } from "@/lib/i18n";
 
 type Provider = "stripe" | "midtrans";
@@ -139,17 +139,17 @@ export default function SharePayButton({
     defaultProvider === "stripe" ? (midtransEnabled ? "midtrans" : null) : stripeEnabled ? "stripe" : null;
 
   return (
-    <section aria-label={t("share.payment")} className="border-t border-line p-4 sm:p-5">
+    <section aria-label={t("share.payment")}>
       {midtransEnabled ? <SnapScript /> : null}
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button className="min-h-12 px-8! text-lg!" loading={loading === defaultProvider} disabled={loading !== null} onClick={() => void start(defaultProvider)}>
+          {t("share.payNow")}
+        </Button>
         {secondary ? (
-          <Button variant="secondary" loading={loading === secondary} disabled={loading !== null} onClick={() => void start(secondary)}>
+          <Button variant="secondary" className="min-h-12" loading={loading === secondary} disabled={loading !== null} onClick={() => void start(secondary)}>
             {t("share.payWith", { provider: t(`payments.providers.${secondary}`) })}
           </Button>
         ) : null}
-        <Button loading={loading === defaultProvider} disabled={loading !== null} onClick={() => void start(defaultProvider)}>
-          {t("share.payNow")}
-        </Button>
       </div>
       {error ? (
         <Notice tone="danger" className="mt-3">

@@ -1,5 +1,4 @@
 import type { OptimizationStatus, PolicyStatus } from "@prisma/client";
-import { Download, Lightbulb } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
@@ -7,7 +6,7 @@ import { Pagination } from "@/components/lists/Pagination";
 import { AgentOffNotice, NeedsAiNotice, NeedsPosthogNotice } from "@/components/operator/notices";
 import { impactText } from "@/components/operator/text";
 import { ButtonLink } from "@/components/ui/Button";
-import { Badge, Card, EmptyState, PageHeader, type Tone } from "@/components/ui/Card";
+import { Badge, EmptyState, PageHeader, Section, type Tone } from "@/components/ui/Section";
 import { isAgentEnabled } from "@/lib/ai/flags";
 import { isAiConfigured } from "@/lib/ai/invoice-draft";
 import { listRecommendations, type RecommendationRow } from "@/lib/ai/optimizer";
@@ -53,7 +52,7 @@ const TrustLine = ({ trust, t, format }: Text & { trust: TrustReport | null }) =
     {trust ? (
       <>
         <span className="font-semibold tabular-nums">{t("operator.points", { value: trust.trustScore })}</span>
-        <span className="block text-xs text-muted">
+        <span className="block type-label">
           {t("operator.recommendations.trustHint", {
             success: format.percent(trust.successRate),
             withdrawn: format.percent(trust.withdrawnRate),
@@ -76,7 +75,6 @@ const ExportLinks = ({ params, t }: { params: SearchParams; t: Translate }) => (
         size="sm"
         prefetch={false}
         href={listHref("/api/devtools/recommendations/export", params, { page: null, format: fileFormat })}
-        icon={<Download className="size-4" aria-hidden />}
       >
         {t(fileFormat === "xlsx" ? "operator.recommendations.exportXlsx" : "operator.recommendations.exportCsv")}
       </ButtonLink>
@@ -92,7 +90,7 @@ const Recommendation = ({ row, person, canExplain, t, format }: ItemProps) => {
   const measured = measuredText(row, { t, format });
   const reasons = policyReasons(row.policyReason, t).join(" ");
   return (
-    <li className="flex flex-col gap-3 border-b border-line px-4 py-4 last:border-b-0 sm:px-5">
+    <li className="flex flex-col gap-3 border-b border-line py-4 last:border-b-0">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto break-all font-mono text-sm">{row.route}</h2>
         {row.policyStatus === "ALLOWED" ? null : <Badge tone={POLICY_TONES[row.policyStatus]}>{t(`operator.recommendations.policyStatus.${row.policyStatus}`)}</Badge>}
@@ -103,26 +101,26 @@ const Recommendation = ({ row, person, canExplain, t, format }: ItemProps) => {
       <p className="max-w-prose text-sm">{row.change}</p>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))]">
         <div>
-          <dt className="text-xs text-muted">{t("operator.recommendations.expected")}</dt>
+          <dt className="type-label">{t("operator.recommendations.expected")}</dt>
           <dd>{row.impact}</dd>
         </div>
         {measured ? (
           <div>
-            <dt className="text-xs text-muted">{t("operator.recommendations.measured")}</dt>
+            <dt className="type-label">{t("operator.recommendations.measured")}</dt>
             <dd>{measured}</dd>
           </div>
         ) : null}
         <div>
-          <dt className="text-xs text-muted">{t("operator.recommendations.confidence")}</dt>
+          <dt className="type-label">{t("operator.recommendations.confidence")}</dt>
           <dd className="tabular-nums">{format.percent(row.confidence)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">{t("operator.recommendations.created")}</dt>
+          <dt className="type-label">{t("operator.recommendations.created")}</dt>
           <dd>{format.dateTime(row.createdAt)}</dd>
         </div>
         {row.status !== "PENDING" ? (
           <div>
-            <dt className="text-xs text-muted">{t("operator.recommendations.decidedBy")}</dt>
+            <dt className="type-label">{t("operator.recommendations.decidedBy")}</dt>
             <dd className="break-all">{person ?? row.actor}</dd>
           </div>
         ) : null}
@@ -130,7 +128,7 @@ const Recommendation = ({ row, person, canExplain, t, format }: ItemProps) => {
       {row.rollback ? <p className="text-sm text-danger">{t("operator.recommendations.withdrawnHint")}</p> : null}
       {reasons ? <p className="text-sm text-muted">{reasons}</p> : null}
       {explanation ? (
-        <div className="rounded-lg border border-line bg-raised px-3 py-2 text-sm">
+        <div className="border border-line bg-overlay/6 px-3 py-2 text-sm">
           <p>{explanation.why}</p>
           {explanation.context ? (
             <p className="mt-1 text-muted">
@@ -138,7 +136,7 @@ const Recommendation = ({ row, person, canExplain, t, format }: ItemProps) => {
             </p>
           ) : null}
           {basis.length > 0 ? (
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 type-label">
               {t("operator.recommendations.basis")}: {basis.join("; ")}
             </p>
           ) : null}
@@ -178,13 +176,13 @@ export default async function RecommendationsPage({ searchParams }: { searchPara
       {enabled ? null : <AgentOffNotice t={t} name="ENABLE_AI_OPTIMIZER" />}
       {enabled && !posthog ? <NeedsPosthogNotice t={t} /> : null}
       {enabled && !ai ? <NeedsAiNotice t={t} /> : null}
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+      <Section>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3">
           <TrustLine trust={trust} t={t} format={format} />
           {empty ? null : <ExportLinks params={params} t={t} />}
         </div>
         {empty ? (
-          <EmptyState icon={<Lightbulb aria-hidden />} title={t("operator.recommendations.empty")} />
+          <EmptyState title={t("operator.recommendations.empty")} />
         ) : (
           <>
             <ListToolbar
@@ -218,7 +216,7 @@ export default async function RecommendationsPage({ searchParams }: { searchPara
           </>
         )}
         <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
-      </Card>
+      </Section>
     </>
   );
 }

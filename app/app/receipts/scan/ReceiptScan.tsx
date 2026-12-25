@@ -1,19 +1,18 @@
 "use client";
 
-import { FileText, Wallet } from "lucide-react";
 import { useState } from "react";
 
 import { ExpenseForm, type CategoryOption } from "@/components/expenses/ExpenseForm";
 import { DraftReview, type DraftDefaults } from "@/components/invoices/DraftReview";
 import { ReceiptUpload } from "@/components/receipts/ReceiptUpload";
-import { Notice } from "@/components/ui/Card";
 import { RadioCards } from "@/components/ui/RadioCards";
+import { Notice } from "@/components/ui/Section";
 import type { ReceiptDraft } from "@/lib/ai/invoice-draft";
 import { useTranslation } from "@/lib/i18n";
 
 const TARGETS = [
-  { value: "expense", icon: Wallet },
-  { value: "invoice", icon: FileText },
+  { value: "expense" },
+  { value: "invoice" },
 ] as const;
 
 type Target = (typeof TARGETS)[number]["value"];
@@ -24,20 +23,15 @@ export function ReceiptScan({ defaults, categories }: { defaults: DraftDefaults;
   const [result, setResult] = useState<{ id: number; draft: ReceiptDraft } | null>(null);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-10">
       <RadioCards
         legend={t("receipts.scan.saveAs")}
         name="target"
         value={target}
         onChange={setTarget}
-        options={TARGETS.map(({ value, icon: Icon }) => ({
+        options={TARGETS.map(({ value }) => ({
           value,
-          label: (
-            <>
-              <Icon className="size-4 text-muted" aria-hidden />
-              {t(`receipts.scan.targets.${value}`)}
-            </>
-          ),
+          label: t(`receipts.scan.targets.${value}`),
           description: t(`receipts.scan.targets.${value}Description`),
         }))}
       />

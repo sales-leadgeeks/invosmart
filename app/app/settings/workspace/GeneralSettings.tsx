@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { CurrencyOptions } from "@/components/ui/CurrencyOptions";
 import { SelectField, TextField } from "@/components/ui/Field";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -40,9 +40,9 @@ export function GeneralSettings({ settings, timeZones }: { settings: WorkspaceSe
   };
 
   return (
-    <Card>
-      <CardHeader title={t("workspaceSettings.general")} />
-      <CardBody>
+    <Section>
+      <SectionHeader title={t("workspaceSettings.general")} />
+      <SectionBody>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <TextField
             label={t("workspaceSettings.name")}
@@ -74,7 +74,7 @@ export function GeneralSettings({ settings, timeZones }: { settings: WorkspaceSe
             {t("common.save")}
           </Button>
         </form>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

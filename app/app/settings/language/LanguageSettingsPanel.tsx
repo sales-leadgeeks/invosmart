@@ -3,8 +3,8 @@
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, Notice } from "@/components/ui/Card";
 import { RadioCards } from "@/components/ui/RadioCards";
+import { Notice, Section, SectionBody } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { createTranslator, LOCALES, useTranslation } from "@/lib/i18n";
 
@@ -35,16 +35,16 @@ export function LanguageSettingsPanel() {
   };
 
   return (
-    <Card className="max-w-3xl">
-      <CardBody>
-        <form onSubmit={save} className="flex flex-col gap-5">
+    <Section className="max-w-3xl">
+      <SectionBody>
+        <form onSubmit={save} className="flex flex-col gap-10">
           <RadioCards legend={t("settings.language.legend")} name="language" value={selected} onChange={setSelected} options={OPTIONS} />
           {failed ? <Notice tone="danger">{t("settings.language.notSaved")}</Notice> : null}
           <Button type="submit" loading={saving} className="self-start">
             {t("settings.language.save")}
           </Button>
         </form>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

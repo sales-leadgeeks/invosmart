@@ -1,13 +1,13 @@
 "use client";
 
-import { Download, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ReceiptAction } from "@/components/receipts/ReceiptAction";
 import { Button } from "@/components/ui/Button";
-import { Card, CardHeader } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
+import { Section, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -37,7 +37,7 @@ type InvoicePaymentsProps = {
   receiptsEnabled: boolean;
 };
 
-const fileLinkClass = "inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-primary-ink underline-offset-2 hover:underline";
+const fileLinkClass = "ink-link inline-flex min-h-8 items-center";
 
 export function InvoicePayments({ invoiceId, currency, payments, creditNotes, canWrite, receiptsEnabled }: InvoicePaymentsProps) {
   const { t, format } = useTranslation();
@@ -68,8 +68,8 @@ export function InvoicePayments({ invoiceId, currency, payments, creditNotes, ca
   return (
     <>
       {payments.length > 0 ? (
-        <Card>
-          <CardHeader title={t("invoices.payments")} />
+        <Section>
+          <SectionHeader title={t("invoices.payments")} />
           <Table label={t("invoices.payments")}>
             <thead>
               <tr>
@@ -87,7 +87,7 @@ export function InvoicePayments({ invoiceId, currency, payments, creditNotes, ca
                   <Td className="whitespace-nowrap">{format.date(payment.paidAt)}</Td>
                   <Td>
                     {methodName(payment.method)}
-                    {payment.note ? <span className="block text-xs text-muted">{payment.note}</span> : null}
+                    {payment.note ? <span className="block type-label">{payment.note}</span> : null}
                   </Td>
                   <Td numeric>
                     {formatMoney(payment.amount, currency)}
@@ -101,7 +101,7 @@ export function InvoicePayments({ invoiceId, currency, payments, creditNotes, ca
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="px-2"
+                        className="px-2!"
                         aria-label={t("payments.removeNamed", { amount: formatMoney(payment.amount, currency) })}
                         onClick={() => setRemoving(payment)}
                       >
@@ -113,12 +113,12 @@ export function InvoicePayments({ invoiceId, currency, payments, creditNotes, ca
               ))}
             </tbody>
           </Table>
-        </Card>
+        </Section>
       ) : null}
 
       {creditNotes.length > 0 ? (
-        <Card>
-          <CardHeader title={t("invoices.creditNotes")} />
+        <Section>
+          <SectionHeader title={t("invoices.creditNotes")} />
           <Table label={t("invoices.creditNotes")}>
             <thead>
               <tr>
@@ -133,7 +133,6 @@ export function InvoicePayments({ invoiceId, currency, payments, creditNotes, ca
                 <Tr key={note.id}>
                   <Td className="whitespace-nowrap">
                     <a href={`/api/invoices/${invoiceId}/credit-notes/${note.id}/pdf`} target="_blank" rel="noreferrer" className={fileLinkClass}>
-                      <Download className="size-4" aria-hidden />
                       {note.number}
                     </a>
                   </Td>
@@ -144,7 +143,7 @@ export function InvoicePayments({ invoiceId, currency, payments, creditNotes, ca
               ))}
             </tbody>
           </Table>
-        </Card>
+        </Section>
       ) : null}
 
       <ConfirmActionDialog

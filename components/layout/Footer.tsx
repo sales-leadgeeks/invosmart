@@ -6,17 +6,17 @@ import { getI18n } from "@/lib/i18n/server";
 
 import { LanguageSwitch } from "./LanguageSwitch";
 
-const linkClass = "inline-flex min-h-8 items-center text-muted hover:text-text hover:underline underline-offset-4";
+const linkClass = "inline-flex min-h-8 items-center text-muted hover:text-text hover:ink-link";
 
 /** Footer of the public pages. */
 export async function Footer({ signedIn }: { signedIn: boolean }) {
   const { t } = await getI18n();
   const { name, email } = companyInfo();
   return (
-    <footer aria-label={t("footer.label")} className="border-t border-line">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 text-sm sm:px-6 md:flex-row md:justify-between">
+    <footer aria-label={t("footer.label")} className="border-t-2 border-primary-ink">
+      <div className="mx-auto flex max-w-[82rem] flex-col gap-8 px-5 py-10 sm:px-8 lg:px-12 md:flex-row md:justify-between">
         <div className="max-w-xs">
-          <p className="font-semibold">InvoSmart</p>
+          <p className="font-bold [font-stretch:92%]">InvoSmart</p>
           <p className="mt-1 text-muted">{t("footer.tagline")}</p>
           {name ? <p className="mt-3 text-muted">{name}</p> : null}
         </div>

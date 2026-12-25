@@ -45,7 +45,7 @@ export function TemplateRowActions({ template }: { template: { id: string; name:
       >
         {t("templates.use")}
       </Button>
-      <Button size="sm" variant="ghost" className="px-2" aria-label={t("templates.deleteNamed", { name: template.name })} onClick={() => setConfirming(true)}>
+      <Button size="sm" variant="ghost" className="px-2!" aria-label={t("templates.deleteNamed", { name: template.name })} onClick={() => setConfirming(true)}>
         <Trash2 className="size-4" aria-hidden />
       </Button>
       <ConfirmActionDialog

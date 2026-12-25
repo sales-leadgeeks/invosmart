@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { AccountForm } from "@/components/auth/AccountForm";
-import { AuthCard } from "@/components/auth/AuthCard";
+import { AuthSheet } from "@/components/auth/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { useTranslation } from "@/lib/i18n";
@@ -26,7 +26,7 @@ export function CodeForm({ onSubmit, onBack }: CodeFormProps) {
 
   return (
     <div ref={container} className="flex flex-col gap-5">
-      <AuthCard title={t("auth.twoFactor.title")} description={t(recovery ? "auth.twoFactor.recoveryDescription" : "auth.twoFactor.description")}>
+      <AuthSheet title={t("auth.twoFactor.title")} description={t(recovery ? "auth.twoFactor.recoveryDescription" : "auth.twoFactor.description")}>
         <AccountForm
           // A new form, so a code typed for one kind is not sent as the other.
           key={String(recovery)}
@@ -52,8 +52,8 @@ export function CodeForm({ onSubmit, onBack }: CodeFormProps) {
         <Button variant="ghost" size="sm" onClick={() => setRecovery(!recovery)}>
           {t(recovery ? "auth.twoFactor.useApp" : "auth.twoFactor.useRecovery")}
         </Button>
-      </AuthCard>
-      <Button variant="ghost" size="sm" className="self-center" onClick={onBack}>
+      </AuthSheet>
+      <Button variant="ghost" size="sm" className="self-start" onClick={onBack}>
         {t("auth.backToSignIn")}
       </Button>
     </div>

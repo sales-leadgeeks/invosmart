@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
-import { controlClass } from "@/components/ui/Field";
+import { cellClass, cellControlClass } from "@/components/ui/Field";
 import { apiRequest } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
@@ -72,11 +72,11 @@ export function ClientCombobox({ value, clientId, error, hint, optionalLabel, on
   const expanded = open && options.length > 0;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {t("documents.client")}
-        {optionalLabel ? <span className="ml-1.5 font-normal text-muted">({optionalLabel})</span> : null}
-      </label>
-      <div className="relative">
+      <div className={cn(cellClass, "relative")}>
+        <label htmlFor={id} className="type-label px-3 pt-1.5">
+          {t("documents.client")}
+          {optionalLabel ? <span className="ml-1.5 font-normal">({optionalLabel})</span> : null}
+        </label>
         <input
           id={id}
           role="combobox"
@@ -96,7 +96,7 @@ export function ClientCombobox({ value, clientId, error, hint, optionalLabel, on
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
-          className={controlClass}
+          className={cellControlClass}
         />
         {expanded ? (
           <ul
@@ -104,7 +104,8 @@ export function ClientCombobox({ value, clientId, error, hint, optionalLabel, on
             id={`${id}-list`}
             role="listbox"
             aria-label={t("documents.client")}
-            className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-line bg-raised p-1 shadow-xl"
+            className="slip opens absolute -inset-x-px top-full z-20 mt-1 max-h-64 overflow-y-auto py-1 shadow-slip"
+            data-from="button"
           >
             {options.map((option, index) => (
               <li
@@ -118,20 +119,20 @@ export function ClientCombobox({ value, clientId, error, hint, optionalLabel, on
                   select(option);
                 }}
                 onMouseEnter={() => setActive(index)}
-                className={cn("cursor-pointer rounded-md px-2.5 py-1.5 text-sm", index === active && "bg-overlay/10")}
+                className={cn("cursor-pointer px-3 py-1.5", index === active && "bg-overlay/10")}
               >
                 <span className="block truncate font-medium">{option.name}</span>
-                {option.email ? <span className="block truncate text-xs text-muted">{option.email}</span> : null}
+                {option.email ? <span className="block truncate type-label">{option.email}</span> : null}
               </li>
             ))}
           </ul>
         ) : null}
       </div>
-      <p id={`${id}-hint`} className="text-xs text-muted">
+      <p id={`${id}-hint`} className="type-label">
         {clientId ? t("documents.clientLinked") : (hint ?? t("documents.clientHint"))}
       </p>
       {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-danger">
+        <p id={`${id}-error`} className="text-xs font-semibold text-danger">
           {error}
         </p>
       ) : null}

@@ -32,7 +32,7 @@ export function OperatorNav() {
   }, [pathname]);
 
   return (
-    <div ref={root} className="-mx-4 mb-5 sm:-mx-6">
+    <div ref={root} className="mb-8">
       <StatusTabs label={t("operator.navigation")} tabs={PAGES.map(({ href, label }) => ({ key: href, href, label: t(label), current: isCurrent(href) }))} />
     </div>
   );

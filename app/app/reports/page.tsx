@@ -1,10 +1,9 @@
-import { Download } from "lucide-react";
 import type { Metadata } from "next";
 
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { ReportFilters } from "@/components/reports/ReportFilters";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, PageHeader } from "@/components/ui/Card";
+import { PageHeader, Section } from "@/components/ui/Section";
 import { toCalendarDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -47,12 +46,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title={t("reports.title")}
         actions={(["xlsx", "csv"] as const).map((fileFormat) => (
-          <ButtonLink key={fileFormat} variant="secondary" prefetch={false} href={exportHref(fileFormat)} icon={<Download className="size-4" aria-hidden />}>
+          <ButtonLink key={fileFormat} variant="secondary" prefetch={false} href={exportHref(fileFormat)}>
             {t(fileFormat === "xlsx" ? "reports.exportXlsx" : "reports.exportCsv")}
           </ButtonLink>
         ))}
       />
-      <Card>
+      <Section>
         <StatusTabs
           label={t("reports.tabs")}
           tabs={REPORTS.map((name) => ({
@@ -69,7 +68,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           profit={report === "profit" ? request.profit : undefined}
         />
         <View db={db} scope={{ organizationId, currency: request.currency, timeZone: settings.timeZone }} today={today} request={request} t={t} format={format} />
-      </Card>
+      </Section>
     </>
   );
 }

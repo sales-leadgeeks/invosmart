@@ -18,8 +18,14 @@ type LineChartProps = {
   unit: "ms" | "points";
 };
 
-const STROKES = ["stroke-series-1", "stroke-series-2"];
-const FILLS = ["bg-series-1", "bg-series-2"];
+/** The same ink twice, so the two stay apart without color. */
+const DASHES = [undefined, "2 5"];
+
+const LineSample = ({ index }: { index: number }) => (
+  <svg viewBox="0 0 18 2" className="h-0.5 w-[18px] shrink-0" aria-hidden>
+    <path d="M1 1h16" className="stroke-primary-ink" strokeWidth={2} strokeLinecap="round" strokeDasharray={DASHES[index]} />
+  </svg>
+);
 
 /** Separate pieces, so that a gap in the data stays a gap in the line. */
 const segments = (points: LinePoint[], index: number, x: (point: number) => number, y: (value: number) => number): string[] => {
@@ -58,12 +64,12 @@ export function LineChart({ title, series, points, unit }: LineChartProps) {
   return (
     <figure className="m-0">
       <figcaption className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        <span className="text-sm font-medium">{title}</span>
+        <span className="font-semibold">{title}</span>
         {series.length > 1 ? (
-          <span className="flex flex-wrap gap-4 text-xs text-muted">
+          <span className="flex flex-wrap gap-4 type-label">
             {series.map((name, index) => (
               <span key={name} className="flex items-center gap-1.5">
-                <span className={cn("h-0.5 w-4 rounded-full", FILLS[index])} aria-hidden />
+                <LineSample index={index} />
                 {name}
               </span>
             ))}
@@ -91,36 +97,36 @@ export function LineChart({ title, series, points, unit }: LineChartProps) {
             const pointed = ((clientX - left) / width) * 100;
             setActive(points.reduce((nearest, _, position) => (Math.abs(x(position) - pointed) < Math.abs(x(nearest) - pointed) ? position : nearest), 0));
           }}
-          className="relative h-44 min-w-0 flex-1 rounded"
+          className="relative h-44 min-w-0 flex-1"
         >
           {ticks.map((tick) => (
-            <span key={tick} className={cn("absolute inset-x-0 border-t", tick === 0 ? "border-muted/60" : "border-line/60")} style={{ bottom: `${100 - y(tick)}%` }} aria-hidden />
+            <span key={tick} className={cn("absolute inset-x-0 border-t", tick === 0 ? "border-primary-ink" : "border-line/50")} style={{ bottom: `${100 - y(tick)}%` }} aria-hidden />
           ))}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden>
             {series.map((name, index) =>
               segments(points, index, x, y).map((piece) => (
-                <polyline key={`${name} ${piece}`} points={piece} className={cn("fill-none", STROKES[index])} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <polyline key={`${name} ${piece}`} points={piece} className="fill-none stroke-primary-ink" strokeDasharray={DASHES[index]} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               )),
             )}
           </svg>
           {current && active !== null ? (
             <>
-              <span className="absolute inset-y-0 w-px bg-muted/60" style={{ left: `${x(active)}%` }} aria-hidden />
+              <span className="absolute inset-y-0 w-px bg-primary-ink" style={{ left: `${x(active)}%` }} aria-hidden />
               {current.values.map((value, index) =>
                 value === null ? null : (
                   <span
                     key={series[index]}
-                    className={cn("absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface", FILLS[index])}
+                    className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 border-2 border-primary-ink bg-bg"
                     style={{ left: `${x(active)}%`, top: `${y(value)}%` }}
                     aria-hidden
                   />
                 ),
               )}
-              <div className={cn("pointer-events-none absolute top-1 z-10 rounded-lg border border-line bg-raised px-3 py-2 text-xs shadow-xl", x(active) < 50 ? "right-1" : "left-1")}>
+              <div className={cn("pointer-events-none slip absolute top-1 z-10 px-3 py-2 text-xs shadow-slip", x(active) < 50 ? "right-1" : "left-1")}>
                 <p className="text-muted">{format.dateTime(current.at)}</p>
                 {current.values.map((value, index) => (
                   <p key={series[index]} className="mt-1 flex items-center gap-2 whitespace-nowrap">
-                    <span className={cn("h-0.5 w-3 rounded-full", FILLS[index])} aria-hidden />
+                    <LineSample index={index} />
                     <span className="font-semibold tabular-nums">{print(value)}</span>
                     <span className="text-muted">{series[index]}</span>
                   </p>
@@ -133,13 +139,13 @@ export function LineChart({ title, series, points, unit }: LineChartProps) {
           </p>
         </div>
       </div>
-      <div className="ml-14 mt-1.5 flex justify-between text-xs text-muted" aria-hidden>
+      <div className="ml-14 mt-1.5 flex justify-between type-label" aria-hidden>
         <span>{format.dateTime(points[0].at)}</span>
         {points.length > 1 ? <span>{format.dateTime(points.at(-1)!.at)}</span> : null}
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-muted hover:text-text">{t("operator.showNumbers")}</summary>
-        <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-line">
+        <summary className="ink-link w-fit cursor-pointer">{t("operator.showNumbers")}</summary>
+        <div className="mt-2 max-h-72 overflow-y-auto border-y border-line">
           <Table label={title}>
             <thead>
               <tr>

@@ -1,11 +1,10 @@
-import { Gauge } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { LineChart } from "@/components/charts/LineChart";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { NeedsPosthogNotice } from "@/components/operator/notices";
-import { Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
+import { EmptyState, Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { getPerfToolsSampleRate } from "@/lib/devtools/access";
@@ -54,24 +53,24 @@ const Measurements = async ({ range, metric, t, format }: MeasurementsProps) => 
   const data = await loadPerformance(range);
   if (!data) {
     return (
-      <Notice tone="danger" title={t("operator.loadFailed")} className="m-4 sm:m-5">
+      <Notice tone="danger" title={t("operator.loadFailed")} className="mb-4">
         {t("errors.PERFORMANCE_UNAVAILABLE")}
       </Notice>
     );
   }
   const { routes, trend, apis } = data;
-  if (routes.length === 0) return <EmptyState icon={<Gauge aria-hidden />} title={t("operator.performance.empty")} description={t("operator.performance.emptyHint")} />;
+  if (routes.length === 0) return <EmptyState title={t("operator.performance.empty")} description={t("operator.performance.emptyHint")} />;
   const milliseconds = (value: number | null) => (value === null ? "–" : t("operator.ms", { value: format.number(Math.round(value)) }));
   return (
     <>
-      <CardBody>
+      <SectionBody>
         <LineChart
           title={t("operator.performance.trend")}
           unit="ms"
           series={[t("operator.performance.median"), t("operator.performance.p95")]}
           points={trend.map((point) => ({ at: point.at, values: quantiles(metric, point) }))}
         />
-      </CardBody>
+      </SectionBody>
       <Table label={t("operator.performance.routes")} className="border-t border-line">
         <thead>
           <tr>
@@ -101,7 +100,7 @@ const Measurements = async ({ range, metric, t, format }: MeasurementsProps) => 
       </Table>
       {apis.length > 0 ? (
         <>
-          <CardHeader title={t("operator.performance.apis")} className="border-t" />
+          <SectionHeader title={t("operator.performance.apis")} className="border-t" />
           <Table label={t("operator.performance.apis")}>
             <thead>
               <tr>
@@ -149,7 +148,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
     <>
       <PageHeader title={t("operator.performance.title")} description={t("operator.performance.description", { rate: format.percent(getPerfToolsSampleRate()) })} />
       {configured ? (
-        <Card>
+        <Section>
           <StatusTabs
             label={t("operator.performance.range")}
             tabs={(Object.keys(PERFORMANCE_RANGES) as PerformanceRange[]).map((name) => ({
@@ -172,14 +171,14 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
           <Suspense
             key={`${range} ${metric}`}
             fallback={
-              <CardBody aria-busy>
+              <SectionBody aria-busy>
                 <SkeletonText lines={12} />
-              </CardBody>
+              </SectionBody>
             }
           >
             <Measurements range={range} metric={metric} t={t} format={format} />
           </Suspense>
-        </Card>
+        </Section>
       ) : (
         <NeedsPosthogNotice t={t} />
       )}

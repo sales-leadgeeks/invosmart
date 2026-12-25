@@ -1,11 +1,10 @@
 "use client";
 
-import { Download, FileSpreadsheet } from "lucide-react";
 import { useState } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { CheckboxField, SelectField } from "@/components/ui/Field";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { useHydrated } from "@/hooks/useHydrated";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -105,9 +104,9 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
 
   if (done) {
     return (
-      <Card>
-        <CardHeader title={t("imports.done.title")} />
-        <CardBody className="flex flex-col gap-4">
+      <Section>
+        <SectionHeader title={t("imports.done.title")} />
+        <SectionBody className="flex flex-col gap-4">
           <ul className="text-sm" role="status">
             <li className="font-medium">{t("imports.done.created", { count: format.number(done.created) })}</li>
             <li className="text-muted">{t("imports.done.exists", { count: format.number(done.exists) })}</li>
@@ -120,28 +119,27 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
               {t("imports.done.another")}
             </Button>
           </div>
-        </CardBody>
-      </Card>
+        </SectionBody>
+      </Section>
     );
   }
 
   const priced = kind === "invoices" && options?.mapping.price !== undefined;
   return (
-    <div className="flex flex-col gap-5">
-      <Card>
-        <CardHeader title={t("imports.file.title")} />
-        <CardBody className="flex flex-col gap-4">
+    <div className="flex flex-col gap-12">
+      <Section>
+        <SectionHeader title={t("imports.file.title")} />
+        <SectionBody className="flex flex-col gap-4">
           <p className="max-w-3xl text-sm">{t(`imports.${kind}.format`)}</p>
           {kind === "invoices" ? <p className="max-w-3xl text-sm text-muted">{t("imports.invoices.reminders")}</p> : null}
           <div className="flex flex-wrap items-center gap-3">
             <label
               className={cn(
-                "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-4 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
-                file ? "border border-line bg-surface hover:bg-raised" : "bg-primary-fill text-on-primary hover:brightness-110",
+                "inline-flex min-h-10 cursor-pointer items-center rounded-sm border px-4 font-semibold transition-colors duration-feedback has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
+                file ? "border-edge hover:bg-overlay/10" : "border-transparent bg-primary-fill text-on-primary hover:bg-primary-fill/88",
                 busy && "pointer-events-none opacity-60",
               )}
             >
-              <FileSpreadsheet className="size-4" aria-hidden />
               {t(file ? "imports.file.change" : "imports.file.choose")}
               <input
                 type="file"
@@ -154,8 +152,7 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
                 }}
               />
             </label>
-            <a href={`/examples/${kind}-${format.locale}.csv`} download className="inline-flex min-h-10 items-center gap-2 px-1 text-sm text-primary-ink underline-offset-2 hover:underline">
-              <Download className="size-4" aria-hidden />
+            <a href={`/examples/${kind}-${format.locale}.csv`} download className="ink-link inline-flex min-h-10 items-center px-1">
               {t("imports.file.example")}
             </a>
           </div>
@@ -163,13 +160,13 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
             {busy === "preview" ? t("imports.file.reading") : file && preview ? t("imports.file.chosen", { name: file.name, rows: format.number(preview.rowCount) }) : t("imports.file.limits")}
           </p>
           {error && !preview ? <Notice tone="danger">{error}</Notice> : null}
-        </CardBody>
-      </Card>
+        </SectionBody>
+      </Section>
 
       {preview && options ? (
-        <Card>
-          <CardHeader title={t("imports.columns.title")} description={t("imports.columns.description")} />
-          <CardBody className="flex flex-col gap-5">
+        <Section>
+          <SectionHeader title={t("imports.columns.title")} description={t("imports.columns.description")} />
+          <SectionBody className="flex flex-col gap-5">
             {kind === "invoices" ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <SelectField label={t("imports.columns.numbers")} value={options.numbers} onChange={(event) => change({ numbers: event.target.value as Options["numbers"] })}>
@@ -209,8 +206,8 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
                 </SelectField>
               ))}
             </div>
-          </CardBody>
-          <p className="border-t border-line px-4 pt-4 text-sm font-medium sm:px-5">{t("imports.columns.sample")}</p>
+          </SectionBody>
+          <p className="type-label mt-2 border-t border-line pt-3">{t("imports.columns.sample")}</p>
           <Table label={t("imports.columns.sample")}>
             <thead>
               <tr>
@@ -231,13 +228,13 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
               ))}
             </tbody>
           </Table>
-          <CardBody className="flex flex-col gap-4 border-t border-line">
+          <SectionBody className="flex flex-col gap-4">
             {error && !report ? <Notice tone="danger">{error}</Notice> : null}
-            <Button className="self-end" variant={report ? "secondary" : "primary"} loading={busy === "check"} disabled={busy !== null} onClick={() => void check()}>
+            <Button className="self-start" variant={report ? "secondary" : "primary"} loading={busy === "check"} disabled={busy !== null} onClick={() => void check()}>
               {t("imports.columns.check")}
             </Button>
-          </CardBody>
-        </Card>
+          </SectionBody>
+        </Section>
       ) : null}
 
       {report ? (

@@ -1,14 +1,14 @@
 "use client";
 
 import type { ApiKey } from "@prisma/client";
-import { Copy, KeyRound, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, CardHeader, EmptyState } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
+import { Facts } from "@/components/ui/Facts";
+import { Badge, EmptyState, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -47,7 +47,7 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
   };
 
   const add = (
-    <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setOpen({ kind: "create" })}>
+    <Button onClick={() => setOpen({ kind: "create" })}>
       {t("api.create")}
     </Button>
   );
@@ -59,12 +59,12 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
   };
 
   return (
-    <Card>
-      <CardHeader title={t("api.keys")} description={t("api.keysDescription")} actions={keys.length > 0 ? add : undefined} />
+    <Section>
+      <SectionHeader title={t("api.keys")} description={t("api.keysDescription")} actions={keys.length > 0 ? add : undefined} />
       {keys.length === 0 ? (
-        <EmptyState icon={<KeyRound aria-hidden />} title={t("api.empty")} description={t("api.emptyDescription")} action={add} />
+        <EmptyState title={t("api.empty")} description={t("api.emptyDescription")} action={add} />
       ) : (
-        <CardBody>
+        <SectionBody>
           <ul className="divide-y divide-line">
             {keys.map((key) => {
               const { tone, label } = state(key);
@@ -74,16 +74,17 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {key.name} <Badge tone={tone}>{label}</Badge>
                     </p>
-                    <p className="mt-1 break-words text-sm text-muted">
-                      <code>{key.prefix}_…</code> · {(key.scopes as string[]).join(", ")}
+                    <p className="my-0.5 flex flex-wrap gap-x-5 break-words">
+                      <code>{key.prefix}_…</code>
+                      <span>{(key.scopes as string[]).join(", ")}</span>
                     </p>
-                    <p className="mt-1 text-xs text-muted">
-                      {[
+                    <Facts
+                      items={[
                         t("api.createdOn", { date: format.date(new Date(key.createdAt)) }),
                         key.lastUsedAt ? t("api.lastUsed", { date: format.dateTime(new Date(key.lastUsedAt)) }) : t("api.neverUsed"),
                         key.expiresAt ? t("api.expiresOn", { date: format.date(new Date(key.expiresAt)) }) : t("api.noExpiry"),
-                      ].join(" · ")}
-                    </p>
+                      ]}
+                    />
                   </div>
                   {key.revokedAt ? null : (
                     <Button size="sm" variant="danger" aria-label={t("api.revokeNamed", { name: key.name })} onClick={() => setOpen({ kind: "revoke", key })}>
@@ -94,7 +95,7 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
               );
             })}
           </ul>
-        </CardBody>
+        </SectionBody>
       )}
 
       {open?.kind === "create" ? (
@@ -110,8 +111,8 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
       {open?.kind === "token" ? (
         <Dialog open onClose={close} title={t("api.tokenTitle")} description={t("api.tokenDescription")} footer={<Button onClick={close}>{t("common.close")}</Button>}>
           <div className="flex flex-col gap-3">
-            <code className="block break-all rounded-lg border border-line bg-bg p-3 text-sm">{open.token}</code>
-            <Button variant="secondary" icon={<Copy className="size-4" aria-hidden />} onClick={() => void copy(open.token)}>
+            <code className="block break-all border border-line bg-bg p-3 text-sm">{open.token}</code>
+            <Button variant="secondary" onClick={() => void copy(open.token)}>
               {t("common.copy")}
             </Button>
           </div>
@@ -129,6 +130,6 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
           if (open?.kind === "revoke") void revoke(open.key);
         }}
       />
-    </Card>
+    </Section>
   );
 }

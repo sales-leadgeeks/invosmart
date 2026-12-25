@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
@@ -49,7 +49,7 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
   const active = Boolean(applied) || filters.some(({ name }) => params.get(name));
 
   return (
-    <div role="search" aria-busy={pending} className="flex flex-wrap items-end gap-3 border-b border-line px-4 py-3 sm:px-5">
+    <div role="search" aria-busy={pending} className="flex flex-wrap items-end gap-2 py-4">
       <div className="relative min-w-52 flex-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
         <input
@@ -66,7 +66,7 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
       {filters.length > 0 ? (
         <Button
           variant="secondary"
-          className="px-3 sm:hidden"
+          className="px-3! sm:hidden"
           aria-label={t("lists.filters")}
           aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen(!filtersOpen)}
@@ -75,10 +75,10 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
         </Button>
       ) : null}
       {filters.map((filter) => (
-        <label key={filter.name} className={cn("flex flex-col gap-1 text-xs font-medium text-muted max-sm:grow", !filtersOpen && "max-sm:hidden")}>
-          {filter.label}
+        <label key={filter.name} className={cn("type-label flex min-h-10 items-center gap-2 rounded-sm border border-edge bg-surface pl-3 has-focus-visible:outline-2 has-focus-visible:outline-primary-ink max-sm:grow", !filtersOpen && "max-sm:hidden")}>
+          <span className="whitespace-nowrap">{filter.label}</span>
           {filter.kind === "select" ? (
-            <select value={params.get(filter.name) ?? ""} onChange={(event) => update({ [filter.name]: event.target.value })} className={cn(controlClass, "min-w-28 pr-8")}>
+            <select value={params.get(filter.name) ?? ""} onChange={(event) => update({ [filter.name]: event.target.value })} className="min-h-9 grow bg-transparent pr-2 text-sm text-text outline-none [&>option]:bg-slip">
               <option value="">{t("common.all")}</option>
               {filter.options.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -87,14 +87,13 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
               ))}
             </select>
           ) : (
-            <input type="date" value={params.get(filter.name) ?? ""} onChange={(event) => update({ [filter.name]: event.target.value })} className={controlClass} />
+            <input type="date" value={params.get(filter.name) ?? ""} onChange={(event) => update({ [filter.name]: event.target.value })} className="min-h-9 grow bg-transparent pr-3 text-sm text-text outline-none" />
           )}
         </label>
       ))}
       {active ? (
         <Button
           variant="ghost"
-          icon={<X className="size-4" aria-hidden />}
           onClick={() => {
             window.clearTimeout(timer.current);
             setSearch("");

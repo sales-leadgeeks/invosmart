@@ -6,9 +6,9 @@ import { StatementForm } from "@/components/clients/StatementForm";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Pagination } from "@/components/lists/Pagination";
 import { sharedPageLimit } from "@/components/share/PageLimit";
-import { SharedPage } from "@/components/share/SharedDocument";
-import { Card, CardBody, CardHeader, EmptyState } from "@/components/ui/Card";
-import { MoneyTotals } from "@/components/ui/MoneyTotals";
+import { Letterhead, SharedPage } from "@/components/share/SharedDocument";
+import { Figure } from "@/components/ui/MoneyTotals";
+import { EmptyState, Section, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { openPortal, portalScope } from "@/lib/clients/portal";
 import { toCalendarDate, toInstant } from "@/lib/dates";
@@ -58,34 +58,31 @@ export default async function ClientPortalPage({ params, searchParams }: { param
 
   return (
     <SharedPage t={t}>
-      <header className="mb-5">
-        <p className="font-semibold">{issuer.name}</p>
-        {issuer.address ? <p className="whitespace-pre-line text-sm text-muted">{issuer.address}</p> : null}
-        <h1 className="mt-4 text-2xl">{client.name}</h1>
-      </header>
-      <div className="flex flex-col gap-5">
-        <Card>
-          <CardBody>
-            <p className="text-sm text-muted">{t("portal.balance")}</p>
-            <div className="mt-1 text-2xl font-semibold">
-              <MoneyTotals totals={outstanding} emptyCurrency={client.currency} />
-            </div>
-            {outstanding.length > 0 && client.organization?.paymentInstructions ? (
-              <div className="mt-4 text-sm">
-                <h2 className="text-sm text-muted">{t("pdf.howToPay")}</h2>
-                <p className="mt-1 whitespace-pre-line break-words">{client.organization.paymentInstructions}</p>
-              </div>
-            ) : null}
-          </CardBody>
-        </Card>
+      <Letterhead issuer={issuer} />
+      <h1 className="type-title mt-8">{client.name}</h1>
+      <div className="mb-12 mt-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+        <div>
+          <p className="type-label">{t("portal.balance")}</p>
+          <div className="mt-1">
+            <Figure totals={outstanding} first={client.currency} />
+          </div>
+        </div>
+        {outstanding.length > 0 && client.organization?.paymentInstructions ? (
+          <section>
+            <h2 className="type-label">{t("pdf.howToPay")}</h2>
+            <p className="mt-1 whitespace-pre-line break-words text-lg font-semibold">{client.organization.paymentInstructions}</p>
+          </section>
+        ) : null}
+      </div>
+      <div className="flex flex-col gap-12">
         {quotes.length > 0 ? (
-          <Card>
-            <CardHeader title={t("portal.openQuotes")} />
+          <Section>
+            <SectionHeader title={t("portal.openQuotes")} />
             <ul className="divide-y divide-line">
               {quotes.map((quote) => (
-                <li key={quote.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
+                <li key={quote.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                   <span>
-                    <Link href={quotePath(quote.id)} prefetch={false} className="font-medium text-primary-ink underline-offset-2 hover:underline">
+                    <Link href={quotePath(quote.id)} prefetch={false} className="ink-link font-medium">
                       {quote.number}
                     </Link>
                     {quote.validUntil ? (
@@ -98,10 +95,10 @@ export default async function ClientPortalPage({ params, searchParams }: { param
                 </li>
               ))}
             </ul>
-          </Card>
+          </Section>
         ) : null}
-        <Card>
-          <CardHeader title={t("invoices.title")} />
+        <Section>
+          <SectionHeader title={t("invoices.title")} />
           {invoices.length === 0 ? (
             <EmptyState title={t("portal.noInvoices")} />
           ) : (
@@ -119,15 +116,15 @@ export default async function ClientPortalPage({ params, searchParams }: { param
                 {invoices.map((invoice) => (
                   <Tr key={invoice.id}>
                     <Td className="whitespace-nowrap font-medium">
-                      <Link href={invoiceSharePath(invoice.id)} prefetch={false} className="text-primary-ink underline-offset-2 hover:underline">
+                      <Link href={invoiceSharePath(invoice.id)} prefetch={false} className="ink-link">
                         {invoice.number}
                       </Link>
                       <span className="block text-xs font-normal text-muted sm:hidden">{format.date(invoice.dueAt ?? invoice.issuedAt)}</span>
                     </Td>
-                    <Td className="whitespace-nowrap text-muted max-sm:hidden">{format.date(invoice.issuedAt)}</Td>
-                    <Td className="whitespace-nowrap text-muted max-sm:hidden">{format.date(invoice.dueAt)}</Td>
+                    <Td className="whitespace-nowrap tabular-nums max-sm:hidden">{format.date(invoice.issuedAt)}</Td>
+                    <Td className="whitespace-nowrap tabular-nums max-sm:hidden">{format.date(invoice.dueAt)}</Td>
                     <Td>
-                      <StatusBadge status={invoice.status} partiallyPaid={invoice.paid > 0} />
+                      <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} />
                     </Td>
                     <Td numeric className="whitespace-nowrap font-medium">
                       {formatMoney(balanceDue(invoice), invoice.currency)}
@@ -138,7 +135,7 @@ export default async function ClientPortalPage({ params, searchParams }: { param
             </Table>
           )}
           <Pagination info={pageInfo(paging, total)} basePath={`/share/clients/${encodeURIComponent(id)}`} params={{ token, page: query.page }} t={t} />
-        </Card>
+        </Section>
         {total > 0 ? (
           <StatementForm
             action={`/api/share/clients/${encodeURIComponent(id)}/statement`}

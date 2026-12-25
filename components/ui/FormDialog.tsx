@@ -6,7 +6,7 @@ import { describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
 import { Button } from "./Button";
-import { Notice } from "./Card";
+import { Notice } from "./Section";
 import { Dialog } from "./Dialog";
 
 type FormDialogProps = {

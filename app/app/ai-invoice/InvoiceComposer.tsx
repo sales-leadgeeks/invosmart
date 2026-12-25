@@ -1,12 +1,11 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { DraftReview, type DraftDefaults } from "@/components/invoices/DraftReview";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, Notice } from "@/components/ui/Card";
 import { TextAreaField } from "@/components/ui/Field";
+import { Notice, Section, SectionBody } from "@/components/ui/Section";
 import type { InvoiceDraft } from "@/lib/ai/invoice-draft";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -37,9 +36,9 @@ export function InvoiceComposer({ defaults }: { defaults: DraftDefaults }) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <Card>
-        <CardBody>
+    <div className="flex flex-col gap-10">
+      <Section>
+        <SectionBody>
           <form onSubmit={generate} noValidate className="flex flex-col gap-4">
             <TextAreaField
               label={t("ai.prompt")}
@@ -50,12 +49,12 @@ export function InvoiceComposer({ defaults }: { defaults: DraftDefaults }) {
               onChange={(event) => setPrompt(event.target.value)}
             />
             {error ? <Notice tone="danger">{error}</Notice> : null}
-            <Button type="submit" loading={loading} icon={<Sparkles className="size-4" aria-hidden />} className="self-start">
+            <Button type="submit" loading={loading} className="self-start">
               {t("ai.generate")}
             </Button>
           </form>
-        </CardBody>
-      </Card>
+        </SectionBody>
+      </Section>
       {result ? <DraftReview key={result.id} draft={result.draft} defaults={defaults} /> : null}
     </div>
   );

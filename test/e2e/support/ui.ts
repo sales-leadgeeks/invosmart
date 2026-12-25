@@ -14,8 +14,7 @@ export const fact = (scope: Page | Locator, term: string | RegExp): Locator =>
 
 export const invoiceHeading = (page: Page, number: string): Locator => page.getByRole("heading", { level: 1, name: number });
 
-/** Greets by name, so only the prefix is stable. */
-export const dashboardHeading = (page: Page): Locator => page.getByRole("heading", { level: 1, name: /^Hello, / });
+export const dashboardHeading = (page: Page): Locator => page.getByRole("heading", { level: 1, name: "Who owes you", exact: true });
 
 /** A status filter on /app/invoices; its text ends with the count. */
 export const statusTab = (page: Page, name: string): Locator =>

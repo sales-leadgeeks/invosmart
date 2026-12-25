@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { CheckboxField, TextField } from "@/components/ui/Field";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -67,11 +67,11 @@ export function TaxSettings({ settings }: { settings: WorkspaceSettings }) {
   };
 
   return (
-    <Card>
-      <CardHeader title={t("tax.title")} description={t("tax.description")} />
-      <CardBody className="flex flex-col gap-5">
+    <Section>
+      <SectionHeader title={t("tax.title")} description={t("tax.description")} />
+      <SectionBody className="flex flex-col gap-10">
         {settings.taxRates.length > 0 ? (
-          <ul className="divide-y divide-line rounded-lg border border-line">
+          <ul className="divide-y divide-line border border-line">
             {settings.taxRates.map((rate) => (
               <li key={rate.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
                 <span className="min-w-0 flex-1 font-medium">
@@ -135,9 +135,9 @@ export function TaxSettings({ settings }: { settings: WorkspaceSettings }) {
             void run("inclusive", () => apiRequest(base, { method: "PATCH", body: { taxInclusive } }));
           }}
         />
-        <p className="text-xs text-muted">{t("tax.ppnHint")}</p>
+        <p className="type-label">{t("tax.ppnHint")}</p>
         {errors.form ? <Notice tone="danger">{errors.form}</Notice> : null}
-      </CardBody>
+      </SectionBody>
 
       <ConfirmActionDialog
         open={archiving !== null}
@@ -153,6 +153,6 @@ export function TaxSettings({ settings }: { settings: WorkspaceSettings }) {
           void run(id, () => apiRequest(`${base}/tax-rates/${id}`, { method: "DELETE" })).then(() => setArchiving(null));
         }}
       />
-    </Card>
+    </Section>
   );
 }

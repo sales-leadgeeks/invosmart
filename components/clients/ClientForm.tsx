@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { CurrencyOptions } from "@/components/ui/CurrencyOptions";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
@@ -78,18 +78,18 @@ export function ClientForm({ initial }: { initial: ClientFormInitial }) {
   return (
     <form onSubmit={submit} noValidate>
       <fieldset disabled={!hydrated || saving} className="flex min-w-0 flex-col gap-5">
-        <Card>
-          <CardHeader title={t("clients.contact")} />
-          <CardBody className="grid gap-4 sm:grid-cols-2">
+        <Section>
+          <SectionHeader title={t("clients.contact")} />
+          <SectionBody className="grid gap-4 sm:grid-cols-2">
             <TextField label={t("clients.form.name")} required maxLength={200} autoComplete="off" {...bind("name")} />
             <TextField label={t("clients.form.company")} optionalLabel={optional} maxLength={200} autoComplete="off" {...bind("company")} />
             <TextField label={t("common.email")} optionalLabel={optional} type="email" maxLength={320} autoComplete="off" hint={t("clients.form.emailHint")} {...bind("email")} />
             <TextField label={t("clients.form.phone")} optionalLabel={optional} type="tel" maxLength={40} autoComplete="off" {...bind("phone")} />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title={t("clients.billing")} />
-          <CardBody className="grid gap-4 sm:grid-cols-2">
+          </SectionBody>
+        </Section>
+        <Section>
+          <SectionHeader title={t("clients.billing")} />
+          <SectionBody className="grid gap-4 sm:grid-cols-2">
             <SelectField label={t("documents.currency")} {...bind("currency")}>
               <CurrencyOptions current={draft.currency} />
             </SelectField>
@@ -101,10 +101,10 @@ export function ClientForm({ initial }: { initial: ClientFormInitial }) {
             <TextField label={t("clients.form.taxId")} optionalLabel={optional} maxLength={40} autoComplete="off" {...bind("taxId")} />
             <TextAreaField className="sm:col-span-2" label={t("clients.form.address")} optionalLabel={optional} maxLength={500} rows={3} {...bind("address")} />
             <TextAreaField className="sm:col-span-2" label={t("clients.form.notes")} optionalLabel={optional} hint={t("clients.form.notesHint")} maxLength={2000} rows={3} {...bind("notes")} />
-          </CardBody>
-        </Card>
+          </SectionBody>
+        </Section>
         {formError ? <Notice tone="danger">{formError}</Notice> : null}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-row-reverse flex-wrap justify-end gap-2">
           <ButtonLink href={backHref} variant="ghost">
             {t("common.cancel")}
           </ButtonLink>

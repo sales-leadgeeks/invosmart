@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { AuthCard } from "@/components/auth/AuthCard";
+import { AuthSheet } from "@/components/auth/AuthSheet";
 import { ButtonLink } from "@/components/ui/Button";
 import { findToken } from "@/lib/auth/tokens";
 import { db } from "@/lib/db";
@@ -17,17 +17,17 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   const { t } = await getI18n();
   if (done) {
     return (
-      <AuthCard title={t("auth.verify.doneTitle")} description={t("auth.verify.done")}>
+      <AuthSheet title={t("auth.verify.doneTitle")} description={t("auth.verify.done")}>
         <ButtonLink href="/app/dashboard">{t("auth.verify.continue")}</ButtonLink>
-      </AuthCard>
+      </AuthSheet>
     );
   }
   const link = typeof token === "string" ? await findToken(db, token, "CONFIRM_EMAIL") : null;
   if (!link) {
     return (
-      <AuthCard title={t("auth.verify.expiredTitle")} description={t("auth.verify.expired")}>
+      <AuthSheet title={t("auth.verify.expiredTitle")} description={t("auth.verify.expired")}>
         <ButtonLink href="/app/profile">{t("auth.verify.openAccount")}</ButtonLink>
-      </AuthCard>
+      </AuthSheet>
     );
   }
   return <VerifyForm token={token as string} email={link.email} />;

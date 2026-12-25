@@ -5,12 +5,14 @@ import { useState, type ComponentProps } from "react";
 
 import { DocumentForm } from "@/components/documents/DocumentForm";
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
+import { CopiesBehind } from "@/components/motion/HeldPaper";
 import { TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest } from "@/lib/api/client";
 import { endOfDay, toInstant } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n";
+import { tearOff } from "@/lib/motion/tear";
 import { trackEvent } from "@/lib/telemetry";
 
 export type InvoiceEditorInitial = ComponentProps<typeof DocumentForm>["initial"] & {
@@ -44,6 +46,8 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
   };
 
   return (
+    <>
+    {issued ? null : <CopiesBehind />}
     <DocumentForm
       initial={initial}
       workspaceTaxes={workspaceTaxes}
@@ -63,6 +67,8 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
           : await apiRequest<{ id: string }>("/api/invoices", { method: "POST", body: { ...body, status } });
         trackEvent(existing ? "invoice_edited" : "invoice_created", { status, itemCount: body.items.length });
         notify({ title: t(existing ? "invoices.form.updated" : "invoices.form.created"), variant: "success" });
+        // The invoice leaves: the original is torn off, and the page underneath is the copy.
+        if (status === "SENT" && !issued) tearOff();
         router.push(`/app/invoices/${invoice.id}`);
         router.refresh();
       }}
@@ -127,5 +133,6 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
         )
       }
     />
+    </>
   );
 }

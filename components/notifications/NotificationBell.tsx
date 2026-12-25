@@ -45,11 +45,11 @@ const Panel = ({ unread, setUnread, close }: { unread: number; setUnread: (count
         ) : null}
       </div>
       {items === null ? (
-        <p className="px-3 py-6 text-center text-sm text-muted" role="status">
+        <p className="px-3 py-4 text-muted" role="status">
           {t(failed ? "notifications.loadFailed" : "common.loading")}
         </p>
       ) : items.length === 0 ? (
-        <p className="px-3 py-6 text-center text-sm text-muted">{t("notifications.empty")}</p>
+        <p className="px-3 py-4 text-muted">{t("notifications.empty")}</p>
       ) : (
         <ul>
           {items.map((item) => (
@@ -65,7 +65,7 @@ const Panel = ({ unread, setUnread, close }: { unread: number; setUnread: (count
           ))}
         </ul>
       )}
-      <Link href="/app/notifications" onClick={close} className="mt-1 block border-t border-line px-3 pb-1.5 pt-2.5 text-center text-sm text-primary-ink underline-offset-2 hover:underline">
+      <Link href="/app/notifications" onClick={close} className="ink-link mt-1 block border-t border-line px-3 pb-1.5 pt-2.5">
         {t("notifications.viewAll")}
       </Link>
     </>

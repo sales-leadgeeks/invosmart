@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useTransition } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/Section";
 import { useTranslation } from "@/lib/i18n";
 import { loadSentry } from "@/lib/monitoring/sentry-browser";
 
@@ -30,9 +30,10 @@ export function PageError({ error, reset, home }: PageErrorProps & { home: { hre
     });
 
   return (
-    <Card role="alert" className="mx-auto w-full max-w-xl">
+    <div role="alert">
       <EmptyState
         titleAs="h1"
+        className="border-b-0! pt-0!"
         title={t("crash.title")}
         description={
           <>
@@ -51,6 +52,6 @@ export function PageError({ error, reset, home }: PageErrorProps & { home: { hre
           </>
         }
       />
-    </Card>
+    </div>
   );
 }

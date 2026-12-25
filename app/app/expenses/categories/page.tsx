@@ -1,8 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ButtonLink } from "@/components/ui/Button";
-import { Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { categoryName, listCategories } from "@/lib/expenses/categories";
 import { getI18n } from "@/lib/i18n/server";
@@ -22,7 +21,7 @@ export default async function ExpenseCategoriesPage() {
         title={t("expenses.categoryPage.title")}
         description={t("expenses.categoryPage.description")}
         actions={
-          <ButtonLink href="/app/expenses" variant="secondary" icon={<ArrowLeft className="size-4" aria-hidden />}>
+          <ButtonLink href="/app/expenses" variant="secondary">
             {t("expenses.categoryPage.back")}
           </ButtonLink>
         }

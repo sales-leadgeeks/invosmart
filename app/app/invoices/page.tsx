@@ -1,4 +1,3 @@
-import { Download, FileText, Plus, Upload } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
@@ -6,7 +5,7 @@ import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
@@ -38,14 +37,14 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   const filtered = Boolean(query.q || query.status || query.clientId || query.currency || query.from || query.to);
   const empty = !filtered && counts.ALL === 0;
   const importLink = can("write") ? (
-    <ButtonLink href="/app/invoices/import" variant="secondary" icon={<Upload className="size-4" aria-hidden />}>
+    <ButtonLink href="/app/invoices/import" variant="secondary">
       {t("imports.action")}
     </ButtonLink>
   ) : null;
   const create = can("write") ? (
     <>
       {importLink}
-      <ButtonLink href="/app/invoices/new" icon={<Plus className="size-4" aria-hidden />}>
+      <ButtonLink href="/app/invoices/new">
         {t("nav.newInvoice")}
       </ButtonLink>
     </>
@@ -69,7 +68,6 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                 variant="secondary"
                 prefetch={false}
                 href={listHref("/api/invoices/export", params, { page: null, pageSize: null, format: "xlsx" })}
-                icon={<Download className="size-4" aria-hidden />}
               >
                 {t("lists.export")}
               </ButtonLink>
@@ -77,9 +75,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           )
         }
       />
-      <Card>
+      <Section>
         {empty ? (
-          <EmptyState icon={<FileText aria-hidden />} title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
+          <EmptyState title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
         ) : (
           <>
             <StatusTabs
@@ -112,7 +110,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                 canWrite={can("write")}
                 header={
                   <>
-                    {header("number", "invoices.number", { className: "max-sm:pl-4" })}
+                    {header("number", "invoices.number", { className: "max-sm:pl-0" })}
                     {header("client", "documents.client", { className: "max-sm:hidden" })}
                     {header("issued", "invoices.issueDate", { className: "max-md:hidden" })}
                     {header("due", "invoices.dueDate", { className: "max-md:hidden" })}
@@ -128,7 +126,8 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   dueAt: invoice.dueAt?.toISOString() ?? null,
                   status: invoice.status,
                   total: invoice.total,
-                  paid: invoice.paid + invoice.credited,
+                  paid: invoice.paid,
+                  credited: invoice.credited,
                   balance: balanceDue(invoice),
                   currency: invoice.currency,
                 }))}
@@ -137,7 +136,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Card>
+      </Section>
     </>
   );
 }

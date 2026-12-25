@@ -1,14 +1,15 @@
-import { FileCheck2, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { MovingRows } from "@/components/motion/MovingRows";
+import { Travel } from "@/components/motion/Travel";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { QuoteStateBadge } from "@/components/quotes/QuoteStateBadge";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -30,7 +31,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
   const { quotes, counts, pagination } = await listQuotes(db, organizationId, query, settings.timeZone);
   const empty = counts.ALL === 0 && !query.q && !query.state;
   const create = can("write") ? (
-    <ButtonLink href={`${BASE_PATH}/new`} icon={<Plus className="size-4" aria-hidden />}>
+    <ButtonLink href={`${BASE_PATH}/new`}>
       {t("quotes.new")}
     </ButtonLink>
   ) : null;
@@ -39,9 +40,9 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title={t("quotes.title")} description={t("quotes.description")} actions={empty ? null : create} />
-      <Card>
+      <Section>
         {empty ? (
-          <EmptyState icon={<FileCheck2 aria-hidden />} title={t("quotes.empty")} description={t("quotes.emptyDescription")} action={create} />
+          <EmptyState title={t("quotes.empty")} description={t("quotes.emptyDescription")} action={create} />
         ) : (
           <>
             <StatusTabs
@@ -76,12 +77,14 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
                     </SortableTh>
                   </tr>
                 </thead>
-                <tbody>
+                <MovingRows>
                   {quotes.map((quote) => (
-                    <Tr key={quote.id}>
+                    <Tr key={quote.id} data-row={quote.id}>
                       <Td className="whitespace-nowrap font-medium">
-                        <Link href={`${BASE_PATH}/${quote.id}`} className="text-primary-ink underline-offset-2 hover:underline">
-                          {quote.number}
+                        <Link href={`${BASE_PATH}/${quote.id}`}>
+                          <Travel name={`document:${quote.id}`} className="ink-link inline-block">
+                            {quote.number}
+                          </Travel>
                         </Link>
                         <span className="block max-w-32 truncate text-xs font-normal text-muted sm:hidden">{quote.client}</span>
                       </Td>
@@ -89,7 +92,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
                       <Td>
                         <QuoteStateBadge state={quote.state} />
                       </Td>
-                      <Td className="whitespace-nowrap text-muted max-md:hidden">
+                      <Td className="whitespace-nowrap max-md:hidden">
                         {quote.validUntil ? format.date(toInstant(quote.validUntil, format.timeZone)) : "–"}
                       </Td>
                       <Td numeric className="whitespace-nowrap font-medium">
@@ -97,13 +100,13 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
                       </Td>
                     </Tr>
                   ))}
-                </tbody>
+                </MovingRows>
               </Table>
             )}
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Card>
+      </Section>
     </>
   );
 }

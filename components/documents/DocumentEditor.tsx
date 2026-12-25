@@ -1,12 +1,13 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ClientCombobox } from "@/components/clients/ClientCombobox";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/ui/Field";
+import { Section, SectionHeader } from "@/components/ui/Section";
+import { cn } from "@/lib/cn";
 import { emptyLine, previewAmounts, type DocumentDraft, type DraftErrors, type LineDraft, type TaxOption } from "@/lib/documents/draft";
 import { useTranslation } from "@/lib/i18n";
 import { formatRate } from "@/lib/invoices/calculate";
@@ -23,6 +24,8 @@ type DocumentEditorProps = {
   children?: ReactNode;
 };
 
+const COLUMNS = "lg:grid-cols-[minmax(0,1fr)_4.5rem_8.5rem_5.5rem_10rem_9rem_2.75rem]";
+
 /** Edits client, lines, taxes, discount and notes of any priced document. */
 export function DocumentEditor({ draft, errors, taxes, onChange, children }: DocumentEditorProps) {
   const { t } = useTranslation();
@@ -36,9 +39,8 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
   const customSets = [...new Set(draft.lines.map((line) => line.taxes).filter((value) => value.includes("|")))];
 
   return (
-    <div className="flex flex-col gap-5">
-      <Card>
-        <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="flex flex-col gap-10">
+      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
             <ClientCombobox
               value={draft.client}
@@ -60,25 +62,34 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
             ))}
           </SelectField>
           {children}
-        </CardBody>
-      </Card>
+      </div>
 
-      <Card>
-        <CardHeader
+      <Section>
+        <SectionHeader
           title={t("documents.items")}
           actions={
-            <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => update({ lines: [...draft.lines, emptyLine()] })}>
+            <Button variant="secondary" size="sm" onClick={() => update({ lines: [...draft.lines, emptyLine()] })}>
               {t("documents.addItem")}
             </Button>
           }
         />
-        <ol className="divide-y divide-line">
+        {/* The header of the form. On phones every cell has its own label instead. */}
+        <div aria-hidden className={cn(COLUMNS, "type-label hidden border-b border-edge pb-1.5 lg:grid [&>span]:px-3")}>
+          <span className="pl-0!">{t("documents.itemName")}</span>
+          <span>{t("documents.quantity")}</span>
+          <span>{t("documents.price")}</span>
+          <span>{t("documents.discount")}</span>
+          <span>{t("documents.tax")}</span>
+          <span className="text-right">{t("documents.amount")}</span>
+        </div>
+        <ol className="max-lg:divide-y max-lg:divide-line lg:pt-px">
           {draft.lines.map((line, index) => {
             const lineErrors = errors.lines[line.key] ?? {};
             const label = t("documents.itemNumber", { number: index + 1 });
             return (
-              <li key={line.key} aria-label={label} className="grid grid-cols-2 gap-3 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_4.5rem_8rem_5.5rem_12rem_8rem_2.5rem] lg:items-start">
+              <li key={line.key} aria-label={label} className={cn(COLUMNS, "grid grid-cols-2 gap-2 py-4 lg:items-start lg:gap-0 lg:py-0 lg:pl-px")}>
                 <TextField
+                  inRow
                   className="col-span-2 lg:col-span-1"
                   label={t("documents.itemName")}
                   maxLength={200}
@@ -87,6 +98,7 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
                   onChange={(event) => updateLine(line.key, { name: event.target.value })}
                 />
                 <TextField
+                  inRow
                   label={t("documents.quantity")}
                   inputMode="numeric"
                   value={line.qty}
@@ -95,6 +107,7 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
                   onChange={(event) => updateLine(line.key, { qty: event.target.value })}
                 />
                 <TextField
+                  inRow
                   label={t("documents.price")}
                   inputMode="decimal"
                   value={line.price}
@@ -103,13 +116,14 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
                   onChange={(event) => updateLine(line.key, { price: event.target.value })}
                 />
                 <TextField
+                  inRow
                   label={t("documents.discount")}
                   placeholder="10%"
                   value={line.discount}
                   error={message(lineErrors.discount)}
                   onChange={(event) => updateLine(line.key, { discount: event.target.value })}
                 />
-                <SelectField label={t("documents.tax")} value={line.taxes} onChange={(event) => updateLine(line.key, { taxes: event.target.value })}>
+                <SelectField inRow label={t("documents.tax")} value={line.taxes} onChange={(event) => updateLine(line.key, { taxes: event.target.value })}>
                   <option value="document">{t("documents.taxOfDocument")}</option>
                   <option value="none">{t("documents.noTax")}</option>
                   {taxes.map((tax) => (
@@ -123,15 +137,15 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
                     </option>
                   ))}
                 </SelectField>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-sm font-medium">{t("documents.amount")}</span>
-                  <output className="flex min-h-10 items-center text-sm font-medium tabular-nums">
+                <div className="flex flex-col justify-center lg:-ml-px lg:-mt-px lg:min-h-[42px] lg:border lg:border-edge lg:px-3">
+                  <span className="type-label lg:sr-only">{t("documents.amount")}</span>
+                  <output className="whitespace-nowrap font-semibold tabular-nums lg:text-right">
                     {formatMoney(amounts?.lines[index] ?? 0, draft.currency)}
                   </output>
                 </div>
                 <Button
                   variant="ghost"
-                  className="self-end px-0 lg:mt-6.5 lg:self-start"
+                  className="justify-self-end px-3! lg:justify-self-start"
                   aria-label={t("documents.removeItem", { number: index + 1 })}
                   disabled={draft.lines.length === 1}
                   onClick={() => update({ lines: draft.lines.filter(({ key }) => key !== line.key) })}
@@ -142,11 +156,9 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
             );
           })}
         </ol>
-      </Card>
+      </Section>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <Card>
-          <CardBody>
+      <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
             <TextAreaField
               label={t("documents.notes")}
               optionalLabel={t("common.optional")}
@@ -154,10 +166,7 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
               value={draft.notes}
               onChange={(event) => update({ notes: event.target.value })}
             />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
             <TextField
               label={t("documents.documentDiscount")}
               optionalLabel={t("common.optional")}
@@ -167,7 +176,7 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
               onChange={(event) => update({ discount: event.target.value })}
             />
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-medium">{t("documents.taxes")}</legend>
+              <legend className="type-label mb-1.5">{t("documents.taxes")}</legend>
               {taxes.length === 0 ? <p className="text-sm text-muted">{t("documents.noTaxesConfigured")}</p> : null}
               {taxes.map((tax) => (
                 <CheckboxField
@@ -187,14 +196,13 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
             </fieldset>
             {amounts ? (
               <TotalsList
-                className="border-t border-line pt-3"
+                className="border-t-2 border-primary-ink pt-3"
                 document={{ ...amounts, currency: draft.currency, taxInclusive: draft.taxInclusive }}
               />
             ) : (
               <p className="text-sm text-danger">{t("documents.errors.tooLarge")}</p>
             )}
-          </CardBody>
-        </Card>
+          </div>
       </div>
     </div>
   );

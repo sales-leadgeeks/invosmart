@@ -1,10 +1,9 @@
-import { FlaskConical } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Pagination } from "@/components/lists/Pagination";
 import { probabilityText } from "@/components/operator/text";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { Badge, EmptyState, PageHeader, Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { listExperiments, type Experiment } from "@/lib/ai/experiments";
 import { loadOperatorPage } from "@/lib/devtools/operator-page";
@@ -33,9 +32,9 @@ export default async function ExperimentsPage({ searchParams }: { searchParams: 
   return (
     <>
       <PageHeader title={t("operator.experiments.title")} description={t("operator.experiments.description")} actions={<NewExperiment />} />
-      <Card>
+      <Section>
         {pagination.total === 0 ? (
-          <EmptyState icon={<FlaskConical aria-hidden />} title={t("operator.experiments.empty")} description={t("operator.experiments.newHint")} />
+          <EmptyState title={t("operator.experiments.empty")} description={t("operator.experiments.newHint")} />
         ) : (
           <Table label={t("operator.experiments.title")}>
             <thead>
@@ -56,10 +55,10 @@ export default async function ExperimentsPage({ searchParams }: { searchParams: 
                 return (
                   <Tr key={experiment.id}>
                     <Td className="min-w-40">
-                      <Link href={`${BASE_PATH}/${experiment.id}`} className="font-medium text-primary-ink underline-offset-2 hover:underline">
+                      <Link href={`${BASE_PATH}/${experiment.id}`} className="ink-link font-medium">
                         {t("operator.experiments.name", { id: experiment.id })}
                       </Link>
-                      <span className="block text-xs text-muted">
+                      <span className="block type-label">
                         {t(`operator.experiments.axis.${experiment.axis}`)}, {t("operator.experiments.content", { content: experiment.contentId })}
                       </span>
                     </Td>
@@ -70,7 +69,7 @@ export default async function ExperimentsPage({ searchParams }: { searchParams: 
                       {front ? (
                         <>
                           <span className="line-clamp-2">{contentText(front.content, t)}</span>
-                          <span className="block text-xs text-muted">
+                          <span className="block type-label">
                             {t("operator.experiments.best")}: {probabilityText(front.stats.probabilityBest, format)}
                           </span>
                         </>
@@ -82,7 +81,7 @@ export default async function ExperimentsPage({ searchParams }: { searchParams: 
                       {format.number(experiment.variants.length)}
                     </Td>
                     <Td numeric>{format.number(experiment.variants.reduce((sum, { results }) => sum + results.impressions, 0))}</Td>
-                    <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(experiment.startAt)}</Td>
+                    <Td className="whitespace-nowrap max-md:hidden">{format.date(experiment.startAt)}</Td>
                   </Tr>
                 );
               })}
@@ -90,7 +89,7 @@ export default async function ExperimentsPage({ searchParams }: { searchParams: 
           </Table>
         )}
         <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
-      </Card>
+      </Section>
     </>
   );
 }

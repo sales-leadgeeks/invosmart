@@ -1,8 +1,6 @@
-import { Download } from "lucide-react";
-
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { SelectField, TextField } from "@/components/ui/Field";
+import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import type { Translate } from "@/lib/i18n";
 
 type StatementFormProps = {
@@ -21,10 +19,10 @@ type StatementFormProps = {
 /** A plain GET form: the browser opens the statement PDF in a new tab. */
 export function StatementForm({ action, token, currencies, currency, from, to, t }: StatementFormProps) {
   return (
-    <Card>
-      <CardHeader title={t("statement.title")} />
-      <CardBody>
-        <form action={action} method="get" target="_blank" className="flex flex-wrap items-end gap-3">
+    <Section>
+      <SectionHeader title={t("statement.title")} />
+      <SectionBody>
+        <form action={action} method="get" target="_blank" className="flex flex-wrap items-stretch gap-2">
           {token ? <input type="hidden" name="token" value={token} /> : null}
           <TextField label={t("statement.from")} name="from" type="date" required defaultValue={from} />
           <TextField label={t("statement.to")} name="to" type="date" required defaultValue={to} />
@@ -37,11 +35,11 @@ export function StatementForm({ action, token, currencies, currency, from, to, t
           ) : (
             <input type="hidden" name="currency" value={currencies[0] ?? currency} />
           )}
-          <Button type="submit" variant="secondary" icon={<Download className="size-4" aria-hidden />}>
+          <Button type="submit" variant="secondary">
             {t("statement.download")}
           </Button>
         </form>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

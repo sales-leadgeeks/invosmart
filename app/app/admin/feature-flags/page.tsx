@@ -1,8 +1,7 @@
 import type { FeatureFlag } from "@prisma/client";
-import { Flag } from "lucide-react";
 import type { Metadata } from "next";
 
-import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { Badge, EmptyState, PageHeader, Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { loadOperatorPage } from "@/lib/devtools/operator-page";
 import { listFlags, targetIds } from "@/lib/feature-flags";
@@ -38,9 +37,9 @@ export default async function FeatureFlagsPage() {
   return (
     <>
       <PageHeader title={t("operator.flags.title")} description={t("operator.flags.description")} actions={<FlagDialog />} />
-      <Card>
+      <Section>
         {flags.length === 0 ? (
-          <EmptyState icon={<Flag aria-hidden />} title={t("operator.flags.empty")} description={t("operator.flags.emptyHint")} />
+          <EmptyState title={t("operator.flags.empty")} description={t("operator.flags.emptyHint")} />
         ) : (
           <Table label={t("operator.flags.title")}>
             <thead>
@@ -57,21 +56,21 @@ export default async function FeatureFlagsPage() {
                   <Tr key={flag.id}>
                     <Td className="min-w-44 align-top">
                       <span className="font-medium">{flag.name}</span>
-                      <span className="block font-mono text-xs text-muted">{flag.key}</span>
-                      {flag.description ? <span className="block max-w-prose text-xs text-muted">{flag.description}</span> : null}
+                      <span className="block font-mono text-xs">{flag.key}</span>
+                      {flag.description ? <span className="block max-w-prose type-label">{flag.description}</span> : null}
                       <FlagActions flag={flag} />
                     </Td>
                     <Td className="align-top">
                       <StateBadge flag={flag} t={t} />
                     </Td>
-                    <Td className="whitespace-nowrap align-top text-muted max-md:hidden">{format.dateTime(row.updatedAt)}</Td>
+                    <Td className="whitespace-nowrap align-top max-md:hidden">{format.dateTime(row.updatedAt)}</Td>
                   </Tr>
                 );
               })}
             </tbody>
           </Table>
         )}
-      </Card>
+      </Section>
     </>
   );
 }

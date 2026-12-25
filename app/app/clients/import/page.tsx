@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { ImportWizard } from "@/components/import/ImportWizard";
-import { Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader } from "@/components/ui/Section";
 import { getI18n } from "@/lib/i18n/server";
 import { CLIENT_FIELDS, fieldOptions } from "@/lib/import/fields";
 import { loadAppPage } from "@/lib/invoices/page-data";

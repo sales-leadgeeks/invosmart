@@ -5,7 +5,7 @@ import { QuoteStateBadge } from "@/components/quotes/QuoteStateBadge";
 import { sharedPageLimit } from "@/components/share/PageLimit";
 import { SharedDocument } from "@/components/share/SharedDocument";
 import { FileLink } from "@/components/ui/Button";
-import { CardBody, Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import { toCalendarDate, toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -51,7 +51,6 @@ export default async function SharedQuotePage({ params, searchParams }: { params
       ]}
       document={quote}
     >
-      <CardBody className="border-t border-line">
         {state === "SENT" ? <QuoteAnswer quoteId={quote.id} token={token} revision={quote.revision} /> : null}
         {state === "EXPIRED" ? <Notice tone="warning">{t("share.quoteExpired", { issuer: issuer.name })}</Notice> : null}
         {state === "ACCEPTED" || state === "DECLINED" ? (
@@ -59,10 +58,9 @@ export default async function SharedQuotePage({ params, searchParams }: { params
             {quote.decidedAt ? format.dateTime(quote.decidedAt) : null}
           </Notice>
         ) : null}
-      </CardBody>
-      <CardBody className="border-t border-line">
+        <div>
         <FileLink href={`/api/share/quotes/${encodeURIComponent(id)}/pdf?token=${encodeURIComponent(token)}`}>{t("invoices.actions.downloadPdf")}</FileLink>
-      </CardBody>
+        </div>
     </SharedDocument>
   );
 }

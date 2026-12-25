@@ -5,8 +5,8 @@ import { useState } from "react";
 
 import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { Badge, Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest } from "@/lib/api/client";
 import { passwordError } from "@/lib/auth/validation";
@@ -45,8 +45,8 @@ export function TwoFactorSettings({ enabledAt, codesLeft, available }: TwoFactor
   const ask = (action: keyof typeof confirmed) => setStep({ kind: "password", action });
 
   return (
-    <Card>
-      <CardHeader
+    <Section>
+      <SectionHeader
         title={
           <span className="flex flex-wrap items-center gap-2">
             {t("account.twoFactor.title")}
@@ -55,7 +55,7 @@ export function TwoFactorSettings({ enabledAt, codesLeft, available }: TwoFactor
         }
         description={t("account.twoFactor.description")}
       />
-      <CardBody className="flex flex-col items-start gap-4">
+      <SectionBody className="flex flex-col items-start gap-4">
         {enabledAt ? (
           <>
             <div className="text-sm text-muted">
@@ -76,7 +76,7 @@ export function TwoFactorSettings({ enabledAt, codesLeft, available }: TwoFactor
         ) : (
           <Notice tone="neutral">{t("account.twoFactor.notConfigured")}</Notice>
         )}
-      </CardBody>
+      </SectionBody>
       {step?.kind === "password" ? <PasswordDialog action={step.action} onClose={close} onConfirm={confirmed[step.action]} /> : null}
       {step?.kind === "scan" ? (
         <ScanDialog
@@ -89,7 +89,7 @@ export function TwoFactorSettings({ enabledAt, codesLeft, available }: TwoFactor
         />
       ) : null}
       {step?.kind === "codes" ? <RecoveryCodesDialog codes={step.codes} onClose={close} /> : null}
-    </Card>
+    </Section>
   );
 }
 

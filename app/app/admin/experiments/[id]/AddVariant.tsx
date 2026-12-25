@@ -1,7 +1,6 @@
 "use client";
 
 import type { ExperimentAxis } from "@prisma/client";
-import { Plus, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -37,14 +36,13 @@ export function AddVariant({ experimentId, axis, canWriteWithAi }: AddVariantPro
       {canWriteWithAi ? (
         <Button
           variant="secondary"
-          icon={<Sparkles className="size-4" aria-hidden />}
           loading={busy === "write"}
           onClick={() => void run("write", () => post({}), () => t("operator.experiments.added"))}
         >
           {t("operator.experiments.writeWithAi")}
         </Button>
       ) : null}
-      <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         {t("operator.experiments.addVariant")}
       </Button>
       <FormDialog open={open} onClose={() => setOpen(false)} title={t("operator.experiments.addVariant")} submitLabel={t("operator.experiments.addVariant")} onSubmit={submit}>

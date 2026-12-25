@@ -1,11 +1,11 @@
 "use client";
 
-import { ExternalLink, Link2, RotateCcw } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
+import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -34,23 +34,23 @@ export function PortalCard({ clientId, initialUrl }: { clientId: string; initial
   };
 
   return (
-    <Card>
-      <CardHeader title={t("portal.title")} />
-      <CardBody className="flex flex-col gap-3">
+    <Section>
+      <SectionHeader title={t("portal.title")} />
+      <SectionBody className="flex flex-col gap-3">
         <p className="text-sm text-muted">{t("portal.description")}</p>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" icon={<Link2 className="size-4" aria-hidden />} onClick={() => void copy(url)}>
+          <Button size="sm" onClick={() => void copy(url)}>
             {t("share.copyLink")}
           </Button>
-          <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium hover:bg-raised">
+          <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center gap-1.5 border border-line px-3 text-sm font-medium hover:bg-overlay/10">
             <ExternalLink className="size-4" aria-hidden />
             {t("portal.open")}
           </a>
-          <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => setConfirming(true)}>
+          <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
             {t("portal.reset")}
           </Button>
         </div>
-      </CardBody>
+      </SectionBody>
       <ConfirmActionDialog
         open={confirming}
         title={t("portal.resetTitle")}
@@ -60,6 +60,6 @@ export function PortalCard({ clientId, initialUrl }: { clientId: string; initial
         onClose={() => setConfirming(false)}
         onConfirm={() => void reset()}
       />
-    </Card>
+    </Section>
   );
 }

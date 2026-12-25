@@ -635,17 +635,17 @@
     "filters": "Filters"
   },
   "dashboard": {
-    "greeting": "Hello, {name}",
+    "title": "Who owes you",
     "receivedThisMonth": "Received this month",
     "outstanding": "Outstanding",
     "overdue": "Overdue",
     "drafts": "Drafts",
-    "invoiceCount": "Invoices: {count}",
+    "notDue": "Not due yet",
+    "daysLate": "{days} days late",
     "recentInvoices": "Recent invoices",
     "viewAll": "View all",
     "needsAttention": "Overdue invoices",
-    "nothingOverdue": "Nothing is overdue.",
-    "dueOn": "Due {date}"
+    "nothingOverdue": "Nothing is overdue."
   },
   "clients": {
     "description": "Who you invoice, and what they paid.",
@@ -994,10 +994,26 @@
       "due": "Due 15 Dec",
       "sentOn": "1 Dec",
       "remindedOn": "12 Dec",
-      "paidOn": "14 Dec"
+      "paidOn": "14 Dec",
+      "qty": "Qty",
+      "send": "Send it to the client",
+      "again": "Put the original back"
+    },
+    "copies": {
+      "client": {
+        "name": "Original, for your client",
+        "title": "The white sheet goes to your client"
+      },
+      "you": {
+        "name": "Copy 1, for you",
+        "title": "The pink copy stays with you"
+      },
+      "books": {
+        "name": "Copy 2, for the books",
+        "title": "The yellow copy is for the books"
+      }
     },
     "flow": {
-      "title": "One invoice, from start to finish",
       "write": {
         "title": "Write",
         "body": "Type the items, start from a template, or paste a chat message. A photo of an order works too: AI fills in a draft and you check it before it is saved."
@@ -1020,7 +1036,6 @@
       }
     },
     "local": {
-      "title": "Built for rupiah, PPN and your time zone",
       "rupiah": {
         "title": "Rupiah without cents",
         "body": "Rp 150.000 is written the way your client writes it. Invoices in dollars or another currency keep their own totals and are never added to rupiah."
@@ -1039,7 +1054,6 @@
       }
     },
     "more": {
-      "title": "Also in InvoSmart",
       "quotes": {
         "title": "Quotes",
         "body": "Send an offer and turn it into an invoice once the client accepts."
@@ -1798,7 +1812,7 @@
     },
     "presets": "Colors",
     "colors": {
-      "indigo": "Indigo",
+      "nota": "Form blue",
       "ocean": "Ocean",
       "emerald": "Emerald",
       "violet": "Violet",

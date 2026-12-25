@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
+import { usePresence } from "@/lib/motion/usePresence";
 
 type PopoverProps = {
   /** Accessible name of the button. */
@@ -17,6 +18,7 @@ type PopoverProps = {
 /** Disclosure button with a floating panel; closes on Escape, outside click and focus leaving. */
 export function Popover({ label, trigger, children, align = "end", triggerClassName, panelClassName }: PopoverProps) {
   const [open, setOpen] = useState(false);
+  const { present, leaving } = usePresence(open);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const buttonId = useId();
@@ -57,15 +59,18 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((current) => !current)}
-        className={cn("inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-text hover:bg-overlay/8", triggerClassName)}
+        className={cn("inline-flex min-h-10 items-center gap-2 rounded-sm px-2 text-sm text-text transition-colors duration-feedback hover:bg-overlay/10", triggerClassName)}
       >
         {trigger}
       </button>
-      {open ? (
+      {present ? (
         <div
           id={panelId}
+          data-from="button"
+          data-leaving={leaving || undefined}
+          inert={leaving || undefined}
           className={cn(
-            "absolute top-full z-40 mt-1.5 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-line bg-raised p-1.5 shadow-xl",
+            "slip opens absolute top-full z-40 mt-1 max-h-[70vh] w-64 overflow-y-auto py-1 shadow-slip",
             align === "end" ? "right-0" : "left-0",
             panelClassName,
           )}
@@ -78,4 +83,4 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
 }
 
 export const menuItemClass =
-  "flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-text hover:bg-overlay/8 aria-[current=page]:bg-overlay/10 aria-[current=true]:bg-overlay/10";
+  "flex min-h-10 w-full items-center gap-2.5 px-3 text-left text-sm text-text transition-colors duration-feedback hover:bg-overlay/10 aria-[current=page]:font-semibold aria-[current=true]:font-semibold";

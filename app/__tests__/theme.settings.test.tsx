@@ -28,8 +28,8 @@ describe("theme settings", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("shows a mode, a preset and a typed color at once", () => {
-    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
-    expect(root.dataset.theme).toBe("light");
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(root.dataset.theme).toBe("dark");
 
     fireEvent.click(screen.getByRole("button", { name: "Ocean" }));
     expect(brand()).toBe("14 165 233");

@@ -12,12 +12,12 @@ import { isSignedIn } from "@/lib/signed-in";
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const [{ t }, signedIn] = await Promise.all([getI18n(), isSignedIn()]);
   return (
-    <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
         {t("nav.skipToContent")}
       </a>
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
+      <header className="mx-auto flex w-full max-w-[82rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12">
+        <Link href="/" className="text-lg font-bold [font-stretch:92%]">
           InvoSmart
         </Link>
         {signedIn ? (

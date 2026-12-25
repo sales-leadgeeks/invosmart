@@ -635,17 +635,17 @@
     "filters": "Filter"
   },
   "dashboard": {
-    "greeting": "Halo, {name}",
+    "title": "Siapa yang belum bayar",
     "receivedThisMonth": "Diterima bulan ini",
     "outstanding": "Belum dibayar",
     "overdue": "Lewat jatuh tempo",
     "drafts": "Draf",
-    "invoiceCount": "Invoice: {count}",
+    "notDue": "Belum jatuh tempo",
+    "daysLate": "{days} hari terlambat",
     "recentInvoices": "Invoice terbaru",
     "viewAll": "Lihat semua",
     "needsAttention": "Invoice lewat jatuh tempo",
-    "nothingOverdue": "Tidak ada yang lewat jatuh tempo.",
-    "dueOn": "Jatuh tempo {date}"
+    "nothingOverdue": "Tidak ada yang lewat jatuh tempo."
   },
   "clients": {
     "description": "Siapa yang Anda tagih, dan berapa yang sudah dibayar.",
@@ -994,10 +994,26 @@
       "due": "Jatuh tempo 15 Des",
       "sentOn": "1 Des",
       "remindedOn": "12 Des",
-      "paidOn": "14 Des"
+      "paidOn": "14 Des",
+      "qty": "Jml",
+      "send": "Kirim ke klien",
+      "again": "Kembalikan lembar asli"
+    },
+    "copies": {
+      "client": {
+        "name": "Lembar 1, untuk klien",
+        "title": "Lembar putih untuk klien Anda"
+      },
+      "you": {
+        "name": "Lembar 2, untuk Anda",
+        "title": "Lembar merah muda Anda simpan"
+      },
+      "books": {
+        "name": "Lembar 3, untuk pembukuan",
+        "title": "Lembar kuning untuk pembukuan"
+      }
     },
     "flow": {
-      "title": "Satu invoice, dari awal sampai selesai",
       "write": {
         "title": "Tulis",
         "body": "Ketik itemnya, mulai dari template, atau tempel isi chat. Foto pesanan juga bisa: AI mengisi draf dan Anda memeriksanya sebelum disimpan."
@@ -1020,7 +1036,6 @@
       }
     },
     "local": {
-      "title": "Dibuat untuk rupiah, PPN, dan zona waktu Anda",
       "rupiah": {
         "title": "Rupiah tanpa sen",
         "body": "Rp 150.000 ditulis seperti klien Anda menulisnya. Invoice dalam dolar atau mata uang lain punya total sendiri dan tidak pernah dijumlahkan dengan rupiah."
@@ -1039,7 +1054,6 @@
       }
     },
     "more": {
-      "title": "Juga ada di InvoSmart",
       "quotes": {
         "title": "Penawaran",
         "body": "Kirim penawaran dan jadikan invoice setelah klien setuju."
@@ -1798,7 +1812,7 @@
     },
     "presets": "Warna",
     "colors": {
-      "indigo": "Indigo",
+      "nota": "Biru nota",
       "ocean": "Biru laut",
       "emerald": "Zamrud",
       "violet": "Ungu",
