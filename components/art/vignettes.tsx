@@ -79,7 +79,7 @@ export const Zones = ({ className }: { className?: string }) => (
 
 const Person = ({ x, y, color, delay }: { x: number; y: number; color: string; delay: number }) => (
   <g transform={`translate(${x} ${y})`}>
-    <g {...move("translateY(-9px)", { delay })}>
+    <g {...move("translateY(-5px)", { delay })}>
       <circle cy="-44" r="17" fill={DEEP} />
       <circle cy="-41" r="14" fill={PAPER} />
     </g>
@@ -133,7 +133,7 @@ export const Report = ({ className }: { className?: string }) => (
     <path d="M46 60h70v7H46z" fill={TINT} />
     <path d="M46 116h388M46 164h388M46 212h388" stroke={TINT} strokeWidth="1.5" opacity=".7" />
     {BARS.map(([x, height, color], index) => (
-      <g key={x} {...move("scaleY(1.22)", { origin: "50% 100%", delay: index * 40 })}>
+      <g key={x} {...move("scaleY(1.13)", { origin: "50% 100%", delay: index * 40 })}>
         <rect x={x} y={254 - height} width="40" height={height} rx="2" fill={color} />
       </g>
     ))}
@@ -212,11 +212,11 @@ export const Portal = ({ className }: { className?: string }) => (
 /** The same greeting in two languages. */
 export const Languages = ({ className }: { className?: string }) => (
   <Art width={240} height={150} className={className}>
-    <g {...move("translate(8px, 12px)")}>
+    <g {...move("translate(-5px, -6px)")}>
       <path d="M26 24a6 6 0 0 1 6-6h92a6 6 0 0 1 6 6v48a6 6 0 0 1-6 6H60L44 94V78H32a6 6 0 0 1-6-6z" fill={INK} />
       <text x="78" y="58" fontSize="28" textAnchor="middle" fill={PAPER} style={TEXT}>Halo</text>
     </g>
-    <g {...move("translate(-8px, -12px)", { delay: 50 })}>
+    <g {...move("translate(5px, 6px)", { delay: 50 })}>
       <path d="M112 66a6 6 0 0 1 6-6h92a6 6 0 0 1 6 6v46a6 6 0 0 1-6 6h-10v17l-17-17h-65a6 6 0 0 1-6-6z" fill={PINK} />
       <text x="164" y="99" fontSize="28" textAnchor="middle" fill="var(--art-deep)" style={TEXT}>Hello</text>
     </g>

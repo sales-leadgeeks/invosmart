@@ -146,7 +146,7 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
           <DocumentBody
             label={t(settled || isDraft ? "invoices.total" : "invoices.balanceDue")}
             amount={settled || isDraft ? invoice.total : balance}
-            stamp={<PaidStamp paidAt={invoice.status === "PAID" ? (invoice.paidAt ?? invoice.updatedAt).toISOString() : null} className="mr-4" />}
+            stamp={<PaidStamp paidAt={invoice.status === "PAID" ? (invoice.paidAt ?? invoice.updatedAt).toISOString() : null} className="sm:mr-4" />}
             items={readLineItems(invoice.items)}
             totals={{
               currency: invoice.currency,

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
+import { move } from "./move";
+
 /**
  * The things on the desk of somebody who sends invoices, in one style: flat
  * shapes, no outlines, the colors of the three sheets (--art-* in
@@ -56,7 +58,7 @@ export const Pen = ({ className }: ArtProps) => (
 export const Envelope = ({ className }: ArtProps) => (
   <Art width={220} height={170} className={className}>
     <rect x="20" y="60" width="180" height="100" rx="5" fill={ROSE} />
-    <g className="art-letter">
+    <g {...move("translateY(-14px)")}>
       <rect x="40" y="14" width="140" height="120" rx="3" fill={PAPER} />
       <path d="M54 30h46v7H54z" fill={DEEP} />
       <path d="M54 44h30v5H54zM54 62h84v5H54zM54 76h62v5H54z" fill={TINT} />
@@ -74,7 +76,7 @@ export const Calendar = ({ className }: ArtProps) => (
     <rect x="128" y="16" width="8" height="26" rx="4" fill={DEEP} />
     <path d="M36 80h16v13H36zM62 80h16v13H62zM88 80h16v13H88zM114 80h16v13h-16zM140 80h16v13h-16zM36 106h16v13H36zM62 106h16v13H62zM114 106h16v13h-16zM140 106h16v13h-16zM36 132h16v13H36zM62 132h16v13H62z" fill={TINT} />
     <path d="M88 106h16v13H88z" fill={ROSE} />
-    <g className="art-bell">
+    <g {...move("rotate(14deg)", { origin: "50% 0" })}>
       <path d="M150 112c17 0 25 12 25 28 0 12 4 17 8 22h-66c4-5 8-10 8-22 0-16 8-28 25-28z" fill={YELLOW} />
       <path d="M139 162a11 11 0 0 0 22 0z" fill={GOLD} />
       <circle cx="150" cy="110" r="5" fill={GOLD} />
@@ -110,7 +112,7 @@ export const Coins = ({ className }: ArtProps) => (
   <Art width={170} height={130} className={className}>
     <Pile x={48} y={108} count={5} />
     <Pile x={122} y={108} count={2} />
-    <g className="art-coin">
+    <g {...move("translateY(-12px)")}>
       <ellipse cx="122" cy="62" rx="26" ry="27" fill={GOLD} />
       <ellipse cx="118" cy="61" rx="25" ry="27" fill={YELLOW} />
       <path d="M106 53h16v5h-16zM106 63h24v5h-24z" fill={GOLD} />

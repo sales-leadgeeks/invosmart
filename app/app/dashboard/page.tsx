@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Calendar, Coins, Envelope } from "@/components/art/objects";
 import { Travel } from "@/components/motion/Travel";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Lottie } from "@/components/motion/Lottie";
@@ -50,7 +51,7 @@ export default async function DashboardPage() {
     <>
       <h1 className="type-title mb-7">{t("dashboard.title")}</h1>
 
-      <div className="mb-12 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="mb-12 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,0.7fr)_10rem]">
         <dl>
           <dt className="type-label">
             <Link href="/app/reports" className="ink-link">
@@ -109,6 +110,8 @@ export default async function DashboardPage() {
             <dd className="text-lg font-semibold tabular-nums">{format.number(counts.DRAFT)}</dd>
           </div>
         </dl>
+        {/* The same in one picture: something is late, something is on its way, or everything has arrived. */}
+        <div className="moves self-start max-xl:hidden">{late > 0 ? <Calendar /> : open > 0 ? <Envelope /> : <Coins />}</div>
       </div>
 
       {setup ? (

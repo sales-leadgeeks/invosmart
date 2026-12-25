@@ -57,7 +57,7 @@ export const DeskStory = ({ t, children }: { t: Translate; children: ReactNode }
     </div>
     <ol className="mx-auto w-full px-5 pb-20 sm:px-8 lg:grid lg:w-(--width) lg:grid-cols-5 lg:px-0 lg:pb-28">
       {STEPS.map(({ step, things }, index) => (
-        <li key={step} className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-6 lg:block" style={{ "--i": index } as CSSProperties}>
+        <li key={step} className="moves grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-6 lg:block" style={{ "--i": index } as CSSProperties}>
           <div className="desk-art">
             {things.map(({ art: Thing, size, dx = "0rem", dy = "0rem", wide, small, turn }) => (
               <div

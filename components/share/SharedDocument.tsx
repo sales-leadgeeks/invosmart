@@ -63,7 +63,7 @@ export function SharedDocument({ t, issuer, title, number, recipientLabel, badge
         </div>
       </header>
 
-      <div className="mt-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+      <div className="mt-10 flex flex-wrap items-end justify-between gap-x-3 gap-y-6 sm:gap-x-10">
         <dl>
           <dt className="type-label">{t(settlement && open > 0 ? "invoices.balanceDue" : "invoices.total")}</dt>
           <dd className="type-figure mt-1">{formatMoney(open > 0 ? open : document.total, document.currency)}</dd>

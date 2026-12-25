@@ -20,7 +20,7 @@ type DocumentBodyProps = {
 /** A priced document as it is read: the amount, the lines in their grid, the totals below. */
 export const DocumentBody = ({ label, amount, items, totals, stamp }: DocumentBodyProps) => (
   <div>
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-6">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-3 gap-y-6 sm:gap-x-6">
       <dl>
         <dt className="type-label">{label}</dt>
         <dd className="type-figure mt-1">
