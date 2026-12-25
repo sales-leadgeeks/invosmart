@@ -1,0 +1,22 @@
+/* What living-ui.js needs from the page. */
+
+/* The ring of press(). It is not there when nothing is pressed. */
+:where(.living-ring) {
+  position: relative;
+}
+.living-ring::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--living-ring, currentColor);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* It decorates: what is below it can be clicked at any time. */
+.living-guide {
+  position: relative;
+  z-index: 10;
+  pointer-events: none;
+}

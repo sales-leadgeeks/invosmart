@@ -16,7 +16,7 @@ export default defineConfig({
     projects: ["./vitest.config.mts", "./vitest.integration.config.mts"],
     coverage: {
       provider: "v8",
-      include: ["{app,components,context,hooks,lib,middleware,server}/**/*.{ts,tsx}", "middleware.ts"],
+      include: ["{app,components,context,hooks,lib,middleware,server}/**/*.{ts,tsx}", "src/**/*.js", "middleware.ts"],
       exclude: ["**/__tests__/**", "**/*.test.*", "**/*.d.ts"],
       reporter: ["text-summary", "html", "json-summary", "json"],
       reportsDirectory: "coverage",
