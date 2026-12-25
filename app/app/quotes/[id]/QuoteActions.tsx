@@ -13,6 +13,7 @@ import { menuItemClass, Popover } from "@/components/ui/Popover";
 import { useKeptFocus } from "@/components/ui/useKeptFocus";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
@@ -38,6 +39,7 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const copy = useCopy();
   useKeptFocus(quote.state);
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -64,7 +66,7 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
   const convert = () =>
     run(async () => {
       const invoice = await apiRequest<{ id: string }>(`${path}/convert`, { method: "POST" });
-      router.push(`/app/invoices/${invoice.id}`);
+      openPage(`/app/invoices/${invoice.id}`);
     }, t("quotes.converted"));
 
   if (!canWrite) return <FileLink href={`${path}/pdf`}>{t("invoices.actions.downloadPdf")}</FileLink>;
@@ -191,7 +193,7 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
         onConfirm={() =>
           void run(async () => {
             await apiRequest(path, { method: "DELETE" });
-            router.push("/app/quotes");
+            openPage("/app/quotes");
           }, t("quotes.deleted"))
         }
       />

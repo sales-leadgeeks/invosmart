@@ -94,7 +94,7 @@ export function IdentitySettings({ settings }: { settings: WorkspaceSettings }) 
               {error}
             </Notice>
           ) : null}
-          <Button type="submit" loading={saving} className="justify-self-start sm:col-span-2">
+          <Button type="submit" variant="secondary" loading={saving} className="justify-self-start sm:col-span-2">
             {t("workspaceSettings.saveIdentity")}
           </Button>
         </form>

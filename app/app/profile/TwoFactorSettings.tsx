@@ -73,7 +73,7 @@ export function TwoFactorSettings({ enabledAt, codesLeft, available }: TwoFactor
             </div>
           </>
         ) : available ? (
-          <Button onClick={() => ask("setUp")}>{t("account.twoFactor.setUp")}</Button>
+          <Button variant="secondary" onClick={() => ask("setUp")}>{t("account.twoFactor.setUp")}</Button>
         ) : (
           <Notice tone="neutral">{t("account.twoFactor.notConfigured")}</Notice>
         )}

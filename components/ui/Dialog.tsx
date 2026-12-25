@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useId, useState, type MouseEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { useLeaving } from "@/components/motion/Leaves";
 import { cn } from "@/lib/cn";
@@ -46,8 +46,10 @@ export function Dialog({ open, onClose, title, description, children, footer, ro
   // The owner may have forgotten already what it asked. It keeps saying so until it is gone.
   const said = useLast({ title, description, children, footer }, shown);
 
+  // Text that is selected in a field can end outside. Only a press that also began there closes it.
+  const pressed = useRef<EventTarget | null>(null);
   const closeOnBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === event.currentTarget) onClose();
+    if (event.target === event.currentTarget && pressed.current === event.currentTarget) onClose();
   };
 
   return (
@@ -57,6 +59,7 @@ export function Dialog({ open, onClose, title, description, children, footer, ro
       data-leaving={leaving || undefined}
       aria-labelledby={`${id}-title`}
       aria-describedby={said.description ? `${id}-description` : undefined}
+      onPointerDown={(event) => (pressed.current = event.target)}
       onClick={closeOnBackdrop}
       onCancel={(event) => {
         event.preventDefault();

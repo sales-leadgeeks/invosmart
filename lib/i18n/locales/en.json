@@ -145,6 +145,7 @@
       "issueDate": "Issue date",
       "dueBeforeIssue": "The due date is before the issue date",
       "created": "Invoice saved",
+      "issued": "Invoice issued",
       "updated": "Invoice updated",
       "saveDraft": "Save draft",
       "issue": "Issue invoice",

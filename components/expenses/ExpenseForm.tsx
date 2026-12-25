@@ -10,6 +10,7 @@ import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
 import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useHydrated } from "@/hooks/useHydrated";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { toCalendarDate } from "@/lib/dates";
@@ -38,6 +39,7 @@ export function ExpenseForm({ initial, categories }: { initial: ExpenseFormIniti
   const { t, format } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const hydrated = useHydrated();
   const [draft, setDraft] = useState(() => ({
     spentOn: initial.spentOn,
@@ -102,7 +104,7 @@ export function ExpenseForm({ initial, categories }: { initial: ExpenseFormIniti
       });
       setDirty(false);
       notify({ title: t("expenses.saved"), variant: "success" });
-      router.push("/app/expenses");
+      openPage("/app/expenses");
       router.refresh();
     } catch (failure) {
       setFormError(describeError(failure, t));

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest } from "@/lib/api/client";
 import { endOfDay, toInstant } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n";
@@ -30,6 +31,7 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
   const { t, format } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [dates, setDates] = useState({ issuedOn: initial.issuedOn, dueOn: initial.dueOn });
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<{ dueOn?: string; reason?: string }>({});
@@ -63,10 +65,10 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
             })
           : await apiRequest<{ id: string }>("/api/invoices", { method: "POST", body: { ...body, status } });
         trackEvent(existing ? "invoice_edited" : "invoice_created", { status, itemCount: body.items.length });
-        notify({ title: t(existing ? "invoices.form.updated" : "invoices.form.created"), variant: "success" });
+        notify({ title: t(status === "SENT" && !issued ? "invoices.form.issued" : existing ? "invoices.form.updated" : "invoices.form.created"), variant: "success" });
         // The invoice leaves: the original is torn off, and the page underneath is the copy.
         if (status === "SENT" && !issued) tearOff(sheet);
-        router.push(`/app/invoices/${invoice.id}`);
+        openPage(`/app/invoices/${invoice.id}`);
         router.refresh();
       }}
       before={(touch) =>

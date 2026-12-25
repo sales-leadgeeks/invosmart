@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
@@ -24,6 +25,7 @@ export function QuoteEditor({ id, initial, workspaceTaxes, issuedOn, validUntil,
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [dates, setDates] = useState({ issuedOn, validUntil });
   const [error, setError] = useState<string>();
 
@@ -43,7 +45,7 @@ export function QuoteEditor({ id, initial, workspaceTaxes, issuedOn, validUntil,
           body: { ...payload, issuedOn: dates.issuedOn, validUntil: dates.validUntil || null },
         });
         notify({ title: t("quotes.saved"), variant: "success" });
-        router.push(`/app/quotes/${quote.id}`);
+        openPage(`/app/quotes/${quote.id}`);
         router.refresh();
       }}
       before={() => (sent ? <Notice tone="warning">{t("quotes.editSentNotice")}</Notice> : null)}

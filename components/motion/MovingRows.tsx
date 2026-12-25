@@ -6,6 +6,8 @@ import { slideFrom } from "@/lib/motion/move";
 
 /** The share of the rows that has to be known already. */
 const MOSTLY = 0.6;
+/** A row that is this much taller than another would hide it on the way. */
+const MUCH_TALLER = 1.5;
 
 /**
  * A <tbody> whose rows move to their new place when a sort or a filter changes
@@ -36,7 +38,9 @@ export function MovingRows(props: ComponentProps<"tbody">) {
     }
     // The same list in the same order has only been laid out again, for example in a wider window.
     const changed = [...next.keys()].join() !== [...places.current.keys()].join();
-    if (changed && kept >= next.size * MOSTLY) moved.forEach(([row, distance]) => slideFrom(row, distance));
+    const heights = moved.map(([row]) => row.offsetHeight);
+    const even = Math.max(...heights) <= Math.min(...heights) * MUCH_TALLER;
+    if (changed && even && kept >= next.size * MOSTLY) moved.forEach(([row, distance]) => slideFrom(row, distance));
     places.current = next;
   });
 

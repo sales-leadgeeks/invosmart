@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { AccountForm } from "@/components/auth/AccountForm";
 import { AuthSheet, authLinkClass } from "@/components/auth/AuthSheet";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { TextField } from "@/components/ui/Field";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest } from "@/lib/api/client";
 import { emailError, nameError, newPasswordError } from "@/lib/auth/validation";
 import { useTranslation } from "@/lib/i18n";
@@ -15,7 +15,7 @@ type RegisterFormProps = { callbackPath: string | null; /** Token of the invitat
 
 export function RegisterForm({ callbackPath, invitation }: RegisterFormProps) {
   const { t } = useTranslation();
-  const router = useRouter();
+  const openPage = useOpenPage();
   const signInHref = (params: Record<string, string>) => {
     const query = new URLSearchParams({ ...params, ...(callbackPath ? { callbackUrl: callbackPath } : {}) }).toString();
     return query ? `/auth/login?${query}` : "/auth/login";
@@ -38,7 +38,7 @@ export function RegisterForm({ callbackPath, invitation }: RegisterFormProps) {
         validate={({ name, email, password }) => ({ name: nameError(name, t), email: emailError(email, t), password: newPasswordError(password, t) })}
         onSubmit={async (values) => {
           await apiRequest("/api/auth/register", { method: "POST", body: { ...values, ...(invitation ? { invitation } : {}) } });
-          router.push(signInHref({ registered: "1" }));
+          openPage(signInHref({ registered: "1" }));
         }}
       >
         {(errors) => (

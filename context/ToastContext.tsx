@@ -4,7 +4,6 @@ import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { Mark } from "@/components/ui/Mark";
 import { Notice } from "@/components/ui/Section";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
@@ -63,6 +62,17 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, []);
 
+  const leaveLater = useCallback(
+    (id: number) => {
+      window.clearTimeout(timeouts.current.get(id));
+      timeouts.current.set(id, window.setTimeout(() => dismiss(id), AUTO_DISMISS_MS));
+    },
+    [dismiss],
+  );
+  /** Nothing goes away while somebody is reading it or about to press its button. */
+  const hold = (id: number) => window.clearTimeout(timeouts.current.get(id));
+  const release = ({ id, variant }: ToastRecord) => variant !== "error" && leaveLater(id);
+
   const notify = useCallback<ToastContextValue["notify"]>(
     (toast) => {
       const id = ++idRef.current;
@@ -77,11 +87,11 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
       setToasts((current) => [...current, record]);
 
       // A problem stays until it was read.
-      if (toast.variant !== "error") timeouts.current.set(id, window.setTimeout(() => dismiss(id), AUTO_DISMISS_MS));
+      if (toast.variant !== "error") leaveLater(id);
 
       return id;
     },
-    [dismiss],
+    [leaveLater],
   );
 
   useEffect(() => {
@@ -105,7 +115,7 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
       {children}
       {problem
         ? createPortal(
-            <Notice tone="danger" title={problem.description ? problem.title : undefined}>
+            <Notice key={problem.id} tone="danger" title={problem.description ? problem.title : undefined}>
               {problem.description ?? problem.title}
             </Notice>,
             problem.place,
@@ -113,18 +123,21 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
         : null}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-96"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:w-96 lg:bottom-5"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
             role={toast.variant === "error" ? "alert" : "status"}
             data-leaving={toast.leaving}
+            onPointerEnter={() => hold(toast.id)}
+            onPointerLeave={() => release(toast)}
+            onFocus={() => hold(toast.id)}
+            onBlur={() => release(toast)}
             className="slip opens pointer-events-auto flex items-start justify-between gap-3 px-4 py-3 shadow-slip"
           >
             <div className="min-w-0">
-              <p className={cn("flex items-baseline gap-2 font-semibold", toast.variant === "error" && "text-danger")}>
-                {toast.variant === "success" ? <Mark share={1} className="translate-y-px text-success" /> : null}
+              <p className={cn("font-semibold", toast.variant === "error" && "text-danger")}>
                 {toast.title}
               </p>
               {toast.description ? <p className="mt-0.5">{toast.description}</p> : null}

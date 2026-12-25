@@ -83,4 +83,4 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
 }
 
 export const menuItemClass =
-  "flex min-h-10 w-full items-center gap-2.5 px-3 text-left text-sm text-text transition-colors duration-feedback hover:bg-overlay/10 aria-[current=page]:font-semibold aria-[current=true]:font-semibold";
+  "flex min-h-10 w-full items-center gap-2.5 px-3 text-left text-sm text-text transition-colors duration-feedback hover:bg-overlay/10 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold aria-[current=true]:font-semibold";

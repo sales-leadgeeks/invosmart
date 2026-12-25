@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/Field";
 import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { ApiRequestError, apiRequest, describeError } from "@/lib/api/client";
 import { parseCalendarDate, toInstant } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n";
@@ -27,6 +28,7 @@ export function RecurringEditor({ id, initial, workspaceTaxes, settings: initial
   const { t, format } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [settings, setSettings] = useState(initialSettings);
   const [errors, setErrors] = useState<Partial<Record<keyof RecurringSettings, string>>>({});
 
@@ -65,7 +67,7 @@ export function RecurringEditor({ id, initial, workspaceTaxes, settings: initial
             },
           });
           notify({ title: t("recurring.saved"), variant: "success" });
-          router.push(`/app/invoices/recurring/${schedule.id}`);
+          openPage(`/app/invoices/recurring/${schedule.id}`);
           router.refresh();
         } catch (failure) {
           if (failure instanceof ApiRequestError && failure.field) setErrors({ [failure.field]: describeError(failure, t) });

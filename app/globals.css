@@ -81,6 +81,11 @@
 }
 
 @layer base {
+  /* What gets the focus is not hidden behind the bars of a phone or a slip at the bottom. */
+  html {
+    scroll-padding-block: 4rem 6rem;
+  }
+
   body {
     margin: 0;
     min-height: 100vh;

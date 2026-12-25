@@ -27,7 +27,10 @@ export function Travel({ name, fit = "text", oneWay = false, className, children
     if (!element) return;
     const before = left.get(name);
     left.delete(name);
-    if (before && !oneWay && performance.now() - before.at < SAME_MOMENT_MS) moveFrom(element, before.box, fit);
+    if (before && !oneWay && performance.now() - before.at < SAME_MOMENT_MS) {
+      // Next.js scrolls to the top of the new page right after this. Only then is its place the final one.
+      queueMicrotask(() => moveFrom(element, before.box, fit));
+    }
     return () => {
       left.set(name, { box: element.getBoundingClientRect(), at: performance.now() });
     };

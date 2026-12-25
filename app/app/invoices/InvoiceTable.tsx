@@ -94,7 +94,8 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
   return (
     <>
       {canWrite && chosen.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 border-y border-line bg-overlay/8 px-3 py-2">
+        // A slip at the bottom of the window. In the page it would push the rows away from under the pointer.
+        <div className="slip opens fixed inset-x-5 bottom-[4.25rem] z-20 flex flex-wrap items-center gap-2 px-4 py-2 shadow-slip sm:inset-x-8 lg:bottom-5 lg:left-[17rem] lg:right-auto lg:w-[min(100vw-19.5rem,73.75rem)]">
           <p className="mr-auto font-semibold" role="status">
             {t("invoices.bulk.selected", { count: chosen.length })}
           </p>

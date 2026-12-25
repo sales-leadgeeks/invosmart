@@ -7,7 +7,7 @@ import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
-import { Badge, EmptyState, Notice, Section, SectionBody } from "@/components/ui/Section";
+import { Badge, EmptyState, Notice, PageHeader, Section, SectionBody } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -52,13 +52,13 @@ export function WebhookManager({ workspaceId, endpoints }: WebhookManagerProps) 
 
   return (
     <>
+      <PageHeader title={t("webhooks.title")} description={t("webhooks.description")} actions={endpoints.length > 0 ? add : null} />
       {endpoints.length === 0 ? (
         <Section>
           <EmptyState title={t("webhooks.empty")} description={t("webhooks.emptyDescription")} action={add} />
         </Section>
       ) : (
         <div className="flex flex-col gap-10">
-          <div>{add}</div>
           {endpoints.map((endpoint) => (
             <Section key={endpoint.id}>
               <SectionBody className="flex flex-col gap-3">

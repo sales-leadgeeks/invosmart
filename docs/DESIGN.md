@@ -194,7 +194,7 @@ Messages (`useToast`) confirm something that finished and go away by themselves;
 
 - **Loading**: a line of ink from the click on a link until the next page is there; `loading` marks the button that was pressed. There is no `loading.tsx`: with one, every link on the screen makes the server start that page in advance, and a missing document answers 200. Inside a page, what has not arrived yet is an empty cell (`Skeleton`). It does not pulse.
 - **Empty**: every list has two, "nothing yet" with the first action and "nothing matches" for a search.
-- **Actions of a form** start at the left edge of their column, main action first, cancel last. The invoice editor starts with "Save draft": Enter in a field presses the first button, and issuing cannot be undone.
+- **Actions of a form** start at the left edge of their column, main action first, cancel last. In a dialog they are at the end, with cancel first, as in the systems people use every day. The invoice editor starts with "Save draft": Enter in a field presses the first button, and issuing cannot be undone.
 - **Error**: `app/app/error.tsx` and `app/error.tsx` offer a retry and a way out and show a reference, never the error itself.
 - **Not found**: `app/app/not-found.tsx`, `app/not-found.tsx`, and `app/share/not-found.tsx` for links that expired.
 - **Not set up**: when an integration is missing the page says so and the control is not shown.

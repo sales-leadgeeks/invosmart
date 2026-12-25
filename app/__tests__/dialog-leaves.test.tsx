@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Leaves } from "@/components/motion/Leaves";
@@ -41,5 +41,23 @@ describe("a dialog that closes", () => {
     expect(dialog).toHaveTextContent("Record payment");
     act(() => vi.advanceTimersByTime(DURATION.leave));
     expect(container.querySelector("dialog")).toBeNull();
+  });
+});
+
+describe("a press beside a dialog", () => {
+  it("closes it, but not when it began inside, for example to select text", () => {
+    const onClose = vi.fn();
+    const { container } = render(
+      <Dialog open onClose={onClose} title="Record payment">
+        <input aria-label="Amount" />
+      </Dialog>,
+    );
+    const dialog = container.querySelector("dialog")!;
+    fireEvent.pointerDown(screen.getByLabelText("Amount"));
+    fireEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

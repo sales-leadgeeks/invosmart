@@ -158,7 +158,8 @@ export function NotaSet() {
             </Button>
           </div>
         </div>
-        <p className={name}>{t("landing.copies.you.name")}</p>
+        {/* Below the original its edge is the line already. */}
+        <p className={cn(name, !sent && "border-transparent")}>{t("landing.copies.you.name")}</p>
       </div>
       {sent ? null : (
         <div ref={original} className={cn(sheet, "relative z-10 mb-20 origin-bottom-left border-b border-edge bg-[rgb(var(--paper-original))]")}>

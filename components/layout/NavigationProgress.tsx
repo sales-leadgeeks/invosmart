@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { PAGE_ASKED } from "@/hooks/useOpenPage";
 import { useTranslation } from "@/lib/i18n";
 
 const GIVE_UP_MS = 15_000;
@@ -28,8 +29,13 @@ export function NavigationProgress() {
       const link = defaultPrevented && target instanceof Element ? target.closest("a") : null;
       if (link && link.href.split("#")[0] !== window.location.href.split("#")[0]) setFrom(here);
     };
+    const onAsked = () => setFrom(here);
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    window.addEventListener(PAGE_ASKED, onAsked);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener(PAGE_ASKED, onAsked);
+    };
   }, [here]);
 
   useEffect(() => {

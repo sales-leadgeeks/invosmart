@@ -11,7 +11,7 @@ ADR 019 removed the decoration and left a correct but interchangeable interface:
 - **One ink.** Labels, rules and actions are printed in the color a person picked; what was written is near black. There is no gray.
 - **No cards.** One sheet per page, divided by rules.
 - **One signature movement**: tearing off the original when it is issued. All other motion follows shared tokens and has a stated job.
-- **Archivo** replaces Plus Jakarta Sans, for its tabular figures and its width axis.
+- **Archivo** replaces Plus Jakarta Sans, for its tabular figures and its narrow cut, which keeps long rupiah amounts on one line.
 - What ADR 019 decided about semantic tokens, contrast derived from any chosen color, native elements, no UI library and checks by machines stays.
 
 Details: [DESIGN.md](../DESIGN.md).

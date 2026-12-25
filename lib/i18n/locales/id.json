@@ -145,6 +145,7 @@
       "issueDate": "Tanggal terbit",
       "dueBeforeIssue": "Jatuh tempo lebih awal dari tanggal terbit",
       "created": "Invoice tersimpan",
+      "issued": "Invoice diterbitkan",
       "updated": "Invoice diperbarui",
       "saveDraft": "Simpan draf",
       "issue": "Terbitkan invoice",

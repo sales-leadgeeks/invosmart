@@ -15,6 +15,7 @@ import { TextField } from "@/components/ui/Field";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
 import { useKeptFocus } from "@/components/ui/useKeptFocus";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
@@ -45,11 +46,11 @@ type InvoiceActionsProps = {
 
 type OpenDialog = "email" | "pay" | "issue" | "payment" | "credit" | "void" | "delete" | "template" | null;
 
-type MenuButtonProps = { label: string; onSelect: () => void; danger?: boolean };
+type MenuButtonProps = { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean };
 
-const MenuButton = ({ label, onSelect, danger }: MenuButtonProps) => (
+const MenuButton = ({ label, onSelect, danger, disabled }: MenuButtonProps) => (
   <li>
-    <button type="button" className={cn(menuItemClass, danger && "text-danger")} onClick={onSelect}>
+    <button type="button" disabled={disabled} className={cn(menuItemClass, danger && "text-danger")} onClick={onSelect}>
       {label}
     </button>
   </li>
@@ -59,6 +60,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   useKeptFocus(invoice.status);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [busy, setBusy] = useState(false);
@@ -96,7 +98,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
     try {
       const copy = await apiRequest<{ id: string }>(`/api/invoices/${invoice.id}/duplicate`, { method: "POST" });
       notify({ title: t("invoices.actions.duplicated"), variant: "success" });
-      router.push(`/app/invoices/${copy.id}/edit`);
+      openPage(`/app/invoices/${copy.id}/edit`);
     } catch (failure) {
       notify({ title: describeError(failure, t), variant: "error" });
     } finally {
@@ -155,9 +157,9 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
                 {t("invoices.actions.downloadPdf")}
               </a>
             </li>
-            <MenuButton label={t("invoices.actions.duplicate")} onSelect={() => { closeMenu(); void duplicate(); }} />
+            <MenuButton label={t("invoices.actions.duplicate")} disabled={busy} onSelect={() => { closeMenu(); void duplicate(); }} />
             <MenuButton label={t("invoices.actions.saveTemplate")} onSelect={() => { closeMenu(); setDialog("template"); }} />
-            <MenuButton label={t("recurring.makeRecurring")} onSelect={() => router.push(`/app/invoices/recurring/new?invoice=${invoice.id}`)} />
+            <MenuButton label={t("recurring.makeRecurring")} onSelect={() => { closeMenu(); openPage(`/app/invoices/recurring/new?invoice=${invoice.id}`); }} />
             {canCredit ? (
               <MenuButton label={t("invoices.actions.createCreditNote")} onSelect={() => { closeMenu(); setDialog("credit"); }} />
             ) : null}
@@ -221,7 +223,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
             () => apiRequest(`/api/invoices/${invoice.id}`, { method: "DELETE" }),
             t("invoices.actions.deleted"),
             () => {
-              router.push("/app/invoices");
+              openPage("/app/invoices");
               router.refresh();
             },
           )

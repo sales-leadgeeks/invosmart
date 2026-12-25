@@ -9,6 +9,7 @@ import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
 import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useHydrated } from "@/hooks/useHydrated";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { ApiRequestError, apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -24,6 +25,7 @@ export function ClientForm({ initial }: { initial: ClientFormInitial }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const hydrated = useHydrated();
   const [draft, setDraft] = useState<ClientDraft>(() => ({
     ...(Object.fromEntries(TEXT_FIELDS.map((field) => [field, initial[field] ?? ""])) as Record<(typeof TEXT_FIELDS)[number], string>),
@@ -64,7 +66,7 @@ export function ClientForm({ initial }: { initial: ClientFormInitial }) {
       });
       setDirty(false);
       notify({ title: t("clients.saved"), variant: "success" });
-      router.push(`/app/clients/${client.id}`);
+      openPage(`/app/clients/${client.id}`);
       router.refresh();
     } catch (failure) {
       const message = describeError(failure, t);

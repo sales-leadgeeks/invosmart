@@ -27,6 +27,7 @@ export function PasswordSettings({ hasPassword, email }: { hasPassword: boolean;
           fields={["currentPassword", "newPassword"]}
           submitLabel={t("account.changePassword")}
           submitClassName="self-start"
+          submitVariant="secondary"
           validate={(values) => ({ currentPassword: passwordError(values.currentPassword, t), newPassword: newPasswordError(values.newPassword, t) })}
           onSubmit={async (values) => {
             await apiRequest("/api/account/password", { method: "PUT", body: values });

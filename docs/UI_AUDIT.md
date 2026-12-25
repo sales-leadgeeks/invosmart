@@ -104,3 +104,23 @@ A reviewer who had not seen the work compared the screenshots, the frames of eve
 The weakest decoration of each main page is gone: the second table on the landing page, the colored bands beside the sign-in form, the hatching for what is not due, sort arrows on columns that are not sorted, the edges of copies in the editor, the perforation on a paid invoice, and bars next to the same percentage in a report. On the page of a paid invoice the stamp stays and "Paid on" went: it is now the one place with the date.
 
 Not changed: the first order of a list, newest first, is not marked on a column, because it is the order of entry and no column shows it.
+
+## Third critique
+
+Another reviewer who had not seen the work, on the result of the second:
+
+| Found | Done |
+|---|---|
+| The menu of a tablet stayed modal when the tablet was turned, and nothing could be pressed any more | It closes when the window gets wide |
+| The list of clients did not scroll with the arrow keys, and the active one was hard to see | It scrolls, and the active one has an outline |
+| "Invoice updated" after issuing, with the mark that means paid | "Invoice issued"; messages have no mark |
+| Selecting text in a dialog and letting go beside it closed the dialog | Only a press that began beside it closes it |
+| Ticking an invoice pushed the list down | The actions lie on a slip at the bottom of the window |
+| On a phone, messages covered the bar, and the bar could cover the focus | Both keep the space of the bar |
+| Reminders on a phone did not say which channel and when | Below the client |
+| The same error twice was silent; messages went away while being read | Announced again; they wait for the pointer and the focus |
+| The number that travels started in the wrong place after scrolling; a tall row hid others while sorting | Measured after the scroll; rows of very different height do not move |
+| No loading line when code opens a page; "Duplicate" could be pressed twice | `hooks/useOpenPage.ts`; it is off while it works |
+| Three filled buttons on the account page | One |
+
+Kept: in dialogs the actions are at the end with cancel first, as in the systems people use every day. DESIGN.md says so now.

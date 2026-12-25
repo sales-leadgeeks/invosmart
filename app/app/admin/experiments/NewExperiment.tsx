@@ -1,13 +1,13 @@
 "use client";
 
 import type { ExperimentAxis } from "@prisma/client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
@@ -18,7 +18,7 @@ const AXES = ["HOOK", "CAPTION", "CTA", "SCHEDULE"] as const satisfies readonly 
 export function NewExperiment() {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const router = useRouter();
+  const openPage = useOpenPage();
   const [open, setOpen] = useState(false);
   const [contentId, setContentId] = useState("");
   const [axis, setAxis] = useState<ExperimentAxis>("HOOK");
@@ -27,7 +27,7 @@ export function NewExperiment() {
   const submit = async () => {
     const { id } = await apiRequest<{ id: number }>("/api/opt/experiments", { method: "POST", body: { contentId: Number(contentId), axis, content: toContent(axis, variant) } });
     notify({ title: t("operator.experiments.started"), variant: "success" });
-    router.push(`/app/admin/experiments/${id}`);
+    openPage(`/app/admin/experiments/${id}`);
   };
 
   return (

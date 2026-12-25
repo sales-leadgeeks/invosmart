@@ -57,11 +57,11 @@ export function QuoteAnswer({ quoteId, token, revision }: { quoteId: string; tok
         <div className="flex flex-wrap gap-2">
           {declining ? (
             <>
-              <Button variant="ghost" onClick={() => setDeclining(false)}>
-                {t("common.back")}
-              </Button>
               <Button type="submit" variant="danger" loading={busy}>
                 {t("share.confirmDecline")}
+              </Button>
+              <Button variant="ghost" onClick={() => setDeclining(false)}>
+                {t("common.back")}
               </Button>
             </>
           ) : (

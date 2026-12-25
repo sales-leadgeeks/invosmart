@@ -11,6 +11,7 @@ import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Section";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { emailError, passwordError } from "@/lib/auth/validation";
 import { useTranslation, type MessageKey } from "@/lib/i18n";
 import { trackEvent } from "@/lib/telemetry";
@@ -45,6 +46,7 @@ type Credentials = { email: string; password: string };
 export function LoginForm({ callbackPath, registerHref, error, notice, googleEnabled }: LoginFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [connecting, setConnecting] = useState(false);
   /** Set once the password was right and the account asks for a code. */
   const [waitingForCode, setWaitingForCode] = useState<Credentials | null>(null);
@@ -53,7 +55,7 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
     const result = await signIn("credentials", { ...credentials, redirect: false, callbackUrl: callbackPath });
     if (result?.ok) {
       trackEvent("login_success", { method: "credentials" });
-      router.push(callbackPath);
+      openPage(callbackPath);
       router.refresh();
       return;
     }

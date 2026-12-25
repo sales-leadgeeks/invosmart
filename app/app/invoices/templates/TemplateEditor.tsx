@@ -7,6 +7,7 @@ import { DocumentForm } from "@/components/documents/DocumentForm";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
@@ -16,6 +17,7 @@ export function TemplateEditor({ id, name: initialName, initial, workspaceTaxes 
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [name, setName] = useState(initialName);
   const [nameError, setNameError] = useState<string | null>(null);
 
@@ -34,7 +36,7 @@ export function TemplateEditor({ id, name: initialName, initial, workspaceTaxes 
           body: { ...payload, name: name.trim() },
         });
         notify({ title: t("templates.saved"), variant: "success" });
-        router.push("/app/invoices/templates");
+        openPage("/app/invoices/templates");
         router.refresh();
       }}
       fields={(touch) => (

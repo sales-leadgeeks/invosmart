@@ -58,7 +58,9 @@ export function ClientCombobox({ value, clientId, error, hint, optionalLabel, on
       setOpen(true);
       if (options.length > 0) {
         const step = event.key === "ArrowDown" ? 1 : -1;
-        setActive((current) => (current + step + options.length) % options.length);
+        const next = active < 0 && step < 0 ? options.length - 1 : (active + step + options.length) % options.length;
+        setActive(next);
+        listRef.current?.children[next]?.scrollIntoView?.({ block: "nearest" });
       }
     } else if (event.key === "Enter" && open && options[active]) {
       event.preventDefault();
@@ -119,7 +121,7 @@ export function ClientCombobox({ value, clientId, error, hint, optionalLabel, on
                   select(option);
                 }}
                 onMouseEnter={() => setActive(index)}
-                className={cn("cursor-pointer px-3 py-1.5", index === active && "bg-overlay/10")}
+                className={cn("cursor-pointer px-3 py-1.5", index === active && "bg-overlay/10 outline-2 -outline-offset-2 outline-primary-ink")}
               >
                 <span className="block truncate font-medium">{option.name}</span>
                 {option.email ? <span className="block truncate type-label">{option.email}</span> : null}

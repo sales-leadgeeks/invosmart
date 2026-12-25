@@ -106,7 +106,10 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
                             <Link href={`/app/invoices/${invoice.id}`} className="whitespace-nowrap ink-link font-medium">
                               {invoice.number}
                             </Link>
-                            <span className="block type-label">{invoice.client}</span>
+                            <span className="type-label block">{invoice.client}</span>
+                            <span className="type-label block md:hidden">
+                              {t(`reminders.channels.${delivery.channel as ReminderChannel}`)}, {format.dateTime(scheduledAt)}
+                            </span>
                           </Td>
                           <Td className="max-sm:hidden">{t(`reminders.channels.${delivery.channel as ReminderChannel}`)}</Td>
                           <Td className="whitespace-nowrap max-md:hidden">{format.dateTime(scheduledAt)}</Td>

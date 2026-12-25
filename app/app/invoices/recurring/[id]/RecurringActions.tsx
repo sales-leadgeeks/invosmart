@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
@@ -14,6 +15,7 @@ export function RecurringActions({ id, status }: { id: string; status: Recurring
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const path = `/api/invoices/recurring/${id}`;
@@ -60,7 +62,7 @@ export function RecurringActions({ id, status }: { id: string; status: Recurring
         confirmTone="destructive"
         loading={busy}
         onClose={() => setDeleting(false)}
-        onConfirm={() => void run(() => apiRequest(path, { method: "DELETE" }), t("recurring.deleted"), () => router.push("/app/invoices/recurring"))}
+        onConfirm={() => void run(() => apiRequest(path, { method: "DELETE" }), t("recurring.deleted"), () => openPage("/app/invoices/recurring"))}
       />
     </>
   );

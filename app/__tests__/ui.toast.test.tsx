@@ -74,4 +74,29 @@ describe("ToastProvider", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("It did not work");
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
+
+  it("does not go away while somebody is reading it", () => {
+    vi.useFakeTimers();
+    render(<ToastProvider><TriggerToast variant="success" /></ToastProvider>);
+    fireEvent.click(screen.getByText(/trigger/i));
+    fireEvent.pointerEnter(screen.getByRole("status"));
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByText("Toast title")).toBeInTheDocument();
+    fireEvent.pointerLeave(screen.getByRole("status"));
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.queryByText("Toast title")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("announces the same problem again when it happens again", () => {
+    const Failing = () => {
+      const { notify } = useToast();
+      return <ConfirmActionDialog open title="Sure?" description="Really?" confirmLabel="Yes" onConfirm={() => notify({ title: "It did not work", variant: "error" })} onClose={() => undefined} />;
+    };
+    render(<ToastProvider><Failing /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    const first = screen.getByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    expect(screen.getByRole("alert")).not.toBe(first);
+  });
 });

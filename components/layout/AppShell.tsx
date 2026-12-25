@@ -183,6 +183,13 @@ const MobileMenu = ({ onClose }: { onClose: () => void }) => {
   const { t } = useTranslation();
   const leaving = useLeaving();
   const ref = useModalDialog(!leaving);
+  // On a wide window the menu is beside the page. A dialog that nobody sees would still hold it.
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => wide.matches && onClose();
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, [onClose]);
   return (
     <dialog
       ref={ref}

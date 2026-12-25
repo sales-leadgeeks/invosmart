@@ -101,27 +101,32 @@ describe("tearOff", () => {
 });
 
 describe("Travel", () => {
-  it("comes from where the same thing was on the page before, and only then", () => {
+  it("comes from where the same thing was on the page before, and only then", async () => {
     const place = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(box(10, 300));
     const { rerender } = render(<Travel key="list" name="invoice:1" />);
     expect(animate).not.toHaveBeenCalled();
 
     place.mockReturnValueOnce(box(10, 300)).mockReturnValue(box(50, 40, 200, 40));
     rerender(<Travel key="page" name="invoice:1" />);
+    // Not before the new page has been scrolled to its top.
+    expect(animate).not.toHaveBeenCalled();
+    await act(async () => undefined);
     expect(animate).toHaveBeenCalledTimes(1);
     const [[from], timing] = animate.mock.calls[0];
     expect(from.transform).toBe("translate(-40px, 260px) scale(0.5, 0.5)");
     expect(timing.duration).toBe(DURATION.layout);
 
     rerender(<Travel key="other" name="invoice:2" />);
+    await act(async () => undefined);
     expect(animate).toHaveBeenCalledTimes(1);
   });
 
-  it("does not travel back into a list, where a table would cut it off", () => {
+  it("does not travel back into a list, where a table would cut it off", async () => {
     const place = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(box(50, 40));
     const { rerender } = render(<Travel key="page" name="invoice:3" />);
     place.mockReturnValueOnce(box(50, 40)).mockReturnValue(box(10, 300));
     rerender(<Travel key="list" name="invoice:3" oneWay />);
+    await act(async () => undefined);
     expect(animate).not.toHaveBeenCalled();
   });
 });
@@ -163,6 +168,15 @@ describe("MovingRows", () => {
     height = 60;
     rerender(<Rows order={["a", "b", "c"]} />);
     rerender(<Rows order={["x", "y", "a"]} />);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("does not let a tall row hide the others on its way", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.dataset.row === "a" ? 90 : 40;
+    });
+    const { rerender } = render(<Rows order={["a", "b", "c"]} />);
+    rerender(<Rows order={["b", "c", "a"]} />);
     expect(animate).not.toHaveBeenCalled();
   });
 

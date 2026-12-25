@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
@@ -13,6 +14,7 @@ export function DeleteExpenseButton({ id, vendor, amount }: { id: string; vendor
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -21,7 +23,7 @@ export function DeleteExpenseButton({ id, vendor, amount }: { id: string; vendor
     try {
       await apiRequest(`/api/expenses/${id}`, { method: "DELETE" });
       notify({ title: t("expenses.deleted"), variant: "success" });
-      router.push("/app/expenses");
+      openPage("/app/expenses");
       router.refresh();
     } catch (failure) {
       notify({ title: describeError(failure, t), variant: "error" });
