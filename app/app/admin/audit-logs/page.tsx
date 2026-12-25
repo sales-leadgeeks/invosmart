@@ -76,7 +76,7 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
                     {log.details ? (
                       <details>
                         <summary className="cursor-pointer text-primary-ink">{t("operator.audit.showDetails")}</summary>
-                        <pre className="mt-2 max-h-60 max-w-96 overflow-auto border border-line bg-overlay/6 p-2 font-mono text-xs">{JSON.stringify(log.details, null, 2)}</pre>
+                        <pre className="mt-2 max-h-60 max-w-96 overflow-auto rounded-sm bg-overlay/6 p-3 font-mono text-xs">{JSON.stringify(log.details, null, 2)}</pre>
                       </details>
                     ) : (
                       "–"

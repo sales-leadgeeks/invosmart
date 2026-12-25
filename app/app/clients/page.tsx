@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Team } from "@/components/art/vignettes";
 import { MovingRows } from "@/components/motion/MovingRows";
+import { ListCard } from "@/components/lists/ListCard";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
@@ -43,7 +44,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title={t("nav.clients")} description={t("clients.description")} actions={empty ? null : create} />
-      <div>
+      <ListCard>
         {empty ? (
           <EmptyState art={<Team />} title={t("clients.empty")} description={t("clients.emptyDescription")} action={create} />
         ) : (
@@ -88,7 +89,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </div>
+      </ListCard>
     </>
   );
 }

@@ -34,40 +34,6 @@
   }
 }
 
-/*
- * The one word of the headline that is felt. Its hues have more of the ink than
- * elsewhere, so that every set can be read; the gradient would cut off what leans
- * out of its box.
- */
-.desk-title {
-  --word-from: color-mix(in srgb, var(--c2) 70%, var(--ink));
-  --word-to: color-mix(in srgb, var(--c3) 70%, var(--ink));
-}
-
-.accent-word {
-  --c2: var(--word-from);
-  --c3: var(--word-to);
-  display: inline-block;
-  margin: -0.12em -0.06em -0.18em 0;
-  padding: 0.12em 0.12em 0.18em 0.02em;
-  font-family: var(--font-accent), Georgia, serif;
-  font-size: 1.22em;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  line-height: 0.8;
-}
-
-/* As large as the card allows for this many characters: the narrow cut needs 0.45em for each. */
-.desk-figure {
-  font-family: var(--font-narrow), "Arial Narrow", Arial, sans-serif;
-  font-size: min(5.75rem, calc(100cqi / (var(--chars) * 0.455)));
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
 /* The band of light that crosses the money card. It lies below the words, and is not there afterwards. */
 .desk-sheen {
   position: absolute;

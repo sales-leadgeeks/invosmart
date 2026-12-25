@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Wallet } from "@/components/art/vignettes";
 import { MovingRows } from "@/components/motion/MovingRows";
+import { ListCard } from "@/components/lists/ListCard";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
@@ -75,7 +76,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           </>
         }
       />
-      <div>
+      <ListCard>
         {empty ? (
           <EmptyState art={<Wallet />} title={t("expenses.empty")} description={t("expenses.emptyDescription")} action={create} />
         ) : (
@@ -157,7 +158,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
               </Table>
             )}
             {expenses.length > 0 ? (
-              <div className="flex items-start justify-between gap-4 border-t border-line py-3 text-sm font-semibold">
+              <div className="flex items-start justify-between gap-4 px-4 pt-4 text-sm sm:px-6 font-semibold">
                 <span>{t("expenses.total")}</span>
                 <MoneyTotals totals={totals} emptyCurrency={settings.defaultCurrency} className="text-right" />
               </div>
@@ -165,7 +166,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </div>
+      </ListCard>
     </>
   );
 }

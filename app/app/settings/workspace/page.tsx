@@ -39,12 +39,12 @@ export default async function WorkspaceSettingsPage() {
     <>
       <PageHeader title={t("workspaceSettings.title")} description={t("workspaceSettings.description", { name: settings.name })} />
       {can("manage_workspace") ? (
-        <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-10">
+        <div className="grid items-start gap-7 xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-7">
             <GeneralSettings settings={settings} timeZones={Intl.supportedValuesOf("timeZone")} />
             <IdentitySettings settings={settings} />
           </div>
-          <div className="flex min-w-0 flex-col gap-10">
+          <div className="flex min-w-0 flex-col gap-7">
             <TaxSettings settings={settings} />
             <Section>
               <SectionHeader title={t("dataControls.exportTitle")} description={t("dataControls.exportDescription")} />

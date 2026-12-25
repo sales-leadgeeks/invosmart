@@ -31,7 +31,7 @@ export function SessionSettings({ signIns }: { signIns: SignIn[] }) {
   };
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("account.sessions")} />
       {signIns.length > 0 ? (
         <Table label={t("account.recentSignIns")}>

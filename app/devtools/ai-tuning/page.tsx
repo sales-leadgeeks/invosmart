@@ -129,7 +129,7 @@ const Recommendation = ({ row, person, canExplain, t, format }: ItemProps) => {
       {row.rollback ? <p className="text-sm text-danger">{t("operator.recommendations.withdrawnHint")}</p> : null}
       {reasons ? <p className="text-sm text-muted">{reasons}</p> : null}
       {explanation ? (
-        <div className="border border-line bg-overlay/6 px-3 py-2 text-sm">
+        <div className="rounded-sm bg-overlay/6 px-4 py-3 text-sm">
           <p>{explanation.why}</p>
           {explanation.context ? (
             <p className="mt-1 text-muted">

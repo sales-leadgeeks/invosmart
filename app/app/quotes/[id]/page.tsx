@@ -39,7 +39,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
 
   return (
     <>
-      <HeldPaper paper={state === "DRAFT" ? "original" : "copy"} />
+      <HeldPaper issued={state !== "DRAFT"} />
       <header className="mb-8 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">
           <h1 className="type-title flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -87,8 +87,8 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
           {t("quotes.expiredNotice")}
         </Notice>
       ) : null}
-      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="flex min-w-0 flex-col gap-10">
+      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="flex min-w-0 flex-col gap-7">
           <DocumentBody
             label={t("invoices.total")}
             amount={quote.total}
@@ -104,24 +104,24 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
         </div>
         <Section>
           <SectionHeader title={t("invoices.details")} />
-            <dl className="grid gap-3 max-xl:grid-cols-2">
-              {facts.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="type-label">{label}</dt>
-                  <dd className="break-words font-medium">{value}</dd>
-                </div>
-              ))}
-              {quote.invoice ? (
-                <div>
-                  <dt className="type-label">{t("quotes.invoice")}</dt>
-                  <dd className="font-medium">
-                    <Link href={`/app/invoices/${quote.invoice.id}`} className="ink-link">
-                      {quote.invoice.number}
-                    </Link>
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
+          <dl className="grid gap-3 max-xl:grid-cols-2">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="type-label">{label}</dt>
+                <dd className="break-words font-medium">{value}</dd>
+              </div>
+            ))}
+            {quote.invoice ? (
+              <div>
+                <dt className="type-label">{t("quotes.invoice")}</dt>
+                <dd className="font-medium">
+                  <Link href={`/app/invoices/${quote.invoice.id}`} className="ink-link">
+                    {quote.invoice.number}
+                  </Link>
+                </dd>
+              </div>
+            ) : null}
+          </dl>
         </Section>
       </div>
     </>

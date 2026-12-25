@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { ButtonLink } from "@/components/ui/Button";
 import { Facts } from "@/components/ui/Facts";
-import { Badge, EmptyState, PageHeader, Section } from "@/components/ui/Section";
+import { Badge, EmptyState, PageHeader, Rows, Section } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { getPageSession, getPageWorkspace } from "@/lib/page-session";
@@ -36,7 +36,7 @@ export default async function WorkspacesPage() {
         {memberships.length === 0 ? (
           <EmptyState title={t("team.noWorkspace")} description={t("team.noWorkspaceDescription")} action={<NewWorkspace />} />
         ) : (
-          <ul className="divide-y divide-line">
+          <Rows>
             {memberships.map(({ id, organizationId, role, organization }) => (
               <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <div className="min-w-0">
@@ -54,7 +54,7 @@ export default async function WorkspacesPage() {
                 </div>
               </li>
             ))}
-          </ul>
+          </Rows>
         )}
       </Section>
     </>

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
-import { Badge, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
+import { Badge, Rows, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation, type Translate } from "@/lib/i18n";
@@ -121,7 +121,7 @@ export function RuleManager({ workspaceId, rules, canManage, available }: RuleMa
       {rules.length === 0 ? (
         <SectionBody className="text-sm text-muted">{t("reminders.noRules")}</SectionBody>
       ) : (
-        <ul className="divide-y divide-line">
+        <Rows>
           {rules.map((rule) => (
             <li key={rule.id} className="flex items-start justify-between gap-3 py-3">
               <div className="min-w-0 text-sm">
@@ -143,7 +143,7 @@ export function RuleManager({ workspaceId, rules, canManage, available }: RuleMa
               ) : null}
             </li>
           ))}
-        </ul>
+        </Rows>
       )}
       <Leaves>
         {open?.kind === "add" || open?.kind === "edit" ? (

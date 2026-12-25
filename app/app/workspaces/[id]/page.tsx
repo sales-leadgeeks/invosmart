@@ -58,7 +58,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
           ) : null
         }
       />
-      <div className="flex max-w-4xl flex-col gap-10">
+      <div className="flex max-w-4xl flex-col gap-7">
         <MemberList workspaceId={id} roles={roles} canManage={canManage} userId={userId} members={members} />
         {canManage ? <Invitations workspaceId={id} roles={roles} invitations={invitations} admitsNewPeople={newPeople} /> : null}
       </div>

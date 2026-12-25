@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
-import { Badge, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
+import { Badge, Rows, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { ApiRequestError, apiRequest, describeError } from "@/lib/api/client";
@@ -73,7 +73,7 @@ export function Invitations({ workspaceId, roles, invitations, admitsNewPeople }
   };
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader
         title={t("team.invitations")}
         description={t("team.invitationsDescription")}
@@ -87,7 +87,7 @@ export function Invitations({ workspaceId, roles, invitations, admitsNewPeople }
       {invitations.length === 0 ? (
         <SectionBody className="text-sm text-muted">{t("team.noInvitations")}</SectionBody>
       ) : (
-        <ul className="divide-y divide-line">
+        <Rows>
           {invitations.map((invitation) => (
             <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
               <div className="min-w-0">
@@ -112,7 +112,7 @@ export function Invitations({ workspaceId, roles, invitations, admitsNewPeople }
               </Button>
             </li>
           ))}
-        </ul>
+        </Rows>
       )}
       <FormDialog open={open} onClose={() => setOpen(false)} title={t("team.invite")} submitLabel={t("team.createLink")} onSubmit={invite}>
         <TextField label={t("common.email")} type="email" required maxLength={320} autoComplete="off" error={error} value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -134,7 +134,7 @@ export function Invitations({ workspaceId, roles, invitations, admitsNewPeople }
             footer={<Button onClick={() => setCreated(null)}>{t("common.close")}</Button>}
           >
             <div className="flex flex-col gap-3">
-              <code className="block break-all border border-line bg-bg p-3 text-sm">{created.link}</code>
+              <code className="ls-well block break-all p-4 [--r:16px] text-sm">{created.link}</code>
               <Button variant="secondary" onClick={() => void copy(created.link)}>
                 {t("team.copyLink")}
               </Button>

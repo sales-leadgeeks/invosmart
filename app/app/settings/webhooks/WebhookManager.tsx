@@ -58,7 +58,7 @@ export function WebhookManager({ workspaceId, endpoints }: WebhookManagerProps) 
           <EmptyState title={t("webhooks.empty")} description={t("webhooks.emptyDescription")} action={add} />
         </Section>
       ) : (
-        <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-7">
           {endpoints.map((endpoint) => (
             <Section key={endpoint.id}>
               <SectionBody className="flex flex-col gap-3">
@@ -143,7 +143,7 @@ export function WebhookManager({ workspaceId, endpoints }: WebhookManagerProps) 
             footer={<Button onClick={close}>{t("common.close")}</Button>}
           >
             <div className="flex flex-col gap-3">
-              <code className="block break-all border border-line bg-bg p-3 text-sm">{open.secret}</code>
+              <code className="ls-well block break-all p-4 [--r:16px] text-sm">{open.secret}</code>
               <Button variant="secondary" onClick={() => void copy(open.secret)}>
                 {t("common.copy")}
               </Button>

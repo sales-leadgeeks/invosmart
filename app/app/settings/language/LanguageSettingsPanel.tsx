@@ -37,7 +37,7 @@ export function LanguageSettingsPanel() {
   return (
     <Section className="max-w-3xl">
       <SectionBody>
-        <form onSubmit={save} className="flex flex-col gap-10">
+        <form onSubmit={save} className="flex flex-col gap-7">
           <RadioCards legend={t("settings.language.legend")} name="language" value={selected} onChange={setSelected} options={OPTIONS} />
           {failed ? <Notice tone="danger">{t("settings.language.notSaved")}</Notice> : null}
           <Button type="submit" loading={saving} className="self-start">

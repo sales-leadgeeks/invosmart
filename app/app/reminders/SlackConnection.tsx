@@ -41,7 +41,7 @@ export function SlackConnection({ workspaceId, endpoint, configured }: SlackConn
   };
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title="Slack" actions={endpoint ? <Badge tone="success">{t("slack.connected")}</Badge> : null} />
       <SectionBody>
         {!configured ? (

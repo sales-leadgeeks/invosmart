@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { TextAreaField } from "@/components/ui/Field";
-import { EmptyState, Notice } from "@/components/ui/Section";
+import { EmptyState, Notice, Section } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import type { ActionView, MessageView } from "@/lib/assistant/chat";
@@ -70,10 +70,9 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
   const update = (action: ActionView) => setMessages((current) => current.map((message) => (message.action?.id === action.id ? { ...message, action } : message)));
 
   return (
-    <div className="flex flex-col gap-4">
+    <Section className="flex max-w-4xl flex-col gap-5">
       {empty ? (
           <EmptyState
-            className="border-b-0! border-t-2 border-t-primary-ink"
             title={t("assistant.empty")}
             action={
               <ul className="flex flex-wrap gap-2">
@@ -88,7 +87,7 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
             }
           />
       ) : null}
-      <ol aria-live="polite" className="max-w-3xl">
+      <ol aria-live="polite" className="flex flex-col gap-4 empty:hidden">
         {messages.map((message) => (
           <Message key={message.id} role={message.role} content={message.content}>
             {message.action ? <ProposalCard action={message.action} onChange={update} /> : null}
@@ -97,13 +96,13 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
         {pending === null ? null : (
           <>
             <Message role="user" content={pending} />
-            <li className="pb-6 text-muted">{t("assistant.thinking")}…</li>
+            <li className="px-1 text-muted">{t("assistant.thinking")}…</li>
           </>
         )}
       </ol>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <div ref={end} className="scroll-mb-24" />
-      <form onSubmit={submit} className="flex max-w-3xl flex-col gap-3">
+      <form onSubmit={submit} className="flex flex-col gap-3">
         <TextAreaField
           label={t("assistant.label")}
           placeholder={t("assistant.placeholder")}
@@ -139,7 +138,7 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
         onConfirm={() => void clear()}
         onClose={() => setClearing(false)}
       />
-    </div>
+    </Section>
   );
 }
 
@@ -148,11 +147,11 @@ function Message({ role, content, children }: { role: MessageView["role"]; conte
   const { t } = useTranslation();
   const own = role === "user";
   return (
-    // A question starts a new entry under a rule; its answer follows, like notes on one sheet.
-    <li className={own ? "border-t border-line pb-2 pt-5" : "flex flex-col gap-4 pb-6"}>
+    // A question is a small raised card on the side of whoever asked; its answer lies in the sheet.
+    <li className={own ? "ls-card ml-auto w-fit max-w-[85%] px-5 py-3 [--r:20px]" : "ls-well flex flex-col gap-4 p-4 sm:p-5"}>
       <div>
         <span className="sr-only">{t(own ? "assistant.you" : "assistant.assistant")}: </span>
-        <p className={cn("max-w-[68ch] whitespace-pre-wrap break-words", own && "text-lg font-bold")}>{content}</p>
+        <p className={cn("max-w-[68ch] whitespace-pre-wrap break-words", own && "font-semibold")}>{content}</p>
       </div>
       {children}
     </li>

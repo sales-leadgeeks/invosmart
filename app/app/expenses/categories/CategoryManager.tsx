@@ -100,7 +100,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           ))}
         </tbody>
       </Table>
-      <div className="border-t border-line py-3">
+      <div className="pt-4">
         <Button variant="secondary" onClick={() => open("new")}>
           {t("expenses.categoryPage.add")}
         </Button>

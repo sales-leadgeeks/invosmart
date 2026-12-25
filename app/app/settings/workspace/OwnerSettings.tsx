@@ -31,7 +31,7 @@ export function OwnerSettings({ workspace, identity, members, recordYears }: Own
   const close = () => setOpen(null);
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("dataControls.ownerTitle")} description={t("dataControls.ownerDescription")} />
       <SectionBody className="flex flex-col items-start gap-3 text-sm">
         {members.length === 0 ? <p className="text-muted">{t("dataControls.noMembers")}</p> : null}
@@ -39,8 +39,8 @@ export function OwnerSettings({ workspace, identity, members, recordYears }: Own
           {t("dataControls.transfer")}
         </Button>
       </SectionBody>
-      <SectionBody className="flex flex-col items-start gap-3 border-t border-line text-sm">
-        <h3 className="text-base font-medium">{t("dataControls.closeTitle")}</h3>
+      <SectionBody className="flex flex-col items-start mt-5 gap-3 border-t border-line pt-5 text-sm">
+        <h3 className="text-lg">{t("dataControls.closeTitle")}</h3>
         <p className="text-muted">{t("dataControls.closeDescription", { years: recordYears })}</p>
         <Button variant="danger" onClick={() => setOpen("close")}>
           {t("dataControls.closeAction")}

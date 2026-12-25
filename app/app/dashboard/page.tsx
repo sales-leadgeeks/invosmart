@@ -1,6 +1,5 @@
 import { ArrowDownToLine, BellRing, Check, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -8,6 +7,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { Travel } from "@/components/motion/Travel";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Lottie } from "@/components/motion/Lottie";
+import { AccentTitle } from "@/components/ui/AccentTitle";
+import { ButtonLink } from "@/components/ui/Button";
 import { GlossLink } from "@/components/ui/Gloss";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
 import { EmptyState } from "@/components/ui/Section";
@@ -29,9 +30,6 @@ import { Scene } from "./Scene";
 import { nextStep, readScene, SCENE_COOKIE, SETUP_STEPS } from "./setup";
 import { SetupChecklist } from "./SetupChecklist";
 import "./dashboard.css";
-
-/** One word of the headline. Only this page loads it. */
-const serif = localFont({ src: "../../fonts/instrument-serif-italic-latin.woff2", weight: "400", style: "italic", variable: "--font-accent", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("nav.dashboard") };
@@ -67,15 +65,10 @@ export default async function DashboardPage() {
   const played = readScene((await cookies()).get(SCENE_COOKIE)?.value) !== null;
 
   const setupPanel = step ? <SetupChecklist workspaceId={settings.id} done={done} leads={!first} /> : null;
-  const [title, accent] = [t("dashboard.title"), t("dashboard.titleAccent")];
-  const [before, after] = title.split(accent);
-
   return (
-    <Scene played={played} done={setup ? SETUP_STEPS.filter((entry) => done[entry.step]).map((entry) => entry.step) : []} className={serif.variable}>
-      <h1 className="desk-title mb-18 mt-2 text-[clamp(2.25rem,1.6rem+2.4vw,3.5rem)] font-bold leading-none tracking-tight font-narrow sm:mb-24">
-        {before}
-        <em className="accent-word ls-ink">{accent}</em>
-        {after}
+    <Scene played={played} done={setup ? SETUP_STEPS.filter((entry) => done[entry.step]).map((entry) => entry.step) : []}>
+      <h1 className="mb-18 mt-2 text-[clamp(2.25rem,1.6rem+2.4vw,3.5rem)] font-bold leading-none tracking-tight font-narrow sm:mb-24">
+        <AccentTitle title={t("dashboard.title")} accent={t("dashboard.titleAccent")} />
       </h1>
 
       <div className="desk-grid">
@@ -154,12 +147,12 @@ export default async function DashboardPage() {
             <header className="flex flex-wrap items-center justify-between gap-3 px-3.5 pb-3.5 pt-3">
               <h2 className="text-xl">{t("dashboard.recentInvoices")}</h2>
               {counts.ALL > 0 ? (
-                <Link href="/app/invoices" className="ls-card pill">
+                <ButtonLink href="/app/invoices" variant="secondary">
                   {t("dashboard.viewAll")}
-                </Link>
+                </ButtonLink>
               ) : null}
             </header>
-            <div className="ls-well @container px-3.5 py-1.5 sm:px-5">
+            <div className="@container">
               {recentInvoices.length === 0 ? (
                 <EmptyState
                   art={<Lottie name="sleeping-envelope" />}
@@ -167,12 +160,11 @@ export default async function DashboardPage() {
                   description={t("invoices.emptyDescription")}
                   action={
                     can("write") ? (
-                      <Link href="/app/invoices/new" className="ls-card pill">
+                      <ButtonLink href="/app/invoices/new" variant="secondary">
                         {t("nav.newInvoice")}
-                      </Link>
+                      </ButtonLink>
                     ) : null
                   }
-                  className="border-none!"
                 />
               ) : (
                 <Table label={t("dashboard.recentInvoices")}>

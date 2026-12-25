@@ -45,7 +45,7 @@ export function IdentitySettings({ settings }: { settings: WorkspaceSettings }) 
   };
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("workspaceSettings.identity")} />
       <SectionBody>
         <form

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Recurring } from "@/components/art/vignettes";
 import { MovingRows } from "@/components/motion/MovingRows";
+import { ListCard } from "@/components/lists/ListCard";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
@@ -42,7 +43,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={t("recurring.title")} description={t("recurring.description")} actions={empty ? null : create} />
-      <div>
+      <ListCard>
         {empty ? (
           <EmptyState art={<Recurring />} title={t("recurring.empty")} description={t("recurring.emptyDescription")} action={create} />
         ) : (
@@ -97,7 +98,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </div>
+      </ListCard>
     </>
   );
 }

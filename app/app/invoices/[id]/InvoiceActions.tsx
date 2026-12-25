@@ -148,7 +148,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
       <Popover
         label={t("invoices.actions.more")}
         trigger={<MoreHorizontal className="size-5" aria-hidden />}
-        triggerClassName="border border-edge px-2.5"
+        triggerClassName="ls-card pill min-h-11 px-3!"
       >
         {(closeMenu) => (
           <ul>

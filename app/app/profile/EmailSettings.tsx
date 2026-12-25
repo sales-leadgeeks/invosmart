@@ -21,7 +21,7 @@ export function EmailSettings({ email, verified, hasPassword, emailConfigured }:
   const confirmation = useConfirmationLink(email);
   const [changing, setChanging] = useState(false);
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("account.email")} />
       <SectionBody className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

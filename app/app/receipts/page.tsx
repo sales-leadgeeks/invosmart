@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Coins } from "@/components/art/objects";
 import { MovingRows } from "@/components/motion/MovingRows";
+import { ListCard } from "@/components/lists/ListCard";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
@@ -47,7 +48,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
           ) : null
         }
       />
-      <div>
+      <ListCard>
         {empty ? (
           <EmptyState art={<Coins />} title={t("receipts.empty")} description={t("receipts.emptyDescription")} action={<ButtonLink href="/app/invoices" variant="secondary">{t("lists.toInvoices")}</ButtonLink>} />
         ) : (
@@ -114,7 +115,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </div>
+      </ListCard>
     </>
   );
 }

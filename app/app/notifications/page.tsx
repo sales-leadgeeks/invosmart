@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Envelope } from "@/components/art/objects";
 import { NotificationItem } from "@/components/notifications/NotificationItem";
 import { ButtonLink } from "@/components/ui/Button";
-import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
+import { EmptyState, PageHeader, Rows, Section } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { loadAppPage } from "@/lib/invoices/page-data";
@@ -25,21 +25,21 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   return (
     <>
       <PageHeader title={t("notifications.title")} actions={notifications.some(({ readAt }) => readAt === null) ? <MarkAllRead /> : null} />
-      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Section>
           {notifications.length === 0 ? (
             <EmptyState art={<Envelope />} title={t("notifications.empty")} description={t("notifications.emptyDescription")} action={<ButtonLink href="/app/invoices" variant="secondary">{t("lists.toInvoices")}</ButtonLink>} />
           ) : (
-            <ul className="divide-y divide-line">
+            <Rows>
               {notifications.map((notification) => (
                 <li key={notification.id}>
                   <NotificationItem notification={notification} />
                 </li>
               ))}
-            </ul>
+            </Rows>
           )}
           {before || nextCursor ? (
-            <div className="flex justify-between gap-2 border-t border-line px-4 py-3">
+            <div className="flex justify-between gap-2 pt-4">
               {before ? (
                 <ButtonLink variant="secondary" size="sm" href="/app/notifications">
                   {t("notifications.newest")}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ListCard } from "@/components/lists/ListCard";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
@@ -89,9 +90,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           )
         }
       />
-      <div>
+      <ListCard>
         {empty ? (
-          <EmptyState art={<Lottie name="sleeping-nota" />} title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
+          <EmptyState art={<Lottie name="sleeping-envelope" />} title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
         ) : (
           <>
             <StatusTabs
@@ -144,7 +145,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </div>
+      </ListCard>
     </>
   );
 }

@@ -45,8 +45,7 @@ type SceneProps = {
  * Directs the dashboard. Once per session the cards land, the figures count while
  * their tubes fill, a band of light crosses the money card and the nota settles;
  * dashboard.css does what needs no script. Afterwards only what somebody does
- * moves something: the light in the money card follows the pointer, the lit tile
- * goes to the invoice they mean, and the button sends out a ring. A step that was
+ * moves something: the lit tile goes to the invoice they mean, and the button sends out a ring. A step that was
  * finished in the meantime gets its check, and the light moves on from there.
  */
 export function Scene({ played, done = [], className, children }: SceneProps) {
@@ -107,13 +106,6 @@ export function Scene({ played, done = [], className, children }: SceneProps) {
       ref={root}
       data-play={played ? undefined : ""}
       className={className}
-      onPointerMove={(event) => {
-        const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".ls-color") : null;
-        if (!card || !isMouse(event) || !mayMove()) return;
-        const box = card.getBoundingClientRect();
-        card.style.setProperty("--mx", `${event.clientX - box.left}px`);
-        card.style.setProperty("--my", `${event.clientY - box.top}px`);
-      }}
       onPointerOver={(event) => isMouse(event) && mean(event.target, true)}
       onPointerOut={(event) => {
         const list = event.target instanceof Element ? event.target.closest("[data-tiles]") : null;

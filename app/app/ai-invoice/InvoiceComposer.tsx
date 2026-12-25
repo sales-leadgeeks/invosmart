@@ -36,7 +36,7 @@ export function InvoiceComposer({ defaults }: { defaults: DraftDefaults }) {
   };
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-7">
       <Section>
         <SectionBody>
           <form onSubmit={generate} noValidate className="flex flex-col gap-4">

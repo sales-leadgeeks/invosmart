@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Quote } from "@/components/art/vignettes";
 import { MovingRows } from "@/components/motion/MovingRows";
 import { Travel } from "@/components/motion/Travel";
+import { ListCard } from "@/components/lists/ListCard";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
@@ -42,7 +43,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title={t("quotes.title")} description={t("quotes.description")} actions={empty ? null : create} />
-      <div>
+      <ListCard>
         {empty ? (
           <EmptyState art={<Quote />} title={t("quotes.empty")} description={t("quotes.emptyDescription")} action={create} />
         ) : (
@@ -108,7 +109,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </div>
+      </ListCard>
     </>
   );
 }

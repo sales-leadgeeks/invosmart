@@ -73,7 +73,7 @@ export function RecoveryCodesDialog({ codes, onClose }: { codes: string[]; onClo
       description={t("account.twoFactor.codesDescription")}
       footer={<Button onClick={onClose}>{t("account.twoFactor.codesSaved")}</Button>}
     >
-      <ul className="grid gap-x-6 gap-y-1.5 border border-line bg-overlay/6 p-4 font-mono text-sm sm:grid-cols-2">
+      <ul className="grid gap-x-6 gap-y-1.5 ls-well p-4 [--r:16px] font-mono text-sm sm:grid-cols-2">
         {codes.map((code) => (
           <li key={code}>{code}</li>
         ))}

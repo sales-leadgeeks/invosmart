@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Facts } from "@/components/ui/Facts";
-import { Badge, Notice, type Tone } from "@/components/ui/Section";
+import { Badge, Notice, Rows, type Tone } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -69,7 +69,7 @@ export function DeliveryLog({ path, canRetry, onClose }: { path: string; canRetr
         </p>
       ) : null}
       {deliveries && deliveries.length > 0 ? (
-        <ul className="divide-y divide-line">
+        <Rows>
           {deliveries.map((delivery) => (
             <li key={delivery.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
               <div className="min-w-0">
@@ -95,7 +95,7 @@ export function DeliveryLog({ path, canRetry, onClose }: { path: string; canRetr
               ) : null}
             </li>
           ))}
-        </ul>
+        </Rows>
       ) : null}
     </Dialog>
   );

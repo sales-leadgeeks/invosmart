@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { PageHeader } from "@/components/ui/Section";
+import { PageHeader, Section } from "@/components/ui/Section";
 import { companyInfo } from "@/lib/company";
 import { getI18n } from "@/lib/i18n/server";
 import { APP_VERSION } from "@/lib/release";
@@ -17,9 +17,9 @@ export default async function HelpPage() {
   return (
     <>
       <PageHeader title={t("help.title")} description={t("help.description")} />
-      <div className="border-t-2 border-primary-ink">
+      <Section className="py-2! sm:py-2!">
         {TOPICS.map((topic) => (
-          <div key={topic} className="grid gap-x-10 gap-y-1.5 border-b border-line py-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+          <div key={topic} className="grid gap-x-10 gap-y-1.5 border-b border-line py-5 last:border-b-0 lg:grid-cols-[18rem_minmax(0,1fr)]">
             <h2 className="text-lg">{t(`help.${topic}.question`)}</h2>
             <div className="max-w-[68ch]">
               {t(`help.${topic}.answer`)}
@@ -31,9 +31,9 @@ export default async function HelpPage() {
             </div>
           </div>
         ))}
-      </div>
+      </Section>
       {email ? (
-        <section className="mt-6 max-w-3xl text-sm">
+        <section className="ls-well mt-7 p-5 text-sm sm:p-6">
           <h2 className="text-lg">{t("help.contactTitle")}</h2>
           <p className="mt-1">
             {t("help.contactBody")}{" "}
@@ -43,7 +43,7 @@ export default async function HelpPage() {
           </p>
         </section>
       ) : null}
-      <p className="mt-6 type-label">{t("footer.version", { version: APP_VERSION })}</p>
+      <p className="mt-6 px-1 type-label">{t("footer.version", { version: APP_VERSION })}</p>
     </>
   );
 }

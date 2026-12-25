@@ -25,7 +25,7 @@ export default async function UptimePage() {
   return (
     <>
       <PageHeader title={t("operator.uptime.title")} description={t("operator.uptime.description")} actions={<CheckNow />} />
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-7">
         <Section>
           <SectionHeader title={t("operator.uptime.last24h")} />
           <Table label={t("operator.uptime.last24h")}>

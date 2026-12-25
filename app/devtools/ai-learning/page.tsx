@@ -29,7 +29,7 @@ export default async function ResultsPage() {
       <PageHeader title={t("operator.results.title")} description={t("operator.results.description")} actions={enabled && posthog ? <MeasureButton /> : null} />
       {enabled ? null : <AgentOffNotice t={t} name="ENABLE_AI_LEARNING" />}
       {enabled && !posthog ? <NeedsPosthogNotice t={t} /> : null}
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-7">
         {insight?.type === "insight_report" ? (
           <Section>
             <SectionHeader title={t("operator.results.insight")} description={format.dateTime(insight.createdAt)} />

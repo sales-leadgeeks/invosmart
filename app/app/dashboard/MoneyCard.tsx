@@ -36,7 +36,7 @@ export async function MoneyCard({ outstanding, overdue, currency, allOnTime }: M
             </Link>
           </dt>
           <dd className="mt-2">
-            <p className="desk-figure" style={{ "--chars": figure.length } as CSSProperties} data-count={open} data-currency={currency}>
+            <p className="fit-figure [--most:5.75rem]" style={{ "--chars": figure.length } as CSSProperties} data-count={open} data-currency={currency}>
               {figure}
             </p>
             {others.map((total) => (

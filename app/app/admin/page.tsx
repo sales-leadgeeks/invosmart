@@ -69,7 +69,7 @@ export default async function AdminPage() {
   return (
     <>
       <PageHeader title={t("operator.title")} description={t("operator.description")} />
-      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Section>
           <SectionHeader title={t("operator.overview.agents")} description={t("operator.overview.agentsHint")} />
           <Table label={t("operator.overview.agents")}>
@@ -98,25 +98,25 @@ export default async function AdminPage() {
             </tbody>
           </Table>
         </Section>
-        <Section>
+        <Section sunk>
           <SectionHeader title={t("operator.overview.now")} />
-            <dl className="border-t border-line">
-              <Figure href="/devtools/ai-autonomy" label={t("operator.overview.loop")}>
-                {t(now.loop.running ? "operator.autonomy.running" : now.loop.enabled ? "operator.autonomy.paused" : "operator.autonomy.off")}
-              </Figure>
-              <Figure href="/devtools/ai-tuning?status=PENDING" label={t("operator.overview.open")}>
-                {format.number(now.open)}
-              </Figure>
-              <Figure href="/app/admin/auto-actions" label={t("operator.overview.actions")}>
-                {format.number(now.actions)}
-              </Figure>
-              <Figure href="/app/admin/uptime" label={t("operator.overview.down")}>
-                {t("operator.overview.downOf", { down: now.down, total: now.addresses })}
-              </Figure>
-              <Figure href="/app/admin/feature-flags" label={t("operator.overview.flags")}>
-                {format.number(now.flags)}
-              </Figure>
-            </dl>
+          <dl>
+            <Figure href="/devtools/ai-autonomy" label={t("operator.overview.loop")}>
+              {t(now.loop.running ? "operator.autonomy.running" : now.loop.enabled ? "operator.autonomy.paused" : "operator.autonomy.off")}
+            </Figure>
+            <Figure href="/devtools/ai-tuning?status=PENDING" label={t("operator.overview.open")}>
+              {format.number(now.open)}
+            </Figure>
+            <Figure href="/app/admin/auto-actions" label={t("operator.overview.actions")}>
+              {format.number(now.actions)}
+            </Figure>
+            <Figure href="/app/admin/uptime" label={t("operator.overview.down")}>
+              {t("operator.overview.downOf", { down: now.down, total: now.addresses })}
+            </Figure>
+            <Figure href="/app/admin/feature-flags" label={t("operator.overview.flags")}>
+              {format.number(now.flags)}
+            </Figure>
+          </dl>
         </Section>
       </div>
     </>

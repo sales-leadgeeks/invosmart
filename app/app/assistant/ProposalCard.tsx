@@ -41,7 +41,7 @@ export function ProposalCard({ action, onChange }: { action: ActionView; onChang
       <div className="flex flex-col gap-4">
         <dl>
           {action.facts.map(({ label, value }) => (
-            <div key={label} className="grid grid-cols-[6.5rem_1fr] items-baseline gap-4 border-t border-line py-2 last:border-b sm:grid-cols-[9rem_1fr]">
+            <div key={label} className="grid grid-cols-[6.5rem_1fr] items-baseline gap-4 border-b border-line py-2 last:border-b-0 sm:grid-cols-[9rem_1fr]">
               <dt className="type-label">{t(`assistant.facts.${label}`)}</dt>
               <dd className="whitespace-pre-wrap break-words font-medium">{label === "method" ? t(`payments.methods.${value as PaymentMethod}`) : value}</dd>
             </div>

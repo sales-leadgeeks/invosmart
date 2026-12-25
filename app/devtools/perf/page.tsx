@@ -72,7 +72,7 @@ const Measurements = async ({ range, metric, t, format }: MeasurementsProps) => 
           points={trend.map((point) => ({ at: point.at, values: quantiles(metric, point) }))}
         />
       </SectionBody>
-      <Table label={t("operator.performance.routes")} className="border-t border-line">
+      <Table label={t("operator.performance.routes")}>
         <thead>
           <tr>
             <Th>{t("operator.performance.route")}</Th>

@@ -49,7 +49,7 @@ const ACTIONS: Array<{ value: BulkAction; icon: LucideIcon }> = [
 ];
 
 const barButtonClass =
-  "inline-flex h-8 min-w-8 items-center justify-center gap-2 rounded-sm px-2 text-sm font-semibold transition-[background-color,transform] duration-press hover:bg-on-primary/15 focus-visible:outline-on-primary active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex h-8 min-w-8 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-[background-color,transform] duration-press hover:bg-white/15 focus-visible:outline-text active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45";
 
 const APPLIES: Record<BulkAction, (row: InvoiceListRow) => boolean> = {
   markSent: ({ status }) => status === "DRAFT",
@@ -109,7 +109,7 @@ export function InvoiceTable({ rows, header, canWrite, toolbar }: InvoiceTablePr
       {/* Both have the same place, so the rows stay where they are. The filters keep their height while the actions are shown. */}
       <div className="swap" data-swapped={selecting || undefined}>
         <div inert={selecting || undefined}>{toolbar}</div>
-        <div role="group" aria-label={t("invoices.bulk.actions")} inert={!selecting || undefined} className="my-4 flex h-10 items-center gap-1 self-start rounded-sm bg-primary-fill pl-4 pr-1 text-on-primary">
+        <div role="group" aria-label={t("invoices.bulk.actions")} inert={!selecting || undefined} className="ls-night my-3 flex h-12 items-center gap-1 self-start pl-5 pr-2 text-text [--r:99px]">
           <p className="mr-auto font-semibold tabular-nums" role="status">
             {selecting ? t("invoices.bulk.selected", { count: chosen.length }) : null}
           </p>
@@ -119,7 +119,7 @@ export function InvoiceTable({ rows, header, canWrite, toolbar }: InvoiceTablePr
               <span className="max-lg:sr-only">{t(`invoices.bulk.${value}` as MessageKey)}</span>
             </button>
           ))}
-          <span aria-hidden className="mx-1 h-5 w-px bg-on-primary/35" />
+          <span aria-hidden className="mx-1 h-5 w-px bg-current/35" />
           <button
             type="button"
             title={t("common.clear")}
@@ -177,9 +177,9 @@ export function InvoiceTable({ rows, header, canWrite, toolbar }: InvoiceTablePr
                     {row.number}
                   </Travel>
                 </Link>
-                <span className="block max-w-32 truncate text-xs font-normal text-muted sm:hidden">{row.client}</span>
+                <span className="block max-w-28 truncate text-xs font-normal text-muted sm:hidden">{row.client}</span>
                 {row.balance > 0 && row.dueAt && !["DRAFT", "VOID"].includes(row.status) ? (
-                  <span className="block text-xs font-normal text-muted md:hidden">{t("invoices.dueBy", { date: format.date(row.dueAt) })}</span>
+                  <span className="block whitespace-normal text-xs font-normal text-muted md:hidden">{t("invoices.dueBy", { date: format.date(row.dueAt) })}</span>
                 ) : null}
               </Td>
               <Td className="min-w-36 max-sm:hidden">{row.client}</Td>

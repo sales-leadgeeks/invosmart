@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 
 import { StatementForm } from "@/components/clients/StatementForm";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
+import { AmountCard, GlassFacts, largeTotal } from "@/components/ui/AmountCard";
 import { ButtonLink } from "@/components/ui/Button";
-import { Figure, MoneyTotals } from "@/components/ui/MoneyTotals";
+import { MoneyTotals } from "@/components/ui/MoneyTotals";
 import { EmptyState, Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { portalLink } from "@/lib/clients/portal";
@@ -75,30 +76,19 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           {t(client.emailProblem === "complained" ? "clients.emailComplainedHint" : "clients.emailProblemHint")}
         </Notice>
       ) : null}
-      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-10">
-          <dl className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
-            <div>
-              <dt className="type-label">{t("dashboard.outstanding")}</dt>
-              <dd className="mt-1">
-                <Figure totals={outstanding} first={client.currency} />
-              </dd>
-            </div>
-            <div>
-              <dt className="type-label">{t("clients.received")}</dt>
-              <dd className="mt-0.5 text-2xl font-bold font-narrow">
-                <MoneyTotals totals={received} emptyCurrency={client.currency} />
-              </dd>
-            </div>
-          </dl>
+      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-7">
+          <AmountCard label={t("dashboard.outstanding")} {...largeTotal(outstanding, client.currency)}>
+            <GlassFacts items={[{ label: t("clients.received"), value: <MoneyTotals totals={received} emptyCurrency={client.currency} /> }]} />
+          </AmountCard>
           <Section>
             <SectionHeader
               title={t("dashboard.recentInvoices")}
               actions={
                 invoiceCount > 0 ? (
-                  <Link href={`/app/invoices?client=${client.id}`} className="ink-link text-sm">
+                  <ButtonLink href={`/app/invoices?client=${client.id}`} variant="secondary" size="sm">
                     {t("clients.allInvoices", { count: format.number(invoiceCount) })}
-                  </Link>
+                  </ButtonLink>
                 ) : null
               }
             />
@@ -147,21 +137,21 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             />
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-10">
-        <Section>
-          <SectionHeader title={t("clients.contact")} />
-          <SectionBody>
-            <dl className="flex flex-col gap-3 text-sm">
-              {facts.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="type-label">{label}</dt>
-                  <dd className="whitespace-pre-line break-words font-medium">{value || "–"}</dd>
-                </div>
-              ))}
-            </dl>
-          </SectionBody>
-        </Section>
-        {can("write") ? <PortalCard clientId={client.id} initialUrl={portalLink(client)} /> : null}
+        <div className="flex min-w-0 flex-col gap-7">
+          <Section>
+            <SectionHeader title={t("clients.contact")} />
+            <SectionBody>
+              <dl className="flex flex-col gap-3 text-sm">
+                {facts.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="type-label">{label}</dt>
+                    <dd className="whitespace-pre-line break-words font-medium">{value || "–"}</dd>
+                  </div>
+                ))}
+              </dl>
+            </SectionBody>
+          </Section>
+          {can("write") ? <PortalCard clientId={client.id} initialUrl={portalLink(client)} /> : null}
         </div>
       </div>
     </>
