@@ -3,14 +3,14 @@ import { readFileSync, statSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-const FILES = ["sleeping-nota", "paid-stamp"].map((name) => `components/motion/lottie/${name}.json`);
+const FILES = ["sleeping-nota", "paid-stamp", "sleeping-envelope"].map((name) => `components/motion/lottie/${name}.json`);
 
 /** Every object in the file, however deep. */
 const objects = (value: unknown): Array<Record<string, unknown>> =>
   Array.isArray(value) ? value.flatMap(objects) : value && typeof value === "object" ? [value as Record<string, unknown>, ...Object.values(value).flatMap(objects)] : [];
 
 describe("the Lottie animations", () => {
-  it.each(FILES)("%s is small, and only plain shapes", (file) => {
+  it.each(FILES)("%s is small, and only shapes", (file) => {
     expect(statSync(file).size).toBeLessThan(15 * 1024);
     const animation = JSON.parse(readFileSync(file, "utf8")) as { layers: Array<{ ty: number }>; assets: unknown[]; fr: number; op: number };
     expect(animation.layers.every(({ ty }) => ty === 4)).toBe(true);
@@ -22,6 +22,7 @@ describe("the Lottie animations", () => {
       expect(typeof part.x === "string" || "ef" in part || "t" in part && typeof part.t === "object" || "refId" in part).toBe(false);
       // A color without its token could not follow the theme.
       if (part.ty === "fl" || part.ty === "st") expect(part.cl).toMatch(/^art-[a-z]+(-line)?$/);
+      if (part.ty === "gf") expect(part.nm).toMatch(/^(c1|c2|c3|white)( (c1|c2|c3|white))+$/);
     }
   });
 
