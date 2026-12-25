@@ -26,11 +26,11 @@ export const MoneyTotals = ({ totals, emptyCurrency = DEFAULT_CURRENCY, classNam
 };
 
 /** The amount a page is about: the currency of the workspace large, others below it. */
-export const Figure = ({ totals, first, counted }: { totals: MoneyTotal[]; first: string; counted?: string }) => {
+export const Figure = ({ totals, first }: { totals: MoneyTotal[]; first: string }) => {
   const main = totals.find(({ currency }) => currency === first) ?? totals[0] ?? { currency: first, amount: 0 };
   return (
     <>
-      <p className="type-figure" {...count(main.amount, main.currency, counted)}>{formatMoney(main.amount, main.currency)}</p>
+      <p className="type-figure">{formatMoney(main.amount, main.currency)}</p>
       {totals
         .filter(({ currency }) => currency !== main.currency)
         .map(({ currency, amount }) => (

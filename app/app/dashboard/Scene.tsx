@@ -1,64 +1,55 @@
 "use client";
 
-import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore, type FocusEvent, type PointerEvent, type ReactNode } from "react";
 
-import { Slip } from "@/components/art/objects";
 import { formatMoney } from "@/lib/money";
 import { DURATION, EASING, mayMove } from "@/lib/motion/tokens";
-import { countUp, fill, glide, press } from "@/src/motion/living-ui";
+import { countUp, fill, glide, ring } from "@/src/motion/living-ui";
 import "@/src/motion/living-ui.css";
 
-const KEY = "invosmart.dashboard";
-/** A page that was painted longer ago has been read. Its figures are not taken back to count them again. */
+import { readScene, SCENE_COOKIE, SETUP_STEPS, writeScene, type SetupStep } from "./setup";
+
+/** When the first card has landed (dashboard.css). */
+const LANDED_MS = 420;
+/** A page that was painted longer ago has been read. Its figures are not taken back to count them. */
 const READ_AFTER_MS = 400;
 
-type Seen = { next: string; done: string[] };
-
-const lastSeen = (): Seen | null => {
-  try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Seen | null;
-  } catch {
-    return null;
-  }
-};
-
-const remember = (seen: Seen) => {
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(seen));
-  } catch {
-    // Without storage it plays again next time.
-  }
+const seenSteps = () => readScene(document.cookie.split("; ").find((entry) => entry.startsWith(`${SCENE_COOKIE}=`))?.slice(SCENE_COOKIE.length + 1));
+/** For every path: a page that was opened at the sign-in does not see the cookies of another path. Gone with the session. */
+const remember = (done: readonly SetupStep[]) => {
+  document.cookie = `${SCENE_COOKIE}=${writeScene(done)}; Path=/; SameSite=Lax`;
 };
 
 const never = () => () => undefined;
 const paintedSince = () => performance.now() - (performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? performance.now());
 
-/** Where Slip stands: to the left of the button that it means. */
-export const Guide = () => (
-  <span aria-hidden className="block w-11 shrink-0">
-    <span data-guide className="living-guide block">
-      <Slip />
-    </span>
-  </span>
-);
+/** Moves the light of a list to one of its tiles, or home. Only between tiles of the same height. */
+const light = (tile: Element | null | undefined, list: Element) => {
+  const lit = list.querySelector<HTMLElement>("[data-lit]");
+  const home = lit?.parentElement;
+  if (!lit || !home) return;
+  const target = tile?.querySelector("a") && Math.abs(tile.clientHeight - home.clientHeight) < 3 ? tile : home;
+  void glide(lit, target, { ms: 300 });
+};
 
 type SceneProps = {
-  /** What there is to do next, for example "setup:client". The element of the same name in `data-next` has the button and the guide. */
-  next: string | null;
+  /** The server already knew that it has played in this session. */
+  played: boolean;
   /** Setup steps that are finished. */
-  done?: string[];
+  done?: readonly SetupStep[];
   className?: string;
   children: ReactNode;
 };
 
 /**
- * The dashboard in one move: this is what you are owed, and this is the one
- * thing to do next. Once per session the figures count up while their bars fill;
- * then the guide flies from the edge of the card to the button and presses it.
- * After that everything is calm. Only when there is something else to do next does
- * it fly again, from the step that has just been finished.
+ * Directs the dashboard. Once per session the cards land, the figures count while
+ * their tubes fill, a band of light crosses the money card and the nota settles;
+ * dashboard.css does what needs no script. Afterwards only what somebody does
+ * moves something: the light in the money card follows the pointer, the lit tile
+ * goes to the invoice they mean, and the button sends out a ring. A step that was
+ * finished in the meantime gets its check, and the light moves on from there.
  */
-export function Scene({ next, done = [], className, children }: SceneProps) {
+export function Scene({ played, done = [], className, children }: SceneProps) {
   const root = useRef<HTMLDivElement>(null);
   /** True while React takes over a page that the server sent: the browser has already painted it. */
   const sent = useSyncExternalStore(never, () => false, () => true);
@@ -67,50 +58,74 @@ export function Scene({ next, done = [], className, children }: SceneProps) {
 
   useLayoutEffect(() => {
     const page = root.current;
-    const seen = lastSeen();
-    const now: Seen = { next: next ?? "", done: finished ? finished.split(",") : [] };
-    if (!page || (seen && seen.next === now.next && seen.done.join() === finished)) return;
+    if (!page) return;
+    const now = finished ? (finished.split(",") as SetupStep[]) : [];
+    const seen = seenSteps();
+    // The page can come from the memory of the router, from before it played.
+    if (seen) page.removeAttribute("data-play");
+    if (seen && seen.join() === finished) return;
     if (!mayMove()) return remember(now);
 
     let gone = false;
-    const all = <T extends HTMLElement>(selector: string) => [...page.querySelectorAll<T>(selector)];
-    const place = all(`[data-next="${now.next}"]`)[0];
-    const [guide, button] = [place?.querySelector<HTMLElement>("[data-guide]"), place?.querySelector<HTMLElement>("[data-press]")];
-    const home = guide?.parentElement;
-    const start = (seen && all(`[data-step="${seen.next.replace("setup:", "")}"]`)[0]) ?? all("[data-seat]")[0];
-    const inView = button && button.getBoundingClientRect().top < window.innerHeight;
-    const flies = guide && home && start && inView && seen?.next !== now.next;
-    if (flies) void glide(guide, start, { ms: 0 });
-
+    const all = <T extends Element>(selector: string) => [...page.querySelectorAll<T>(selector)];
     const read = wasSent.current && paintedSince() > READ_AFTER_MS;
-    const figures = seen || read ? [] : all("[data-count]").filter((element) => Number(element.dataset.count) > 0);
-    const checks = read ? [] : now.done.filter((step) => !seen?.done.includes(step)).flatMap((step) => all(`[data-step="${step}"] .drawn`));
+    const figures = seen || read ? [] : all<HTMLElement>("[data-count]").filter((element) => Number(element.dataset.count) > 0);
+    const checks = read ? [] : now.filter((step) => !seen?.includes(step)).flatMap((step) => all<SVGElement>(`[data-step="${step}"] .drawn`));
+    const lit = all<HTMLElement>("[data-lit]")[0];
+    const before = seen && SETUP_STEPS.find(({ step }) => !seen.includes(step))?.step;
+    const from = before && now.includes(before) ? all(`[data-step="${before}"]`)[0] : undefined;
+    if (lit && from) void glide(lit, from, { ms: 0 });
 
     void (async () => {
-      const ms = figures.length > 0 ? 800 : 0;
-      const drawn = checks.map((check, index) => check.animate({ strokeDashoffset: [1, 0] }, { duration: DURATION.large, delay: ms + index * 60, easing: EASING.out, fill: "backwards" }));
+      const wait = seen ? 0 : LANDED_MS;
       await Promise.all([
-        ...figures.map((element) => countUp(element, Number(element.dataset.count), { ms, format: (value) => formatMoney(value, element.dataset.currency) })),
-        ...(ms ? all("[data-fill]").map((bar) => fill(bar, 1, { ms })) : []),
-        ...drawn.map(({ finished: over }) => over.catch(() => undefined)),
+        ...figures.map((element) => countUp(element, Number(element.dataset.count), { delay: wait, format: (value) => formatMoney(value, element.dataset.currency) })),
+        ...(figures.length > 0 ? all<HTMLElement>("[data-fill]").map((bar) => fill(bar, 1, { delay: wait })) : []),
+        ...checks.map((check, index) =>
+          check.animate({ strokeDashoffset: [1, 0] }, { duration: DURATION.large, delay: wait + index * 60, easing: EASING.out, fill: "backwards" }).finished.catch(() => undefined),
+        ),
       ]);
       if (gone) return;
-      if (flies) {
-        await glide(guide, home);
-        if (gone) return;
-        place.dataset.play = "";
-        if (button) await press(button);
-        delete place.dataset.play;
-      }
+      if (lit?.parentElement && from) await glide(lit, lit.parentElement);
+      // What dashboard.css still moves would stop if the page heard that it has played.
+      await Promise.all(page.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
       if (!gone) remember(now);
     })();
     return () => {
       gone = true;
     };
-  }, [next, finished]);
+  }, [finished]);
+
+  const mean = (target: EventTarget, on: boolean) => {
+    const list = target instanceof Element ? target.closest("[data-tiles]") : null;
+    if (list) light(on ? (target as Element).closest("[data-tile]") : null, list);
+  };
+  const isMouse = ({ pointerType }: PointerEvent) => pointerType === "mouse";
 
   return (
-    <div ref={root} className={className}>
+    <div
+      ref={root}
+      data-play={played ? undefined : ""}
+      className={className}
+      onPointerMove={(event) => {
+        const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".ls-color") : null;
+        if (!card || !isMouse(event) || !mayMove()) return;
+        const box = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${event.clientX - box.left}px`);
+        card.style.setProperty("--my", `${event.clientY - box.top}px`);
+      }}
+      onPointerOver={(event) => isMouse(event) && mean(event.target, true)}
+      onPointerOut={(event) => {
+        const list = event.target instanceof Element ? event.target.closest("[data-tiles]") : null;
+        if (list && isMouse(event) && !list.contains(event.relatedTarget as Node | null)) light(null, list);
+      }}
+      onFocus={(event: FocusEvent) => event.target.matches(":focus-visible") && mean(event.target, true)}
+      onBlur={(event: FocusEvent) => mean(event.target, false)}
+      onPointerDown={(event) => {
+        const button = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-ring]") : null;
+        if (button) void ring(button);
+      }}
+    >
       {children}
     </div>
   );

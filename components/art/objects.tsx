@@ -139,31 +139,3 @@ export const Receipt = ({ className }: ArtProps) => (
     <path d="m55 125 7.5 7.5L76 118" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
   </Art>
 );
-
-/** Lies on the sheet itself, so it has the ink that can be read there. */
-const LIMB = "rgb(var(--color-primary-ink))";
-
-/**
- * Slip, who shows what to do next: a page from the set that got up. It stands
- * to the left of what it means, and points at it.
- */
-export const Slip = ({ className }: ArtProps) => (
-  <Art width={64} height={76} className={className}>
-    <path d="M24 58v12M36 58v12" fill="none" stroke={LIMB} strokeWidth="4" strokeLinecap="round" />
-    <path d="M23 71h-5M35 71h-5" transform="translate(6 0)" fill="none" stroke={LIMB} strokeWidth="4" strokeLinecap="round" />
-    <path d="M10 13h38v47l-6.3-4-6.4 4-6.3-4-6.3 4-6.4-4-6.3 4z" fill={ROSE} transform="rotate(-5 29 36)" />
-    <path d="M10 10a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3v51l-6.3-4-6.4 4-6.3-4-6.3 4-6.4-4-6.3 4z" fill={YELLOW} />
-    <path d="M10 10a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3v7H10z" fill={INK} />
-    {[17, 25, 33, 41].map((x) => (
-      <circle key={x} cx={x} cy="12" r="1.7" fill={PAPER} />
-    ))}
-    <ellipse cx="24" cy="31" rx="2.7" ry="3.6" fill={DEEP} />
-    <ellipse cx="38" cy="31" rx="2.7" ry="3.6" fill={DEEP} />
-    <path d="M27 39c2 3.2 6 3.2 8 0" fill="none" stroke={DEEP} strokeWidth="2.6" strokeLinecap="round" />
-    <path d="M15.5 37.5h4M42 37.5h4" stroke={ROSE} strokeWidth="3" strokeLinecap="round" />
-    <path d="M10 42c-4 1-6 4-5 8" fill="none" stroke={LIMB} strokeWidth="3.6" strokeLinecap="round" />
-    <g {...move("rotate(-24deg)", { origin: "0 100%" })}>
-      <path d="M48 44c5 1 8-1 11-5" fill="none" stroke={LIMB} strokeWidth="3.6" strokeLinecap="round" />
-    </g>
-  </Art>
-);

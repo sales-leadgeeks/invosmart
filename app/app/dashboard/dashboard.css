@@ -1,0 +1,136 @@
+/* The dashboard: where things lie. Their materials are in app/living-surface.css. */
+
+/*
+ * Hero, next, facts, recent: the order in which they are read, and on a narrow
+ * screen the order in which they lie. The last row takes what the taller column
+ * needs, so the others keep their heights.
+ */
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+@media (min-width: 1280px) {
+  .desk-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 0 1.75rem;
+    align-items: start;
+  }
+  .desk-money {
+    grid-area: 1 / 1;
+  }
+  .desk-next {
+    grid-area: 1 / 2 / span 2;
+  }
+  .desk-facts {
+    grid-area: 3 / 2;
+    margin-top: 2rem;
+  }
+  .desk-recent {
+    grid-area: 2 / 1 / span 2;
+    margin-top: 2.25rem;
+  }
+}
+
+/*
+ * The one word of the headline that is felt. Its hues have more of the ink than
+ * elsewhere, so that every set can be read; the gradient would cut off what leans
+ * out of its box.
+ */
+.desk-title {
+  --word-from: color-mix(in srgb, var(--c2) 70%, var(--ink));
+  --word-to: color-mix(in srgb, var(--c3) 70%, var(--ink));
+}
+
+.accent-word {
+  --c2: var(--word-from);
+  --c3: var(--word-to);
+  display: inline-block;
+  margin: -0.12em -0.06em -0.18em 0;
+  padding: 0.12em 0.12em 0.18em 0.02em;
+  font-family: var(--font-accent), Georgia, serif;
+  font-size: 1.22em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 0.8;
+}
+
+/* As large as the card allows for this many characters: the narrow cut needs 0.45em for each. */
+.desk-figure {
+  font-family: var(--font-narrow), "Arial Narrow", Arial, sans-serif;
+  font-size: min(5.75rem, calc(100cqi / (var(--chars) * 0.455)));
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* The band of light that crosses the money card. It lies below the words, and is not there afterwards. */
+.desk-sheen {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  z-index: -1;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55) 45%, rgb(255 255 255 / 0.7) 55%, transparent);
+  opacity: 0;
+  transform: translateX(-130%) skewX(-18deg);
+}
+
+/*
+ * The scene, once per session (Scene.tsx). In CSS, so that it starts with the
+ * first frame and needs no script; the figures join in when there is one. One
+ * thing leads at a time: the cards land, the figures count while their tubes
+ * fill, the light crosses, the nota settles.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-play] .desk-grid > * {
+    animation: desk-land 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  [data-play] .desk-grid > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  [data-play] .desk-grid > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  [data-play] .desk-grid > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+  [data-play] .desk-sheen {
+    animation: desk-sheen 1.3s cubic-bezier(0.65, 0, 0.35, 1) 1.25s backwards;
+  }
+  [data-play] .desk-object {
+    animation: desk-settle 900ms cubic-bezier(0.22, 1, 0.36, 1) 2s backwards;
+  }
+}
+
+@keyframes desk-land {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.94);
+  }
+}
+
+@keyframes desk-sheen {
+  15%,
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(330%) skewX(-18deg);
+  }
+}
+
+@keyframes desk-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-44px) rotate(9deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(5px) rotate(-1.5deg);
+  }
+}

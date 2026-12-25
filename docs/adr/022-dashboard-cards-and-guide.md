@@ -1,7 +1,7 @@
 # 22. The Dashboard Is the Desk: Cards, a Guide and a Motion Kit
 
 ## Status
-Accepted (2026-12-25). Extends [020](020-nota-book-design.md) and [021](021-drawings-and-lottie.md). For the dashboard only, it replaces "there are no cards" and its pink paper.
+Superseded by [023](023-living-surface-dashboard.md) (2026-12-25). Extended [020](020-nota-book-design.md) and [021](021-drawings-and-lottie.md). For the dashboard only, it replaces "there are no cards" and its pink paper.
 
 ## Context
 People see the dashboard first and most often. It answered "who owes me?", but it did not say what to do about it: it had no main action, and a late invoice was one of several equal links on one pink sheet.

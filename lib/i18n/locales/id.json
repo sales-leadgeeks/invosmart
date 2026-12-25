@@ -642,6 +642,7 @@
   },
   "dashboard": {
     "title": "Siapa yang belum bayar",
+    "titleAccent": "belum bayar",
     "receivedThisMonth": "Diterima bulan ini",
     "outstanding": "Belum dibayar",
     "overdue": "Lewat jatuh tempo",

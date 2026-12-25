@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { countUp, fill, glide, press } from "@/src/motion/living-ui";
+import { countUp, fill, glide, ring } from "@/src/motion/living-ui";
 
 type Run = { finish: () => void; cancel: () => void; options: KeyframeAnimationOptions; frames: unknown; playState: string };
 let runs: Run[] = [];
@@ -72,6 +72,13 @@ describe("countUp", () => {
     expect(element.style.minWidth).toBe("");
   });
 
+  it("shows 0 while it waits for its turn", () => {
+    const element = figure();
+    void countUp(element, 200, { format, delay: 400 });
+    expect(element.textContent).toBe("Rp 0");
+    expect(runs[0].options.delay).toBe(400);
+  });
+
   it("can be called twice: the second run goes on, and only it writes the last figure", async () => {
     const element = figure();
     const first = countUp(element, 200, { format });
@@ -90,7 +97,7 @@ it("with less motion everything is in its last state at once", async () => {
   const [text, bar, guide, target, button] = ["p", "span", "span", "span", "button"].map((name) => document.createElement(name));
   boxed(guide, 0, 0, 40, 40);
   boxed(target, 100, 200, 40, 40);
-  await Promise.all([countUp(text, 7), fill(bar, 0.4), glide(guide, target), press(button)]);
+  await Promise.all([countUp(text, 7), fill(bar, 0.4), glide(guide, target), ring(button)]);
   expect(runs).toEqual([]);
   expect(text.textContent).toBe("7");
   expect(bar.style.transform).toBe("scaleX(0.4)");
@@ -107,19 +114,17 @@ it("fill only scales the bar", async () => {
 });
 
 describe("glide", () => {
-  it("flies an SVG along a curve and parks its middle beside the middle of the target", async () => {
+  it("moves an SVG until its middle is on the middle of the target, and leaves it there", async () => {
     const guide = boxed(document.createElementNS("http://www.w3.org/2000/svg", "svg"), 0, 0, 40, 40);
-    const target = boxed(document.createElement("button"), 300, 0, 100, 40);
-    const over = glide(guide, target, { dx: -80 });
-    expect(guide.style.transform).toBe("translate(250px, 0px)");
-    // Halfway along, and above the straight line.
-    expect((runs[0].frames as Array<{ transform: string }>)[6].transform).toMatch(/^translate\(125px, -\d/);
-    expect(runs[0].options.duration).toBe(600);
+    const target = boxed(document.createElement("button"), 300, 50, 100, 40);
+    const over = glide(guide, target, { ms: 300 });
+    expect(guide.style.transform).toBe("translate(330px, 50px)");
+    expect(runs[0]).toMatchObject({ frames: { transform: ["translate(0px, 0px)", "translate(330px, 50px)"] }, options: { duration: 300 } });
     runs[0].finish();
     await over;
   });
 
-  it("needs no transform at home, and no flight when it is there", async () => {
+  it("needs no transform at home, and does not move when it is there", async () => {
     const guide = boxed(document.createElement("span"), 10, 10, 40, 40);
     const home = boxed(document.createElement("span"), 10, 10, 40, 40);
     guide.style.transform = "translate(50px, 50px)";
@@ -129,15 +134,13 @@ describe("glide", () => {
   });
 });
 
-it("press dips the button, sends out one ring, does not click and leaves nothing behind", async () => {
-  const button = boxed(document.createElement("button"), 0, 0, 100, 40);
-  const clicked = vi.fn();
-  button.addEventListener("click", clicked);
-  const over = press(button);
-  expect(runs.map(({ options }) => options.pseudoElement)).toEqual([undefined, "::after"]);
+it("ring sends out one wave that is not an element, and leaves nothing behind", async () => {
+  const button = boxed(document.createElement("span"), 0, 0, 100, 40);
+  const over = ring(button);
+  expect(runs.map(({ options }) => options.pseudoElement)).toEqual(["::after"]);
   expect(button.classList.contains("living-ring")).toBe(true);
-  runs.forEach(({ finish }) => finish());
+  runs[0].finish();
   await over;
   expect(button.classList.contains("living-ring")).toBe(false);
-  expect(clicked).not.toHaveBeenCalled();
+  expect(button.childElementCount).toBe(0);
 });

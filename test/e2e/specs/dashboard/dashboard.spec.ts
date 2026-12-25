@@ -162,37 +162,39 @@ test.describe("dashboard", () => {
   );
 
   test(
-    "DSH-05 the page has one thing to do next, the oldest overdue invoice, and the guide ends next to its button",
+    "DSH-05 the page has one thing to do next, the oldest overdue invoice: its tile is lit and the main button opens it",
     { annotation: covers("/app/dashboard", "/app/invoices/[id]") },
     async ({ isolatedUser }) => {
       const { page, factory } = isolatedUser;
       const day = 24 * 60 * 60 * 1000;
       const late = (days: number) => factory.createInvoice({ status: "SENT", dueAt: new Date(Date.now() - days * day), items: [{ name: "Retainer", qty: 1, price: 200_000 }] });
       const [newer, older] = [await late(3), await late(12)];
-
-      const guide = page.locator("[data-guide]");
-      const button = page.getByRole("link", { name: `Open invoice ${older.number}` });
-      const seen = () => page.evaluate(() => sessionStorage.getItem("invosmart.dashboard"));
-      /** Left of the button, at its height, and not over it. */
-      const isBeside = async () => {
-        const [who, what] = [(await guide.boundingBox())!, (await button.boundingBox())!];
-        const gap = what.x - (who.x + who.width);
-        return gap >= 0 && gap < 24 && Math.abs(who.y + who.height / 2 - (what.y + what.height / 2)) < 12;
+      const tile = (number: string) => page.locator("[data-tile]").filter({ hasText: number });
+      /** The light lies exactly under the tile. */
+      const isLit = async (number: string) => {
+        const [light, under] = [(await page.locator("[data-lit]").boundingBox())!, (await tile(number).boundingBox())!];
+        return Math.abs(light.y - under.y) < 1 && Math.abs(light.height - under.height) < 1;
       };
+      const played = async () => (await page.context().cookies()).some(({ name }) => name === "invosmart.dashboard");
+
       for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await page.emulateMedia({ reducedMotion });
+        await page.context().clearCookies({ name: "invosmart.dashboard" });
         await page.goto("/app/dashboard");
-        await page.evaluate(() => sessionStorage.clear());
-        await page.reload();
         // It is remembered when the scene is over.
-        await expect.poll(seen).toContain(older.id);
+        await expect.poll(played).toBe(true);
         await expect(fact(page, "Outstanding")).toHaveText(idr(newer.total + older.total));
         await expect(fact(page, "Overdue")).toHaveText(idr(newer.total + older.total));
-        expect(await isBeside()).toBe(true);
-        await expect(page.getByRole("link", { name: /^Open invoice/ })).toHaveCount(1);
+        expect(await isLit(older.number)).toBe(true);
       }
 
-      await button.focus();
+      // The light goes to the invoice somebody means, and back.
+      await tile(newer.number).hover();
+      await expect.poll(() => isLit(newer.number)).toBe(true);
+      await page.getByRole("heading", { level: 1 }).hover();
+      await expect.poll(() => isLit(older.number)).toBe(true);
+
+      await page.getByRole("link", { name: `Open invoice ${older.number}` }).focus();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(new RegExp(`/app/invoices/${older.id}$`));
     },

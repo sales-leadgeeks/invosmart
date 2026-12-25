@@ -40,8 +40,6 @@
   --art-gold: #dba62c;
   /* In the icons of the menu: pink, and yellow where the paper is pink. */
   --art-accent: var(--art-pink);
-  /* What a pressed button sends out (src/motion/living-ui.css). */
-  --living-ring: rgb(var(--color-primary-ink));
 }
 
 /* Carbon paper: the same sheets, dark, with light writing. */
@@ -238,25 +236,6 @@
 }
 
 /*
- * Sheets that lie loose on the desk (the dashboard). In the light they are white
- * on white, told apart by their shadow; in the dark a shadow says nothing, so
- * they have an edge.
- */
-@utility card {
-  border-radius: 22px;
-  background: rgb(var(--color-slip));
-  box-shadow:
-    0 1px 3px rgb(var(--color-shadow) / 0.06),
-    0 24px 64px -20px rgb(var(--color-shadow) / 0.2);
-
-  [data-theme="dark"] & {
-    border: 1px solid rgb(var(--color-primary-ink) / 0.28);
-    background: rgb(var(--color-surface));
-    box-shadow: none;
-  }
-}
-
-/*
  * Drawings and icons (components/art): a part with `mv` makes its one small move
  * while the `moves` around it is hovered or focused, or plays once.
  */
@@ -433,6 +412,12 @@ dialog.opens[data-leaving]::backdrop {
 }
 .lottie .art-ink {
   fill: var(--art-ink);
+}
+.lottie .art-on {
+  fill: var(--on);
+}
+.lottie .art-on-line {
+  stroke: var(--on);
 }
 .lottie .art-deep {
   fill: var(--art-deep);

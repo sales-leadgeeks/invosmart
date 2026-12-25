@@ -1,3 +1,6 @@
+/** The dashboard is not a sheet but a lit desk of colored glass (app/living-surface.css). The frame around it takes part. */
+export const isLivingSurface = (pathname: string): boolean => pathname === "/app/dashboard";
+
 /** Which copy of the set a page is (docs/DESIGN.md). The colors are in app/globals.css. */
 export type Paper = "original" | "copy" | "books" | "office";
 
