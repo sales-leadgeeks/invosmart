@@ -13,11 +13,23 @@ import { parseTheme, THEME_COOKIE, themeVariables } from "@/lib/theme/colors";
 import "./globals.css";
 import { baseViewport, themeColor } from "./viewport";
 
+/**
+ * Not preloaded: on a slow phone it would hold up the stylesheet, and with it
+ * the first paint. Next gives Arial the same widths until it is there.
+ */
 const sans = localFont({
   src: "./fonts/archivo-latin.woff2",
-  weight: "400 800",
-  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
+  weight: "400 700",
   variable: "--font-sans",
+  display: "swap",
+  preload: false,
+});
+
+/** Titles and amounts. One width in one weight, because both axes in one file weigh more than these two files. */
+const narrow = localFont({
+  src: "./fonts/archivo-narrow-latin.woff2",
+  weight: "700",
+  variable: "--font-narrow",
   display: "swap",
 });
 
@@ -57,7 +69,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     // The theme provider updates these attributes in the browser.
     <html lang={locale} data-theme={theme.mode} style={themeVariables(theme) as CSSProperties} suppressHydrationWarning>
-      <body className={`${sans.variable} ${mono.variable} antialiased`}>
+      <body className={`${sans.variable} ${narrow.variable} ${mono.variable} antialiased`}>
         <ClientProviders locale={locale} theme={theme}>
           {children}
           <PWARegister />

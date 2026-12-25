@@ -59,16 +59,16 @@ Lowest contrast on any of the four papers (`lib/__tests__/theme-colors.test.ts` 
 
 ## Type
 
-**Archivo** (Omnibus-Type, SIL Open Font License 1.1, no reserved name; `app/fonts/LICENSE-archivo.txt`), one file, cut to Latin, weights 400 to 800 and widths 75 to 100. It is a jobbing grotesque like the ones on printed forms, it has tabular figures, and its width axis lets `Rp 288.334.710` stay on one line on a phone. **Geist Mono** (SIL OFL 1.1) is for keys, codes and nothing else.
+**Archivo** (Omnibus-Type, SIL Open Font License 1.1, no reserved name; `app/fonts/LICENSE-archivo.txt`), in two cuts: normal, weights 400 to 700 (29 kB), and narrow, 82 % wide and bold (13 kB, `font-narrow`). It is a jobbing grotesque like the ones on printed forms, it has tabular figures, and the narrow cut keeps `Rp 288.334.710` on one line on a phone. Both are cut from the variable font with fontTools, Latin only; with both axes in one file it is 58 kB, which made the first paint later on a slow phone. Only the narrow cut is preloaded; until the normal one is there, Arial stands in with the same widths. **Geist Mono** (SIL OFL 1.1) is for keys, codes and nothing else.
 
 | Role | Size / line | Weight | Width |
 |---|---|---|---|
-| Display (landing) | 40 to 76 / 1.0 | 700 | 88 |
-| Page title | 30 to 36 / 1.1 | 680 | 92 |
-| Figure (the amount of a page) | 36 to 64 / 1.0 | 680 | 78 |
-| Section title | 18 / 1.3 | 680 | 96 |
-| Body, values | 15 / 1.5 | 400, 560 | 100 |
-| Label, table head, hint | 13 / 1.4 | 500 | 90 |
+| Display (landing) | 40 to 76 / 1.0 | 700 | narrow |
+| Page title | 28 to 36 / 1.1 | 700 | narrow |
+| Figure (the amount of a page) and smaller totals | 36 to 64 / 1.0 | 700 | narrow |
+| Section title | 18 / 1.3 | 680 | normal |
+| Body, values | 15 / 1.5 | 400, 500, 600 | normal |
+| Label, table head, hint | 13 / 1.4 | 500 | normal |
 
 - Text is at most 68 characters wide. Amounts are tabular and aligned right.
 - Sentence case. No tracked capitals.

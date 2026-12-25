@@ -19,6 +19,7 @@ const dataUri = (type, content) => `data:${type};base64,${Buffer.from(content).t
 // Fills the whole square, and stays inside the circle that some systems cut out of it.
 const icon = read("app/icon.svg").toString();
 const sans = dataUri("font/woff2", read("app/fonts/archivo-latin.woff2"));
+const narrow = dataUri("font/woff2", read("app/fonts/archivo-narrow-latin.woff2"));
 
 const ICONS = [
   ["public/icons/icon-192.png", 192, icon],
@@ -34,13 +35,14 @@ const linkPreview = (locale) => {
   const line = (name, date, paid) =>
     `<li${paid ? ' class="paid"' : ""}><i></i><span>${invoices.timeline[name]}</span><time>${date}</time></li>`;
   return `<!doctype html><html lang="${locale}"><style>
-    @font-face { font-family: Archivo; src: url(${sans}); font-weight: 400 800; font-stretch: 75% 100%; }
+    @font-face { font-family: Archivo; src: url(${sans}); font-weight: 400 700; }
+    @font-face { font-family: "Archivo Narrow Cut"; src: url(${narrow}); font-weight: 700; }
     * { box-sizing: border-box; margin: 0; }
     body { width: 1200px; height: 630px; padding: 64px 150px 0 64px; background: linear-gradient(to right, #fff 1070px, #1b45ae 1070px 1071px, #fbdfe4 1071px 1135px, #1b45ae 1135px 1136px, #fbeeb4 1136px);
       color: #14182b; font: 500 24px/1.4 Archivo; }
-    .name { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; font-stretch: 92%; }
+    .name { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; }
     .name img { width: 48px; }
-    h1 { margin-top: 44px; font-size: 84px; line-height: 1; letter-spacing: -0.025em; font-weight: 700; font-stretch: 86%; text-wrap: balance; }
+    h1 { margin-top: 44px; font: 700 84px/1 "Archivo Narrow Cut"; letter-spacing: -0.025em; text-wrap: balance; }
     ul { display: flex; gap: 40px; margin-top: 52px; padding: 18px 0 0; border-top: 3px solid #1b45ae; list-style: none; font-variant-numeric: tabular-nums; }
     li { display: flex; align-items: center; gap: 12px; }
     li i { width: 18px; height: 18px; border: 2.5px solid #1b45ae; }
