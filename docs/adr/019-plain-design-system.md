@@ -1,7 +1,7 @@
 # 19. Plain Design System on Semantic Tokens
 
 ## Status
-Accepted (2026-12-24). Supersedes [008](008-glassmorphism-design-system.md).
+Superseded by [020](020-nota-book-design.md) (2026-12-25). Accepted 2026-12-24, superseding [008](008-glassmorphism-design-system.md).
 
 ## Context
 The glassmorphism look put translucent, blurred panels, gradients and glows on every screen. Text on such surfaces has a different background everywhere, so contrast could not be checked once and trusted; blur is expensive on the phones many customers use; and each page rebuilt the look with its own classes, so no two pages matched. People open InvoSmart to find an amount or send a document, and decoration was in the way.

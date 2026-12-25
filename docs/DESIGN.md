@@ -1,76 +1,195 @@
-# InvoSmart Design System
+# InvoSmart design
 
-InvoSmart is a work tool: people open it to see what they are owed and to send a document. The interface is calm and dense enough to scan, and every screen is built from the same few parts. Why it looks this way: [ADR 019](./adr/019-plain-design-system.md).
+## The concept: a nota book
 
-## Principles
+InvoSmart is a carbonless nota book, the set of white, pink and yellow sheets that Indonesian shops write their bills on. The paper on screen says which copy you are holding, the original your client gets, your own copy of what you sent, or the one for the books, and everything on it is printed in one ink.
 
-1. **Content first.** Amounts, names, dates and states carry the page. No decoration that does not say something.
-2. **One way to do a thing.** Use the component in `components/ui`. If it does not fit, change it for everyone.
-3. **Works for everybody.** Phone and desktop, dark and light, Indonesian and English, mouse, touch and keyboard, screen readers. WCAG 2.2 AA is the minimum.
-4. **Tell the truth.** Show real data, say what is not set up, and never claim success before the server confirmed it.
+It fits because the audience, freelancers and small businesses in Indonesia, has filled in such a set by hand, and because the set answers the question people have about every invoice: did this leave, and what do I still hold? A draft is the white sheet with its copies underneath. Sending tears it off; the pink copy stays.
 
-## Color
+Assumptions made, because the brief was blank:
 
-Tokens are CSS variables in `app/globals.css` (space-separated RGB channels) and Tailwind colors in `tailwind.config.ts`. Components use the token names only, never palette colors such as `slate-900`.
+- **Audience and main action**: from `docs/PRD.md` and the landing page. The action is to send an invoice.
+- **Feel**: plain, inky, exact.
+- **Assets that stay**: the name. There was no logo, only an icon drawn by a script. The color and mode somebody picked on the theme page stay theirs.
+- **Who gets which color** is our rule. White, pink and yellow is a common order for these sets; no standard says who keeps which.
+- **Out of scope**: the PDFs and emails, which carry the branding of the workspace.
 
-| Token | Use |
-|---|---|
-| `bg` | Page background |
-| `surface` | Cards, sidebar, form controls |
-| `raised` | Menus, toasts, table bars: one step above a card |
-| `text`, `muted` | Body text; labels, hints and other secondary text |
-| `line` | Borders and dividers |
-| `overlay` | Hover and pressed states: `bg-overlay/8`. White in dark mode, dark in light mode |
-| `primary-fill`, `on-primary` | The one main action of a view |
-| `primary-ink` | Links, the current page, focus outline |
-| `primary` | Tints only (`bg-primary/15`), never text |
-| `success`, `warning`, `danger`, `info` | Text and icons of a state; `/10` for its background, `/30` for its border |
-| `series-1`, `series-2` | Chart marks, in this order; never text |
+### Directions that were not chosen
 
-- **Modes.** Dark is the default; `data-theme="light"` on `<html>` switches the values. Text tokens have at least 4.5:1 contrast on `bg`, `surface` and `raised` in both modes.
-- **Brand color.** A person picks a color on the theme page. `lib/theme/colors.ts` derives `primary-fill`, `on-primary` and `primary-ink` from it and moves them until they pass AA, so any color is safe. The theme is kept in a cookie, so the server renders it without a flash, and on the account.
-- **Color is never the only signal.** States have a word, charts have a legend and a table.
-- **Documents** (PDFs, shared pages, emails) belong to the workspace, not to the person: logo, color and font come from the branding page.
+1. **Kalender dinding**, the wall calendar of a shop: everything hangs on its due date. Rejected: clients, taxes and settings have no date, and any reminder app could wear it.
+2. **Cap dan meterai**, rubber stamps and duty stamps as marks of state. Rejected: it only decorates the end of the story, and imitating a duty stamp is not ours to do. One stamp survived: "Paid", with its date.
+3. **Rangkap tiga**, this one. It is the only one in which the material explains the state of the data.
+
+## Paper
+
+One sheet fills the window. There are no cards. `components/layout/paper.ts` decides which copy a page is.
+
+| Paper | Means | Pages | Light | Dark (the carbon sheet) |
+|---|---|---|---|---|
+| `original` | What you write, and what others receive | Editors, imports, settings, account, sign-in, landing, shared pages, drafts | `#ffffff` | `#141c36` |
+| `copy` | Your copy of what happened | Dashboard, invoices, quotes, schedules, templates, clients, receipts, reminders | `#fbdfe4` | `#331b2b` |
+| `books` | For bookkeeping | Reports, insights, expenses | `#fbeeb4` | `#2e2810` |
+| `office` | Not your workspace: the whole installation | Platform administration, developer tools | `#d9ead9` | `#142b1f` |
+
+- An issued invoice or quote is a `copy`; its draft is an `original`. Where an original is being written, the pink and yellow edges of its copies show on the right.
+- **The stub** is the menu. It stays bound when a sheet is torn off, and a perforation separates it from the sheet. A perforation is used only where something comes off: beside the stub, above the payment part of a shared invoice, and around the sheet on the landing page.
+- **Slips** (menus, dialogs, messages) are white in light mode, whatever the paper, because they lie on top.
+
+## Ink
+
+| Token | Role | Light | Dark |
+|---|---|---|---|
+| `text` | Written: values, names, headings | `#14182b` | `#f1f3fb` |
+| `primary-ink` (also `muted`) | Printed: labels, hints, rules, the current page | `#1b45ae` | `#a3b8ff` |
+| `primary-fill`, `on-primary` | The one main action of a view | `#1b45ae`, white | `#1b45ae`, white |
+| `line` | Rules: the ink at 34%. Edges of controls: 65% | | |
+| `success`, `warning`, `danger` | A state, always with its word | `#0b5f3f` `#7d4300` `#a81528` | `#7fdcae` `#f3c36b` `#ffa3a8` |
+
+What is printed on the form is blue, what somebody wrote is near black. That difference replaces gray secondary text. The ink is the color a person picks on the theme page; `lib/theme/colors.ts` moves it until it is readable on every paper.
+
+Lowest contrast on any of the four papers (`lib/__tests__/theme-colors.test.ts` checks it):
+
+| | text | ink | success | warning | danger | control edge |
+|---|---|---|---|---|---|---|
+| Light | 14.0 | 6.7 | 6.1 | 6.3 | 6.0 | 3.2 |
+| Dark | 13.3 | 7.6 | 8.9 | 9.0 | 7.7 | 4.1 |
+
+- A link is underlined, because labels have the same color.
+- Color is never the only signal. States have a word, chart series have a pattern.
 
 ## Type
 
-- Plus Jakarta Sans for everything, Geist Mono for codes and keys. Both are served from `app/fonts`.
-- Page title `text-2xl`, card title `text-base`, body and controls `text-sm`, hints and meta `text-xs`. Headings have weight 650.
-- Amounts, counts and dates in columns use `tabular-nums` and align right.
-- Sentence case everywhere: "New invoice", not "New Invoice". No uppercase labels.
+**Archivo** (Omnibus-Type, SIL Open Font License 1.1, no reserved name; `app/fonts/LICENSE-archivo.txt`), one file, cut to Latin, weights 400 to 800 and widths 75 to 100. It is a jobbing grotesque like the ones on printed forms, it has tabular figures, and its width axis lets `Rp 288.334.710` stay on one line on a phone. **Geist Mono** (SIL OFL 1.1) is for keys, codes and nothing else.
+
+| Role | Size / line | Weight | Width |
+|---|---|---|---|
+| Display (landing) | 40 to 76 / 1.0 | 700 | 88 |
+| Page title | 30 to 36 / 1.1 | 680 | 92 |
+| Figure (the amount of a page) | 36 to 64 / 1.0 | 680 | 78 |
+| Section title | 18 / 1.3 | 680 | 96 |
+| Body, values | 15 / 1.5 | 400, 560 | 100 |
+| Label, table head, hint | 13 / 1.4 | 500 | 90 |
+
+- Text is at most 68 characters wide. Amounts are tabular and aligned right.
+- Sentence case. No tracked capitals.
 - Form controls are 16 px on phones, so iOS does not zoom.
 
 ## Layout
 
-- **App** (`components/layout/AppShell.tsx`): sidebar from `lg` (1024 px); below it a bottom bar with the three main pages and the full menu. The top bar holds the workspace, "New invoice", notifications and the account. `components/layout/navigation.ts` is the only list of destinations.
-- **Page**: `PageHeader` (one `h1`, one sentence, the actions), then cards with a gap of 5. Forms and reading text are at most `max-w-3xl`; lists use the full width.
-- **Lists**: a card with status tabs, `ListToolbar`, `Table` and `Pagination`. Search, filters, sorting and the page live in the URL.
-- **Public pages** (`app/(site)`): the same tokens, text first. They describe only what the product does: no invented customers, numbers, quotes or prices. The invoice on the landing page is marked as an example and calculated by the real code.
-- **Phones**: everything works at 375 px without sideways scrolling of the page. Tables drop secondary columns and repeat them under the first one; what is still wider scrolls inside its own box.
+- **Grid**: stub 232 px, then the sheet with 40 px margins and content up to 1,180 px. Below 1,024 px the stub becomes a bar at the top, and a bar at the bottom holds the three main pages and the menu.
+- **Spacing**: steps of 4. 8 inside a group, 20 between fields and rows of a section, 48 between sections.
+- **Rules carry the structure**: 2 px of ink above a section, 1 px between rows. A priced document has vertical rules too, like the form it is.
+- **Density**: rows are 44 px, controls 40 to 52 px. A list shows 15 rows on a laptop.
+- **Radius**: paper 0, controls and buttons 2 px, radio buttons round.
+- **Elevation**: only slips have a shadow, one, tinted with the ink.
+- **Alignment**: left. Nothing is centered except the word on a button.
+
+### Templates
+
+Dashboard, `copy`. One statement, then who to call.
+
+```
+┌ stub ──────┆─ sheet ───────────────────────────────────────────┐
+│ Studio Rani┆  Still to come in                Received in Dec   │
+│ [New inv.] ┆  Rp 310.339.960  $360.00         Rp 7.215.000     │
+│            ┆  ▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░                       │
+│ Dashboard  ┆  Late 20.007.250   Not due yet 290.332.710        │
+│ Invoices   ┆ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
+│ Quotes     ┆  Late                              days     open  │
+│ …          ┆  Nusantara Digital  INV-202610-002   52  3.885.000│
+│            ┆ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
+│            ┆  Latest invoices                                  │
+└────────────┆───────────────────────────────────────────────────┘
+```
+
+List: title and actions, state tabs, search, ruled rows. No frame.
+
+One invoice: `copy` once issued, `original` with edges while it is a draft.
+
+```
+┆  INV-202610-002                       [Take payment] Send … ┆
+┆  Nusantara Digital        ▢ Overdue, 52 days                ┆
+┆  ┌──────────────────┬─────┬───────────┬───────────┐ Issued  ┆
+┆  │ Description      │ Qty │ Price     │ Amount    │ Due     ┆
+┆  ├──────────────────┼─────┼───────────┼───────────┤ Sent    ┆
+┆  │ Desain logo      │ 1   │ 3.500.000 │ 3.500.000 │ ━━━━━━  ┆
+┆  └──────────────────┴─────┴───────────┼───────────┤ History ┆
+┆                                 Total │ 3.885.000 │         ┆
+```
+
+Form, `original`: each field is a cell of a printed form, with its label inside the box.
+
+```
+┆ ┌ Client ───────────────────┐┌ Currency ─┐┌ Issue date ┐ ┆ pink
+┆ │ Kopi Tiga                 ││ IDR      ▾││ 25/12/2026 │ ┆ yellow
+┆ └───────────────────────────┘└───────────┘└────────────┘ ┆
+```
+
+Shared invoice, `original`: the document, a perforation, then the part to pay.
+
+Landing: the set itself, filled in by the visitor, then one band per copy: white for the client, pink for you, yellow for the books.
+
+## The signature: tearing off the original
+
+When a draft is issued, the white sheet tears along the perforation and leaves. The pink copy with the same words is already underneath, so nothing on the page moves but the paper. It happens once per invoice or quote, takes 860 ms, and any click or key ends it at once. On the landing page the visitor can do it with an example.
+
+Everything else stays quiet.
+
+## Motion
+
+Every movement has one of five jobs: feedback, showing what changed, keeping the place, directing attention once, or the signature. The tokens are in `lib/motion/tokens.ts`; `tailwind.config.ts` turns them into `duration-*` and `ease-*`, and scripts read the same file. No component has numbers of its own.
+
+| Token | Value | For |
+|---|---|---|
+| `feedback` | 110 ms | Press, hover, focus |
+| `leave` | 130 ms | Slips that close |
+| `state` | 200 ms | Slips that open, a mark that fills, the paper of the next page |
+| `layout` | 320 ms | Rows that change places, a number that travels from the list to its page |
+| `signature` | 860 ms | The tear |
+| `ease-settle` | `cubic-bezier(.2, .8, .2, 1)` | Arriving |
+| `ease-leave` | `cubic-bezier(.5, 0, .9, .4)` | Leaving |
+| `ease-spring` | `linear()` of a spring with little bounce | Rows and marks that settle |
+
+| What moves | Leads, follows, stays | Job | How |
+|---|---|---|---|
+| Tear | The sheet leads. The state follows when it is gone. Stub and words stay | Signature | A copy of the sheet, Web Animations API |
+| Invoice number, list to page | The number | Keeps the place | Position measured before and after, transform |
+| Sorted or filtered rows | Rows that stay move to their new place; new ones are simply there | What changed | The same, per row |
+| State mark | The fill rises to the share that was paid | What changed | CSS transition |
+| "Paid" stamp | Lands once, when the payment arrives while the page is open | Directs attention once | CSS animation |
+| Current tab | The rule slides to the new tab | Keeps the place | Position measured |
+| Dialog, menu, message | Rises 8 px, or grows from its button | Where it came from | `@starting-style` |
+| Page loading | A line of ink is drawn at the top | Feedback | CSS animation |
+| Paper of the next page | The color changes | What changed | CSS transition of the background |
+
+- **No entrance animations.** Content is there when the page is.
+- **View Transitions are not used for navigation.** The page would not react from the click until the server has answered, which can be seconds on a phone. Measuring positions after the new page is there never blocks.
+- **Interruptible**: moving things do not catch clicks, and a second change starts from where the first one is.
+- **Layout and paint**: only the background color of the sheet is painted. Everything else is transform and opacity.
+- **Reduced motion**: the tear, travelling and stamping are instant; menus and dialogs appear without moving. The words say the same.
+- **No library.** The Web Animations API and CSS do all of it.
 
 ## Components (`components/ui`)
 
 | Component | Notes |
 |---|---|
-| `Button`, `ButtonLink`, `FileLink` | `primary` once per view, `secondary`, `ghost`, `danger`. `loading` keeps the label. An icon-only button needs an `aria-label` |
-| `Card`, `CardHeader`, `CardBody`, `PageHeader` | The card title is an `h2` |
-| `TextField`, `SelectField`, `TextAreaField`, `CheckboxField` | Label, hint and error are linked to the control |
+| `Button`, `ButtonLink`, `FileLink` | `primary` once per view, `secondary`, `ghost`, `danger`. Words, no icon; a button with only an icon needs an `aria-label` |
+| `Section`, `SectionHeader`, `SectionBody`, `PageHeader` | A rule, an `h2`, content. Not a box |
+| `TextField`, `SelectField`, `TextAreaField`, `CheckboxField` | A cell with its label inside; hint and error below it, linked to the control |
 | `RadioCards`, `ColorField` | One choice out of a few; a color with its code |
-| `Table`, `Th`, `Td`, `Tr`, `SortableTh` | `label` names the scroll area |
-| `Badge`, `StatusBadge` | A state in one or two words |
+| `Table`, `Th`, `Td`, `Tr`, `SortableTh` | `label` names the scroll area; `grid` adds vertical rules for documents |
+| `StatusBadge`, `Badge` | A mark and a word; a word in a thin frame |
 | `Notice` | About the page or form. `danger` is announced as an alert |
-| `EmptyState` | What will be here, and the action that fills it |
-| `Dialog`, `FormDialog`, `ConfirmActionDialog` | Native `<dialog>`: focus stays inside and returns, Escape closes |
-| `Popover` | Menus of the top bar |
-| `Skeleton` | The place of something that is still loading |
-| `StatCard`, `MoneyTotals` | A figure with its name; one line per currency, because currencies are never added |
+| `EmptyState` | Where the first row will be: what will be here, and the action that fills it |
+| `Dialog`, `FormDialog`, `ConfirmActionDialog`, `Popover` | Slips. Native `<dialog>`: focus stays inside and returns, Escape closes |
+| `Figure`, `MoneyTotals` | The amount of a page; one line per currency, because currencies are never added |
 
-Toasts (`useToast`) confirm something that finished and go away by themselves; one about a problem stays until it is closed. Errors people have to act on are shown as a `Notice` next to the form.
+Messages (`useToast`) confirm something that finished and go away by themselves; one about a problem stays until it is closed. Errors people have to act on are a `Notice` next to the form.
 
 ## States
 
-- **Loading**: `NavigationProgress` shows a bar from the click on a link until the next page is there, `loading` marks the button that was pressed. There is no `loading.tsx`: with one, every link on the screen makes the server start that page in advance, and a missing document answers 200.
-- **Empty**: every list has two empty states, "nothing yet" with the first action and "nothing matches" for a search.
+- **Loading**: a line of ink from the click on a link until the next page is there; `loading` marks the button that was pressed. There is no `loading.tsx`: with one, every link on the screen makes the server start that page in advance, and a missing document answers 200.
+- **Empty**: every list has two, "nothing yet" with the first action and "nothing matches" for a search.
 - **Error**: `app/app/error.tsx` and `app/error.tsx` offer a retry and a way out and show a reference, never the error itself.
 - **Not found**: `app/app/not-found.tsx`, `app/not-found.tsx`, and `app/share/not-found.tsx` for links that expired.
 - **Not set up**: when an integration is missing the page says so and the control is not shown.
@@ -78,23 +197,22 @@ Toasts (`useToast`) confirm something that finished and go away by themselves; o
 
 ## Charts (`components/charts`)
 
-`ColumnChart` for amounts over time, `LineChart` for a measure over time, `ShareBar` for shares of a total. At most two series, colored `series-1` and `series-2`; these are fixed instead of following the brand color, so the two stay apart for people with color blindness and keep 3:1 contrast on the surface. One currency or unit per chart. The columns and points can be read with the arrow keys, and the same numbers are in a table on the page.
+`ColumnChart` for amounts over time, `LineChart` for a measure over time, `ShareBar` for shares of a total. At most two series: solid ink and hatched ink. One currency or unit per chart. Columns and points can be read with the arrow keys, and the same numbers are in a table on the page.
 
 ## Accessibility
 
-- `test/e2e/specs/a11y` runs axe (WCAG 2.2 A and AA) on every main page in both modes and checks the keyboard paths; add new pages there.
-- One focus style for everything: a 2 px outline in `primary-ink`. Never remove it without a replacement that is at least as visible.
-- Everything works with the keyboard. "Skip to content" is the first stop.
-- Targets are at least 24 × 24 px, buttons and fields 32 to 40 px high.
-- Visible text is part of the accessible name: a button "Open" may be named "Open Studio Rani", not "Switch".
+- WCAG 2.2 AA. `test/e2e/specs/a11y` runs axe on every main page in both modes and checks the keyboard paths; add new pages there.
+- One focus style: a 2 px outline in the ink, 2 px away. Everything works with the keyboard; "Skip to content" is the first stop.
+- Targets are at least 24 × 24 px, buttons and fields 40 px high.
+- Visible text is part of the accessible name: "Open Studio Rani", not "Switch".
 - Changes without a page load are announced: `role="status"` for progress and results, `role="alert"` for problems.
-- `prefers-reduced-motion` turns animations and transitions off.
 
 ## Voice
 
 - Say what happens, plainly and shortly. No marketing words, no exclamation marks, no "please" and no "successfully".
-- A button names its action: "Save branding", "Send invoice". Not "Submit" or "OK".
+- A button names its action: "Save branding", "Send invoice". Not "Submit" or "OK". The message afterwards uses the same verb.
 - An error says what is wrong and what to do: "Enter a public address that starts with https://."
 - Address people as "you" and "Anda". Indonesian copy says klien, invoice, draf, kuitansi (from us) and struk (from a shop).
 - Avoid sentences that depend on a plural: "Members: 3".
+- The landing page describes only what the product does: no invented customers, numbers, quotes or prices. Its invoice is marked as an example and calculated by the real code.
 - Every text is in `lib/i18n/locales/en.json` and `id.json`; `lib/__tests__/i18n-coverage.test.ts` fails otherwise.
