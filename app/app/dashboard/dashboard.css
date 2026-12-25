@@ -106,9 +106,10 @@
   }
 }
 
+/* Not from nothing: what is on a card can be read from the first frame. */
 @keyframes desk-land {
   from {
-    opacity: 0;
+    opacity: 0.4;
     transform: translateY(28px) scale(0.94);
   }
 }
