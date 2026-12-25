@@ -96,7 +96,7 @@ export default async function LandingPage() {
       </section>
 
       {COPIES.map(({ name, paper, features }) => (
-        <section key={name} aria-labelledby={name} className={`${paper} border-t border-edge`}>
+        <section key={name} aria-labelledby={name} className={`${paper} later border-t border-edge`}>
           <div className={`${container} py-16 lg:py-24`}>
             <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-8">
               <h2 id={name} className="type-title max-w-[16ch] lg:text-5xl">

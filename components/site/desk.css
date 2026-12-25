@@ -73,7 +73,6 @@
       animation-fill-mode: both;
       animation-timeline: scroll(root block);
       animation-range: 0 calc(var(--hero) * 0.85);
-      will-change: transform;
     }
 
     /* A phone has no margin to travel along, so the things are not seen while they pass the words. */
