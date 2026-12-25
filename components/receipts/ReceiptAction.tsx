@@ -55,7 +55,7 @@ export function ReceiptAction({ paymentId, receipt, canCreate }: ReceiptActionPr
     }
   };
   return (
-    <Button size="sm" variant="ghost" loading={busy} onClick={() => void create()} className="px-0! font-normal! text-text!">
+    <Button size="sm" variant="ghost" loading={busy} onClick={() => void create()} className="min-w-8 px-0! font-normal! text-text!">
       <FilePlus2 className="size-4 sm:hidden" aria-hidden />
       <span className="max-sm:sr-only">{t("payments.createReceipt")}</span>
     </Button>

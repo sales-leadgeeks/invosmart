@@ -9,7 +9,7 @@ import { SortableTh } from "@/components/lists/SortableTh";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { QuoteStateBadge } from "@/components/quotes/QuoteStateBadge";
 import { ButtonLink } from "@/components/ui/Button";
-import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -40,7 +40,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title={t("quotes.title")} description={t("quotes.description")} actions={empty ? null : create} />
-      <Section>
+      <div>
         {empty ? (
           <EmptyState title={t("quotes.empty")} description={t("quotes.emptyDescription")} action={create} />
         ) : (
@@ -106,7 +106,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Section>
+      </div>
     </>
   );
 }

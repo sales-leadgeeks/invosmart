@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { ReportFilters } from "@/components/reports/ReportFilters";
 import { ButtonLink } from "@/components/ui/Button";
-import { PageHeader, Section } from "@/components/ui/Section";
+import { PageHeader } from "@/components/ui/Section";
 import { toCalendarDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -51,7 +51,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </ButtonLink>
         ))}
       />
-      <Section>
+      <div>
         <StatusTabs
           label={t("reports.tabs")}
           tabs={REPORTS.map((name) => ({
@@ -68,7 +68,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           profit={report === "profit" ? request.profit : undefined}
         />
         <View db={db} scope={{ organizationId, currency: request.currency, timeZone: settings.timeZone }} today={today} request={request} t={t} format={format} />
-      </Section>
+      </div>
     </>
   );
 }

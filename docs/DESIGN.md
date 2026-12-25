@@ -146,6 +146,7 @@ Every movement has one of five jobs: feedback, showing what changed, keeping the
 | `state` | 200 ms | Slips that open, a mark that fills, the paper of the next page |
 | `layout` | 320 ms | Rows that change places, a number that travels from the list to its page |
 | `signature` | 860 ms | The tear |
+| `patience`, `loading` | 150 ms, 1 s | The loading line: how long it waits, and one stroke |
 | `ease-settle` | `cubic-bezier(.2, .8, .2, 1)` | Arriving |
 | `ease-leave` | `cubic-bezier(.5, 0, .9, .4)` | Leaving |
 | `ease-spring` | `linear()` of a spring with little bounce | Rows and marks that settle |
@@ -189,7 +190,7 @@ Messages (`useToast`) confirm something that finished and go away by themselves;
 
 ## States
 
-- **Loading**: a line of ink from the click on a link until the next page is there; `loading` marks the button that was pressed. There is no `loading.tsx`: with one, every link on the screen makes the server start that page in advance, and a missing document answers 200.
+- **Loading**: a line of ink from the click on a link until the next page is there; `loading` marks the button that was pressed. There is no `loading.tsx`: with one, every link on the screen makes the server start that page in advance, and a missing document answers 200. Inside a page, what has not arrived yet is an empty cell (`Skeleton`). It does not pulse.
 - **Empty**: every list has two, "nothing yet" with the first action and "nothing matches" for a search.
 - **Error**: `app/app/error.tsx` and `app/error.tsx` offer a retry and a way out and show a reference, never the error itself.
 - **Not found**: `app/app/not-found.tsx`, `app/not-found.tsx`, and `app/share/not-found.tsx` for links that expired.

@@ -41,9 +41,7 @@ export function NavigationProgress() {
       {loading ? (
         <>
           <span className="sr-only">{t("common.loading")}</span>
-          <div className="h-[3px] animate-[appear_1ms_150ms_backwards]">
-            <div className="h-full origin-left animate-[draw_1s_ease-in-out_infinite_alternate] bg-primary-ink" />
-          </div>
+          <div className="loading-line" />
         </>
       ) : null}
     </div>

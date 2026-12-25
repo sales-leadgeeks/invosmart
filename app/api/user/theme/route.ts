@@ -25,5 +25,9 @@ export const GET = accountRoute("theme", async ({ actor }) =>
 
 export const PUT = accountRoute("theme", async ({ request, actor }) => {
   const data = await readJson(request, ThemeUpdateSchema);
-  return themeResponse(await db.user.update({ where: { id: actor.userId }, data, select: themeSelect }));
+  const where = { id: actor.userId };
+  const saved = await db.user.findUnique({ where, select: themeSelect });
+  // Someone who only changes the mode keeps the color they see, which the column does not hold yet.
+  const seen = saved?.themePrimary === NEVER_SAVED ? { themePrimary: DEFAULT_THEME.primary, themeMode: DEFAULT_THEME.mode } : {};
+  return themeResponse(await db.user.update({ where, data: { ...seen, ...data }, select: themeSelect }));
 });

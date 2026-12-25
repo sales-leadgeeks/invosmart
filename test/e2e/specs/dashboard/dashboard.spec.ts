@@ -1,9 +1,9 @@
 // F11 Dashboard and insight: DSH-01..03 (plan .plans/e2e-scenarios.md, "F11 Dashboard and insight").
 //
 // Verified against the code:
-// - /app/dashboard (server page): h1 "Hello, <name>", tiles "Received this
-//   month" (payments), "Outstanding" (balance of open invoices), "Overdue" and
-//   "Drafts", the 8 newest invoices, and the overdue invoices to follow up.
+// - /app/dashboard (server page): h1 "Who owes you", "Outstanding" (balance of
+//   open invoices) split into "Overdue" and "Not due yet", "Received this month"
+//   (payments), "Drafts", the overdue invoices to follow up and the 8 newest.
 // - Auto-OVERDUE: GET /api/invoices/<id> turns a SENT/UNPAID invoice with a
 //   past dueAt into OVERDUE (isInvoiceOverdue); GET /api/invoices also runs
 //   markOverdueInvoices for the workspace.

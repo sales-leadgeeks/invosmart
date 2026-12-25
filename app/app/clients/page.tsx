@@ -7,7 +7,7 @@ import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
-import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { listClients, parseClientListQuery } from "@/lib/clients/service";
 import { db } from "@/lib/db";
@@ -41,7 +41,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title={t("nav.clients")} description={t("clients.description")} actions={empty ? null : create} />
-      <Section>
+      <div>
         {empty ? (
           <EmptyState title={t("clients.empty")} description={t("clients.emptyDescription")} action={create} />
         ) : (
@@ -86,7 +86,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Section>
+      </div>
     </>
   );
 }

@@ -49,15 +49,10 @@ export default async function LandingPage() {
         <div className="lg:pt-6">
           <h1 className="type-display max-w-[13ch]">{t("landing.title")}</h1>
           <p className="mt-7 max-w-[48ch] text-lg leading-relaxed">{t("landing.lead")}</p>
-          <div className="mt-8 flex flex-wrap gap-2">
+          <div className="mt-8">
             <ButtonLink href={start.href} className="min-h-12 px-6! text-base!">
               {start.label}
             </ButtonLink>
-            {signedIn || !isRegistrationOpen() ? null : (
-              <ButtonLink href="/auth/login" variant="secondary" className="min-h-12 px-6! text-base!">
-                {t("footer.login")}
-              </ButtonLink>
-            )}
           </div>
         </div>
         <NotaSet />

@@ -51,8 +51,8 @@ export default async function DashboardPage() {
     <>
       <h1 className="type-title mb-7">{t("dashboard.title")}</h1>
 
-      <dl className="mb-12 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <div>
+      <div className="mb-12 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <dl>
           <dt className="type-label">
             <Link href="/app/reports" className="ink-link">
               {t("dashboard.outstanding")}
@@ -90,8 +90,8 @@ export default async function DashboardPage() {
               </div>
             </dl>
           </dd>
-        </div>
-        <div className="flex gap-x-12 gap-y-6 border-line max-lg:border-t max-lg:pt-5 max-sm:justify-between lg:flex-col lg:border-l lg:pl-8">
+        </dl>
+        <dl className="flex gap-x-12 gap-y-6 max-sm:justify-between lg:flex-col">
           <div>
             <dt className="type-label">
               <Link href="/app/receipts" className="ink-link">
@@ -110,8 +110,8 @@ export default async function DashboardPage() {
             </dt>
             <dd className="mt-0.5 text-2xl font-bold tabular-nums [font-stretch:82%]">{format.number(counts.DRAFT)}</dd>
           </div>
-        </div>
-      </dl>
+        </dl>
+      </div>
 
       {setup ? (
         <SetupChecklist
@@ -158,7 +158,7 @@ export default async function DashboardPage() {
           }
         />
         {recentInvoices.length === 0 ? (
-          <EmptyState className="border-t" title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
+          <EmptyState title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
         ) : (
           <Table label={t("dashboard.recentInvoices")}>
             <thead>

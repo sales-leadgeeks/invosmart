@@ -16,7 +16,7 @@ export default async function NotFound() {
     <SheetPage>
       <EmptyState
         titleAs="h1"
-        className="border-b-0! pt-0!"
+        className="border-0! pt-0!"
         title={t("notFound.title")}
         description={t("notFound.description")}
         action={signedIn ? <ButtonLink href="/app/dashboard">{t("crash.dashboard")}</ButtonLink> : <ButtonLink href="/">{t("crash.home")}</ButtonLink>}

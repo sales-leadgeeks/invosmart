@@ -7,7 +7,7 @@ import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
-import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { fromDateColumn } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -73,7 +73,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           </>
         }
       />
-      <Section>
+      <div>
         {empty ? (
           <EmptyState title={t("expenses.empty")} description={t("expenses.emptyDescription")} action={create} />
         ) : (
@@ -163,7 +163,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Section>
+      </div>
     </>
   );
 }

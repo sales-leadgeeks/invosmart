@@ -7,7 +7,7 @@ export default async function LinkNotFound() {
   const { t } = await getI18n();
   return (
     <SharedPage t={t}>
-      <EmptyState titleAs="h1" className="border-b-0! pt-0!" title={t("share.invalidTitle")} description={t("share.invalidDescription")} />
+      <EmptyState titleAs="h1" className="border-0! pt-0!" title={t("share.invalidTitle")} description={t("share.invalidDescription")} />
     </SharedPage>
   );
 }

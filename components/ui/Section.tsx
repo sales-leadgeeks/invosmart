@@ -43,7 +43,7 @@ type EmptyStateProps = {
 
 /** Stands where the first row will be, on ruled lines that wait for it. */
 export const EmptyState = ({ title, description, action, className, titleAs: Title = "p" }: EmptyStateProps) => (
-  <div className={cn("flex flex-col items-start border-b border-line py-8", className)}>
+  <div className={cn("flex flex-col items-start border-y border-line py-8", className)}>
     <Title className={Title === "h1" ? "type-title" : "text-lg font-semibold"}>{title}</Title>
     {description ? <p className="mt-2 max-w-[60ch] text-muted">{description}</p> : null}
     {action ? <div className="mt-5 flex flex-wrap gap-2">{action}</div> : null}

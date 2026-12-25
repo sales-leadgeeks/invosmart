@@ -299,11 +299,12 @@ dialog.opens[data-leaving]::backdrop {
   animation: stamp theme(transitionDuration.state) theme(transitionTimingFunction.settle);
 }
 
-/* The bar while a page loads; it waits a moment, so quick pages do not flash. */
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
+/* A line of ink is drawn while a page loads. It waits a moment, so quick pages do not flash. */
+.loading-line {
+  height: 3px;
+  background: rgb(var(--color-primary-ink));
+  transform-origin: left;
+  animation: draw theme(transitionDuration.loading) theme(transitionTimingFunction.settle) theme(transitionDuration.patience) infinite alternate backwards;
 }
 
 @keyframes draw {

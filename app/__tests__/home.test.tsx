@@ -35,7 +35,7 @@ describe("landing page", () => {
   it("leads to registration and to the privacy policy", async () => {
     render(await LandingPage());
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(new Set(links)).toEqual(new Set(["/auth/register", "/auth/login", "/privacy"]));
+    expect(new Set(links)).toEqual(new Set(["/auth/register", "/privacy"]));
   });
 
   it("leads to sign-in only when a new account needs an invitation", async () => {

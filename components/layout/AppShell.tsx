@@ -75,7 +75,7 @@ const WorkspaceSwitcher = () => {
     <Popover
       label={t("nav.switchWorkspaceFrom", { name: workspace?.name ?? t("nav.noWorkspace") })}
       align="start"
-      triggerClassName="w-full min-w-0 max-w-full justify-between border border-edge px-3 max-lg:border-transparent max-lg:px-0"
+      triggerClassName="w-full min-w-0 max-w-full justify-between border border-edge px-3 max-lg:w-auto max-lg:justify-start max-lg:border-transparent max-lg:px-0"
       trigger={
         <>
           <span className="truncate text-base font-bold [font-stretch:92%]">{workspace?.name ?? t("nav.noWorkspace")}</span>

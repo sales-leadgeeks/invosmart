@@ -32,11 +32,19 @@ describe("/api/user/theme", () => {
   });
 
   it("saves the color and the mode of the signed-in person", async () => {
+    vi.spyOn(db.user, "findUnique").mockResolvedValue({ themePrimary: "#123abc", themeMode: "light" } as never);
     const update = vi.spyOn(db.user, "update").mockResolvedValue({ themePrimary: "#aabbcc", themeMode: "dark" } as never);
     const response = await save({ themePrimary: "#AABBCC", themeMode: "dark" });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ data: { primary: "#aabbcc", mode: "dark" } });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "user-1" }, data: { themePrimary: "#aabbcc", themeMode: "dark" } }));
+  });
+
+  it("saves the color on screen too when someone's first choice is only a mode", async () => {
+    vi.spyOn(db.user, "findUnique").mockResolvedValue({ themePrimary: "#6366F1", themeMode: "dark" } as never);
+    vi.spyOn(db.user, "update").mockImplementation((({ data }: { data: object }) => Promise.resolve(data)) as never);
+    expect(await (await save({ themeMode: "dark" })).json()).toEqual({ data: { primary: "#1b45ae", mode: "dark" } });
+    expect(await (await save({ themePrimary: "#aabbcc" })).json()).toEqual({ data: { primary: "#aabbcc", mode: "light" } });
   });
 
   it("rejects anything that is not a color or a mode", async () => {

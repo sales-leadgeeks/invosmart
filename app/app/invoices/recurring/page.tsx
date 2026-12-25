@@ -6,7 +6,7 @@ import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
-import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -40,7 +40,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={t("recurring.title")} description={t("recurring.description")} actions={empty ? null : create} />
-      <Section>
+      <div>
         {empty ? (
           <EmptyState title={t("recurring.empty")} description={t("recurring.emptyDescription")} action={create} />
         ) : (
@@ -95,7 +95,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Section>
+      </div>
     </>
   );
 }

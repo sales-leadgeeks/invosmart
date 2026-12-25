@@ -13,6 +13,10 @@ export const DURATION = {
   layout: 320,
   /** The original that is torn off. */
   signature: 860,
+  /** Before the loading line shows, so quick pages do not flash. */
+  patience: 150,
+  /** One stroke of the loading line. */
+  loading: 1_000,
 } as const;
 
 /** A spring with little bounce: stiffness 320, damping 30, mass 1. */

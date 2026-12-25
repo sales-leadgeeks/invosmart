@@ -7,7 +7,7 @@ import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ReceiptAction } from "@/components/receipts/ReceiptAction";
 import { ButtonLink } from "@/components/ui/Button";
-import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -45,7 +45,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
           ) : null
         }
       />
-      <Section>
+      <div>
         {empty ? (
           <EmptyState title={t("receipts.empty")} description={t("receipts.emptyDescription")} />
         ) : (
@@ -112,7 +112,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Section>
+      </div>
     </>
   );
 }

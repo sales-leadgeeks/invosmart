@@ -5,7 +5,7 @@ import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { ButtonLink } from "@/components/ui/Button";
-import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
@@ -75,7 +75,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           )
         }
       />
-      <Section>
+      <div>
         {empty ? (
           <EmptyState title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
         ) : (
@@ -112,7 +112,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   <>
                     {header("number", "invoices.number", { className: "max-sm:pl-0" })}
                     {header("client", "documents.client", { className: "max-sm:hidden" })}
-                    {header("issued", "invoices.issueDate", { className: "max-md:hidden" })}
+                    {header("issued", "invoices.issueDate", { className: "max-lg:hidden" })}
                     {header("due", "invoices.dueDate", { className: "max-md:hidden" })}
                     {header("status", "common.status")}
                     {header("total", "invoices.total", { numeric: true })}
@@ -136,7 +136,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Section>
+      </div>
     </>
   );
 }

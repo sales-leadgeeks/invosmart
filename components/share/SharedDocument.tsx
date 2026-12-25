@@ -33,7 +33,7 @@ export function SharedPage({ t, children }: { t: Translate; children: ReactNode 
   return (
     <main className="mx-auto min-h-dvh max-w-4xl overflow-x-clip px-5 py-8 sm:px-8 sm:py-14">
       {children}
-      <p className="type-label mt-14 border-t border-line pt-3">{t("share.poweredBy")}</p>
+      <p className="type-label mt-14">{t("share.poweredBy")}</p>
     </main>
   );
 }
