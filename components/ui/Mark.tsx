@@ -17,7 +17,7 @@ export const Mark = ({ kind = "open", share = 0, className }: MarkProps) => (
       width="10.5"
       height="10.5"
       fill="currentColor"
-      className="origin-bottom transition-transform duration-state ease-settle [transform-box:fill-box]"
+      className="origin-bottom transition-transform duration-small ease-out [transform-box:fill-box]"
       style={{ transform: `scaleY(${Math.min(1, Math.max(0, share))})` }}
     />
     <rect x="0.75" y="0.75" width="10.5" height="10.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={kind === "draft" ? "2.1 1.4" : undefined} />

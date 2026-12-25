@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Mark } from "@/components/ui/Mark";
 import { Section, SectionHeader } from "@/components/ui/Section";
+import { StepMark } from "@/components/ui/Steps";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -29,6 +29,7 @@ export function SetupChecklist({ workspaceId, done }: SetupChecklistProps) {
   const [skipping, setSkipping] = useState(false);
   const count = STEPS.filter(({ step }) => done[step]).length;
   if (count === STEPS.length) return null;
+  const next = STEPS.find(({ step }) => !done[step])?.step;
 
   const skip = async () => {
     setSkipping(true);
@@ -53,17 +54,17 @@ export function SetupChecklist({ workspaceId, done }: SetupChecklistProps) {
         }
       />
       <ol className="divide-y divide-line border-y border-line">
-        {STEPS.map(({ step, href }) =>
+        {STEPS.map(({ step, href }, index) =>
           done[step] ? (
             <li key={step} className="flex items-center gap-3 py-3 text-sm text-muted">
-              <Mark share={1} className="text-success" />
+              <StepMark state="done" />
               {t(`setup.steps.${step}`)}
               <span className="sr-only">{t("setup.done")}</span>
             </li>
           ) : (
             <li key={step}>
               <Link href={href} className="flex items-center gap-3 py-3 text-sm hover:bg-overlay/6">
-                <Mark className="text-primary-ink" />
+                <StepMark state={step === next ? "current" : "ahead"} number={index + 1} />
                 <span className="min-w-0 flex-1">
                   <span className="ink-link block w-fit font-semibold">{t(`setup.steps.${step}`)}</span>
                   <span className="block text-muted">{t(`setup.hints.${step}`)}</span>

@@ -1,6 +1,5 @@
 "use client";
 
-import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -10,6 +9,7 @@ import { Popover } from "@/components/ui/Popover";
 import { apiRequest } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
+import { RemindersIcon } from "@/components/art/icons";
 import { NotificationItem, type NotificationView } from "./NotificationItem";
 import { useUnread } from "./useUnread";
 
@@ -81,11 +81,11 @@ export function NotificationBell() {
     <>
       <Popover
         label={unread > 0 ? t("notifications.bellUnread", { count: unread }) : t("notifications.title")}
-        triggerClassName="relative"
+        triggerClassName="moves relative"
         panelClassName="w-88 max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto"
         trigger={
           <>
-            <Bell className="size-5" aria-hidden />
+            <RemindersIcon />
             {unread > 0 ? (
               <span aria-hidden className="absolute right-0 top-0.5 min-w-4 rounded-full bg-primary-fill px-1 text-center text-[0.6875rem] font-semibold leading-4 text-on-primary">
                 {unread > 99 ? "99+" : unread}

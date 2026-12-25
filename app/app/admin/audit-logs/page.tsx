@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
+import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { listAuditLogs } from "@/lib/audit/list";
@@ -31,7 +33,11 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
           ]}
         />
         {logs.length === 0 ? (
-          <EmptyState title={entities.length === 0 ? t("operator.audit.empty") : t("lists.noResults")} description={entities.length === 0 ? undefined : t("lists.noResultsDescription")} />
+          entities.length === 0 ? (
+            <EmptyState title={t("operator.audit.empty")} description={t("operator.audit.emptyHint")} action={<ButtonLink href="/app/admin" variant="secondary">{t("operator.nav.overview")}</ButtonLink>} />
+          ) : (
+            <NoResults t={t} href={BASE_PATH} />
+          )
         ) : (
           <Table label={t("operator.audit.title")}>
             <thead>

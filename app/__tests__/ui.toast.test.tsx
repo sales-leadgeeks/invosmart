@@ -88,6 +88,28 @@ describe("ToastProvider", () => {
     vi.useRealTimers();
   });
 
+  it("goes on where it stopped after somebody has looked at it, and stays when it is clicked", () => {
+    vi.useFakeTimers();
+    render(<ToastProvider><TriggerToast variant="success" /></ToastProvider>);
+    fireEvent.click(screen.getByText(/trigger/i));
+    const toast = screen.getByRole("status");
+    act(() => vi.advanceTimersByTime(5_000));
+    fireEvent.pointerEnter(toast);
+    act(() => vi.advanceTimersByTime(30_000));
+    fireEvent.pointerLeave(toast);
+    // One of the six seconds is left.
+    act(() => vi.advanceTimersByTime(900));
+    expect(screen.getByText("Toast title")).toBeInTheDocument();
+    expect(toast.querySelector(".toast-time")).not.toBeNull();
+
+    fireEvent.click(screen.getByText("Toast title"));
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByText("Toast title")).toBeInTheDocument();
+    expect(toast.querySelector(".toast-time")).toBeNull();
+    expect(screen.getByText("Toast description")).toBeVisible();
+    vi.useRealTimers();
+  });
+
   it("announces the same problem again when it happens again", () => {
     const Failing = () => {
       const { notify } = useToast();

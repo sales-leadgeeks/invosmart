@@ -36,10 +36,10 @@ export default async function FeatureFlagsPage() {
   const flags = await listFlags();
   return (
     <>
-      <PageHeader title={t("operator.flags.title")} description={t("operator.flags.description")} actions={<FlagDialog />} />
+      <PageHeader title={t("operator.flags.title")} description={t("operator.flags.description")} actions={flags.length > 0 ? <FlagDialog /> : null} />
       <Section>
         {flags.length === 0 ? (
-          <EmptyState title={t("operator.flags.empty")} description={t("operator.flags.emptyHint")} />
+          <EmptyState title={t("operator.flags.empty")} description={t("operator.flags.emptyHint")} action={<FlagDialog />} />
         ) : (
           <Table label={t("operator.flags.title")}>
             <thead>

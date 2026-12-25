@@ -1,13 +1,13 @@
 "use client";
 
+import { CircleCheck, Send, Trash2, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { MovingRows } from "@/components/motion/MovingRows";
 import { Travel } from "@/components/motion/Travel";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
-import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { useToast } from "@/context/ToastContext";
@@ -38,7 +38,18 @@ type InvoiceTableProps = {
   /** Column headers, rendered by the server with their sort links. */
   header: ReactNode;
   canWrite: boolean;
+  /** Search and filters. Their place is where the actions for selected invoices appear. */
+  toolbar: ReactNode;
 };
+
+const ACTIONS: Array<{ value: BulkAction; icon: LucideIcon }> = [
+  { value: "markSent", icon: Send },
+  { value: "markPaid", icon: CircleCheck },
+  { value: "delete", icon: Trash2 },
+];
+
+const barButtonClass =
+  "inline-flex h-8 min-w-8 items-center justify-center gap-2 rounded-sm px-2 text-sm font-semibold transition-[background-color,transform] duration-press hover:bg-on-primary/15 focus-visible:outline-on-primary active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45";
 
 const APPLIES: Record<BulkAction, (row: InvoiceListRow) => boolean> = {
   markSent: ({ status }) => status === "DRAFT",
@@ -46,13 +57,14 @@ const APPLIES: Record<BulkAction, (row: InvoiceListRow) => boolean> = {
   delete: ({ status }) => status === "DRAFT",
 };
 
-export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
+export function InvoiceTable({ rows, header, canWrite, toolbar }: InvoiceTableProps) {
   const { t, format } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [action, setAction] = useState<BulkAction | null>(null);
   const [busy, setBusy] = useState(false);
+  const all = useRef<HTMLInputElement | null>(null);
 
   // Rows that left the page (another filter, a refresh) are no longer selected.
   const chosen = rows.filter(({ id }) => selected.has(id));
@@ -90,25 +102,39 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
     }
   };
 
+  const selecting = canWrite && chosen.length > 0;
   const checkboxClass = "size-4 accent-primary-ink align-middle";
   return (
     <>
-      {canWrite && chosen.length > 0 ? (
-        // A slip at the bottom of the window. In the page it would push the rows away from under the pointer.
-        <div className="slip opens fixed inset-x-5 bottom-[4.25rem] z-20 flex flex-wrap items-center gap-2 px-4 py-2 shadow-slip sm:inset-x-8 lg:bottom-5 lg:left-[17rem] lg:right-auto lg:w-[min(100vw-19.5rem,73.75rem)]">
-          <p className="mr-auto font-semibold" role="status">
-            {t("invoices.bulk.selected", { count: chosen.length })}
+      {/* Both have the same place, so the rows stay where they are. The filters keep their height while the actions are shown. */}
+      <div className="swap" data-swapped={selecting || undefined}>
+        <div inert={selecting || undefined}>{toolbar}</div>
+        <div role="group" aria-label={t("invoices.bulk.actions")} inert={!selecting || undefined} className="my-4 flex h-10 items-center gap-1 self-start rounded-sm bg-primary-fill pl-4 pr-1 text-on-primary">
+          <p className="mr-auto font-semibold tabular-nums" role="status">
+            {selecting ? t("invoices.bulk.selected", { count: chosen.length }) : null}
           </p>
-          {(["markSent", "markPaid", "delete"] as const).map((value) => (
-            <Button key={value} size="sm" variant={value === "delete" ? "danger" : "secondary"} disabled={!chosen.some(APPLIES[value])} onClick={() => setAction(value)}>
-              {t(`invoices.bulk.${value}` as MessageKey)}
-            </Button>
+          {ACTIONS.map(({ value, icon: Icon }) => (
+            <button key={value} type="button" title={t(`invoices.bulk.${value}` as MessageKey)} disabled={!chosen.some(APPLIES[value])} onClick={() => setAction(value)} className={barButtonClass}>
+              <Icon className="size-4" aria-hidden />
+              <span className="max-lg:sr-only">{t(`invoices.bulk.${value}` as MessageKey)}</span>
+            </button>
           ))}
-          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
-            {t("common.clear")}
-          </Button>
+          <span aria-hidden className="mx-1 h-5 w-px bg-on-primary/35" />
+          <button
+            type="button"
+            title={t("common.clear")}
+            aria-label={t("common.clear")}
+            onClick={() => {
+              setSelected(new Set());
+              // This button is gone now; the keyboard goes on where a new choice starts.
+              all.current?.focus();
+            }}
+            className={barButtonClass}
+          >
+            <X className="size-4" aria-hidden />
+          </button>
         </div>
-      ) : null}
+      </div>
       <Table label={t("invoices.title")}>
         <thead>
           <tr>
@@ -121,6 +147,7 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
                   aria-label={t("invoices.bulk.selectAll")}
                   checked={allChosen}
                   ref={(element) => {
+                    all.current = element;
                     if (element) element.indeterminate = chosen.length > 0 && !allChosen;
                   }}
                   onChange={(event) => setSelected(new Set(event.target.checked ? rows.map(({ id }) => id) : []))}

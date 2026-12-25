@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { LineChart, type LinePoint } from "@/components/charts/LineChart";
 import { AgentOffNotice } from "@/components/operator/notices";
 import { impactText } from "@/components/operator/text";
+import { ButtonLink } from "@/components/ui/Button";
 import { Badge, EmptyState, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { getLoopState, type LoopState } from "@/lib/ai/loop";
@@ -119,7 +120,7 @@ export default async function AutonomyPage() {
         </Section>
         <Section>
           {history.length === 0 ? (
-            <EmptyState title={t("operator.autonomy.noTrust")} description={t("operator.autonomy.noTrustHint")} />
+            <EmptyState title={t("operator.autonomy.noTrust")} description={t("operator.autonomy.noTrustHint")} action={<ButtonLink href="/devtools/ai-tuning" variant="secondary">{t("operator.nav.recommendations")}</ButtonLink>} />
           ) : (
             <SectionBody>
               <LineChart title={t("operator.autonomy.trustHistory")} unit="points" series={[t("operator.autonomy.trust")]} points={history} />
@@ -130,7 +131,7 @@ export default async function AutonomyPage() {
       <Section className="mt-5">
         <SectionHeader title={t("operator.autonomy.events")} />
         {events.length === 0 ? (
-          <EmptyState title={t("operator.autonomy.noEvents")} />
+          <EmptyState title={t("operator.autonomy.noEvents")} description={t("operator.autonomy.noEventsHint")} action={<ButtonLink href="/app/admin" variant="secondary">{t("operator.nav.overview")}</ButtonLink>} />
         ) : (
           <Table label={t("operator.autonomy.events")}>
             <thead>

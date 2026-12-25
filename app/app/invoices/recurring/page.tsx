@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Recurring } from "@/components/art/vignettes";
 import { MovingRows } from "@/components/motion/MovingRows";
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
@@ -42,12 +44,12 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
       <PageHeader title={t("recurring.title")} description={t("recurring.description")} actions={empty ? null : create} />
       <div>
         {empty ? (
-          <EmptyState title={t("recurring.empty")} description={t("recurring.emptyDescription")} action={create} />
+          <EmptyState art={<Recurring />} title={t("recurring.empty")} description={t("recurring.emptyDescription")} action={create} />
         ) : (
           <>
             <ListToolbar searchLabel={t("recurring.search")} />
             {schedules.length === 0 ? (
-              <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+              <NoResults t={t} href={BASE_PATH} />
             ) : (
               <Table label={t("recurring.title")}>
                 <thead>

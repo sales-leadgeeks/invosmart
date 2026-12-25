@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { ColumnChart } from "@/components/charts/ColumnChart";
 import { ReportFilters } from "@/components/reports/ReportFilters";
-import { EmptyState, Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
+import { Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { isAiConfigured } from "@/lib/ai/invoice-draft";
 import { db } from "@/lib/db";
@@ -15,7 +15,7 @@ import { formatMoney } from "@/lib/money";
 import { loadInsight } from "@/lib/reports/insight";
 import { getReportCurrencies } from "@/lib/reports/request";
 
-import { Figures } from "../reports/parts";
+import { Figures, NothingToReport } from "../reports/parts";
 
 import { InsightSummary } from "./InsightSummary";
 
@@ -43,7 +43,7 @@ export default async function InsightPage({ searchParams }: { searchParams: Prom
         <Section>
           <ReportFilters currencies={currencies} currency={currency} />
           {nothing ? (
-            <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency })} />
+            <NothingToReport t={t} description={t("reports.emptyDescription", { currency })} />
           ) : (
             <>
               <Figures

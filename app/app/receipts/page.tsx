@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Coins } from "@/components/art/objects";
 import { MovingRows } from "@/components/motion/MovingRows";
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ReceiptAction } from "@/components/receipts/ReceiptAction";
@@ -47,12 +49,12 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
       />
       <div>
         {empty ? (
-          <EmptyState title={t("receipts.empty")} description={t("receipts.emptyDescription")} />
+          <EmptyState art={<Coins />} title={t("receipts.empty")} description={t("receipts.emptyDescription")} action={<ButtonLink href="/app/invoices" variant="secondary">{t("lists.toInvoices")}</ButtonLink>} />
         ) : (
           <>
             <ListToolbar searchLabel={t("receipts.search")} />
             {payments.length === 0 ? (
-              <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+              <NoResults t={t} href={BASE_PATH} />
             ) : (
               <Table label={t("receipts.title")}>
                 <thead>

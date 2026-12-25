@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Calendar } from "@/components/art/objects";
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { StatusTabs } from "@/components/lists/StatusTabs";
+import { ButtonLink } from "@/components/ui/Button";
 import { Badge, EmptyState, Notice, PageHeader, Section, SectionHeader, type Tone } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { db } from "@/lib/db";
@@ -66,7 +69,16 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
         <Section className="min-w-0">
           <SectionHeader title={t("reminders.deliveries")} actions={can("write") && counts.failed > 0 ? <RetryButton count={counts.failed} /> : null} />
           {counts.all === 0 && !query.q ? (
-            <EmptyState title={t("reminders.empty")} description={t(rules.length === 0 ? "reminders.emptyNoRules" : "reminders.emptyDescription")} />
+            <EmptyState
+              art={<Calendar />}
+              title={t("reminders.empty")}
+              description={t(rules.length === 0 ? "reminders.emptyNoRules" : "reminders.emptyDescription")}
+              action={
+                <ButtonLink href={rules.length === 0 && manage ? "#rules" : "/app/invoices"} variant="secondary">
+                  {t(rules.length === 0 && manage ? "reminders.addRule" : "lists.toInvoices")}
+                </ButtonLink>
+              }
+            />
           ) : (
             <>
               <StatusTabs
@@ -81,7 +93,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
               />
               <ListToolbar searchLabel={t("invoices.search")} />
               {deliveries.length === 0 ? (
-                <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+                <NoResults t={t} href={BASE_PATH} />
               ) : (
                 <Table label={t("reminders.deliveries")}>
                   <thead>
@@ -128,7 +140,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
             </>
           )}
         </Section>
-        <div className="flex min-w-0 flex-col gap-10">
+        <div id="rules" className="flex min-w-0 flex-col gap-10">
           {!available.EMAIL ? <Notice tone="warning">{t("errors.EMAIL_NOT_CONFIGURED")}</Notice> : null}
           <RuleManager
             workspaceId={organizationId}

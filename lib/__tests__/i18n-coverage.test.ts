@@ -15,7 +15,7 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 /** Codes a person never causes; describeError() shows its general text for them. */
 const UNEXPECTED_CODES = new Set(["INTERNAL_ERROR", "INVOICE_ID_MISMATCH"]);
 /** Names and formats, the same in every language. */
-const SAME_EVERYWHERE = new Set(["InvoSmart", "Slack", "PPN", "https://", "https://hooks.slack.com/services/…", "INV-202612-001"]);
+const SAME_EVERYWHERE = new Set(["InvoSmart", "Slack", "PPN", "https://", "https://hooks.slack.com/services/…", "INV-202612-001", "Halo", "Hello"]);
 const VISIBLE_ATTRIBUTES = /^(alt|title|label|placeholder|description|hint|summary|legend|aria-(label|description|roledescription|valuetext))$|Label$/;
 
 const leaves = (value: object, prefix = ""): Array<[string, string]> =>

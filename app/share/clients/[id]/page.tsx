@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Envelope } from "@/components/art/objects";
 import { StatementForm } from "@/components/clients/StatementForm";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Pagination } from "@/components/lists/Pagination";
@@ -100,7 +101,7 @@ export default async function ClientPortalPage({ params, searchParams }: { param
         <Section>
           <SectionHeader title={t("invoices.title")} />
           {invoices.length === 0 ? (
-            <EmptyState title={t("portal.noInvoices")} />
+            <EmptyState art={<Envelope />} title={t("portal.noInvoices")} description={t("portal.noInvoicesHint")} />
           ) : (
             <Table label={t("invoices.title")}>
               <thead>

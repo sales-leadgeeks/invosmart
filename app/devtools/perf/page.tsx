@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LineChart } from "@/components/charts/LineChart";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { NeedsPosthogNotice } from "@/components/operator/notices";
+import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
@@ -59,7 +60,7 @@ const Measurements = async ({ range, metric, t, format }: MeasurementsProps) => 
     );
   }
   const { routes, trend, apis } = data;
-  if (routes.length === 0) return <EmptyState title={t("operator.performance.empty")} description={t("operator.performance.emptyHint")} />;
+  if (routes.length === 0) return <EmptyState title={t("operator.performance.empty")} description={t("operator.performance.emptyHint")} action={<ButtonLink href="/app/admin" variant="secondary">{t("operator.nav.overview")}</ButtonLink>} />;
   const milliseconds = (value: number | null) => (value === null ? "–" : t("operator.ms", { value: format.number(Math.round(value)) }));
   return (
     <>

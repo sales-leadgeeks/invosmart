@@ -66,7 +66,7 @@ export default async function UptimePage() {
         <Section>
           <SectionHeader title={t("operator.uptime.history")} />
           {history.length === 0 ? (
-            <EmptyState title={t("operator.uptime.empty")} description={t("operator.uptime.emptyHint")} />
+            <EmptyState title={t("operator.uptime.empty")} description={t("operator.uptime.emptyHint")} action={<CheckNow />} />
           ) : (
             <Table label={t("operator.uptime.history")}>
               <thead>

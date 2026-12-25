@@ -36,5 +36,5 @@ export const Td = ({ className, numeric, ...rest }: ComponentProps<"td"> & { num
 );
 
 export const Tr = ({ className, ...rest }: ComponentProps<"tr">) => (
-  <tr {...rest} className={cn("border-b border-line transition-colors duration-feedback hover:bg-overlay/6", className)} />
+  <tr {...rest} className={cn("border-b border-line transition-colors duration-press hover:bg-overlay/6", className)} />
 );

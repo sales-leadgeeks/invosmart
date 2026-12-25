@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Travel } from "@/components/motion/Travel";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
+import { Lottie } from "@/components/motion/Lottie";
 import { ButtonLink } from "@/components/ui/Button";
 import { Figure, MoneyTotals } from "@/components/ui/MoneyTotals";
 import { EmptyState, Section, SectionHeader } from "@/components/ui/Section";
@@ -155,7 +156,7 @@ export default async function DashboardPage() {
           }
         />
         {recentInvoices.length === 0 ? (
-          <EmptyState title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
+          <EmptyState art={<Lottie name="sleeping-nota" />} title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
         ) : (
           <Table label={t("dashboard.recentInvoices")}>
             <thead>

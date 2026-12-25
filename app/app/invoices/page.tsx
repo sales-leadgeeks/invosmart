@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { StatusTabs } from "@/components/lists/StatusTabs";
+import { Lottie } from "@/components/motion/Lottie";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { db } from "@/lib/db";
@@ -55,6 +57,18 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
     </SortableTh>
   );
 
+  const toolbar = (
+    <ListToolbar
+      searchLabel={t("invoices.search")}
+      filters={[
+        ...(currencies.length > 1
+          ? [{ kind: "select" as const, name: "currency", label: t("documents.currency"), options: currencies.map((code) => ({ value: code, label: code })) }]
+          : []),
+        { kind: "date", name: "from", label: t("lists.issuedFrom") },
+        { kind: "date", name: "to", label: t("lists.issuedTo") },
+      ]}
+    />
+  );
   return (
     <>
       <PageHeader
@@ -77,7 +91,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       />
       <div>
         {empty ? (
-          <EmptyState title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
+          <EmptyState art={<Lottie name="sleeping-nota" />} title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
         ) : (
           <>
             <StatusTabs
@@ -93,20 +107,14 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   current: (query.status ?? "ALL") === status,
                 }))}
             />
-            <ListToolbar
-              searchLabel={t("invoices.search")}
-              filters={[
-                ...(currencies.length > 1
-                  ? [{ kind: "select" as const, name: "currency", label: t("documents.currency"), options: currencies.map((code) => ({ value: code, label: code })) }]
-                  : []),
-                { kind: "date", name: "from", label: t("lists.issuedFrom") },
-                { kind: "date", name: "to", label: t("lists.issuedTo") },
-              ]}
-            />
             {invoices.length === 0 ? (
-              <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+              <>
+                {toolbar}
+                <NoResults t={t} href={BASE_PATH} />
+              </>
             ) : (
               <InvoiceTable
+                toolbar={toolbar}
                 canWrite={can("write")}
                 header={
                   <>

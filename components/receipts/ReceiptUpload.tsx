@@ -66,7 +66,7 @@ export function ReceiptUpload({ onScanned }: { onScanned: (draft: ReceiptDraft) 
           onDrop={onDrop}
           onDragOver={(event) => event.preventDefault()}
           className={cn(
-            "flex min-h-44 cursor-pointer flex-col justify-end gap-1 border-2 border-dashed border-edge bg-surface p-5 transition-colors duration-feedback hover:border-primary-ink hover:bg-overlay/6",
+            "flex min-h-44 cursor-pointer flex-col justify-end gap-1 border-2 border-dashed border-edge bg-surface p-5 transition-colors duration-press hover:border-primary-ink hover:bg-overlay/6",
             "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
             scanning && "pointer-events-none opacity-70",
           )}

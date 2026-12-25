@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Changing } from "@/components/motion/Changing";
 import type { LineInput } from "@/lib/invoices/calculate";
 import { formatMoney } from "@/lib/money";
 
@@ -22,7 +23,9 @@ export const DocumentBody = ({ label, amount, items, totals, stamp }: DocumentBo
     <div className="mb-6 flex flex-wrap items-end justify-between gap-6">
       <dl>
         <dt className="type-label">{label}</dt>
-        <dd className="type-figure mt-1">{formatMoney(amount, totals.currency)}</dd>
+        <dd className="type-figure mt-1">
+          <Changing value={amount}>{formatMoney(amount, totals.currency)}</Changing>
+        </dd>
       </dl>
       {stamp}
     </div>

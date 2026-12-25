@@ -1,12 +1,11 @@
 import Link from "next/link";
 
 import { ShareBar } from "@/components/charts/ShareBar";
-import { EmptyState } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { AGING_BUCKETS, agingReport } from "@/lib/reports/aging";
 
-import { ReportIntro, SectionTitle, Figures, totalRowClass, type ReportContext } from "./parts";
+import { Figures, NothingToReport, ReportIntro, SectionTitle, totalRowClass, type ReportContext } from "./parts";
 
 const MAX_ROWS = 50;
 
@@ -17,7 +16,7 @@ export async function AgingReport({ db, scope, today, t, format }: ReportContext
     <>
       <ReportIntro>{t("reports.aging.description", { date: format.calendarDate(today) })}</ReportIntro>
       {clients.length === 0 ? (
-        <EmptyState className="mt-6" title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
+        <NothingToReport t={t} description={t("reports.emptyDescription", { currency: scope.currency })} />
       ) : (
         <>
           <Figures
