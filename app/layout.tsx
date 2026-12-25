@@ -11,6 +11,8 @@ import { linkPreview } from "@/lib/site-metadata";
 import { parseTheme, THEME_COOKIE, themeVariables } from "@/lib/theme/colors";
 
 import "./globals.css";
+import "./living-surface.css";
+import "./living-surface.theme.css";
 import { baseViewport, themeColor } from "./viewport";
 
 /**
