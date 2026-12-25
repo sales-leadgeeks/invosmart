@@ -275,6 +275,7 @@
   }
 
   .moves:focus-visible .mv,
+  .moves:has(:focus-visible) .mv,
   .moves[data-play] .mv {
     transform: var(--m);
   }
