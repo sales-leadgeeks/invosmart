@@ -23,11 +23,23 @@
   --paper-original: 255 255 255;
   --paper-copy: 251 223 228;
   --paper-books: 251 238 180;
-  --paper-office: 217 234 217;
+  --paper-office: 236 238 243;
   --color-slip: 255 255 255;
   /* Where something can be filled in. */
   --color-surface: 255 255 255;
   --color-bg: var(--paper-original);
+
+  /* Drawings (components/art): the ink and the two colored sheets, each with a shade. */
+  --art-ink: rgb(var(--color-primary));
+  --art-deep: #1d2547;
+  --art-paper: #eaeffc;
+  --art-tint: #bccaf0;
+  --art-pink: #f6b3c0;
+  --art-rose: #e8879b;
+  --art-yellow: #f5cf5a;
+  --art-gold: #dba62c;
+  /* In the icons of the menu: pink, and yellow where the paper is pink. */
+  --art-accent: var(--art-pink);
 }
 
 /* Carbon paper: the same sheets, dark, with light writing. */
@@ -46,14 +58,20 @@
   --paper-original: 20 28 54;
   --paper-copy: 51 27 43;
   --paper-books: 46 40 16;
-  --paper-office: 20 43 31;
+  --paper-office: 29 33 45;
   --color-slip: 33 44 80;
   --color-surface: 28 38 70;
+
+  --art-ink: #4f78e6;
+  --art-deep: #3b4880;
+  --art-paper: #e3e9fb;
+  --art-tint: #a9b9e6;
 }
 
 /* The paper of the page (components/layout/paper.ts). A page can be another one than its address says: a draft is an original. */
 :root:has([data-paper="copy"]) {
   --color-bg: var(--paper-copy);
+  --art-accent: var(--art-yellow);
 }
 :root:has([data-paper="books"]) {
   --color-bg: var(--paper-books);
@@ -74,7 +92,7 @@
   --color-surface: 59 52 24;
 }
 [data-theme="dark"]:has([data-paper="office"]) {
-  --color-surface: 28 56 42;
+  --color-surface: 40 45 60;
 }
 [data-theme="dark"]:has(main [data-paper="original"]) {
   --color-surface: 28 38 70;
@@ -94,7 +112,7 @@
     font-family: var(--font-sans), Arial, sans-serif;
     font-size: 0.9375rem;
     line-height: 1.5;
-    transition: background-color theme(transitionDuration.state);
+    transition: background-color theme(transitionDuration.small);
   }
 
   h1,
@@ -182,8 +200,10 @@
   text-decoration-color: rgb(var(--color-primary-ink) / 0.5);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
+}
 
-  &:hover {
+@media (hover: hover) {
+  .ink-link:hover {
     text-decoration-color: rgb(var(--color-primary-ink));
     text-decoration-thickness: 2px;
   }
@@ -215,18 +235,115 @@
   border: 1px solid rgb(var(--color-primary-ink) / var(--share-edge));
 }
 
+/*
+ * Drawings and icons (components/art): a part with `mv` makes its one small move
+ * while the `moves` around it is hovered or focused, or plays once.
+ */
+.mv {
+  transform-box: fill-box;
+  transform-origin: var(--o, center);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mv {
+    transition: transform theme(transitionDuration.small) theme(transitionTimingFunction.out) var(--d, 0ms);
+  }
+
+  .bento .mv {
+    transition-duration: theme(transitionDuration.large);
+  }
+
+  .moves:focus-visible .mv,
+  .moves[data-play] .mv {
+    transform: var(--m);
+  }
+
+  @media (hover: hover) {
+    .moves:hover .mv {
+      transform: var(--m);
+    }
+  }
+}
+
+/* Something new in a place that was already there: a figure, a line of an invoice. */
+.came-in {
+  transition:
+    opacity theme(transitionDuration.small) theme(transitionTimingFunction.out),
+    transform theme(transitionDuration.small) theme(transitionTimingFunction.out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+
+/* How long a message still stays. */
+.toast-time {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: rgb(var(--color-primary-ink));
+  transform-origin: left;
+  animation: run-out linear both;
+}
+
+@keyframes run-out {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* A check that is drawn, once, when its step is done (components/ui/Steps.tsx). */
+.drawn {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset theme(transitionDuration.large) theme(transitionTimingFunction.out);
+
+  &[data-drawn] {
+    stroke-dashoffset: 0;
+  }
+}
+
+.drawn-now {
+  @starting-style {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Two things that share one place: the second replaces the first, and nothing around them moves. */
+.swap {
+  display: grid;
+
+  & > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    transition:
+      opacity theme(transitionDuration.small) theme(transitionTimingFunction.out),
+      transform theme(transitionDuration.small) theme(transitionTimingFunction.out),
+      visibility theme(transitionDuration.small);
+  }
+
+  &:not([data-swapped]) > :last-child,
+  &[data-swapped] > :first-child {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition-duration: theme(transitionDuration.press);
+  }
+}
+
 /* Slips open from where they were asked for, and close faster than they came. */
 .opens {
   transition:
-    opacity theme(transitionDuration.state) theme(transitionTimingFunction.settle),
-    transform theme(transitionDuration.state) theme(transitionTimingFunction.settle),
-    overlay theme(transitionDuration.leave) allow-discrete,
-    display theme(transitionDuration.leave) allow-discrete;
+    opacity theme(transitionDuration.small) theme(transitionTimingFunction.out),
+    transform theme(transitionDuration.small) theme(transitionTimingFunction.out),
+    overlay theme(transitionDuration.press) allow-discrete,
+    display theme(transitionDuration.press) allow-discrete;
 
   &[data-leaving] {
     opacity: 0;
-    transition-duration: theme(transitionDuration.leave);
-    transition-timing-function: theme(transitionTimingFunction.leave);
+    transition-duration: theme(transitionDuration.press);
+    transition-timing-function: theme(transitionTimingFunction.out);
   }
 
   @starting-style {
@@ -257,7 +374,7 @@ dialog.opens:not([open])::backdrop {
 
 dialog.opens::backdrop {
   background: rgb(20 24 43 / 0.45);
-  transition: opacity theme(transitionDuration.state);
+  transition: opacity theme(transitionDuration.small);
 
   @starting-style {
     opacity: 0;
@@ -266,7 +383,7 @@ dialog.opens::backdrop {
 
 dialog.opens[data-leaving]::backdrop {
   opacity: 0;
-  transition-duration: theme(transitionDuration.leave);
+  transition-duration: theme(transitionDuration.press);
 }
 
 /* Paper that came off lies above what stays. */
@@ -287,16 +404,49 @@ dialog.opens[data-leaving]::backdrop {
   will-change: transform;
 }
 
-/* "Paid" is stamped once, when the payment arrives while the page is open. */
-@keyframes stamp {
-  from {
-    opacity: 0;
-    scale: 1.25;
-  }
+/* The player writes light colors; the names of the tokens let the page have the last word. */
+.lottie svg {
+  display: block;
+  overflow: visible;
 }
-
-.stamp-lands {
-  animation: stamp theme(transitionDuration.state) theme(transitionTimingFunction.settle);
+.lottie .art-ink {
+  fill: var(--art-ink);
+}
+.lottie .art-deep {
+  fill: var(--art-deep);
+}
+.lottie .art-paper {
+  fill: var(--art-paper);
+}
+.lottie .art-tint {
+  fill: var(--art-tint);
+}
+.lottie .art-pink {
+  fill: var(--art-pink);
+}
+.lottie .art-rose {
+  fill: var(--art-rose);
+}
+.lottie .art-yellow {
+  fill: var(--art-yellow);
+}
+.lottie .art-gold {
+  fill: var(--art-gold);
+}
+.lottie .art-ink-line {
+  stroke: var(--art-ink);
+}
+.lottie .art-deep-line {
+  stroke: var(--art-deep);
+}
+.lottie .art-rose-line {
+  stroke: var(--art-rose);
+}
+.lottie .art-yellow-line {
+  stroke: var(--art-yellow);
+}
+.lottie .art-success-line {
+  stroke: rgb(var(--color-success));
 }
 
 /* A line of ink is drawn while a page loads. It waits a moment, so quick pages do not flash. */
@@ -304,7 +454,7 @@ dialog.opens[data-leaving]::backdrop {
   height: 3px;
   background: rgb(var(--color-primary-ink));
   transform-origin: left;
-  animation: draw theme(transitionDuration.loading) theme(transitionTimingFunction.settle) theme(transitionDuration.patience) infinite alternate backwards;
+  animation: draw theme(transitionDuration.loading) theme(transitionTimingFunction.out) theme(transitionDuration.patience) infinite alternate backwards;
 }
 
 @keyframes draw {
@@ -317,6 +467,7 @@ dialog.opens[data-leaving]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Nothing moves. What fades or changes its color still does. */
   *,
   ::before,
   ::after,
@@ -324,7 +475,12 @@ dialog.opens[data-leaving]::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-property: opacity, color, background-color, border-color, text-decoration-color !important;
+  }
+
+  /* It would be over at once, and say nothing. The message still waits its time. */
+  .toast-time {
+    display: none;
   }
 }
 

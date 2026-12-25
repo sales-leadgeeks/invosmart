@@ -27,6 +27,8 @@ const config: Config = {
         bg: channels("bg"),
         surface: channels("surface"),
         slip: channels("slip"),
+        // Drawings (components/art)
+        "art-paper": "rgb(from var(--art-paper) r g b / <alpha-value>)",
         // A state, always with its word
         success: channels("success"),
         warning: channels("warning"),
@@ -48,7 +50,7 @@ const config: Config = {
       borderRadius: { DEFAULT: "2px", sm: "2px" },
       boxShadow: { slip: "0 1px 0 rgb(var(--color-shadow) / 0.12), 0 18px 40px -12px rgb(var(--color-shadow) / 0.32)" },
       transitionDuration: Object.fromEntries(Object.entries(DURATION).map(([name, ms]) => [name, `${ms}ms`])),
-      transitionTimingFunction: { ...EASING },
+      transitionTimingFunction: { DEFAULT: EASING.out, ...EASING },
     },
   },
 };

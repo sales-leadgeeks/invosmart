@@ -9,7 +9,7 @@ export const usePresence = (open: boolean): { present: boolean; leaving: boolean
 
   useEffect(() => {
     if (open || !kept) return;
-    const timer = window.setTimeout(() => setKept(false), mayMove() ? DURATION.leave : 0);
+    const timer = window.setTimeout(() => setKept(false), mayMove() ? DURATION.press : 0);
     return () => window.clearTimeout(timer);
   }, [open, kept]);
 

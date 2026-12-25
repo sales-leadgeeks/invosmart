@@ -27,7 +27,7 @@ describe("a dialog that closes", () => {
     const { rerender } = render(<Question about="INV-1" />);
     rerender(<Question about={null} />);
     expect(screen.getByText("Delete INV-1?")).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(DURATION.leave));
+    act(() => vi.advanceTimersByTime(DURATION.press));
     expect(screen.queryByText("Delete INV-1?")).toBeNull();
   });
 
@@ -39,7 +39,7 @@ describe("a dialog that closes", () => {
     expect(dialog.open).toBe(false);
     expect(dialog.dataset.leaving).toBe("true");
     expect(dialog).toHaveTextContent("Record payment");
-    act(() => vi.advanceTimersByTime(DURATION.leave));
+    act(() => vi.advanceTimersByTime(DURATION.press));
     expect(container.querySelector("dialog")).toBeNull();
   });
 });

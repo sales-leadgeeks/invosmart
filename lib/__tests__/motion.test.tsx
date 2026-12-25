@@ -6,7 +6,7 @@ import { HeldPaper } from "@/components/motion/HeldPaper";
 import { MovingRows } from "@/components/motion/MovingRows";
 import { Travel } from "@/components/motion/Travel";
 import { photograph, SHEET_ID, showCopy, tearOff } from "@/lib/motion/tear";
-import { DURATION, EASING } from "@/lib/motion/tokens";
+import { DURATION } from "@/lib/motion/tokens";
 import { usePresence } from "@/lib/motion/usePresence";
 
 const animate = vi.fn();
@@ -114,7 +114,7 @@ describe("Travel", () => {
     expect(animate).toHaveBeenCalledTimes(1);
     const [[from], timing] = animate.mock.calls[0];
     expect(from.transform).toBe("translate(-40px, 260px) scale(0.5, 0.5)");
-    expect(timing.duration).toBe(DURATION.layout);
+    expect(timing.duration).toBe(DURATION.large);
 
     rerender(<Travel key="other" name="invoice:2" />);
     await act(async () => undefined);
@@ -179,15 +179,6 @@ describe("MovingRows", () => {
     rerender(<Rows order={["b", "c", "a"]} />);
     expect(animate).not.toHaveBeenCalled();
   });
-
-  it("asks for a spring only where the browser has one; elsewhere the animation would throw", () => {
-    const { rerender } = render(<Rows order={["a", "b"]} />);
-    rerender(<Rows order={["b", "a"]} />);
-    expect(animate.mock.calls[0][1].easing).toBe(EASING.settle);
-    vi.stubGlobal("CSS", { supports: () => true });
-    rerender(<Rows order={["a", "b"]} />);
-    expect(animate.mock.calls.at(-1)![1].easing).toBe(EASING.spring);
-  });
 });
 
 describe("usePresence", () => {
@@ -202,10 +193,10 @@ describe("usePresence", () => {
     rerender(<Slip open={false} />);
     expect(screen.getByText("slip").dataset.leaving).toBe("true");
     rerender(<Slip open />);
-    act(() => vi.advanceTimersByTime(DURATION.leave * 2));
+    act(() => vi.advanceTimersByTime(DURATION.press * 2));
     expect(screen.getByText("slip").dataset.leaving).toBe("false");
     rerender(<Slip open={false} />);
-    act(() => vi.advanceTimersByTime(DURATION.leave));
+    act(() => vi.advanceTimersByTime(DURATION.press));
     expect(screen.queryByText("slip")).toBeNull();
   });
 
