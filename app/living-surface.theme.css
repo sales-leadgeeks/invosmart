@@ -6,6 +6,8 @@
  */
 :root:has(.ls-ground) {
   --color-bg: 255 251 248;
+  /* On a phone the bars float, a little further from the edges than elsewhere. */
+  scroll-padding-block: 5.5rem 7rem;
 }
 
 /* The icons of the menu have a little of the lightest hue. */

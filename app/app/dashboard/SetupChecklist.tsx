@@ -39,7 +39,7 @@ export function SetupChecklist({ workspaceId, done, leads }: SetupChecklistProps
   const progress = t("setup.progress", { count, total: SETUP_STEPS.length });
   const start = SETUP_STEPS.find(({ step }) => step === next)!;
   const tiles = (
-    <ol data-tiles className="isolate grid gap-1">
+    <ol data-tiles className="isolate grid grid-cols-1 gap-1">
       {SETUP_STEPS.map(({ step, href }, index) => {
         const title = t(`setup.steps.${step}`);
         const state = done[step] ? "done" : step === next ? "current" : "ahead";

@@ -47,14 +47,14 @@ export async function MoneyCard({ outstanding, overdue, currency, allOnTime }: M
           </dd>
         </dl>
         <div className="ls-glass p-3.5 sm:p-5">
-          <dl className="grid gap-4">
+          <dl className="grid grid-cols-1 gap-4">
             {(
               [
                 ["overdue", overdue, late],
                 ["notDue", notDue, open - late],
               ] as const
             ).map(([key, totals, amount]) => (
-              <div key={key} className="grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-2">
+              <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-2">
                 <dt className="pt-0.5 font-semibold">
                   {key === "overdue" ? (
                     <Link href="/app/invoices?status=OVERDUE" className="ink-link text-danger">

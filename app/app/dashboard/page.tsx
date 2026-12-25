@@ -99,7 +99,7 @@ export default async function DashboardPage() {
                 </GlossLink>
               }
             >
-              <ol data-tiles className="isolate grid gap-1">
+              <ol data-tiles className="isolate grid grid-cols-1 gap-1">
                 {overdueInvoices.map((invoice) => (
                   <Tile key={invoice.id} lit={invoice === first}>
                     <div className="min-w-0 flex-1">
@@ -137,9 +137,9 @@ export default async function DashboardPage() {
           )}
         </div>
 
-        <div className="desk-facts grid gap-8">
+        <div className="desk-facts grid grid-cols-1 gap-8">
           {first ? setupPanel : null}
-          <div className="ls-well grid gap-6 p-5 sm:max-xl:grid-cols-2 sm:p-7 xl:gap-8">
+          <div className="ls-well grid grid-cols-1 gap-6 p-5 sm:max-xl:grid-cols-2 sm:p-7 xl:gap-8">
             <Fact href="/app/receipts" label={t("dashboard.receivedThisMonth")} icon={<ArrowDownToLine className="size-6" />}>
               <MoneyTotals totals={received} emptyCurrency={currency} />
             </Fact>
