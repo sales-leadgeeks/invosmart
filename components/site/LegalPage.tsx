@@ -10,7 +10,7 @@ import { LEGAL_UPDATED_AT, type LegalDocument } from "@/lib/legal/document";
 const markOpenParts = (text: string): ReactNode =>
   text.split(/(\[[^\]]+\])/).map((part, index) =>
     part.startsWith("[") ? (
-      <mark key={index} className="bg-[rgb(var(--paper-books))] px-1 font-semibold text-text">
+      <mark key={index} className="rounded-md bg-[color-mix(in_srgb,var(--c1)_38%,transparent)] px-1 font-semibold text-text">
         {part}
       </mark>
     ) : (
@@ -30,7 +30,7 @@ export async function LegalPage({ document }: { document: LegalDocument }) {
   const print = (text: string) => markOpenParts(interpolateParams(text, params));
 
   return (
-    <article className="mx-auto max-w-[82rem] px-5 pb-24 pt-10 sm:px-8 lg:px-12 lg:pt-16">
+    <article className="mx-auto max-w-[82rem] px-4 pb-24 pt-12 sm:px-8 lg:px-12 lg:pt-16">
       <header className="max-w-3xl">
         <h1 className="type-title sm:text-5xl">{title}</h1>
         <p className="mt-4 text-lg">{summary}</p>
@@ -40,7 +40,7 @@ export async function LegalPage({ document }: { document: LegalDocument }) {
         </Notice>
       </header>
       <div className="mt-12 grid gap-12 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16">
-        <nav aria-label={t("legal.contents")} className="text-sm lg:sticky lg:top-8 lg:self-start">
+        <nav aria-label={t("legal.contents")} className="text-sm lg:sticky lg:top-28 lg:self-start">
           <p className="font-semibold">{t("legal.contents")}</p>
           <ol className="mt-2">
             {sections.map((section) => (
@@ -52,10 +52,10 @@ export async function LegalPage({ document }: { document: LegalDocument }) {
             ))}
           </ol>
         </nav>
-        <div className="max-w-2xl space-y-10">
+        <div className="ls-card max-w-3xl space-y-10 p-6 sm:p-10">
           {sections.map((section) => (
-            <section key={section.id} id={section.id} className="scroll-mt-8">
-              <h2 className="border-t-2 border-primary-ink pt-3 text-xl">{section.title}</h2>
+            <section key={section.id} id={section.id} className="scroll-mt-28">
+              <h2 className="text-2xl">{section.title}</h2>
               {section.body.map((block, index) =>
                 typeof block === "string" ? (
                   <p key={index} className="mt-3 leading-relaxed">

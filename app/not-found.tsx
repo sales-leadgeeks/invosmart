@@ -14,10 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NotFound() {
   const [{ t }, signedIn] = await Promise.all([getI18n(), isSignedIn()]);
   return (
-    <SheetPage art={<Desk />}>
+    <SheetPage bare art={<Desk />}>
       <EmptyState
         titleAs="h1"
-        className="border-0! pt-0!"
         title={t("notFound.title")}
         description={t("notFound.description")}
         action={signedIn ? <ButtonLink href="/app/dashboard">{t("crash.dashboard")}</ButtonLink> : <ButtonLink href="/">{t("crash.home")}</ButtonLink>}

@@ -8,8 +8,8 @@ import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Pagination } from "@/components/lists/Pagination";
 import { sharedPageLimit } from "@/components/share/PageLimit";
 import { Letterhead, SharedPage } from "@/components/share/SharedDocument";
-import { Figure } from "@/components/ui/MoneyTotals";
-import { EmptyState, Section, SectionHeader } from "@/components/ui/Section";
+import { AmountCard, largeTotal } from "@/components/ui/AmountCard";
+import { EmptyState, Rows, Section, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { openPortal, portalScope } from "@/lib/clients/portal";
 import { toCalendarDate, toInstant } from "@/lib/dates";
@@ -59,27 +59,23 @@ export default async function ClientPortalPage({ params, searchParams }: { param
 
   return (
     <SharedPage t={t}>
-      <Letterhead issuer={issuer} />
-      <h1 className="type-title mt-8">{client.name}</h1>
-      <div className="mb-12 mt-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-        <div>
-          <p className="type-label">{t("portal.balance")}</p>
-          <div className="mt-1">
-            <Figure totals={outstanding} first={client.currency} />
-          </div>
-        </div>
-        {outstanding.length > 0 && client.organization?.paymentInstructions ? (
-          <section>
-            <h2 className="type-label">{t("pdf.howToPay")}</h2>
-            <p className="mt-1 whitespace-pre-line break-words text-lg font-semibold">{client.organization.paymentInstructions}</p>
-          </section>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-12">
+      <header className="px-2 pb-6 sm:px-3">
+        <Letterhead issuer={issuer} />
+        <h1 className="type-title mt-6">{client.name}</h1>
+      </header>
+      <div className="flex flex-col gap-7">
+        <AmountCard label={t("portal.balance")} {...largeTotal(outstanding, client.currency)}>
+          {outstanding.length > 0 && client.organization?.paymentInstructions ? (
+            <section>
+              <h2 className="text-sm font-semibold">{t("pdf.howToPay")}</h2>
+              <p className="mt-1 whitespace-pre-line break-words text-lg font-bold">{client.organization.paymentInstructions}</p>
+            </section>
+          ) : null}
+        </AmountCard>
         {quotes.length > 0 ? (
           <Section>
             <SectionHeader title={t("portal.openQuotes")} />
-            <ul className="divide-y divide-line">
+            <Rows>
               {quotes.map((quote) => (
                 <li key={quote.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                   <span>
@@ -95,7 +91,7 @@ export default async function ClientPortalPage({ params, searchParams }: { param
                   <span className="font-medium tabular-nums">{formatMoney(quote.total, quote.currency)}</span>
                 </li>
               ))}
-            </ul>
+            </Rows>
           </Section>
         ) : null}
         <Section>

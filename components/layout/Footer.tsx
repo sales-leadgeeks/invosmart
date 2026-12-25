@@ -13,7 +13,7 @@ export async function Footer({ signedIn }: { signedIn: boolean }) {
   const { t } = await getI18n();
   const { name, email } = companyInfo();
   return (
-    <footer aria-label={t("footer.label")} className="border-t-2 border-primary-ink">
+    <footer aria-label={t("footer.label")} className="border-t border-line">
       <div className="mx-auto flex max-w-[82rem] flex-col gap-8 px-5 py-10 sm:px-8 lg:px-12 md:flex-row md:justify-between">
         <div className="max-w-xs">
           <p className="font-bold">InvoSmart</p>

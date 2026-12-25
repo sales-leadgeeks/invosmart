@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Discount, Languages, Portal, Quote, Recurring, Report, Rows, Rupiah, Tax, Team, Wallet, Zones } from "@/components/art/vignettes";
+import { GlossyNota } from "@/components/art/GlossyNota";
 import { Bento } from "@/components/site/Bento";
 import { DeskStory } from "@/components/site/DeskStory";
 import { ExampleHistory } from "@/components/site/fragments";
 import { NotaSet } from "@/components/site/NotaSet";
+import { AccentTitle } from "@/components/ui/AccentTitle";
 import { ButtonLink } from "@/components/ui/Button";
 import { appUrl } from "@/lib/app-url";
 import { isRegistrationOpen } from "@/lib/auth/registration";
@@ -18,7 +20,7 @@ import { publicPageMetadata } from "@/lib/site-metadata";
 const COPIES = [
   {
     name: "you",
-    paper: "bg-[rgb(var(--paper-copy))]",
+    sheet: "sheet-pink",
     features: [
       { text: "more.recurring", art: Recurring, large: true },
       { text: "more.quotes", art: Quote },
@@ -29,7 +31,7 @@ const COPIES = [
   },
   {
     name: "books",
-    paper: "bg-[rgb(var(--paper-books))]",
+    sheet: "sheet-yellow",
     features: [
       { text: "more.reports", art: Report, large: true },
       { text: "local.tax", art: Tax },
@@ -45,7 +47,7 @@ const FOR_THE_CLIENT = [
   { text: "local.language", art: Languages },
 ] as const;
 
-const container = "mx-auto w-full max-w-[82rem] px-5 sm:px-8 lg:px-12";
+const container = "mx-auto w-full max-w-[80rem] px-3 sm:px-6";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getI18n();
@@ -73,44 +75,42 @@ export default async function LandingPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <DeskStory t={t}>
-        <h1 className="type-display max-w-[14ch] text-balance">{t("landing.title")}</h1>
+        <h1 className="type-display max-w-[15ch] text-balance">
+          <AccentTitle title={t("landing.title")} accent={t("landing.titleAccent")} />
+        </h1>
         <p className="mt-6 max-w-[46ch] text-lg leading-relaxed">{t("landing.lead")}</p>
-        <ButtonLink href={start.href} className="mt-8 min-h-12 px-6! text-base!">
+        <ButtonLink href={start.href} className="mt-8 min-h-13 px-8! text-lg!">
           {start.label}
         </ButtonLink>
       </DeskStory>
 
-      {/* One nota as wide as the window: what stays on the stub, holes, and the sheet that leaves. */}
-      <section aria-labelledby="client" className="relative grid overflow-clip border-t border-edge lg:grid-cols-2">
-        <div className="flex flex-col justify-between gap-10 px-5 py-14 sm:px-8 lg:py-16 lg:pl-[max(3rem,calc(50vw-38rem))] lg:pr-10">
-          <h2 id="client" className="type-title max-w-[16ch] lg:text-5xl">
+      {/* The set itself: a sheet that leaves, and the two that lie below it. */}
+      <section aria-labelledby="client" className={`${container} grid items-center gap-x-12 gap-y-10 overflow-x-clip pt-24 lg:grid-cols-2 lg:pt-36`}>
+        <div className="flex flex-col gap-8 px-2">
+          <h2 id="client" className="type-title max-w-[16ch] lg:text-6xl">
             {t("landing.copies.client.title")}
           </h2>
-          <Bento t={t} features={FOR_THE_CLIENT} className="[&>li]:bg-art-paper/35 [&>li]:hover:bg-art-paper/70" />
+          <Bento t={t} features={FOR_THE_CLIENT} material="ls-card" />
         </div>
-        <div className="relative grid">
-          <span aria-hidden className="perforated-x absolute inset-x-0 -top-[1.5px] z-20 lg:hidden" />
-          <span aria-hidden className="perforated-y absolute inset-y-0 -left-[1.5px] z-20 max-lg:hidden" />
-          <NotaSet />
-        </div>
+        <NotaSet />
       </section>
 
-      {COPIES.map(({ name, paper, features }) => (
-        <section key={name} aria-labelledby={name} className={`${paper} border-t border-edge`}>
-          <div className={`${container} py-16 lg:py-24`}>
-            <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-8">
-              <h2 id={name} className="type-title max-w-[16ch] lg:text-5xl">
+      {COPIES.map(({ name, sheet, features }) => (
+        <section key={name} aria-labelledby={name} className={`${container} pt-20 lg:pt-28`}>
+          <div className={`ls-card ${sheet} px-3 pb-3 pt-10 sm:px-5 sm:pb-5 lg:pt-14`}>
+            <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-8 px-2 sm:px-5">
+              <h2 id={name} className="type-title max-w-[16ch] lg:text-6xl">
                 {t(`landing.copies.${name}.title`)}
               </h2>
               {name === "you" ? <ExampleHistory t={t} /> : null}
             </div>
-            <Bento t={t} features={features} className="mt-10 lg:grid-cols-4" />
+            <Bento t={t} features={features} material="ls-glass" className="mt-10 lg:grid-cols-4" />
           </div>
         </section>
       ))}
 
-      <section className="border-t border-edge">
-        <div className={`${container} grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-3 lg:gap-16 lg:py-20`}>
+      <section className={`${container} pt-20 lg:pt-28`}>
+        <div className="ls-well grid gap-10 p-6 sm:grid-cols-2 sm:p-10 lg:grid-cols-3 lg:gap-14">
           <div>
             <h2 className="text-xl">{t("landing.plain.title")}</h2>
             <p className="mt-3 max-w-[52ch]">{t("landing.plain.body")}</p>
@@ -130,18 +130,18 @@ export default async function LandingPage() {
       </section>
 
       {signedIn || !isRegistrationOpen() ? null : (
-        <section className="border-t border-edge">
-          <div className={`${container} flex flex-wrap items-end justify-between gap-8 py-16 lg:py-20`}>
-            <div>
-              <h2 className="type-title lg:text-5xl">{t("landing.closing.title")}</h2>
-              <p className="mt-3 text-lg">{t("landing.closing.body")}</p>
-            </div>
-            <ButtonLink href="/auth/register" className="min-h-12 px-6! text-base!">
+        <section className={`${container} relative pt-28 lg:pt-36`}>
+          <div className="ls-color px-6 py-12 sm:px-10 lg:py-16">
+            <h2 className="type-title max-w-[18ch] lg:text-6xl">{t("landing.closing.title")}</h2>
+            <p className="mt-4 text-lg font-medium">{t("landing.closing.body")}</p>
+            <ButtonLink href="/auth/register" variant="secondary" className="mt-8 min-h-13 px-8! text-lg!">
               {t("footer.register")}
             </ButtonLink>
           </div>
+          <GlossyNota className="pointer-events-none absolute right-6 top-12 w-36 sm:right-14 sm:w-52 lg:top-16 lg:w-72" />
         </section>
       )}
+      <div className="h-20 lg:h-28" />
     </>
   );
 }

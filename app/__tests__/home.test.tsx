@@ -14,6 +14,9 @@ vi.mock("react", async (importOriginal) => ({ ...(await importOriginal<typeof im
 
 vi.mock("@/lib/signed-in", () => ({ isSignedIn: async () => request.signedIn }));
 
+// The compiler of Next.js replaces calls of this with a font. Without it the module has nothing to call.
+vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "", style: { fontFamily: "" } }) }));
+
 import LandingPage from "@/app/(site)/page";
 
 describe("landing page", () => {

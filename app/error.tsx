@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n";
 export default function PublicError(props: PageErrorProps) {
   const { t } = useTranslation();
   return (
-    <SheetPage>
+    <SheetPage bare wide>
       <PageError {...props} home={{ href: "/", label: t("crash.home") }} />
     </SheetPage>
   );

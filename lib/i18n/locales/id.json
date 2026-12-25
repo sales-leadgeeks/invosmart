@@ -992,6 +992,7 @@
   },
   "landing": {
     "title": "Kirim invoicenya. InvoSmart yang mengingatkan.",
+    "titleAccent": "mengingatkan",
     "lead": "Aplikasi invoice untuk freelancer dan usaha kecil di Indonesia. Harga dalam rupiah, PPN sudah disiapkan, dan tautan pembayaran yang bisa dibuka klien tanpa akun.",
     "example": {
       "badge": "Contoh",
