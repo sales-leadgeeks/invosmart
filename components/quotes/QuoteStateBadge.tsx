@@ -17,7 +17,7 @@ const INKS: Record<QuoteState, string> = {
 export function QuoteStateBadge({ state, className }: { state: QuoteState; className?: string }) {
   const { t } = useTranslation();
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-semibold [font-stretch:92%]", INKS[state], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-semibold", INKS[state], className)}>
       <Mark kind={state === "DRAFT" ? "draft" : state === "DECLINED" ? "void" : "open"} share={state === "ACCEPTED" ? 1 : 0} />
       {t(`quotes.states.${state}`)}
     </span>

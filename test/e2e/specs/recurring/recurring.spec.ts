@@ -34,7 +34,7 @@ test(
     await form.client.fill(client.name);
     await page.getByRole("option", { name: new RegExp(client.name) }).click();
     await form.fill({ items: [{ name: "Retainer", qty: 1, price: "1.000.000" }] });
-    await expect(page.getByText("Next invoices").locator("..")).toContainText("·");
+    await expect(page.getByText("Next invoices").locator("..")).toContainText(/\d{4}, \d/);
     await page.getByLabel("Email each invoice automatically").check();
     await page.getByRole("button", { name: "Save schedule" }).click();
 

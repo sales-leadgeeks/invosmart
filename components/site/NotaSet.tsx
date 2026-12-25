@@ -68,7 +68,7 @@ export function NotaSet() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="font-bold">{t("landing.example.issuer")}</p>
-          <p className="text-2xl font-bold tabular-nums [font-stretch:86%]">INV-202612-001</p>
+          <p className="text-2xl font-bold tabular-nums font-narrow">INV-202612-001</p>
           <p>{t("landing.example.client")}</p>
           <p className="type-label">{t("landing.example.due")}</p>
         </div>
@@ -122,7 +122,7 @@ export function NotaSet() {
             <dd>{money(value)}</dd>
           </div>
         ))}
-        <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-edge pt-1.5 text-xl font-bold [font-stretch:84%]">
+        <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-edge pt-1.5 text-xl font-bold font-narrow">
           <dt>{t("invoices.total")}</dt>
           <dd>{money(amounts.total)}</dd>
         </div>

@@ -23,7 +23,7 @@ export function PaidStamp({ paidAt, className }: { /** Null until it is paid. */
         className,
       )}
     >
-      <span className="text-3xl font-extrabold leading-none [font-stretch:78%]">{t("invoices.status.paid")}</span>
+      <span className="text-3xl font-bold leading-none font-narrow">{t("invoices.status.paid")}</span>
       <span className="mt-1 text-xs font-semibold tabular-nums">{format.date(new Date(paidAt))}</span>
     </div>
   );

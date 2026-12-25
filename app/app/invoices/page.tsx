@@ -112,7 +112,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   <>
                     {header("number", "invoices.number", { className: "max-sm:pl-0" })}
                     {header("client", "documents.client", { className: "max-sm:hidden" })}
-                    {header("issued", "invoices.issueDate", { className: "max-lg:hidden" })}
+                    {header("issued", "invoices.issueDate", { className: "max-xl:hidden" })}
                     {header("due", "invoices.dueDate", { className: "max-md:hidden" })}
                     {header("status", "common.status")}
                     {header("total", "invoices.total", { numeric: true })}

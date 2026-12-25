@@ -53,7 +53,7 @@ export default async function InsightPage({ searchParams }: { searchParams: Prom
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="type-label">{label}</dt>
-                    <dd className="mt-0.5 text-xl font-bold tabular-nums [font-stretch:82%] sm:text-2xl">{amount(Number(value))}</dd>
+                    <dd className="mt-0.5 text-xl font-bold tabular-nums font-narrow sm:text-2xl">{amount(Number(value))}</dd>
                   </div>
                 ))}
               </dl>
@@ -76,7 +76,7 @@ export default async function InsightPage({ searchParams }: { searchParams: Prom
                     <Th>{t("reports.profit.month")}</Th>
                     <Th numeric>{t("insight.received")}</Th>
                     <Th numeric>{t("insight.expenses")}</Th>
-                    <Th numeric>{t("insight.paidInvoices")}</Th>
+                    <Th numeric className="max-sm:hidden">{t("insight.paidInvoices")}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -89,7 +89,7 @@ export default async function InsightPage({ searchParams }: { searchParams: Prom
                       <Td numeric className="whitespace-nowrap">
                         {amount(expenses)}
                       </Td>
-                      <Td numeric>{format.number(paidInvoices)}</Td>
+                      <Td numeric className="max-sm:hidden">{format.number(paidInvoices)}</Td>
                     </Tr>
                   ))}
                 </tbody>

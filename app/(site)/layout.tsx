@@ -17,7 +17,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         {t("nav.skipToContent")}
       </a>
       <header className="mx-auto flex w-full max-w-[82rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12">
-        <Link href="/" className="text-lg font-bold [font-stretch:92%]">
+        <Link href="/" className="text-lg font-bold">
           InvoSmart
         </Link>
         {signedIn ? (

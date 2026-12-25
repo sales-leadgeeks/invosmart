@@ -30,7 +30,7 @@ export const Figure = ({ totals, first }: { totals: MoneyTotal[]; first: string 
       {totals
         .filter(({ currency }) => currency !== main.currency)
         .map(({ currency, amount }) => (
-          <p key={currency} className="mt-1.5 text-xl font-bold tabular-nums [font-stretch:82%]">
+          <p key={currency} className="mt-1.5 text-xl font-bold tabular-nums font-narrow">
             {formatMoney(amount, currency)}
           </p>
         ))}

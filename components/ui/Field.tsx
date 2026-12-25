@@ -52,22 +52,22 @@ const FieldShell = ({
   const generatedId = useId();
   const id = givenId ?? generatedId;
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
-  const control = children({ id, describedBy, invalid: error ? true : undefined, className: hideLabel ? controlClass : cn(cellControlClass, inRow && "lg:min-h-10 lg:py-2") });
+  const control = children({ id, describedBy, invalid: error ? true : undefined, className: hideLabel ? controlClass : cn(cellControlClass, inRow && "xl:min-h-10 xl:py-2") });
   const name = (
-    <label htmlFor={id} className={hideLabel ? "sr-only" : cn("type-label px-3 pt-1.5", inRow && "lg:sr-only")}>
+    <label htmlFor={id} className={hideLabel ? "sr-only" : cn("type-label px-3 pt-1.5", inRow && "xl:sr-only")}>
       {label}
       {optionalLabel ? <span className="ml-1.5 font-normal">({optionalLabel})</span> : null}
     </label>
   );
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", inRow && "lg:-ml-px lg:-mt-px", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", inRow && "xl:-ml-px xl:-mt-px", className)}>
       {hideLabel ? (
         <>
           {name}
           {control}
         </>
       ) : (
-        <div className={cn(cellClass, inRow && "lg:rounded-none lg:has-focus-visible:z-10")}>
+        <div className={cn(cellClass, inRow && "xl:rounded-none xl:has-focus-visible:z-10")}>
           {name}
           {control}
         </div>

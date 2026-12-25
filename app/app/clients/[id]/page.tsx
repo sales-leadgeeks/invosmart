@@ -75,7 +75,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           {t(client.emailProblem === "complained" ? "clients.emailComplainedHint" : "clients.emailProblemHint")}
         </Notice>
       ) : null}
-      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-10">
           <dl className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
             <div>
@@ -86,7 +86,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             </div>
             <div>
               <dt className="type-label">{t("clients.received")}</dt>
-              <dd className="mt-0.5 text-2xl font-bold [font-stretch:82%]">
+              <dd className="mt-0.5 text-2xl font-bold font-narrow">
                 <MoneyTotals totals={received} emptyCurrency={client.currency} />
               </dd>
             </div>

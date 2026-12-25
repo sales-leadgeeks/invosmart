@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 export const SheetPage = ({ tools, wide = false, children }: { /** At the end of the stub. */ tools?: ReactNode; wide?: boolean; children: ReactNode }) => (
   <div className="min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
     <header className="relative flex h-14 items-center justify-between px-5 sm:px-8 lg:h-dvh lg:flex-col lg:items-start lg:px-5 lg:py-5">
-      <Link href="/" className="text-lg font-bold [font-stretch:92%]">
+      <Link href="/" className="text-lg font-bold">
         InvoSmart
       </Link>
       {tools}

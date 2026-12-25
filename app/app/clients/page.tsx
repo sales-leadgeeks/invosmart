@@ -56,7 +56,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                     <SortableTh sort="name" {...sortable}>
                       {t("common.name")}
                     </SortableTh>
-                    <SortableTh sort="company" className="max-md:hidden" {...sortable}>
+                    <SortableTh sort="company" className="max-xl:hidden" {...sortable}>
                       {t("clients.form.company")}
                     </SortableTh>
                     <Th className="max-sm:hidden">{t("common.email")}</Th>
@@ -67,12 +67,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                 <MovingRows>
                   {clients.map((client) => (
                     <Tr key={client.id} data-row={client.id}>
-                      <Td className="min-w-40 font-medium">
+                      <Td className="min-w-32 font-medium">
                         <Link href={`/app/clients/${client.id}`} className="ink-link">
                           {client.name}
                         </Link>
                       </Td>
-                      <Td className="max-md:hidden">{client.company ?? "–"}</Td>
+                      <Td className="max-xl:hidden">{client.company ?? "–"}</Td>
                       <Td className="max-sm:hidden">{client.email ?? "–"}</Td>
                       <Td numeric>{format.number(client.invoiceCount)}</Td>
                       <Td numeric className="whitespace-nowrap">

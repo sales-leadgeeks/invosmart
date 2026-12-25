@@ -35,7 +35,7 @@ export function ImportResults({ kind, report: { counts, items }, error, importin
         {(["new", "exists", "invalid"] as const).map((outcome) => (
           <div key={outcome}>
             <dt className="type-label">{t(`imports.check.${outcome}`)}</dt>
-            <dd className="mt-0.5 text-3xl font-bold tabular-nums [font-stretch:80%]">{format.number(counts[outcome])}</dd>
+            <dd className="mt-0.5 text-3xl font-bold tabular-nums font-narrow">{format.number(counts[outcome])}</dd>
           </div>
         ))}
         </dl>

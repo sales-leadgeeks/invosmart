@@ -64,7 +64,7 @@ const INKS: Record<Tone, string> = {
 export const Badge = ({ tone = "neutral", className, ...rest }: ComponentProps<"span"> & { tone?: Tone }) => (
   <span
     {...rest}
-    className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-current px-1.5 text-xs font-semibold leading-5 [font-stretch:90%]", INKS[tone], className)}
+    className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-current px-1.5 text-xs font-semibold leading-5", INKS[tone], className)}
   />
 );
 

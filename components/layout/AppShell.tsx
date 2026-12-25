@@ -78,7 +78,7 @@ const WorkspaceSwitcher = () => {
       triggerClassName="w-full min-w-0 max-w-full justify-between border border-edge px-3 max-lg:w-auto max-lg:justify-start max-lg:border-transparent max-lg:px-0"
       trigger={
         <>
-          <span className="truncate text-base font-bold [font-stretch:92%]">{workspace?.name ?? t("nav.noWorkspace")}</span>
+          <span className="truncate text-base font-bold">{workspace?.name ?? t("nav.noWorkspace")}</span>
           <ChevronsUpDown className="size-4 shrink-0 text-primary-ink" aria-hidden />
         </>
       }
@@ -159,7 +159,7 @@ const MobileTabs = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const pathname = usePathname();
   const tabs = MOBILE_TABS.filter(({ permission }) => !permission || can(permission));
   const current = activeHref(pathname, tabs);
-  const tabClass = "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium [font-stretch:90%] aria-[current=page]:font-bold";
+  const tabClass = "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium aria-[current=page]:font-bold";
   return (
     <nav aria-label={t("nav.quickNavigation")} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge bg-bg pb-[env(safe-area-inset-bottom)] transition-colors duration-state lg:hidden">
       {tabs.map(({ href, label, icon: Icon }) => (
@@ -194,7 +194,7 @@ const MobileMenu = ({ onClose }: { onClose: () => void }) => {
     >
       <div className="flex min-h-full flex-col gap-3 px-5 py-3">
         <div className="flex items-center justify-between">
-          <span className="text-lg font-bold [font-stretch:92%]">InvoSmart</span>
+          <span className="text-lg font-bold">InvoSmart</span>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label={t("nav.closeMenu")} className="-mr-2 px-2! no-underline!">
             <X className="size-5" aria-hidden />
           </Button>
@@ -204,6 +204,14 @@ const MobileMenu = ({ onClose }: { onClose: () => void }) => {
     </dialog>
   );
 };
+
+/**
+ * Stands between <main> and the page that is streamed into it. When a part of
+ * the page arrives late, React starts the element around it again; it can do
+ * that with a component, but it cannot take over the same <main> twice
+ * (hydration error 418, about one load in a hundred).
+ */
+const Page = ({ children }: { children: ReactNode }) => children;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
@@ -226,7 +234,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       {/* The stub: what stays bound when a sheet is torn off. On phones it is the strip at the top. */}
       <aside className="sticky top-0 z-30 flex h-14 items-center gap-1.5 bg-bg px-5 transition-colors duration-state sm:px-8 lg:h-dvh lg:flex-col lg:items-stretch lg:gap-4 lg:px-5 lg:pt-5">
-        <Link href="/app/dashboard" className="text-lg font-bold [font-stretch:92%] max-lg:hidden">
+        <Link href="/app/dashboard" className="text-lg font-bold max-lg:hidden">
           InvoSmart
         </Link>
         <div className="min-w-0 max-lg:flex-1">
@@ -250,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <div id={SHEET_ID} className="min-w-0">
         <main id="main" tabIndex={-1} className="w-full max-w-[78.75rem] px-5 pb-28 pt-6 focus:outline-none sm:px-8 lg:px-10 lg:pb-16 lg:pt-8">
-          {children}
+          <Page>{children}</Page>
         </main>
       </div>
       <MobileTabs onOpenMenu={() => setMenuOpen(true)} />

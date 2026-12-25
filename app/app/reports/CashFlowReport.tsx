@@ -4,7 +4,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { cashFlowReport } from "@/lib/reports/cash-flow";
 
-import { ReportIntro, Tiles, type ReportContext } from "./parts";
+import { ReportIntro, Figures, type ReportContext } from "./parts";
 
 export async function CashFlowReport({ db, scope, today, t, format }: ReportContext) {
   const { overdue, weeks, later, withoutDueDate } = await cashFlowReport(db, scope, today);
@@ -18,8 +18,8 @@ export async function CashFlowReport({ db, scope, today, t, format }: ReportCont
         <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
       ) : (
         <>
-          <Tiles
-            tiles={[
+          <Figures
+            figures={[
               { label: t("reports.cashFlow.nextWeeks"), value: amount(total(weeks)) },
               { label: t("reports.cashFlow.overdue"), value: amount(overdue.amount), note: overdue.amount > 0 ? t("reports.cashFlow.overdueHint") : undefined },
             ]}

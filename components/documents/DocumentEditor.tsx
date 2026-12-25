@@ -24,7 +24,7 @@ type DocumentEditorProps = {
   children?: ReactNode;
 };
 
-const COLUMNS = "lg:grid-cols-[minmax(0,1fr)_4.5rem_8.5rem_5.5rem_10rem_9rem_2.75rem]";
+const COLUMNS = "xl:grid-cols-[minmax(0,1fr)_4.5rem_8.5rem_5.5rem_10rem_9rem_2.75rem]";
 
 /** Edits client, lines, taxes, discount and notes of any priced document. */
 export function DocumentEditor({ draft, errors, taxes, onChange, children }: DocumentEditorProps) {
@@ -74,7 +74,7 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
           }
         />
         {/* The header of the form. On phones every cell has its own label instead. */}
-        <div aria-hidden className={cn(COLUMNS, "type-label hidden border-b border-edge pb-1.5 lg:grid [&>span]:px-3")}>
+        <div aria-hidden className={cn(COLUMNS, "type-label hidden border-b border-edge pb-1.5 xl:grid [&>span]:px-3")}>
           <span className="pl-0!">{t("documents.itemName")}</span>
           <span>{t("documents.quantity")}</span>
           <span>{t("documents.price")}</span>
@@ -82,15 +82,15 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
           <span>{t("documents.tax")}</span>
           <span className="text-right">{t("documents.amount")}</span>
         </div>
-        <ol className="max-lg:divide-y max-lg:divide-line lg:pt-px">
+        <ol className="max-xl:divide-y max-xl:divide-line xl:pt-px">
           {draft.lines.map((line, index) => {
             const lineErrors = errors.lines[line.key] ?? {};
             const label = t("documents.itemNumber", { number: index + 1 });
             return (
-              <li key={line.key} aria-label={label} className={cn(COLUMNS, "grid grid-cols-2 gap-2 py-4 lg:items-start lg:gap-0 lg:py-0 lg:pl-px")}>
+              <li key={line.key} aria-label={label} className={cn(COLUMNS, "grid grid-cols-2 gap-2 py-4 xl:items-start xl:gap-0 xl:py-0 xl:pl-px")}>
                 <TextField
                   inRow
-                  className="col-span-2 lg:col-span-1"
+                  className="col-span-2 xl:col-span-1"
                   label={t("documents.itemName")}
                   maxLength={200}
                   value={line.name}
@@ -137,15 +137,15 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
                     </option>
                   ))}
                 </SelectField>
-                <div className="flex flex-col justify-center lg:-ml-px lg:-mt-px lg:min-h-[42px] lg:border lg:border-edge lg:px-3">
-                  <span className="type-label lg:sr-only">{t("documents.amount")}</span>
-                  <output className="whitespace-nowrap font-semibold tabular-nums lg:text-right">
+                <div className="flex flex-col justify-center xl:-ml-px xl:-mt-px xl:min-h-[42px] xl:border xl:border-edge xl:px-3">
+                  <span className="type-label xl:sr-only">{t("documents.amount")}</span>
+                  <output className="whitespace-nowrap font-semibold tabular-nums xl:text-right">
                     {formatMoney(amounts?.lines[index] ?? 0, draft.currency)}
                   </output>
                 </div>
                 <Button
                   variant="ghost"
-                  className="justify-self-end px-3! lg:justify-self-start"
+                  className="justify-self-end px-3! xl:justify-self-start"
                   aria-label={t("documents.removeItem", { number: index + 1 })}
                   disabled={draft.lines.length === 1}
                   onClick={() => update({ lines: draft.lines.filter(({ key }) => key !== line.key) })}

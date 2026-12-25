@@ -98,7 +98,7 @@ export default async function DashboardPage() {
                 {t("dashboard.receivedThisMonth")}
               </Link>
             </dt>
-            <dd className="mt-0.5 text-2xl font-bold [font-stretch:82%]">
+            <dd className="mt-0.5 text-2xl font-bold font-narrow">
               <MoneyTotals totals={received} emptyCurrency={currency} />
             </dd>
           </div>
@@ -108,7 +108,7 @@ export default async function DashboardPage() {
                 {t("dashboard.drafts")}
               </Link>
             </dt>
-            <dd className="mt-0.5 text-2xl font-bold tabular-nums [font-stretch:82%]">{format.number(counts.DRAFT)}</dd>
+            <dd className="mt-0.5 text-2xl font-bold tabular-nums font-narrow">{format.number(counts.DRAFT)}</dd>
           </div>
         </dl>
       </div>
@@ -133,13 +133,13 @@ export default async function DashboardPage() {
         ) : (
           <ol>
             {overdueInvoices.map((invoice) => (
-              <li key={invoice.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-t border-line py-3 last:border-b sm:grid-cols-[minmax(0,1fr)_8rem_7rem_10rem]">
+              <li key={invoice.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-t border-line py-3 last:border-b sm:grid-cols-[minmax(0,1fr)_8rem_9rem_10rem]">
                 <Link href={`/app/invoices/${invoice.id}`} className="ink-link justify-self-start text-lg font-semibold">
                   {invoice.client}
                 </Link>
                 <span className="tabular-nums max-sm:order-3">{invoice.number}</span>
-                <span className="font-semibold tabular-nums text-danger max-sm:order-4 sm:text-right">{t("dashboard.daysLate", { days: invoice.dueAt ? daysLate(invoice.dueAt) : 0 })}</span>
-                <span className="whitespace-nowrap text-right text-lg font-bold tabular-nums [font-stretch:88%] max-sm:order-2">{formatMoney(balanceDue(invoice), invoice.currency)}</span>
+                <span className="whitespace-nowrap text-right font-semibold tabular-nums text-danger max-sm:order-4">{t("dashboard.daysLate", { days: invoice.dueAt ? daysLate(invoice.dueAt) : 0 })}</span>
+                <span className="whitespace-nowrap text-right text-lg font-bold tabular-nums font-narrow max-sm:order-2">{formatMoney(balanceDue(invoice), invoice.currency)}</span>
               </li>
             ))}
           </ol>

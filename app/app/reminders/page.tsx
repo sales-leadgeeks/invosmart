@@ -62,7 +62,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={t("reminders.title")} description={t("reminders.description")} />
-      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Section className="min-w-0">
           <SectionHeader title={t("reminders.deliveries")} actions={can("write") && counts.failed > 0 ? <RetryButton count={counts.failed} /> : null} />
           {counts.all === 0 && !query.q ? (

@@ -22,7 +22,7 @@ export function StatusBadge({ status, total, paid, credited, className }: Status
   // The state alone does not say that part of an open invoice was paid.
   const partly = paid > 0 && ["SENT", "UNPAID"].includes(status);
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-semibold [font-stretch:92%]", partly ? "text-warning" : INKS[status], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-semibold", partly ? "text-warning" : INKS[status], className)}>
       <Mark kind={status === "DRAFT" ? "draft" : status === "VOID" ? "void" : "open"} share={status === "PAID" ? 1 : status === "VOID" || total === 0 ? 0 : (paid + credited) / total} />
       {partly ? t("invoices.partiallyPaid") : t(`invoices.status.${status.toLowerCase() as Lowercase<InvoiceStatusValue>}`)}
     </span>

@@ -66,7 +66,7 @@ export default async function ApiSettingsPage() {
               {operations.map(({ path, methods }) => (
                 <li key={path} className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <code>{path}</code>
-                  <span className="type-label">{methods.join(" · ")}</span>
+                  <span className="type-label">{methods.join(", ")}</span>
                 </li>
               ))}
             </ul>

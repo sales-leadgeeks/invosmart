@@ -141,7 +141,7 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
         </Notice>
       ) : null}
 
-      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="flex min-w-0 flex-col gap-12">
           <DocumentBody
             label={t(settled || isDraft ? "invoices.total" : "invoices.balanceDue")}
@@ -191,7 +191,7 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
         <div className="flex min-w-0 flex-col gap-10">
           <Section>
             <SectionHeader title={t("invoices.details")} />
-            <dl className="grid gap-3 max-lg:grid-cols-2">
+            <dl className="grid gap-3 max-xl:grid-cols-2">
               {facts.map(([label, value]) => (
                 <div key={label}>
                   <dt className="type-label">{label}</dt>

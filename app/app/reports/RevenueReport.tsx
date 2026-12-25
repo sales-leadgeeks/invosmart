@@ -5,7 +5,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { revenueReport } from "@/lib/reports/revenue";
 
-import { NothingInPeriod, ReportIntro, Tiles, totalRowClass, type ReportContext } from "./parts";
+import { NothingInPeriod, ReportIntro, Figures, totalRowClass, type ReportContext } from "./parts";
 
 const MAX_ROWS = 50;
 
@@ -21,8 +21,8 @@ export async function RevenueReport(context: ReportContext) {
         <NothingInPeriod {...context} />
       ) : (
         <>
-          <Tiles
-            tiles={[
+          <Figures
+            figures={[
               { label: t("reports.revenue.received"), value: amount(totals.received) },
               { label: t("reports.revenue.invoiced"), value: amount(totals.invoiced) },
               { label: t("reports.revenue.invoices"), value: format.number(totals.invoices) },

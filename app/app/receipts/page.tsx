@@ -66,7 +66,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                     <SortableTh sort="invoice" className="max-sm:pl-0" {...sortable}>
                       {t("invoices.number")}
                     </SortableTh>
-                    <Th className="max-lg:hidden">{t("payments.method")}</Th>
+                    <Th className="max-xl:hidden">{t("payments.method")}</Th>
                     <SortableTh sort="amount" numeric {...sortable}>
                       {t("payments.amount")}
                     </SortableTh>
@@ -87,7 +87,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                           </Link>
                           <span className="block max-w-32 truncate text-xs font-normal text-muted sm:hidden">{payment.invoice.client}</span>
                         </Td>
-                        <Td className="max-lg:hidden">{methodKey ? t(methodKey) : (payment.method ?? "–")}</Td>
+                        <Td className="max-xl:hidden">{methodKey ? t(methodKey) : (payment.method ?? "–")}</Td>
                         <Td numeric className="whitespace-nowrap font-medium">
                           {formatMoney(payment.paidAmount, payment.paidCurrency)}
                           {payment.refundedAmount > 0 ? (

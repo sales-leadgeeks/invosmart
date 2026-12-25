@@ -152,7 +152,7 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
                 <span className="block max-w-32 truncate text-xs font-normal text-muted sm:hidden">{row.client}</span>
               </Td>
               <Td className="min-w-36 max-sm:hidden">{row.client}</Td>
-              <Td className="whitespace-nowrap tabular-nums max-lg:hidden">{format.date(row.issuedAt)}</Td>
+              <Td className="whitespace-nowrap tabular-nums max-xl:hidden">{format.date(row.issuedAt)}</Td>
               <Td className="whitespace-nowrap tabular-nums max-md:hidden">{format.date(row.dueAt)}</Td>
               <Td>
                 <StatusBadge status={row.status} total={row.total} paid={row.paid} credited={row.credited} />

@@ -21,14 +21,14 @@ export type ReportContext = {
 export const ReportIntro = ({ children }: { children: ReactNode }) => <p className="max-w-[68ch] pt-5 text-muted">{children}</p>;
 
 /** The first is what the report is about, so it is the large one. */
-export type Tile = { label: string; value: string; note?: string };
+export type ReportFigure = { label: string; value: string; note?: string };
 
-export const Tiles = ({ tiles }: { tiles: Tile[] }) => (
+export const Figures = ({ figures }: { figures: ReportFigure[] }) => (
   <dl className="flex flex-wrap items-end gap-x-14 gap-y-5 pb-10 pt-6">
-    {tiles.map(({ label, value, note }, index) => (
+    {figures.map(({ label, value, note }, index) => (
       <div key={label}>
         <dt className="type-label">{label}</dt>
-        <dd className={index === 0 ? "type-figure mt-1" : "mt-0.5 text-2xl font-bold tabular-nums [font-stretch:82%]"}>{value}</dd>
+        <dd className={index === 0 ? "type-figure mt-1" : "mt-0.5 text-2xl font-bold tabular-nums font-narrow"}>{value}</dd>
         {note ? <dd className="type-label mt-1 max-w-[32ch]">{note}</dd> : null}
       </div>
     ))}

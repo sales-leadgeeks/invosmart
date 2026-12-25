@@ -34,7 +34,7 @@ export function DocumentLines({ items, currency }: { items: LineInput[]; currenc
                 <span className="block">{item.name}</span>
                 {/* On phones the columns that are hidden below fold into one line. */}
                 <span className="block type-label sm:hidden">
-                  {[`${item.qty} × ${price}`, discount && `${t("documents.discount")} ${discount}`, taxes].filter(Boolean).join(" · ")}
+                  {[`${item.qty} × ${price}`, discount && `${t("documents.discount")} ${discount}`, taxes].filter(Boolean).join(", ")}
                 </span>
               </Td>
               <Td numeric className="max-sm:hidden">{item.qty}</Td>

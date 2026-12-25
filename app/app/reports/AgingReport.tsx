@@ -6,7 +6,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { AGING_BUCKETS, agingReport } from "@/lib/reports/aging";
 
-import { ReportIntro, SectionTitle, Tiles, totalRowClass, type ReportContext } from "./parts";
+import { ReportIntro, SectionTitle, Figures, totalRowClass, type ReportContext } from "./parts";
 
 const MAX_ROWS = 50;
 
@@ -20,8 +20,8 @@ export async function AgingReport({ db, scope, today, t, format }: ReportContext
         <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
       ) : (
         <>
-          <Tiles
-            tiles={[
+          <Figures
+            figures={[
               { label: t("reports.aging.outstanding"), value: formatMoney(totals.total, scope.currency) },
               { label: t("reports.aging.overdue"), value: formatMoney(totals.total - totals.current, scope.currency) },
             ]}
@@ -43,12 +43,13 @@ export async function AgingReport({ db, scope, today, t, format }: ReportContext
             <thead>
               <tr>
                 <Th>{t("reports.client")}</Th>
+                {/* First, because the ages scroll out of sight on a phone. */}
+                <Th numeric>{t("reports.total")}</Th>
                 {AGING_BUCKETS.map((bucket) => (
                   <Th key={bucket} numeric>
                     {t(`reports.aging.buckets.${bucket}`)}
                   </Th>
                 ))}
-                <Th numeric>{t("reports.total")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -63,21 +64,21 @@ export async function AgingReport({ db, scope, today, t, format }: ReportContext
                       row.client
                     )}
                   </Td>
+                  <Td numeric className="whitespace-nowrap font-bold">
+                    {amount(row.total)}
+                  </Td>
                   {AGING_BUCKETS.map((bucket) => (
                     <Td key={bucket} numeric className="whitespace-nowrap">
                       {amount(row[bucket])}
                     </Td>
                   ))}
-                  <Td numeric className="whitespace-nowrap font-medium">
-                    {amount(row.total)}
-                  </Td>
                 </Tr>
               ))}
             </tbody>
             <tfoot>
               <Tr className={totalRowClass}>
                 <Th scope="row">{t("reports.total")}</Th>
-                {[...AGING_BUCKETS, "total" as const].map((key) => (
+                {["total" as const, ...AGING_BUCKETS].map((key) => (
                   <Td key={key} numeric className="whitespace-nowrap">
                     {amount(totals[key])}
                   </Td>

@@ -6,7 +6,7 @@ import { categoryName } from "@/lib/expenses/categories";
 import { formatMoney } from "@/lib/money";
 import { profitReport } from "@/lib/reports/profit";
 
-import { NothingInPeriod, ReportIntro, SectionTitle, Tiles, totalRowClass, type ReportContext } from "./parts";
+import { NothingInPeriod, ReportIntro, SectionTitle, Figures, totalRowClass, type ReportContext } from "./parts";
 
 export async function ProfitReport(context: ReportContext) {
   const { db, scope, request, t, format } = context;
@@ -24,8 +24,8 @@ export async function ProfitReport(context: ReportContext) {
         <NothingInPeriod {...context} />
       ) : (
         <>
-          <Tiles
-            tiles={[
+          <Figures
+            figures={[
               { label: incomeLabel, value: amount(totals.income) },
               { label: t("reports.profit.expenses"), value: amount(totals.expenses) },
               { label: t("reports.profit.profit"), value: amount(totals.profit) },

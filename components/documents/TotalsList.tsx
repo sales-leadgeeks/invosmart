@@ -22,7 +22,7 @@ export function TotalsList({ document, className }: { document: DocumentTotals; 
   const { settlement } = document;
   const money = (amount: number) => formatMoney(amount, document.currency);
   const row = (key: string, label: string, value: string, strong = false) => (
-    <div key={key} className={cn("flex items-baseline justify-between gap-4", strong ? "border-t border-edge pt-2 text-xl font-bold [font-stretch:86%]" : null)}>
+    <div key={key} className={cn("flex items-baseline justify-between gap-4", strong ? "border-t border-edge pt-2 text-xl font-bold font-narrow" : null)}>
       <dt className={strong ? "" : "text-muted"}>{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>

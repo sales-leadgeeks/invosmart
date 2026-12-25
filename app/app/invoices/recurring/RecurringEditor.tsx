@@ -119,7 +119,7 @@ export function RecurringEditor({ id, initial, workspaceTaxes, settings: initial
               <div className="sm:col-span-2" aria-live="polite">
                 <p className="text-sm font-semibold">{t("recurring.next")}</p>
                 <p className="mt-1 text-sm text-muted">
-                  {next.length > 0 ? next.map((date) => format.date(toInstant(date, format.timeZone))).join(" · ") : t("recurring.noNext")}
+                  {next.length > 0 ? next.map((date) => format.date(toInstant(date, format.timeZone))).join(", ") : t("recurring.noNext")}
                 </p>
               </div>
             </SectionBody>
