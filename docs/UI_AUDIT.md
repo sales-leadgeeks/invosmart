@@ -30,6 +30,19 @@ Speed on a slow phone (390 × 844, empty cache, CPU 4× slower, 1.6 Mbit/s, 150 
 | New invoice | 836 ms | 0 |
 | Reports | 828 ms | 0.0005 |
 
+After the rebuild, same machine and conditions: every page is as fast or faster, and no page moves while it loads.
+
+| Page | LCP before | LCP after | CLS after |
+|---|---|---|---|
+| Landing | 1,000 ms | 832 ms | 0.0002 |
+| Sign in | 748 ms | 708 ms | 0.0001 |
+| Shared invoice | 796 ms | 756 ms | 0 |
+| Dashboard | 812 ms | 756 ms | 0.0001 |
+| Invoices | 864 ms | 860 ms | 0 |
+| One invoice | 780 ms | 744 ms | 0.0002 |
+| New invoice | 836 ms | 824 ms | 0 |
+| Reports | 828 ms | 792 ms | 0 |
+
 ## Findings
 
 | # | Pattern | Where | Why it fails this product | Decision |
