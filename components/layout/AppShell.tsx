@@ -213,6 +213,8 @@ const MobileMenu = ({ onClose }: { onClose: () => void }) => {
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 1024px)");
     const onChange = () => wide.matches && onClose();
+    // It can have become wide while the menu was opening.
+    onChange();
     wide.addEventListener("change", onChange);
     return () => wide.removeEventListener("change", onChange);
   }, [onClose]);
