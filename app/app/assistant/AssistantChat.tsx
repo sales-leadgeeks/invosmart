@@ -78,7 +78,7 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
               <ul className="flex flex-wrap gap-2">
                 {SUGGESTIONS.filter((key) => canWrite || key !== "draft").map((key) => (
                   <li key={key}>
-                    <Button size="sm" variant="secondary" onClick={() => void ask(t(`assistant.suggestions.${key}`))}>
+                    <Button size="sm" variant="secondary" className="whitespace-normal! py-1.5! text-left" onClick={() => void ask(t(`assistant.suggestions.${key}`))}>
                       {t(`assistant.suggestions.${key}`)}
                     </Button>
                   </li>
