@@ -184,7 +184,7 @@ Every movement explains a change, confirms an action or guides attention. The to
 - **No entrance animations.** Content is there when the page is.
 - **View Transitions are not used.** The installed React (18.3) has no `<ViewTransition>`, and the browser's own would freeze the page from the click until the server has answered. Measuring positions after the new page is there never blocks.
 - **Interruptible**: moving things do not catch clicks, and a second change starts from where the first one is.
-- **Reduced motion**: nothing moves. What fades or changes its color still does; Lottie shows its last frame, which is a complete picture. The words say the same.
+- **Reduced motion**: nothing moves. Menus, dialogs, messages and what replaces something still fade in, in place; Lottie shows its last frame, which is a complete picture. The words say the same.
 - **Hover** only where a pointer can hover. Everything works with the keyboard and with a visible focus.
 
 ### Lottie

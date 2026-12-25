@@ -467,7 +467,7 @@ dialog.opens[data-leaving]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Nothing moves. What fades or changes its color still does. */
+  /* Nothing moves. */
   *,
   ::before,
   ::after,
@@ -475,7 +475,15 @@ dialog.opens[data-leaving]::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-property: opacity, color, background-color, border-color, text-decoration-color !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* What appears still fades in, in place. */
+  .opens,
+  .swap > *,
+  .came-in {
+    transition-property: opacity, visibility !important;
+    transition-duration: theme(transitionDuration.press) !important;
   }
 
   /* It would be over at once, and say nothing. The message still waits its time. */
