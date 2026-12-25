@@ -2,7 +2,7 @@
 // Renders real pages against the real database, in jsdom. A page runs as on the
 // server: session, permissions and queries included. What it renders can then be
 // used: requests from the browser go to the route handlers in this process.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { PathnameContext, SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { NextRequest } from "next/server";
@@ -118,6 +118,10 @@ export const expectTranslated = (container: HTMLElement, path: string) => {
 };
 
 const byName = (name: string) => ({ name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
+
+// Behind a click are a real database, PDFs and a mail server, which take longer than
+// the default of one second on a machine that is busy with other tests.
+configure({ asyncUtilTimeout: 10_000 });
 
 /** What a person does on the open page. Every action waits until the page allows it. */
 export const person = {
