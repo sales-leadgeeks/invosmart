@@ -512,7 +512,8 @@ dialog.opens[data-leaving]::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    /* Not a very short one: every element would have it, and a new color would go down the page one element per frame. */
+    transition-duration: 0s !important;
   }
 
   /* What appears still fades in, in place. */
