@@ -30,9 +30,6 @@
   --color-danger: 255 176 182;
   --color-success: 140 236 190;
 }
-.ls-btn {
-  --color-primary-ink: 13 22 54;
-}
 
 /* A quiet button or a label: a raised card, as round as it is high. */
 .pill {
