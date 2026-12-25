@@ -36,17 +36,22 @@ type EmptyStateProps = {
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
+  /** A drawing from components/art, in a box of its own width. */
+  art?: ReactNode;
   className?: string;
   /** Set when the empty state is the whole page. */
   titleAs?: "p" | "h1";
 };
 
 /** Stands where the first row will be, on ruled lines that wait for it. */
-export const EmptyState = ({ title, description, action, className, titleAs: Title = "p" }: EmptyStateProps) => (
-  <div className={cn("flex flex-col items-start border-y border-line py-8", className)}>
-    <Title className={Title === "h1" ? "type-title" : "text-lg font-semibold"}>{title}</Title>
-    {description ? <p className="mt-2 max-w-[60ch] text-muted">{description}</p> : null}
-    {action ? <div className="mt-5 flex flex-wrap gap-2">{action}</div> : null}
+export const EmptyState = ({ title, description, action, art, className, titleAs: Title = "p" }: EmptyStateProps) => (
+  <div className={cn("flex flex-col items-start gap-x-10 gap-y-5 border-y border-line py-8 sm:flex-row sm:items-center", className)}>
+    {art ? <div className="w-36 shrink-0 sm:w-44">{art}</div> : null}
+    <div>
+      <Title className={Title === "h1" ? "type-title" : "text-lg font-semibold"}>{title}</Title>
+      {description ? <p className="mt-2 max-w-[60ch] text-muted">{description}</p> : null}
+      {action ? <div className="mt-5 flex flex-wrap gap-2">{action}</div> : null}
+    </div>
   </div>
 );
 

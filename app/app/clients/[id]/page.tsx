@@ -103,7 +103,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               }
             />
             {invoices.length === 0 ? (
-              <EmptyState title={t("clients.noInvoices")} action={create} />
+              <EmptyState title={t("clients.noInvoices")} description={t("invoices.emptyDescription")} action={create} />
             ) : (
               <Table label={t("dashboard.recentInvoices")}>
                 <thead>

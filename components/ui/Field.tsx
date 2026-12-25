@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 
 /** A control that stands alone, for example in a table row or a toolbar. */
 export const controlClass = cn(
-  "min-h-10 w-full rounded-sm border border-edge bg-surface px-3 py-2 text-sm text-text transition-colors duration-feedback",
+  "min-h-10 w-full rounded-sm border border-edge bg-surface px-3 py-2 text-sm text-text transition-colors duration-press",
   "placeholder:text-example hover:border-primary-ink",
   "focus-visible:border-primary-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-ink",
   "aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-overlay/8 disabled:text-muted",
@@ -14,7 +14,7 @@ export const controlClass = cn(
 
 /** A cell of a printed form: the label is inside, the frame belongs to both. */
 export const cellClass = cn(
-  "flex flex-col rounded-sm border border-edge bg-surface transition-colors duration-feedback hover:border-primary-ink",
+  "flex flex-col rounded-sm border border-edge bg-surface transition-colors duration-press hover:border-primary-ink",
   "has-focus-visible:border-primary-ink has-focus-visible:outline-2 has-focus-visible:outline-primary-ink",
   "has-aria-invalid:border-danger has-disabled:bg-overlay/8",
 );

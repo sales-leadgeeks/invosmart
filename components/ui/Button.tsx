@@ -22,7 +22,7 @@ const SIZES: Record<ButtonSize, string> = {
 const buttonClasses = (variant: ButtonVariant, size: ButtonSize, className?: string) =>
   cn(
     "inline-flex items-center justify-center whitespace-nowrap rounded-sm border text-sm font-semibold",
-    "transition-[background-color,transform] duration-feedback active:translate-y-px",
+    "transition-[background-color,transform] duration-press active:translate-y-px",
     "aria-disabled:pointer-events-none aria-disabled:opacity-60 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0",
     VARIANTS[variant],
     SIZES[size],

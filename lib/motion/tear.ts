@@ -47,9 +47,9 @@ export const leaveAsOriginal = (sheet: HTMLElement): Animation => {
   sheet.classList.add("lifted");
   return sheet.animate(
     [
-      { transform: "none", easing: EASING.settle },
+      { transform: "none", easing: EASING.out },
       // The perforation gives way at the top first.
-      { transform: "translate(10px, 3px) rotate(0.7deg)", offset: 0.24, easing: EASING.leave },
+      { transform: "translate(10px, 3px) rotate(0.7deg)", offset: 0.24, easing: EASING.pull },
       { transform: "translate(calc(104% + 4rem), -22%) rotate(9deg)" },
     ],
     { duration: DURATION.signature, fill: "forwards" },

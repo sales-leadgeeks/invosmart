@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Calendar, Coins, Envelope, NotaPad } from "@/components/art/objects";
 import { Travel } from "@/components/motion/Travel";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
+import { Lottie } from "@/components/motion/Lottie";
 import { ButtonLink } from "@/components/ui/Button";
 import { Figure, MoneyTotals } from "@/components/ui/MoneyTotals";
 import { EmptyState, Section, SectionHeader } from "@/components/ui/Section";
@@ -49,7 +51,7 @@ export default async function DashboardPage() {
     <>
       <h1 className="type-title mb-7">{t("dashboard.title")}</h1>
 
-      <div className="mb-12 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="mb-12 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,0.7fr)_10rem]">
         <dl>
           <dt className="type-label">
             <Link href="/app/reports" className="ink-link">
@@ -108,6 +110,8 @@ export default async function DashboardPage() {
             <dd className="text-lg font-semibold tabular-nums">{format.number(counts.DRAFT)}</dd>
           </div>
         </dl>
+        {/* The same in one picture: something is late, something is on its way, everything has arrived, or nothing was sent yet. */}
+        <div className="moves self-start max-xl:hidden">{late > 0 ? <Calendar /> : open > 0 ? <Envelope /> : counts.ALL > counts.DRAFT ? <Coins /> : <NotaPad />}</div>
       </div>
 
       {setup ? (
@@ -155,7 +159,7 @@ export default async function DashboardPage() {
           }
         />
         {recentInvoices.length === 0 ? (
-          <EmptyState title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
+          <EmptyState art={<Lottie name="sleeping-nota" />} title={t("invoices.empty")} description={t("invoices.emptyDescription")} action={create} />
         ) : (
           <Table label={t("dashboard.recentInvoices")}>
             <thead>

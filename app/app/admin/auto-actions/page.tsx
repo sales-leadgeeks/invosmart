@@ -2,9 +2,11 @@ import type { AiAutoAction, AutoActionStatus } from "@prisma/client";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { probabilityText } from "@/components/operator/text";
+import { ButtonLink } from "@/components/ui/Button";
 import { Badge, EmptyState, PageHeader, Section, type Tone } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { listAutoActions, type AutoActionRow } from "@/lib/ai/auto-actions";
@@ -99,7 +101,11 @@ export default async function AutoActionsPage({ searchParams }: { searchParams: 
           }))}
         />
         {actions.length === 0 ? (
-          <EmptyState title={status ? t("lists.noResults") : t("operator.actions.empty")} description={status ? undefined : t("operator.actions.emptyHint")} />
+          status ? (
+            <NoResults t={t} href={BASE_PATH} />
+          ) : (
+            <EmptyState title={t("operator.actions.empty")} description={t("operator.actions.emptyHint")} action={<ButtonLink href="/devtools/ai-autonomy" variant="secondary">{t("operator.nav.autonomy")}</ButtonLink>} />
+          )
         ) : (
           <Table label={t("operator.actions.title")}>
             <thead>

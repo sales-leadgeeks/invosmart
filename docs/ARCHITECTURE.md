@@ -241,7 +241,7 @@ sequenceDiagram
 |---|---|---|---|
 | Framework | Next.js 15 App Router, React 18 | Pages, route handlers, middleware | [001](./adr/001-nextjs-app-router.md) |
 | Language | TypeScript 5.9 | Type safety | |
-| Styling | Tailwind CSS v4 on semantic tokens, in-repo components and charts ([DESIGN.md](./DESIGN.md)) | UI | [020](./adr/020-nota-book-design.md) |
+| Styling | Tailwind CSS v4 on semantic tokens, in-repo components, charts and drawings; `lottie-web` (light) for two animations, loaded lazily ([DESIGN.md](./DESIGN.md)) | UI | [020](./adr/020-nota-book-design.md), [021](./adr/021-drawings-and-lottie.md) |
 | Database | PostgreSQL via Prisma 6 (all environments). PGlite for e2e and integration tests | System of record | [011](./adr/011-postgresql-only.md) (supersedes 002) |
 | Shared counters | Upstash Redis, optional, with in-process fallbacks | Rate limits and v1 idempotency | |
 | Auth | NextAuth 4 (Credentials + Google), JWT sessions | Browser sessions | |

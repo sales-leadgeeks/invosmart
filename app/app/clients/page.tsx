@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Team } from "@/components/art/vignettes";
 import { MovingRows } from "@/components/motion/MovingRows";
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
@@ -43,12 +45,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       <PageHeader title={t("nav.clients")} description={t("clients.description")} actions={empty ? null : create} />
       <div>
         {empty ? (
-          <EmptyState title={t("clients.empty")} description={t("clients.emptyDescription")} action={create} />
+          <EmptyState art={<Team />} title={t("clients.empty")} description={t("clients.emptyDescription")} action={create} />
         ) : (
           <>
             <ListToolbar searchLabel={t("clients.search")} />
             {clients.length === 0 ? (
-              <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+              <NoResults t={t} href={BASE_PATH} />
             ) : (
               <Table label={t("nav.clients")}>
                 <thead>

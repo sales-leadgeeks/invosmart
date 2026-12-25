@@ -1,4 +1,4 @@
-import { DURATION, EASING, mayMove, springOrSettle } from "./tokens";
+import { DURATION, EASING, mayMove } from "./tokens";
 
 export type Box = Pick<DOMRect, "left" | "top" | "width" | "height">;
 
@@ -23,8 +23,8 @@ export const moveFrom = (element: HTMLElement, from: Box, fit: Fit): void => {
   if (Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(scaleX - 1) < 0.01) return;
   const base = { transformOrigin: "0 0", ...(fit === "text" ? OPAQUE : {}) };
   element.animate([{ ...base, transform: `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})` }, { ...base, transform: "none" }], {
-    duration: DURATION.layout,
-    easing: EASING.settle,
+    duration: DURATION.large,
+    easing: EASING.out,
   });
 };
 
@@ -32,5 +32,5 @@ export const moveFrom = (element: HTMLElement, from: Box, fit: Fit): void => {
 export const slideFrom = (element: HTMLElement, distance: number): void => {
   if (!mayMove() || Math.abs(distance) < 1) return;
   element.getAnimations().forEach((animation) => animation.cancel());
-  element.animate([{ ...OPAQUE, transform: `translateY(${-distance}px)` }, { ...OPAQUE, transform: "none" }], { duration: DURATION.layout, easing: springOrSettle() });
+  element.animate([{ ...OPAQUE, transform: `translateY(${-distance}px)` }, { ...OPAQUE, transform: "none" }], { duration: DURATION.large, easing: EASING.out });
 };

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Envelope } from "@/components/art/objects";
 import { NotificationItem } from "@/components/notifications/NotificationItem";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
@@ -27,7 +28,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Section>
           {notifications.length === 0 ? (
-            <EmptyState title={t("notifications.empty")} description={t("notifications.emptyDescription")} />
+            <EmptyState art={<Envelope />} title={t("notifications.empty")} description={t("notifications.emptyDescription")} action={<ButtonLink href="/app/invoices" variant="secondary">{t("lists.toInvoices")}</ButtonLink>} />
           ) : (
             <ul className="divide-y divide-line">
               {notifications.map((notification) => (

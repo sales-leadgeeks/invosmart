@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Report } from "@/components/art/vignettes";
+import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/Section";
 import type { CalendarDate } from "@/lib/dates";
 import type { DbTx } from "@/lib/db";
@@ -42,12 +44,23 @@ export const SectionTitle = ({ title, description }: { title: string; descriptio
   </div>
 );
 
-export const NothingInPeriod = ({ t, format, scope, request: { period } }: ReportContext) => (
+/** A report without a single amount in it. */
+export const NothingToReport = ({ t, description }: { t: Translate; description: string }) => (
   <EmptyState
     className="mt-6"
+    art={<Report />}
     title={t("reports.empty")}
-    description={t("reports.emptyPeriod", { currency: scope.currency, from: format.calendarDate(period.from), to: format.calendarDate(period.to) })}
+    description={description}
+    action={
+      <ButtonLink href="/app/invoices" variant="secondary">
+        {t("lists.toInvoices")}
+      </ButtonLink>
+    }
   />
+);
+
+export const NothingInPeriod = ({ t, format, scope, request: { period } }: ReportContext) => (
+  <NothingToReport t={t} description={t("reports.emptyPeriod", { currency: scope.currency, from: format.calendarDate(period.from), to: format.calendarDate(period.to) })} />
 );
 
 export const totalRowClass = "border-b-0 border-t-2 border-primary-ink font-bold hover:bg-transparent [&>th]:border-b-0 [&>th]:text-sm [&>th]:font-semibold [&>th]:text-text";

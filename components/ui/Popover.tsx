@@ -59,7 +59,7 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((current) => !current)}
-        className={cn("inline-flex min-h-10 items-center gap-2 rounded-sm px-2 text-sm text-text transition-colors duration-feedback hover:bg-overlay/10", triggerClassName)}
+        className={cn("inline-flex min-h-10 items-center gap-2 rounded-sm px-2 text-sm text-text transition-colors duration-press hover:bg-overlay/10", triggerClassName)}
       >
         {trigger}
       </button>
@@ -83,4 +83,4 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
 }
 
 export const menuItemClass =
-  "flex min-h-10 w-full items-center gap-2.5 px-3 text-left text-sm text-text transition-colors duration-feedback hover:bg-overlay/10 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold aria-[current=true]:font-semibold";
+  "flex min-h-10 w-full items-center gap-2.5 px-3 text-left text-sm text-text transition-colors duration-press hover:bg-overlay/10 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold aria-[current=true]:font-semibold";

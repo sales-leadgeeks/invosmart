@@ -15,8 +15,8 @@ export const THEME_COOKIE = "invosmart.theme";
  * The same values are in app/globals.css; a test compares them.
  */
 export const PAPERS: Record<ThemeMode, Record<"original" | "copy" | "books" | "office" | "slip", string>> = {
-  light: { original: "#ffffff", copy: "#fbdfe4", books: "#fbeeb4", office: "#d9ead9", slip: "#ffffff" },
-  dark: { original: "#141c36", copy: "#331b2b", books: "#2e2810", office: "#142b1f", slip: "#212c50" },
+  light: { original: "#ffffff", copy: "#fbdfe4", books: "#fbeeb4", office: "#eceef3", slip: "#ffffff" },
+  dark: { original: "#141c36", copy: "#331b2b", books: "#2e2810", office: "#1d212d", slip: "#212c50" },
 };
 
 /** The page before anything is known about it, also the color of the browser. */

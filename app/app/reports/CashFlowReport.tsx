@@ -1,10 +1,9 @@
 import { ColumnChart } from "@/components/charts/ColumnChart";
-import { EmptyState } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { cashFlowReport } from "@/lib/reports/cash-flow";
 
-import { ReportIntro, Figures, type ReportContext } from "./parts";
+import { Figures, NothingToReport, ReportIntro, type ReportContext } from "./parts";
 
 export async function CashFlowReport({ db, scope, today, t, format }: ReportContext) {
   const { overdue, weeks, later, withoutDueDate } = await cashFlowReport(db, scope, today);
@@ -15,7 +14,7 @@ export async function CashFlowReport({ db, scope, today, t, format }: ReportCont
     <>
       <ReportIntro>{t("reports.cashFlow.description")}</ReportIntro>
       {total([overdue, ...weeks, later, withoutDueDate]) === 0 ? (
-        <EmptyState className="mt-6" title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
+        <NothingToReport t={t} description={t("reports.emptyDescription", { currency: scope.currency })} />
       ) : (
         <>
           <Figures

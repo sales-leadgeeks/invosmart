@@ -29,7 +29,7 @@ One sheet fills the window. There are no cards. `components/layout/paper.ts` dec
 | `original` | What you write, and what others receive | Editors, imports, settings, account, sign-in, landing, shared pages, drafts | `#ffffff` | `#141c36` |
 | `copy` | Your copy of what happened | Dashboard, invoices, quotes, schedules, templates, clients, receipts, reminders | `#fbdfe4` | `#331b2b` |
 | `books` | For bookkeeping | Reports, insights, expenses | `#fbeeb4` | `#2e2810` |
-| `office` | Not your workspace: the whole installation | Platform administration, developer tools | `#d9ead9` | `#142b1f` |
+| `office` | Not your workspace: the whole installation. Neutral, so the interface keeps three main colors: ink, pink, yellow | Platform administration, developer tools | `#eceef3` | `#1d212d` |
 
 - An issued invoice or quote is a `copy`; its draft is an `original`.
 - **The stub** is the menu. It stays bound when a sheet is torn off, and a perforation separates it from the sheet. A perforation is used only where something comes off: beside the stub, above the part of a shared document that is paid or answered, and beside the sheet on the landing page.
@@ -128,54 +128,74 @@ Form, `original`: each field is a cell of a printed form, with its label inside 
 
 Shared invoice, `original`: the document, a perforation, then the part to pay.
 
-Landing: one nota as wide as the window. The headline is on the stub, and behind the perforation is a sheet that the visitor fills in and sends, with its two copies below. Then one band per copy: white for the client, pink for you, yellow for the books.
+Landing: the headline with the desk around it, the five steps of an invoice, then one nota as wide as the window that the visitor fills in and tears off, and a band of cards for each copy: pink for you, yellow for the books.
 
-## The signature: tearing off the original
+## Drawings (`components/art`)
 
-When a draft is issued, the white sheet tears along the perforation and leaves. The pink copy is already underneath; on the page of a draft it has the same words in the same place, so nothing moves but the paper. It happens once per invoice or quote, takes 860 ms, and any click or key ends it at once. On the landing page the visitor can do it with an example.
+What the product is about is on the desk of the person who uses it: a nota, a pen, an envelope, a calendar, a phone, coins, a stamp, a receipt. They are drawn in one style, flat shapes without outlines, in the ink, pink and yellow, each with one shade (`--art-*` in `app/globals.css`). They are ours, made in code, and follow the theme and the ink a person picked.
 
-Everything else stays quiet.
+| Where | What |
+|---|---|
+| `objects.tsx` | The eight things: landing page, empty lists, sign-in |
+| `vignettes.tsx` | One small drawing per feature, for the cards of the landing page and for empty lists |
+| `icons.tsx` | The icons of the menu: lines in the ink with one part in color |
+| `move.ts` | `move("rotate(14deg)")` gives a part its one small move. It happens while the `moves` around it is hovered or focused, or once when a card comes into view on a touch screen (`PlayInView`) |
+
+A drawing never says something that the words next to it do not say, so it is hidden from screen readers. No figures, claims or names in it.
+
+## The signature: the desk comes together
+
+On the landing page the eight things lie around the headline. While the page is scrolled they move to the step they belong to, write, send, remind, get paid, close, and are one scene when the steps are on screen (`components/site/desk.css`). It is a CSS scroll timeline that only changes transforms. Without scroll timelines, or with less motion, everything lies in its place from the start. On a phone there is no margin to travel along, so the things fade out before they would pass the words and fade in at their step.
+
+In the app the same idea is the tear: when a draft is issued, the white sheet leaves along the perforation and the pink copy stays. On the page of a draft it has the same words in the same place, so nothing moves but the paper. Any click or key ends it.
 
 ## Motion
 
-Every movement has one of five jobs: feedback, showing what changed, keeping the place, directing attention once, or the signature. The tokens are in `lib/motion/tokens.ts`; `tailwind.config.ts` turns them into `duration-*` and `ease-*`, and scripts read the same file. No component has numbers of its own.
+Every movement explains a change, confirms an action or guides attention. The tokens are in `lib/motion/tokens.ts`; `tailwind.config.ts` turns them into `duration-*` and `ease-*`, and scripts read the same file. No component has numbers of its own.
 
 | Token | Value | For |
 |---|---|---|
-| `feedback` | 110 ms | Press, hover, focus |
-| `leave` | 130 ms | Slips that close |
-| `state` | 200 ms | Slips that open, a mark that fills, the paper of the next page |
-| `layout` | 320 ms | Rows that change places, a number that travels from the list to its page |
-| `signature` | 860 ms | The tear |
-| `patience`, `loading` | 150 ms, 1 s | The loading line: how long it waits, and one stroke |
-| `ease-settle` | `cubic-bezier(.2, .8, .2, 1)` | Arriving |
-| `ease-leave` | `cubic-bezier(.5, 0, .9, .4)` | Leaving |
-| `ease-spring` | `linear()` of a spring with little bounce | Rows and marks that settle |
+| `press` | 140 ms | Press, hover, focus, and everything that closes |
+| `small` | 220 ms | Menus, dialogs, messages, icons, a mark that fills, the paper of the next page |
+| `large` | 400 ms | Rows that change places, a number on its way to its page, a check that is drawn, the drawings of the cards |
+| `signature` | 800 ms | The tear: two large moves |
+| `patience`, `loading` | 140 ms, 1 s | The loading line: how long it waits, and one stroke |
+| `ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Everything |
+| `ease-pull` | `cubic-bezier(0.5, 0, 0.9, 0.4)` | Only the second half of the tear: paper that is pulled gets faster |
 
-| What moves | Leads, follows, stays | Job | How |
-|---|---|---|---|
-| Tear | The sheet leads. The state follows when it is gone. Stub and words stay | Signature | A copy of the sheet, Web Animations API |
-| Invoice number, from a list to its page | The number | Keeps the place | Position measured before and after, transform. Not on the way back, where the table would cut it off |
-| Sorted or filtered rows | Rows that stay move to their new place; new ones are simply there. When most are new nothing moves, because there is nothing to follow | What changed | The same, per row |
-| State mark | The fill rises to the share that was paid | What changed | CSS transition |
-| "Paid" stamp | Lands once, when the payment arrives while the page is open | Directs attention once | CSS animation |
-| Current tab | The rule slides to the new tab | Keeps the place | Position measured |
-| Dialog, menu, message | Rises 8 px, or grows from its button | Where it came from | `@starting-style` |
-| Page, search or filter loading | A line of ink is drawn at the top | Feedback | CSS animation |
-| Paper of the next page | The color changes | What changed | CSS transition of the background |
+| What moves | Job | How |
+|---|---|---|
+| The things on the desk | Shows which step each belongs to | CSS scroll timeline |
+| The tear | Confirms that the invoice has left | A copy of the sheet, Web Animations API |
+| Rubber stamp, when a payment arrives while the page is open | Confirms the payment, once | Lottie |
+| The nota that falls asleep in an empty invoice list | Says that nothing is going on yet, once, under five seconds | Lottie |
+| Filters that become the actions for selected invoices, in the same place | What changed | `.swap`: opacity and transform; both keep their height |
+| A message, with a line for the time that is left | How long it stays. It waits for the pointer and the focus, and a click keeps it | CSS animation next to a timer |
+| Check of a finished step, a message that something worked | Confirms | Stroke of an SVG |
+| One part of a menu icon on hover | Which entry is meant. The rest of the menu stays calm | `.moves`, `.mv` |
+| Drawing in a card on hover, focus, or once in view | How the feature works | The same, 400 ms, parts 40 to 70 ms apart |
+| Invoice number, from a list to its page | Keeps the place | Position measured before and after, transform. Not on the way back, where the table would cut it off |
+| Sorted or filtered rows | What changed. When most are new nothing moves, because there is nothing to follow | The same, per row |
+| An amount that changes, a line that is added | What changed | `.came-in`, not for what a page opens with |
+| Current tab, current menu entry | Keeps the place | Position measured |
+| Dialog, menu | Where it came from | `@starting-style` |
+| Page, search or filter loading | Feedback | CSS animation |
 
 - **No entrance animations.** Content is there when the page is.
-- **View Transitions are not used for navigation.** The page would not react from the click until the server has answered, which can be seconds on a phone. Measuring positions after the new page is there never blocks.
+- **View Transitions are not used.** The installed React (18.3) has no `<ViewTransition>`, and the browser's own would freeze the page from the click until the server has answered. Measuring positions after the new page is there never blocks.
 - **Interruptible**: moving things do not catch clicks, and a second change starts from where the first one is.
-- **Layout and paint**: only the background color of the sheet is painted. Everything else is transform and opacity.
-- **Reduced motion**: the tear, travelling and stamping are instant; menus and dialogs appear without moving. The words say the same.
-- **No library.** The Web Animations API and CSS do all of it.
+- **Reduced motion**: nothing moves. Menus, dialogs, messages and what replaces something still fade in, in place; Lottie shows its last frame, which is a complete picture. The words say the same.
+- **Hover** only where a pointer can hover. Everything works with the keyboard and with a visible focus.
+
+### Lottie
+
+`node scripts/generate-lottie.mjs` writes the two files in `components/motion/lottie`: plain shape layers, under 15 kB, no expressions, images, texts or effects (`lib/__tests__/lottie.test.ts` checks it and that they are up to date). Each fill carries the name of its token as a class, so a dark theme can color it. `components/motion/Lottie.tsx` loads `lottie-web` (its light SVG player, 46 kB) and one file when it is shown, never before; the box has its size from the start.
 
 ## Components (`components/ui`)
 
 | Component | Notes |
 |---|---|
-| `Button`, `ButtonLink`, `FileLink` | `primary` once per view, `secondary`, `ghost`, `danger`. The landing page has a second one, on the example that can be sent. Words, no icon; a button with only an icon needs an `aria-label` |
+| `Button`, `ButtonLink`, `FileLink` | `primary` once per view, `secondary`, `ghost`, `danger`. Words, no icon; a button with only an icon needs an `aria-label`. The actions for selected invoices have both |
 | `Facts` | Small facts about one thing, side by side instead of joined with dots |
 | `Section`, `SectionHeader`, `SectionBody`, `PageHeader` | A rule, an `h2`, content. Not a box |
 | `TextField`, `SelectField`, `TextAreaField`, `CheckboxField` | A cell with its label inside; hint and error below it, linked to the control |
@@ -184,11 +204,13 @@ Every movement has one of five jobs: feedback, showing what changed, keeping the
 | `StatusBadge`, `Badge` | A mark and a word; a word in a thin frame |
 | `Notice` | About the page or form. `danger` is announced as an alert |
 | `Leaves` | Around a dialog that is only on the page while it is open, so that it closes like the others |
-| `EmptyState` | Where the first row will be: what will be here, and the action that fills it |
+| `EmptyState`, `NoResults` | Where the first row will be: a drawing, what will be here, and one action |
+| `Steps`, `StepMark` | Something that takes several steps: numbers that become drawn green checks |
+| `Toast` | Through `useToast` |
 | `Dialog`, `FormDialog`, `ConfirmActionDialog`, `Popover` | Slips. Native `<dialog>`: focus stays inside and returns, Escape closes |
 | `Figure`, `MoneyTotals` | The amount of a page; one line per currency, because currencies are never added |
 
-Messages (`useToast`) confirm something that finished and go away by themselves; one about a problem stays until it is closed, and is shown inside the dialog that caused it, because the page behind a dialog is out of reach. Errors people have to act on are a `Notice` next to the form.
+Messages (`useToast`) confirm something that finished. They take one line, open to show more, and go away after six seconds, which a thin line shows; pointing at one pauses it and a click keeps it. What cannot be undone is asked in a dialog first; one about a problem stays until it is closed, and is shown inside the dialog that caused it, because the page behind a dialog is out of reach. Errors people have to act on are a `Notice` next to the form.
 
 ## States
 

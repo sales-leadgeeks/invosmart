@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AgentOffNotice, NeedsPosthogNotice } from "@/components/operator/notices";
 import { impactText } from "@/components/operator/text";
+import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { isAgentEnabled } from "@/lib/ai/flags";
@@ -37,7 +38,7 @@ export default async function ResultsPage() {
         ) : null}
         <Section>
           {results.length === 0 ? (
-            <EmptyState title={t("operator.results.empty")} description={t("operator.results.emptyHint")} />
+            <EmptyState title={t("operator.results.empty")} description={t("operator.results.emptyHint")} action={<ButtonLink href="/devtools/ai-tuning" variant="secondary">{t("operator.nav.recommendations")}</ButtonLink>} />
           ) : (
             <Table label={t("operator.results.title")}>
               <thead>

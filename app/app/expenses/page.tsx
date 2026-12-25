@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Wallet } from "@/components/art/vignettes";
 import { MovingRows } from "@/components/motion/MovingRows";
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
@@ -75,7 +77,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       />
       <div>
         {empty ? (
-          <EmptyState title={t("expenses.empty")} description={t("expenses.emptyDescription")} action={create} />
+          <EmptyState art={<Wallet />} title={t("expenses.empty")} description={t("expenses.emptyDescription")} action={create} />
         ) : (
           <>
             <ListToolbar
@@ -97,7 +99,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
               ]}
             />
             {expenses.length === 0 ? (
-              <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+              <NoResults t={t} href={BASE_PATH} />
             ) : (
               <Table label={t("expenses.title")}>
                 <thead>

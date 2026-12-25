@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Quote } from "@/components/art/vignettes";
 import { MovingRows } from "@/components/motion/MovingRows";
 import { Travel } from "@/components/motion/Travel";
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { StatusTabs } from "@/components/lists/StatusTabs";
@@ -42,7 +44,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       <PageHeader title={t("quotes.title")} description={t("quotes.description")} actions={empty ? null : create} />
       <div>
         {empty ? (
-          <EmptyState title={t("quotes.empty")} description={t("quotes.emptyDescription")} action={create} />
+          <EmptyState art={<Quote />} title={t("quotes.empty")} description={t("quotes.emptyDescription")} action={create} />
         ) : (
           <>
             <StatusTabs
@@ -57,7 +59,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
             />
             <ListToolbar searchLabel={t("quotes.search")} />
             {quotes.length === 0 ? (
-              <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+              <NoResults t={t} href={BASE_PATH} />
             ) : (
               <Table label={t("quotes.title")}>
                 <thead>

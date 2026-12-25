@@ -435,8 +435,12 @@ test.describe("invoices: dashboard list and home", () => {
       const sent = await factory.createInvoice({ status: "SENT" });
 
       await page.goto("/app/invoices");
+      const rowAt = (await tableRow(page, drafts[0].number).boundingBox())!.y;
       await page.getByRole("checkbox", { name: "Select all on this page" }).check();
       await expect(page.getByText("3 selected")).toBeVisible();
+      // The actions are where the filters were; those cannot be reached meanwhile, and the rows stay where they are.
+      await expect(page.getByRole("searchbox")).toBeHidden();
+      expect((await tableRow(page, drafts[0].number).boundingBox())!.y).toBe(rowAt);
       await page.getByRole("button", { name: "Mark as sent" }).click();
       const dialog = page.getByRole("alertdialog", { name: "Mark as sent (2)?" });
       await dialog.getByRole("button", { name: "Mark as sent" }).click();

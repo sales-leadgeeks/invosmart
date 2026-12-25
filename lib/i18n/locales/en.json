@@ -1,5 +1,6 @@
 {
   "common": {
+    "keepOpen": "Keep open",
     "appName": "InvoSmart",
     "save": "Save",
     "saving": "Saving...",
@@ -194,6 +195,7 @@
     "emptyDescription": "Create your first invoice and send it by email or as a link.",
     "dueAmount": "{amount} due",
     "bulk": {
+      "actions": "Actions for the selected invoices",
       "selected": "{count} selected",
       "selectAll": "Select all on this page",
       "select": "Select {number}",
@@ -625,6 +627,7 @@
     "search": "Search by name or client"
   },
   "lists": {
+    "toInvoices": "Go to invoices",
     "pagination": "Pages",
     "range": "{from}–{to} of {total}",
     "previous": "Previous",
@@ -740,6 +743,7 @@
     "makeRecurring": "Repeat on a schedule"
   },
   "portal": {
+    "noInvoicesHint": "New invoices appear here as soon as they are sent.",
     "title": "Client portal",
     "description": "One link where this client sees their invoices, balance and receipts, pays online and downloads statements. Anyone with the link has access.",
     "open": "Open",
@@ -1017,6 +1021,7 @@
       }
     },
     "flow": {
+      "title": "One invoice, from start to finish",
       "write": {
         "title": "Write",
         "body": "Type the items, start from a template, or paste a chat message. A photo of an order works too: AI fills in a draft and you check it before it is saved."
@@ -1409,6 +1414,7 @@
     "allReports": "All reports"
   },
   "imports": {
+    "steps": "Steps of the import",
     "action": "Import",
     "clients": {
       "title": "Import clients",
@@ -1426,7 +1432,7 @@
       "reminders": "Sent invoices that you import get reminders like any other, if reminders are on."
     },
     "file": {
-      "title": "1. File",
+      "title": "File",
       "choose": "Choose a CSV file",
       "change": "Choose another file",
       "limits": "Up to 5,000 rows and 2 MB. In Excel or Google Sheets, save or download the sheet as CSV.",
@@ -1435,7 +1441,7 @@
       "reading": "Reading the file…"
     },
     "columns": {
-      "title": "2. Columns",
+      "title": "Columns",
       "description": "Match the columns of your file. Columns without a match are ignored.",
       "notInFile": "Not in the file",
       "sample": "First rows of the file",
@@ -1450,7 +1456,7 @@
       "check": "Check the file"
     },
     "check": {
-      "title": "3. Check",
+      "title": "Check",
       "description": "Nothing has been saved yet.",
       "new": "New",
       "exists": "Already there",
@@ -2143,6 +2149,7 @@
       }
     },
     "audit": {
+      "emptyHint": "Every change somebody makes in a workspace is listed here.",
       "title": "Audit log",
       "description": "Who changed what, in every workspace and by every agent.",
       "search": "Search action, email or ID",
@@ -2361,6 +2368,7 @@
       "emptyHint": "Measurements appear once visitors use the app with telemetry switched on."
     },
     "recommendations": {
+      "emptyHint": "Suggestions appear here once the agent has looked for slow pages.",
       "title": "Recommendations",
       "description": "Suggestions for slow pages. Nothing is changed for you: mark one as done once the change is live, and its effect is measured.",
       "collect": "Look for slow pages",
@@ -2432,6 +2440,7 @@
       "insight": "Summary by AI"
     },
     "autonomy": {
+      "noEventsHint": "What the agents do is listed here, the newest first.",
       "title": "Autonomy loop",
       "description": "Every five minutes the agents measure changes, withdraw harmful ones and complete clear experiments.",
       "running": "Running",
@@ -2475,6 +2484,7 @@
       }
     },
     "federation": {
+      "noReportsHint": "Reports of other servers appear here once they share them.",
       "title": "Federation",
       "description": "Deployments of InvoSmart tell each other their trust score. No customer data is shared.",
       "notConfigured": "Federation is not configured",

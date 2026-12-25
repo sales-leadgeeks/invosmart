@@ -2,6 +2,7 @@ import type { OptimizationStatus, PolicyStatus } from "@prisma/client";
 import type { Metadata } from "next";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { AgentOffNotice, NeedsAiNotice, NeedsPosthogNotice } from "@/components/operator/notices";
 import { impactText } from "@/components/operator/text";
@@ -182,7 +183,7 @@ export default async function RecommendationsPage({ searchParams }: { searchPara
           {empty ? null : <ExportLinks params={params} t={t} />}
         </div>
         {empty ? (
-          <EmptyState title={t("operator.recommendations.empty")} />
+          <EmptyState title={t("operator.recommendations.empty")} description={t("operator.recommendations.emptyHint")} action={enabled && posthog && ai ? <CollectButton /> : <ButtonLink href="/app/admin" variant="secondary">{t("operator.nav.overview")}</ButtonLink>} />
         ) : (
           <>
             <ListToolbar
@@ -205,7 +206,7 @@ export default async function RecommendationsPage({ searchParams }: { searchPara
               ]}
             />
             {recommendations.length === 0 ? (
-              <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+              <NoResults t={t} href={BASE_PATH} />
             ) : (
               <ul>
                 {recommendations.map((row) => (

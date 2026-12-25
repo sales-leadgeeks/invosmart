@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ClientCombobox } from "@/components/clients/ClientCombobox";
 import { Button } from "@/components/ui/Button";
@@ -36,6 +36,8 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
   const updateLine = (key: string, changes: Partial<LineDraft>) =>
     update({ lines: draft.lines.map((line) => (line.key === key ? { ...line, ...changes } : line)) });
   const message = (key: Parameters<typeof t>[0] | undefined) => (key ? t(key) : null);
+  /** What was there when the form opened. A line that is added comes in, so it is clear where it went. */
+  const [written] = useState(() => new Set(draft.lines.map(({ key }) => key)));
   const customSets = [...new Set(draft.lines.map((line) => line.taxes).filter((value) => value.includes("|")))];
 
   return (
@@ -87,7 +89,7 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
             const lineErrors = errors.lines[line.key] ?? {};
             const label = t("documents.itemNumber", { number: index + 1 });
             return (
-              <li key={line.key} aria-label={label} className={cn(COLUMNS, "grid grid-cols-2 gap-2 py-4 xl:items-start xl:gap-0 xl:py-0 xl:pl-px")}>
+              <li key={line.key} aria-label={label} className={cn(COLUMNS, !written.has(line.key) && "came-in", "grid grid-cols-2 gap-2 py-4 xl:items-start xl:gap-0 xl:py-0 xl:pl-px")}>
                 <TextField
                   inRow
                   className="col-span-2 xl:col-span-1"

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NotaPad } from "@/components/art/objects";
 import { ListToolbar } from "@/components/lists/ListToolbar";
+import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
@@ -39,12 +41,12 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
       <PageHeader title={t("templates.title")} description={t("templates.description")} actions={empty ? null : create} />
       <div>
         {empty ? (
-          <EmptyState title={t("templates.empty")} description={t("templates.emptyDescription")} action={create} />
+          <EmptyState art={<NotaPad />} title={t("templates.empty")} description={t("templates.emptyDescription")} action={create} />
         ) : (
           <>
           <ListToolbar searchLabel={t("templates.search")} />
           {templates.length === 0 ? (
-            <EmptyState title={t("lists.noResults")} description={t("lists.noResultsDescription")} />
+            <NoResults t={t} href={BASE_PATH} />
           ) : (
           <Table label={t("templates.title")}>
             <thead>

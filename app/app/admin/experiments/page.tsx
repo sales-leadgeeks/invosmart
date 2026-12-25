@@ -31,10 +31,10 @@ export default async function ExperimentsPage({ searchParams }: { searchParams: 
   const { experiments, pagination } = await listExperiments(parseListQuery(params, ["id"], { sort: "id", dir: "desc" }));
   return (
     <>
-      <PageHeader title={t("operator.experiments.title")} description={t("operator.experiments.description")} actions={<NewExperiment />} />
+      <PageHeader title={t("operator.experiments.title")} description={t("operator.experiments.description")} actions={pagination.total > 0 ? <NewExperiment /> : null} />
       <Section>
         {pagination.total === 0 ? (
-          <EmptyState title={t("operator.experiments.empty")} description={t("operator.experiments.newHint")} />
+          <EmptyState title={t("operator.experiments.empty")} description={t("operator.experiments.newHint")} action={<NewExperiment />} />
         ) : (
           <Table label={t("operator.experiments.title")}>
             <thead>

@@ -47,6 +47,7 @@
     "@sentry/nextjs": "^11.29.0",
     "@upstash/redis": "^1.39.0",
     "bcrypt": "^6.0.0",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^0.546.0",
     "midtrans-client": "^1.4.3",
     "next": "^15.5.27",

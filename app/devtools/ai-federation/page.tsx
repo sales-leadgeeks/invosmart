@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { LineChart } from "@/components/charts/LineChart";
 import { AgentOffNotice } from "@/components/operator/notices";
+import { ButtonLink } from "@/components/ui/Button";
 import { Badge, EmptyState, Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { loadOperatorPage } from "@/lib/devtools/operator-page";
@@ -35,7 +36,7 @@ export default async function FederationPage() {
           <Section>
             <SectionHeader title={t("operator.federation.peers")} />
             {peers.length === 0 ? (
-              <EmptyState title={t("operator.federation.noPeers")} description={t("operator.federation.noPeersHint")} />
+              <EmptyState title={t("operator.federation.noPeers")} description={t("operator.federation.noPeersHint")} action={<ButtonLink href="/app/admin" variant="secondary">{t("operator.nav.overview")}</ButtonLink>} />
             ) : (
               <Table label={t("operator.federation.peers")}>
                 <thead>
@@ -62,7 +63,7 @@ export default async function FederationPage() {
           <Section>
             <SectionHeader title={t("operator.federation.reports")} />
             {reports.length === 0 ? (
-              <EmptyState title={t("operator.federation.noReports")} />
+              <EmptyState title={t("operator.federation.noReports")} description={t("operator.federation.noReportsHint")} action={<ButtonLink href="/app/admin" variant="secondary">{t("operator.nav.overview")}</ButtonLink>} />
             ) : (
               <Table label={t("operator.federation.reports")}>
                 <thead>

@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, ChevronsUpDown, Menu, Plus, X } from "lucide-react";
+import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { MenuIcon } from "@/components/art/icons";
 import { Leaves, useLeaving } from "@/components/motion/Leaves";
 import { Travel } from "@/components/motion/Travel";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -49,16 +50,17 @@ const NavigationLinks = ({ onNavigate, marker }: { onNavigate?: () => void; mark
         <div key={section.label} className="border-t border-line pt-2">
           <p className="type-label mb-0.5">{t(section.label)}</p>
           <ul>
-            {section.items.map(({ href, label }) => (
+            {section.items.map(({ href, label, icon: Icon }) => (
               <li key={href}>
                 <Link
                   ref={href === current ? currentLink : undefined}
                   href={href}
                   onClick={onNavigate}
                   aria-current={href === current ? "page" : undefined}
-                  className="group flex min-h-8 items-center gap-2 rounded-sm text-sm hover:underline hover:decoration-1 hover:underline-offset-4 focus-visible:outline-offset-0 aria-[current=page]:font-bold"
+                  className="moves relative flex min-h-8 items-center gap-2.5 rounded-sm text-sm focus-visible:outline-offset-0 aria-[current=page]:font-bold"
                 >
-                  {href === current ? <Travel name={marker} fit="bar" className="h-0.5 w-4 shrink-0 bg-primary-ink" /> : null}
+                  {href === current ? <Travel name={marker} fit="bar" className="absolute inset-y-1 -left-5 w-1 bg-primary-ink" /> : null}
+                  <Icon className="text-primary-ink" />
                   <span className="truncate">{t(label)}</span>
                 </Link>
               </li>
@@ -162,18 +164,18 @@ const MobileTabs = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const pathname = usePathname();
   const tabs = MOBILE_TABS.filter(({ permission }) => !permission || can(permission));
   const current = activeHref(pathname, tabs);
-  const tabClass = "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium aria-[current=page]:font-bold";
+  const tabClass = "moves relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium aria-[current=page]:font-bold";
   return (
-    <nav aria-label={t("nav.quickNavigation")} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge bg-bg pb-[env(safe-area-inset-bottom)] transition-colors duration-state lg:hidden">
+    <nav aria-label={t("nav.quickNavigation")} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge bg-bg pb-[env(safe-area-inset-bottom)] transition-colors duration-small lg:hidden">
       {tabs.map(({ href, label, icon: Icon }) => (
         <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={tabClass}>
           {href === current ? <Travel name="tab" fit="bar" className="absolute inset-x-3 -top-px h-[3px] bg-primary-ink" /> : null}
-          {Icon ? <Icon className="size-5" strokeWidth={1.75} aria-hidden /> : null}
+          <Icon />
           {t(label)}
         </Link>
       ))}
       <button type="button" onClick={onOpenMenu} className={tabClass}>
-        <Menu className="size-5" strokeWidth={1.75} aria-hidden />
+        <MenuIcon />
         {t("nav.menu")}
       </button>
     </nav>
@@ -246,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {t("nav.skipToContent")}
       </a>
       {/* The stub: what stays bound when a sheet is torn off. On phones it is the strip at the top. */}
-      <aside className="sticky top-0 z-30 flex h-14 items-center gap-1.5 bg-bg px-5 transition-colors duration-state sm:px-8 lg:h-dvh lg:flex-col lg:items-stretch lg:gap-4 lg:px-5 lg:pt-5">
+      <aside className="sticky top-0 z-30 flex h-14 items-center gap-1.5 bg-bg px-5 transition-colors duration-small sm:px-8 lg:h-dvh lg:flex-col lg:items-stretch lg:gap-4 lg:px-5 lg:pt-5">
         <Link href="/app/dashboard" className="text-lg font-bold max-lg:hidden">
           InvoSmart
         </Link>
@@ -263,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NotificationBell />
           <AccountMenu />
         </div>
-        <div data-scrolls className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6 max-lg:hidden">
+        <div data-scrolls className="-mx-5 min-h-0 flex-1 overflow-y-auto px-5 pb-6 max-lg:hidden">
           <NavigationLinks marker="marker" />
         </div>
         <span aria-hidden className="perforated-y absolute inset-y-0 -right-[1.5px] max-lg:hidden" />

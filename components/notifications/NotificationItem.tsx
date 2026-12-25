@@ -16,7 +16,7 @@ export function NotificationItem({ notification, onOpen, className }: { notifica
   const { amount, currency, ...values } = notification.data as NotificationData;
   const unread = notification.readAt === null;
   return (
-    <Link href={notification.href} onClick={onOpen} className={cn("block py-2.5 transition-colors duration-feedback hover:bg-overlay/8", className)}>
+    <Link href={notification.href} onClick={onOpen} className={cn("block py-2.5 transition-colors duration-press hover:bg-overlay/8", className)}>
       <span className={cn("block break-words", unread && "font-bold")}>
         {t(`notifications.types.${type}`, {
           ...values,

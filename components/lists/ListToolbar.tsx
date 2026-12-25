@@ -25,6 +25,13 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
   const [pending, startTransition] = useTransition();
   const applied = params.get("q") ?? "";
   const [search, setSearch] = useState(applied);
+  const [typing, setTyping] = useState(false);
+  // A link or the back button changed it: the box says the same as the list, unless somebody is writing in it.
+  const [seen, setSeen] = useState(applied);
+  if (seen !== applied) {
+    setSeen(applied);
+    if (!typing) setSearch(applied);
+  }
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -61,7 +68,11 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
           maxLength={200}
           value={search}
           onChange={(event) => searchFor(event.target.value)}
-          onBlur={flush}
+          onFocus={() => setTyping(true)}
+          onBlur={() => {
+            setTyping(false);
+            flush();
+          }}
           className={cn(controlClass, "pl-9")}
         />
       </div>

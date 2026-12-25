@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Discount, Languages, Portal, Quote, Recurring, Report, Rows, Rupiah, Tax, Team, Wallet, Zones } from "@/components/art/vignettes";
+import { Bento } from "@/components/site/Bento";
+import { DeskStory } from "@/components/site/DeskStory";
 import { ExampleHistory } from "@/components/site/fragments";
 import { NotaSet } from "@/components/site/NotaSet";
 import { ButtonLink } from "@/components/ui/Button";
@@ -11,11 +14,35 @@ import { getI18n } from "@/lib/i18n/server";
 import { isSignedIn } from "@/lib/signed-in";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
-/** What each copy of an invoice is for, in the order the sheets lie on each other. */
+/** What stays with you, and what is for the books. The first of each is the large one. */
 const COPIES = [
-  { name: "client", paper: "bg-[rgb(var(--paper-original))]", facts: ["flow.send", "flow.collect", "more.portal", "local.language", "flow.close"] },
-  { name: "you", paper: "bg-[rgb(var(--paper-copy))]", facts: ["flow.write", "flow.remind", "more.quotes", "more.recurring", "more.discounts", "local.time", "more.team"] },
-  { name: "books", paper: "bg-[rgb(var(--paper-books))]", facts: ["local.tax", "local.rupiah", "more.reports", "more.expenses", "more.spreadsheets", "more.api"] },
+  {
+    name: "you",
+    paper: "bg-[rgb(var(--paper-copy))]",
+    features: [
+      { text: "more.recurring", art: Recurring, large: true },
+      { text: "more.quotes", art: Quote },
+      { text: "local.time", art: Zones },
+      { text: "more.team", art: Team },
+      { text: "more.discounts", art: Discount },
+    ],
+  },
+  {
+    name: "books",
+    paper: "bg-[rgb(var(--paper-books))]",
+    features: [
+      { text: "more.reports", art: Report, large: true },
+      { text: "local.tax", art: Tax },
+      { text: "local.rupiah", art: Rupiah },
+      { text: "more.expenses", art: Wallet },
+      { text: "more.spreadsheets", art: Rows },
+    ],
+  },
+] as const;
+
+const FOR_THE_CLIENT = [
+  { text: "more.portal", art: Portal },
+  { text: "local.language", art: Languages },
 ] as const;
 
 const container = "mx-auto w-full max-w-[82rem] px-5 sm:px-8 lg:px-12";
@@ -45,16 +72,21 @@ export default async function LandingPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <DeskStory t={t}>
+        <h1 className="type-display max-w-[14ch] text-balance">{t("landing.title")}</h1>
+        <p className="mt-6 max-w-[46ch] text-lg leading-relaxed">{t("landing.lead")}</p>
+        <ButtonLink href={start.href} className="mt-8 min-h-12 px-6! text-base!">
+          {start.label}
+        </ButtonLink>
+      </DeskStory>
+
       {/* One nota as wide as the window: what stays on the stub, holes, and the sheet that leaves. */}
-      <section className="relative grid overflow-clip border-t border-edge lg:min-h-[38rem] lg:grid-cols-2">
-        <div className="px-5 pb-14 pt-10 sm:px-8 lg:py-16 lg:pl-[max(3rem,calc(50vw-38rem))] lg:pr-12">
-          <h1 className="type-display max-w-[13ch]">{t("landing.title")}</h1>
-          <p className="mt-7 max-w-[48ch] text-lg leading-relaxed">{t("landing.lead")}</p>
-          <div className="mt-8">
-            <ButtonLink href={start.href} className="min-h-12 px-6! text-base!">
-              {start.label}
-            </ButtonLink>
-          </div>
+      <section aria-labelledby="client" className="relative grid overflow-clip border-t border-edge lg:grid-cols-2">
+        <div className="flex flex-col justify-between gap-10 px-5 py-14 sm:px-8 lg:py-16 lg:pl-[max(3rem,calc(50vw-38rem))] lg:pr-10">
+          <h2 id="client" className="type-title max-w-[16ch] lg:text-5xl">
+            {t("landing.copies.client.title")}
+          </h2>
+          <Bento t={t} features={FOR_THE_CLIENT} className="[&>li]:bg-art-paper/35 [&>li]:hover:bg-art-paper/70" />
         </div>
         <div className="relative grid">
           <span aria-hidden className="perforated-x absolute inset-x-0 -top-[1.5px] z-20 lg:hidden" />
@@ -63,29 +95,22 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {COPIES.map(({ name, paper, facts }) => (
-        <section key={name} aria-labelledby={name} className={`${paper} border-t border-edge`}>
-          <div className={`${container} grid gap-x-16 gap-y-8 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:py-24`}>
-            <div>
+      {COPIES.map(({ name, paper, features }) => (
+        <section key={name} aria-labelledby={name} className={`${paper} later border-t border-edge`}>
+          <div className={`${container} py-16 lg:py-24`}>
+            <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-8">
               <h2 id={name} className="type-title max-w-[16ch] lg:text-5xl">
                 {t(`landing.copies.${name}.title`)}
               </h2>
               {name === "you" ? <ExampleHistory t={t} /> : null}
             </div>
-            <dl className="border-t-2 border-primary-ink">
-              {facts.map((fact) => (
-                <div key={fact} className="grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                  <dt className="font-bold">{t(`landing.${fact}.title`)}</dt>
-                  <dd className="max-w-[60ch]">{t(`landing.${fact}.body`)}</dd>
-                </div>
-              ))}
-            </dl>
+            <Bento t={t} features={features} className="mt-10 lg:grid-cols-4" />
           </div>
         </section>
       ))}
 
       <section className="border-t border-edge">
-        <div className={`${container} grid gap-10 py-16 sm:grid-cols-2 sm:gap-16 lg:py-20`}>
+        <div className={`${container} grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-3 lg:gap-16 lg:py-20`}>
           <div>
             <h2 className="text-xl">{t("landing.plain.title")}</h2>
             <p className="mt-3 max-w-[52ch]">{t("landing.plain.body")}</p>
@@ -96,6 +121,10 @@ export default async function LandingPage() {
             <Link href="/privacy" className="ink-link mt-3 inline-block">
               {t("footer.privacy")}
             </Link>
+          </div>
+          <div>
+            <h2 className="text-xl">{t("landing.more.api.title")}</h2>
+            <p className="mt-3 max-w-[52ch]">{t("landing.more.api.body")}</p>
           </div>
         </div>
       </section>

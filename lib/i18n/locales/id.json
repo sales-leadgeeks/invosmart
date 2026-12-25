@@ -1,5 +1,6 @@
 {
   "common": {
+    "keepOpen": "Biarkan terbuka",
     "appName": "InvoSmart",
     "save": "Simpan",
     "saving": "Menyimpan...",
@@ -194,6 +195,7 @@
     "emptyDescription": "Buat invoice pertama Anda lalu kirim lewat email atau tautan.",
     "dueAmount": "sisa {amount}",
     "bulk": {
+      "actions": "Tindakan untuk invoice yang dipilih",
       "selected": "{count} dipilih",
       "selectAll": "Pilih semua di halaman ini",
       "select": "Pilih {number}",
@@ -625,6 +627,7 @@
     "search": "Cari nama atau klien"
   },
   "lists": {
+    "toInvoices": "Buka daftar invoice",
     "pagination": "Halaman",
     "range": "{from}–{to} dari {total}",
     "previous": "Sebelumnya",
@@ -740,6 +743,7 @@
     "makeRecurring": "Ulangi sesuai jadwal"
   },
   "portal": {
+    "noInvoicesHint": "Invoice baru muncul di sini begitu dikirim.",
     "title": "Portal klien",
     "description": "Satu tautan tempat klien ini melihat invoice, sisa tagihan, dan kuitansi, membayar online, serta mengunduh rekening tagihan. Siapa pun yang memiliki tautan bisa membukanya.",
     "open": "Buka",
@@ -1017,6 +1021,7 @@
       }
     },
     "flow": {
+      "title": "Satu invoice, dari awal sampai selesai",
       "write": {
         "title": "Tulis",
         "body": "Ketik itemnya, mulai dari template, atau tempel isi chat. Foto pesanan juga bisa: AI mengisi draf dan Anda memeriksanya sebelum disimpan."
@@ -1409,6 +1414,7 @@
     "allReports": "Semua laporan"
   },
   "imports": {
+    "steps": "Langkah impor",
     "action": "Impor",
     "clients": {
       "title": "Impor klien",
@@ -1426,7 +1432,7 @@
       "reminders": "Invoice terkirim yang Anda impor mendapat pengingat seperti invoice lain, bila pengingat aktif."
     },
     "file": {
-      "title": "1. Berkas",
+      "title": "Berkas",
       "choose": "Pilih berkas CSV",
       "change": "Pilih berkas lain",
       "limits": "Maksimal 5.000 baris dan 2 MB. Di Excel atau Google Sheets, simpan atau unduh lembarnya sebagai CSV.",
@@ -1435,7 +1441,7 @@
       "reading": "Membaca berkas…"
     },
     "columns": {
-      "title": "2. Kolom",
+      "title": "Kolom",
       "description": "Cocokkan kolom di berkas Anda. Kolom tanpa pasangan diabaikan.",
       "notInFile": "Tidak ada di berkas",
       "sample": "Baris pertama di berkas",
@@ -1450,7 +1456,7 @@
       "check": "Periksa berkas"
     },
     "check": {
-      "title": "3. Periksa",
+      "title": "Periksa",
       "description": "Belum ada yang disimpan.",
       "new": "Baru",
       "exists": "Sudah ada",
@@ -2143,6 +2149,7 @@
       }
     },
     "audit": {
+      "emptyHint": "Setiap perubahan di workspace tercatat di sini.",
       "title": "Log audit",
       "description": "Siapa mengubah apa, di semua workspace dan oleh semua agen.",
       "search": "Cari tindakan, email, atau ID",
@@ -2361,6 +2368,7 @@
       "emptyHint": "Pengukuran muncul setelah pengunjung memakai aplikasi dengan telemetri aktif."
     },
     "recommendations": {
+      "emptyHint": "Saran muncul di sini setelah agen mencari halaman yang lambat.",
       "title": "Rekomendasi",
       "description": "Saran untuk halaman lambat. Tidak ada yang diubah otomatis: tandai selesai setelah perubahannya tayang, lalu dampaknya diukur.",
       "collect": "Cari halaman lambat",
@@ -2432,6 +2440,7 @@
       "insight": "Ringkasan AI"
     },
     "autonomy": {
+      "noEventsHint": "Yang dilakukan agen tercatat di sini, yang terbaru di atas.",
       "title": "Loop otonom",
       "description": "Setiap lima menit agen mengukur perubahan, menarik yang merugikan, dan menyelesaikan eksperimen yang jelas.",
       "running": "Berjalan",
@@ -2475,6 +2484,7 @@
       }
     },
     "federation": {
+      "noReportsHint": "Laporan server lain muncul di sini setelah dibagikan.",
       "title": "Federasi",
       "description": "Server InvoSmart saling memberi tahu skor kepercayaannya. Data pelanggan tidak dibagikan.",
       "notConfigured": "Federasi belum dikonfigurasi",

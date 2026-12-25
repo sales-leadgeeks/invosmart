@@ -31,10 +31,10 @@ export default async function WorkspacesPage() {
 
   return (
     <>
-      <PageHeader title={t("team.workspaces")} description={t("team.workspacesDescription")} actions={<NewWorkspace />} />
+      <PageHeader title={t("team.workspaces")} description={t("team.workspacesDescription")} actions={memberships.length > 0 ? <NewWorkspace /> : null} />
       <Section>
         {memberships.length === 0 ? (
-          <EmptyState title={t("team.noWorkspace")} description={t("team.noWorkspaceDescription")} />
+          <EmptyState title={t("team.noWorkspace")} description={t("team.noWorkspaceDescription")} action={<NewWorkspace />} />
         ) : (
           <ul className="divide-y divide-line">
             {memberships.map(({ id, organizationId, role, organization }) => (
