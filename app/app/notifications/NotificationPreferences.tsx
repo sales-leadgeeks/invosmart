@@ -33,7 +33,7 @@ export function NotificationPreferences({ initialMuted }: { initialMuted: Notifi
   };
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("notifications.preferences")} />
       <SectionBody>
         <fieldset disabled={busy} className="flex flex-col gap-4">

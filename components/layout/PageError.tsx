@@ -33,7 +33,6 @@ export function PageError({ error, reset, home }: PageErrorProps & { home: { hre
     <div role="alert">
       <EmptyState
         titleAs="h1"
-        className="border-0! pt-0!"
         title={t("crash.title")}
         description={
           <>

@@ -105,7 +105,7 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
           {t("common.edit")}
         </ButtonLink>
       )}
-      <Popover label={t("invoices.actions.more")} trigger={<MoreHorizontal className="size-5" aria-hidden />} triggerClassName="border border-edge px-2.5">
+      <Popover label={t("invoices.actions.more")} trigger={<MoreHorizontal className="size-5" aria-hidden />} triggerClassName="ls-card pill min-h-11 px-3!">
         {(closeMenu) => (
           <ul>
             <li>

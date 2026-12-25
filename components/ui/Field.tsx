@@ -6,20 +6,20 @@ import { cn } from "@/lib/cn";
 
 /** A control that stands alone, for example in a table row or a toolbar. */
 export const controlClass = cn(
-  "min-h-10 w-full rounded-sm border border-edge bg-surface px-3 py-2 text-sm text-text transition-colors duration-press",
+  "field min-h-11 w-full px-3.5 py-2 text-sm text-text transition-colors duration-press",
   "placeholder:text-example hover:border-primary-ink",
   "focus-visible:border-primary-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-ink",
   "aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-overlay/8 disabled:text-muted",
 );
 
-/** A cell of a printed form: the label is inside, the frame belongs to both. */
+/** The label is inside, the rim belongs to both. */
 export const cellClass = cn(
-  "flex flex-col rounded-sm border border-edge bg-surface transition-colors duration-press hover:border-primary-ink",
+  "field flex flex-col transition-colors duration-press hover:border-primary-ink",
   "has-focus-visible:border-primary-ink has-focus-visible:outline-2 has-focus-visible:outline-primary-ink",
   "has-aria-invalid:border-danger has-disabled:bg-overlay/8",
 );
 export const cellControlClass = cn(
-  "min-h-8 w-full bg-transparent px-3 pb-1.5 pt-0 text-sm font-medium text-text outline-none",
+  "min-h-8 w-full bg-transparent px-3.5 pb-1.5 pt-0 text-sm font-medium text-text outline-none",
   "placeholder:font-normal placeholder:text-example disabled:cursor-not-allowed disabled:text-muted",
 );
 
@@ -54,20 +54,20 @@ const FieldShell = ({
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
   const control = children({ id, describedBy, invalid: error ? true : undefined, className: hideLabel ? controlClass : cn(cellControlClass, inRow && "xl:min-h-10 xl:py-2") });
   const name = (
-    <label htmlFor={id} className={hideLabel ? "sr-only" : cn("type-label px-3 pt-1.5", inRow && "xl:sr-only")}>
+    <label htmlFor={id} className={hideLabel ? "sr-only" : cn("type-label px-3.5 pt-1.5", inRow && "xl:sr-only")}>
       {label}
       {optionalLabel ? <span className="ml-1.5 font-normal">({optionalLabel})</span> : null}
     </label>
   );
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", inRow && "xl:-ml-px xl:-mt-px", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", null, className)}>
       {hideLabel ? (
         <>
           {name}
           {control}
         </>
       ) : (
-        <div className={cn(cellClass, inRow && "xl:rounded-none xl:has-focus-visible:z-10")}>
+        <div className={cn(cellClass, inRow && "xl:has-focus-visible:z-10")}>
           {name}
           {control}
         </div>
@@ -97,8 +97,8 @@ export const TextField = ({ label, hint, error, hideLabel, optionalLabel, inRow,
 export const SelectField = ({ label, hint, error, hideLabel, optionalLabel, inRow, className, controlClassName, id, children, ...rest }: ControlProps<"select">) => (
   <FieldShell {...{ label, hint, error, hideLabel, optionalLabel, inRow, className, id }}>
     {(ids) => (
-      // The arrow of the browser keeps its place at the right; options are painted on a slip.
-      <select {...rest} id={ids.id} aria-describedby={ids.describedBy} aria-invalid={ids.invalid} className={cn(ids.className, "[&>option]:bg-slip", hideLabel ? null : "pl-2", controlClassName)}>
+      // The arrow of the browser keeps its place at the right; options are painted on a menu.
+      <select {...rest} id={ids.id} aria-describedby={ids.describedBy} aria-invalid={ids.invalid} className={cn(ids.className, "[&>option]:bg-slip", hideLabel ? null : "pl-2.5", controlClassName)}>
         {children}
       </select>
     )}
@@ -123,7 +123,7 @@ export const CheckboxField = ({ label, hint, className, id: givenId, ...rest }: 
         id={id}
         type="checkbox"
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="mt-px size-5 shrink-0 rounded-sm accent-[rgb(var(--color-primary-ink))]"
+        className="mt-px size-5 shrink-0 accent-[rgb(var(--color-primary-ink))]"
       />
       <div>
         <label htmlFor={id} className="text-sm font-medium text-text">

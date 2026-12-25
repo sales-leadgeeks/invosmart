@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NotaPad } from "@/components/art/objects";
+import { ListCard } from "@/components/lists/ListCard";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { NoResults } from "@/components/lists/NoResults";
 import { Pagination } from "@/components/lists/Pagination";
@@ -39,67 +40,67 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={t("templates.title")} description={t("templates.description")} actions={empty ? null : create} />
-      <div>
+      <ListCard>
         {empty ? (
           <EmptyState art={<NotaPad />} title={t("templates.empty")} description={t("templates.emptyDescription")} action={create} />
         ) : (
           <>
-          <ListToolbar searchLabel={t("templates.search")} />
-          {templates.length === 0 ? (
-            <NoResults t={t} href={BASE_PATH} />
-          ) : (
-          <Table label={t("templates.title")}>
-            <thead>
-              <tr>
-                <SortableTh sort="name" {...sortable}>
-                  {t("templates.name")}
-                </SortableTh>
-                <SortableTh sort="client" className="max-sm:hidden" {...sortable}>
-                  {t("documents.client")}
-                </SortableTh>
-                <SortableTh sort="total" numeric {...sortable}>
-                  {t("invoices.total")}
-                </SortableTh>
-                <SortableTh sort="updated" className="max-md:hidden" {...sortable}>
-                  {t("templates.updated")}
-                </SortableTh>
-                {can("write") ? (
-                  <Th>
-                    <span className="sr-only">{t("invoices.actions.more")}</span>
-                  </Th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              {templates.map((template) => (
-                <Tr key={template.id}>
-                  <Td className="font-medium">
-                    {can("write") ? (
-                      <Link href={`${BASE_PATH}/${template.id}`} className="ink-link">
-                        {template.name}
-                      </Link>
-                    ) : (
-                      template.name
-                    )}
-                    <span className="block text-xs font-normal text-muted sm:hidden">{template.client}</span>
-                  </Td>
-                  <Td className="max-sm:hidden">{template.client}</Td>
-                  <Td numeric className="whitespace-nowrap">{formatMoney(template.total, template.currency)}</Td>
-                  <Td className="whitespace-nowrap max-md:hidden">{format.date(template.updatedAt)}</Td>
+            <ListToolbar searchLabel={t("templates.search")} />
+            {templates.length === 0 ? (
+              <NoResults t={t} href={BASE_PATH} />
+            ) : (
+            <Table label={t("templates.title")}>
+              <thead>
+                <tr>
+                  <SortableTh sort="name" className="max-sm:whitespace-normal" {...sortable}>
+                    {t("templates.name")}
+                  </SortableTh>
+                  <SortableTh sort="client" className="max-sm:hidden" {...sortable}>
+                    {t("documents.client")}
+                  </SortableTh>
+                  <SortableTh sort="total" numeric {...sortable}>
+                    {t("invoices.total")}
+                  </SortableTh>
+                  <SortableTh sort="updated" className="max-md:hidden" {...sortable}>
+                    {t("templates.updated")}
+                  </SortableTh>
                   {can("write") ? (
-                    <Td>
-                      <TemplateRowActions template={{ id: template.id, name: template.name }} />
-                    </Td>
+                    <Th>
+                      <span className="sr-only">{t("invoices.actions.more")}</span>
+                    </Th>
                   ) : null}
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          )}
-          <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
+                </tr>
+              </thead>
+              <tbody>
+                {templates.map((template) => (
+                  <Tr key={template.id}>
+                    <Td className="font-medium">
+                      {can("write") ? (
+                        <Link href={`${BASE_PATH}/${template.id}`} className="ink-link">
+                          {template.name}
+                        </Link>
+                      ) : (
+                        template.name
+                      )}
+                      <span className="block text-xs font-normal text-muted sm:hidden">{template.client}</span>
+                    </Td>
+                    <Td className="max-sm:hidden">{template.client}</Td>
+                    <Td numeric className="whitespace-nowrap">{formatMoney(template.total, template.currency)}</Td>
+                    <Td className="whitespace-nowrap max-md:hidden">{format.date(template.updatedAt)}</Td>
+                    {can("write") ? (
+                      <Td>
+                        <TemplateRowActions template={{ id: template.id, name: template.name }} />
+                      </Td>
+                    ) : null}
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+            )}
+            <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </div>
+      </ListCard>
     </>
   );
 }

@@ -70,7 +70,7 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
           data-leaving={leaving || undefined}
           inert={leaving || undefined}
           className={cn(
-            "slip opens absolute top-full z-40 mt-1 max-h-[70vh] w-64 overflow-y-auto py-1 shadow-slip",
+            "slip opens absolute top-full z-40 mt-2 max-h-[70vh] w-64 overflow-y-auto p-1.5",
             align === "end" ? "right-0" : "left-0",
             panelClassName,
           )}
@@ -83,4 +83,4 @@ export function Popover({ label, trigger, children, align = "end", triggerClassN
 }
 
 export const menuItemClass =
-  "flex min-h-10 w-full items-center gap-2.5 px-3 text-left text-sm text-text transition-colors duration-press hover:bg-overlay/10 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold aria-[current=true]:font-semibold";
+  "flex min-h-10 w-full items-center gap-2.5 rounded-sm px-3 text-left text-sm text-text transition-colors duration-press hover:bg-overlay/10 disabled:cursor-not-allowed disabled:opacity-50 aria-[current=page]:font-semibold aria-[current=true]:font-semibold";

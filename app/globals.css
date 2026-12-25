@@ -4,98 +4,67 @@
 /*
  * Color tokens are space-separated RGB channels: rgb(var(--color-text) / 0.8).
  * The ink variables are rendered on <html> from the reader's theme and the
- * papers are repeated in lib/theme/colors.ts, where contrast is worked out.
+ * ground is repeated in lib/theme/colors.ts, where contrast is worked out.
  */
 :root {
   color-scheme: light;
+  /* How bright the upper edge of a floating thing is. */
+  --edge-light: 1;
   --color-primary: 27 69 174;
   --color-primary-fill: 27 69 174;
   --color-on-primary: 255 255 255;
   --color-primary-ink: 27 69 174;
-  --share-edge: 0.65;
+  --share-edge: 0.52;
   --share-example: 0.83;
   --color-text: 20 24 43;
   --color-success: 11 95 63;
   --color-warning: 125 67 0;
   --color-danger: 168 21 40;
-  --color-shadow: 20 24 43;
 
-  --paper-original: 255 255 255;
-  --paper-copy: 251 223 228;
-  --paper-books: 251 238 180;
-  --paper-office: 236 238 243;
+  /* The ground, and what lies on it: a menu or a dialog, and where something can be filled in. */
+  --color-bg: 255 251 248;
   --color-slip: 255 255 255;
-  /* Where something can be filled in. */
   --color-surface: 255 255 255;
-  --color-bg: var(--paper-original);
 
-  /* Drawings (components/art): the ink and the two colored sheets, each with a shade. */
-  --art-ink: rgb(var(--color-primary));
-  --art-deep: #1d2547;
-  --art-paper: #eaeffc;
-  --art-tint: #bccaf0;
-  --art-pink: #f6b3c0;
-  --art-rose: #e8879b;
-  --art-yellow: #f5cf5a;
-  --art-gold: #dba62c;
-  /* In the icons of the menu: pink, and yellow where the paper is pink. */
-  --art-accent: var(--art-pink);
+  /*
+   * Drawings (components/art): the hues of the living surface. As a paint they
+   * are gradients, light above and deep below (components/art/ArtPaints.tsx); a
+   * line needs a plain color.
+   */
+  --art-ink: url(#art-ink);
+  --art-deep: url(#art-deep);
+  --art-paper: url(#art-paper);
+  --art-tint: url(#art-tint);
+  --art-pink: url(#art-pink);
+  --art-rose: url(#art-rose);
+  --art-yellow: url(#art-yellow);
+  --art-gold: url(#art-gold);
+  --art-ink-line: var(--c2);
+  --art-deep-line: color-mix(in srgb, var(--c2) 22%, var(--on));
+  --art-paper-line: #fff;
+  --art-tint-line: color-mix(in srgb, var(--c3) 55%, #fff);
+  --art-rose-line: var(--c3);
+  --art-yellow-line: var(--c1);
+  /* In the icons of the menu. */
+  --art-accent: var(--c1);
 }
 
-/* Carbon paper: the same sheets, dark, with light writing. */
+/* The same things at night: a near-black ground, light writing. */
 [data-theme="dark"] {
   color-scheme: dark;
+  --edge-light: 0.28;
   --color-primary-fill: 168 189 242;
-  --color-on-primary: 20 28 54;
+  --color-on-primary: 13 22 54;
   --color-primary-ink: 168 189 242;
   --share-example: 0.75;
-  --color-text: 241 243 251;
-  --color-success: 127 220 174;
+  --color-text: 243 244 255;
+  --color-success: 140 236 190;
   --color-warning: 243 195 107;
-  --color-danger: 255 163 168;
-  --color-shadow: 0 0 0;
+  --color-danger: 255 176 182;
 
-  --paper-original: 20 28 54;
-  --paper-copy: 51 27 43;
-  --paper-books: 46 40 16;
-  --paper-office: 29 33 45;
-  --color-slip: 33 44 80;
-  --color-surface: 28 38 70;
-
-  --art-ink: #4f78e6;
-  --art-deep: #3b4880;
-  --art-paper: #e3e9fb;
-  --art-tint: #a9b9e6;
-}
-
-/* The paper of the page (components/layout/paper.ts). A page can be another one than its address says: a draft is an original. */
-:root:has([data-paper="copy"]) {
-  --color-bg: var(--paper-copy);
-  --art-accent: var(--art-yellow);
-}
-:root:has([data-paper="books"]) {
-  --color-bg: var(--paper-books);
-}
-:root:has([data-paper="office"]) {
-  --color-bg: var(--paper-office);
-}
-:root:has(main [data-paper="original"]) {
-  --color-bg: var(--paper-original);
-}
-:root:has(main [data-paper="copy"]) {
-  --color-bg: var(--paper-copy);
-}
-[data-theme="dark"]:has([data-paper="copy"]) {
-  --color-surface: 63 36 54;
-}
-[data-theme="dark"]:has([data-paper="books"]) {
-  --color-surface: 59 52 24;
-}
-[data-theme="dark"]:has([data-paper="office"]) {
-  --color-surface: 40 45 60;
-}
-[data-theme="dark"]:has(main [data-paper="original"]) {
-  --color-surface: 28 38 70;
+  --color-bg: 9 8 18;
+  --color-slip: 28 23 47;
+  --color-surface: 15 13 28;
 }
 
 @layer base {
@@ -108,7 +77,7 @@
     margin: 0;
     min-height: 100vh;
     background: rgb(var(--color-bg));
-    color: rgb(var(--color-text));
+    color: var(--ink);
     font-family: var(--font-sans), Arial, sans-serif;
     font-size: 0.9375rem;
     line-height: 1.5;
@@ -170,11 +139,11 @@
 }
 
 @utility type-title {
-  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  font-size: clamp(2rem, 1.6rem + 1.5vw, 2.875rem);
   font-family: theme(fontFamily.narrow);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 @utility type-figure {
@@ -186,7 +155,7 @@
   letter-spacing: -0.015em;
 }
 
-/* What is printed on the form. */
+/* The name of a value, a hint, a table head. */
 @utility type-label {
   color: rgb(var(--color-primary-ink));
   font-size: 0.8125rem;
@@ -194,7 +163,7 @@
   line-height: 1.4;
 }
 
-/* The words of a link are written, its line is printed. Labels have the same ink, so the line is always there. */
+/* Labels have the same ink as links, so the line is always there. */
 @utility ink-link {
   text-decoration-line: underline;
   text-decoration-color: rgb(var(--color-primary-ink) / 0.5);
@@ -209,30 +178,66 @@
   }
 }
 
-/* Holes along which something comes off. */
-@utility perforated-y {
-  width: 3px;
-  background: radial-gradient(circle, rgb(var(--color-primary-ink) / 0.5) 1.5px, transparent 1.6px) center top / 3px 10px repeat-y;
+/* Two series are told apart without color: a glossy tube, and a hatched one. */
+@utility series-1 {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.5), transparent 45%, rgb(var(--tint) / 0.12)), linear-gradient(180deg, var(--c1), var(--c2));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 4px 10px -3px rgb(var(--glow) / 0.6);
 }
 
-@utility perforated-x {
-  height: 3px;
-  background: radial-gradient(circle, rgb(var(--color-primary-ink) / 0.5) 1.5px, transparent 1.6px) left center / 10px 3px repeat-x;
-}
-
-/* One ink prints two series: solid, and hatched. */
-@utility hatched {
+@utility series-2 {
   background: linear-gradient(-45deg, rgb(var(--color-primary-ink)) 12.5%, transparent 12.5% 50%, rgb(var(--color-primary-ink)) 50% 62.5%, transparent 62.5%) 0 0 / 7px 7px;
   box-shadow: inset 0 0 0 1px rgb(var(--color-primary-ink));
 }
 
-/* Menus, dialogs and messages lie on the sheet: white, whatever paper is below. */
+/* Menus, dialogs and messages float above the cards. */
 @utility slip {
   --color-bg: var(--color-slip);
-  --color-surface: var(--color-slip);
-  background: rgb(var(--color-slip));
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgb(var(--color-slip)), color-mix(in srgb, var(--c3) 7%, rgb(var(--color-slip))));
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / var(--edge-light)),
+    0 0 0 1px rgb(var(--tint) / 0.1),
+    0 6px 14px -4px rgb(var(--tint) / 0.18),
+    0 34px 70px -20px rgb(var(--tint) / 0.42);
   color: rgb(var(--color-text));
+}
+
+/* Where something can be typed or chosen: pressed in, with a rim that can be found. */
+@utility field {
   border: 1px solid rgb(var(--color-primary-ink) / var(--share-edge));
+  border-radius: 14px;
+  background: rgb(var(--color-surface));
+  box-shadow: inset 0 2px 5px rgb(var(--tint) / 0.13);
+}
+
+/* The one that was picked out of a few: raised out of its rim and full of color. */
+@utility chosen {
+  border-color: rgb(var(--color-primary-ink));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c2) 26%, rgb(var(--color-slip))), rgb(var(--color-slip)));
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--color-primary-ink)),
+    inset 0 2px 0 rgb(255 255 255 / var(--edge-light)),
+    0 10px 20px -10px rgb(var(--glow) / 0.7);
+}
+
+/* A drop of the ink of its text: a state, a notice. */
+@utility drop {
+  background: linear-gradient(180deg, rgb(var(--color-slip)), color-mix(in srgb, currentColor 9%, rgb(var(--color-slip))));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / var(--edge-light)),
+    inset 0 0 0 1px color-mix(in srgb, currentColor 32%, transparent),
+    0 6px 14px -8px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* As large as its box allows for this many characters: the narrow cut needs 0.45em for each. The box is a @container. */
+@utility fit-figure {
+  font-family: theme(fontFamily.narrow);
+  font-size: min(var(--most, 5rem), calc(100cqi / (var(--chars) * 0.455)));
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 /*
@@ -311,6 +316,30 @@
   }
 }
 
+/*
+ * The one word of the headline that is felt. Its hues have more of the ink than
+ * elsewhere, so that every set can be read; the gradient would cut off what leans
+ * out of its box.
+ */
+.accent-title {
+  --word-from: color-mix(in srgb, var(--c2) 70%, var(--ink));
+  --word-to: color-mix(in srgb, var(--c3) 70%, var(--ink));
+}
+
+.accent-word {
+  --c2: var(--word-from);
+  --c3: var(--word-to);
+  /* Not an inline-block: a screen reader would hear a space before what follows. The padding gives the ink room for the slant. */
+  margin-right: -0.06em;
+  padding: 0.12em 0.12em 0.18em 0.02em;
+  font-family: var(--font-accent), Georgia, serif;
+  font-size: 1.22em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 0.8;
+}
+
 /* Two things that share one place: the second replaces the first, and nothing around them moves. */
 .swap {
   display: grid;
@@ -387,19 +416,20 @@ dialog.opens[data-leaving]::backdrop {
   transition-duration: theme(transitionDuration.press);
 }
 
-/* Paper that came off lies above what stays. */
+/* What came off lies above what stays. */
 .lifted {
-  box-shadow: 0 0 0 1px rgb(var(--color-primary-ink) / 0.34), 0 24px 60px -20px rgb(var(--color-shadow) / 0.45);
+  box-shadow: 0 0 0 1px rgb(var(--tint) / 0.12), 0 30px 80px -20px rgb(var(--tint) / 0.5);
 }
 
-/* The original on its way out (lib/motion/tear.ts). It never catches a click. */
+/* The original on its way out (lib/motion/tear.ts): a piece of the desk with all that lay on it. It never catches a click. */
 .torn-sheet {
   position: fixed;
   bottom: 0;
-  /* Below the bars of a phone: they stay, like the stub. */
+  /* Below the bars of a phone: they stay. */
   z-index: 20;
   overflow: hidden;
-  background: rgb(var(--paper-original));
+  border-radius: 28px;
+  background: rgb(var(--color-bg));
   pointer-events: none;
   transform-origin: 0 100%;
   will-change: transform;
@@ -441,16 +471,16 @@ dialog.opens[data-leaving]::backdrop {
   fill: var(--art-gold);
 }
 .lottie .art-ink-line {
-  stroke: var(--art-ink);
+  stroke: var(--art-ink-line);
 }
 .lottie .art-deep-line {
-  stroke: var(--art-deep);
+  stroke: var(--art-deep-line);
 }
 .lottie .art-rose-line {
-  stroke: var(--art-rose);
+  stroke: var(--art-rose-line);
 }
 .lottie .art-yellow-line {
-  stroke: var(--art-yellow);
+  stroke: var(--art-yellow-line);
 }
 .lottie .art-success-line {
   stroke: rgb(var(--color-success));
@@ -482,7 +512,8 @@ dialog.opens[data-leaving]::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    /* Not a very short one: every element would have it, and a new color would go down the page one element per frame. */
+    transition-duration: 0s !important;
   }
 
   /* What appears still fades in, in place. */

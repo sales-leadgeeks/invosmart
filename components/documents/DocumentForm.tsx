@@ -69,7 +69,7 @@ export function DocumentForm({ initial, workspaceTaxes, cancelHref, before, fiel
 
   return (
     <form onSubmit={submit} noValidate>
-      <fieldset disabled={!hydrated || busy !== null} className="flex min-w-0 flex-col gap-8">
+      <fieldset disabled={!hydrated || busy !== null} className="flex min-w-0 flex-col gap-7">
         {before?.(touch)}
         <DocumentEditor
           draft={draft}
@@ -79,19 +79,20 @@ export function DocumentForm({ initial, workspaceTaxes, cancelHref, before, fiel
             setDraft(next);
             touch();
           }}
+          actions={
+            <>
+              {formError ? <Notice tone="danger">{formError}</Notice> : null}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {actions(busy)}
+                <ButtonLink href={cancelHref} variant="ghost">
+                  {t("common.cancel")}
+                </ButtonLink>
+              </div>
+            </>
+          }
         >
           {fields?.(touch)}
         </DocumentEditor>
-        {formError ? <Notice tone="danger">{formError}</Notice> : null}
-        {/* Below the total it is about, on the left edge of that column like the actions of every form. */}
-        <div className="grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="flex flex-wrap gap-2 lg:col-start-2">
-            {actions(busy)}
-            <ButtonLink href={cancelHref} variant="ghost">
-              {t("common.cancel")}
-            </ButtonLink>
-          </div>
-        </div>
       </fieldset>
       {unsavedDialog}
     </form>

@@ -80,8 +80,8 @@ export default async function AutonomyPage() {
         actions={loop.enabled ? <LoopControls paused={loop.paused} /> : null}
       />
       {loop.enabled ? null : <AgentOffNotice t={t} name="ENABLE_AI_AUTONOMY" />}
-      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[22rem_minmax(0,1fr)]">
-        <Section>
+      <div className="grid items-start gap-7 xl:grid-cols-[22rem_minmax(0,1fr)]">
+        <Section sunk>
           <SectionBody>
             <dl className="grid grid-cols-2 gap-4 text-sm">
               <div>
@@ -128,7 +128,7 @@ export default async function AutonomyPage() {
           )}
         </Section>
       </div>
-      <Section className="mt-5">
+      <Section className="mt-7">
         <SectionHeader title={t("operator.autonomy.events")} />
         {events.length === 0 ? (
           <EmptyState title={t("operator.autonomy.noEvents")} description={t("operator.autonomy.noEventsHint")} action={<ButtonLink href="/app/admin" variant="secondary">{t("operator.nav.overview")}</ButtonLink>} />

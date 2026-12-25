@@ -60,7 +60,7 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
     <div role="search" aria-busy={pending} className="flex flex-wrap items-end gap-2 py-4">
       {pending ? <LoadingLine /> : null}
       <div className="relative min-w-52 flex-1">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
         <input
           type="search"
           aria-label={searchLabel}
@@ -73,7 +73,7 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
             setTyping(false);
             flush();
           }}
-          className={cn(controlClass, "pl-9")}
+          className={cn(controlClass, "pl-10")}
         />
       </div>
       {filters.length > 0 ? (
@@ -88,7 +88,7 @@ export function ListToolbar({ searchLabel, filters = [], children }: ListToolbar
         </Button>
       ) : null}
       {filters.map((filter) => (
-        <label key={filter.name} className={cn("type-label flex min-h-10 items-center gap-2 rounded-sm border border-edge bg-surface pl-3 has-focus-visible:outline-2 has-focus-visible:outline-primary-ink max-sm:grow", !filtersOpen && "max-sm:hidden")}>
+        <label key={filter.name} className={cn("type-label flex field min-h-11 items-center gap-2 pl-3.5 has-focus-visible:outline-2 has-focus-visible:outline-primary-ink max-sm:grow", !filtersOpen && "max-sm:hidden")}>
           <span className="whitespace-nowrap">{filter.label}</span>
           {filter.kind === "select" ? (
             <select value={params.get(filter.name) ?? ""} onChange={(event) => update({ [filter.name]: event.target.value })} className="min-h-9 grow bg-transparent pr-2 text-sm text-text outline-none [&>option]:bg-slip">

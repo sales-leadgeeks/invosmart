@@ -27,8 +27,8 @@ export function DataSettings({ identity, shared, alone, recordYears }: DataSetti
       <SectionBody>
         <FileLink href="/api/account/export">{t("dataControls.accountExportAction")}</FileLink>
       </SectionBody>
-      <SectionBody className="flex flex-col items-start gap-3 border-t border-line text-sm">
-        <h3 className="text-base font-medium">{t("dataControls.deleteTitle")}</h3>
+      <SectionBody className="flex flex-col items-start mt-5 gap-3 border-t border-line pt-5 text-sm">
+        <h3 className="text-lg">{t("dataControls.deleteTitle")}</h3>
         <p className="text-muted">{t("dataControls.deleteDescription")}</p>
         {shared.length > 0 ? (
           <Notice tone="warning">

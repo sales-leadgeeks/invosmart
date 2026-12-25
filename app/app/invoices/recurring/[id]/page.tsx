@@ -54,8 +54,8 @@ export default async function RecurringDetailPage({ params }: { params: Promise<
           {t("recurring.failedDescription")}
         </Notice>
       ) : null}
-      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="flex min-w-0 flex-col gap-10">
+      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="flex min-w-0 flex-col gap-7">
           <DocumentBody
             label={t("invoices.total")}
             amount={schedule.total}
@@ -65,7 +65,7 @@ export default async function RecurringDetailPage({ params }: { params: Promise<
           <Section>
             <SectionHeader title={t("recurring.created")} />
             {invoices.length === 0 ? (
-              <p className="border-t border-line py-3 text-muted">{t("recurring.noneCreated")}</p>
+              <p className="text-muted">{t("recurring.noneCreated")}</p>
             ) : (
               <Table label={t("recurring.created")}>
                 <thead>
@@ -100,18 +100,18 @@ export default async function RecurringDetailPage({ params }: { params: Promise<
         </div>
         <Section>
           <SectionHeader title={t("recurring.schedule")} />
-            <dl className="grid gap-3 max-xl:grid-cols-2">
-              {facts.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="type-label">{label}</dt>
-                  <dd className="font-medium">{value}</dd>
-                </div>
-              ))}
-              <div>
-                <dt className="type-label">{t("recurring.next")}</dt>
-                {next.length > 0 ? next.map((value) => <dd key={value} className="font-medium">{date(value)}</dd>) : <dd className="font-medium">{t("recurring.noNext")}</dd>}
+          <dl className="grid gap-3 max-xl:grid-cols-2">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="type-label">{label}</dt>
+                <dd className="font-medium">{value}</dd>
               </div>
-            </dl>
+            ))}
+            <div>
+              <dt className="type-label">{t("recurring.next")}</dt>
+              {next.length > 0 ? next.map((value) => <dd key={value} className="font-medium">{date(value)}</dd>) : <dd className="font-medium">{t("recurring.noNext")}</dd>}
+            </div>
+          </dl>
         </Section>
       </div>
     </>

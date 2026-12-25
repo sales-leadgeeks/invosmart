@@ -6,7 +6,7 @@ import { ExpenseForm, type CategoryOption } from "@/components/expenses/ExpenseF
 import { DraftReview, type DraftDefaults } from "@/components/invoices/DraftReview";
 import { ReceiptUpload } from "@/components/receipts/ReceiptUpload";
 import { RadioCards } from "@/components/ui/RadioCards";
-import { Notice } from "@/components/ui/Section";
+import { Notice, Section } from "@/components/ui/Section";
 import type { ReceiptDraft } from "@/lib/ai/invoice-draft";
 import { useTranslation } from "@/lib/i18n";
 
@@ -23,19 +23,21 @@ export function ReceiptScan({ defaults, categories }: { defaults: DraftDefaults;
   const [result, setResult] = useState<{ id: number; draft: ReceiptDraft } | null>(null);
 
   return (
-    <div className="flex flex-col gap-10">
-      <RadioCards
-        legend={t("receipts.scan.saveAs")}
-        name="target"
-        value={target}
-        onChange={setTarget}
-        options={TARGETS.map(({ value }) => ({
-          value,
-          label: t(`receipts.scan.targets.${value}`),
-          description: t(`receipts.scan.targets.${value}Description`),
-        }))}
-      />
-      <ReceiptUpload onScanned={(draft) => setResult({ id: Date.now(), draft })} />
+    <div className="flex flex-col gap-7">
+      <Section className="flex flex-col gap-6">
+        <RadioCards
+          legend={t("receipts.scan.saveAs")}
+          name="target"
+          value={target}
+          onChange={setTarget}
+          options={TARGETS.map(({ value }) => ({
+            value,
+            label: t(`receipts.scan.targets.${value}`),
+            description: t(`receipts.scan.targets.${value}Description`),
+          }))}
+        />
+        <ReceiptUpload onScanned={(draft) => setResult({ id: Date.now(), draft })} />
+      </Section>
       {!result ? null : target === "invoice" ? (
         <DraftReview key={result.id} draft={result.draft} defaults={defaults} />
       ) : (

@@ -67,13 +67,13 @@ export function TaxSettings({ settings }: { settings: WorkspaceSettings }) {
   };
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("tax.title")} description={t("tax.description")} />
-      <SectionBody className="flex flex-col gap-10">
+      <SectionBody className="flex flex-col gap-7">
         {settings.taxRates.length > 0 ? (
-          <ul className="divide-y divide-line border border-line">
+          <ul className="flex flex-col gap-2">
             {settings.taxRates.map((rate) => (
-              <li key={rate.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
+              <li key={rate.id} className="flex flex-wrap items-center ls-card pill gap-x-4 gap-y-2 py-2.5 pl-5 pr-3 [--r:16px]">
                 <span className="min-w-0 flex-1 font-medium">
                   {rate.name} <span className="ml-1 tabular-nums text-muted">{formatRate(rate.rateBps)}</span>
                 </span>
@@ -125,7 +125,7 @@ export function TaxSettings({ settings }: { settings: WorkspaceSettings }) {
         </form>
 
         <CheckboxField
-          className="border-t border-line pt-4"
+          className="border-t border-line pt-5"
           label={t("tax.inclusive")}
           hint={t("tax.inclusiveHint")}
           checked={settings.taxInclusive}

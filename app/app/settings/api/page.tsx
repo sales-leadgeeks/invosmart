@@ -36,7 +36,7 @@ export default async function ApiSettingsPage() {
           </ButtonLink>
         }
       />
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-7">
         {can("manage_workspace") ? (
           <ApiKeyManager
             workspaceId={organizationId}
@@ -49,7 +49,7 @@ export default async function ApiSettingsPage() {
           <SectionHeader title={t("api.usage")} />
           <SectionBody className="flex flex-col gap-4 text-sm">
             <p>{t("api.usageAuth")}</p>
-            <pre tabIndex={0} aria-label={t("api.example")} className="overflow-x-auto border border-line bg-bg p-3">
+            <pre tabIndex={0} aria-label={t("api.example")} className="ls-well overflow-x-auto p-4 [--r:16px]">
               <code>{example}</code>
             </pre>
             <ul className="flex list-disc flex-col gap-2 pl-5 text-muted">
@@ -59,7 +59,7 @@ export default async function ApiSettingsPage() {
             </ul>
           </SectionBody>
         </Section>
-        <Section>
+        <Section sunk>
           <SectionHeader title={t("api.operations")} description={t("api.operationsDescription")} />
           <SectionBody>
             <ul className="grid gap-x-8 gap-y-2.5 text-sm md:grid-cols-2">

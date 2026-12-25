@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { DocumentBody } from "@/components/documents/DocumentBody";
+import { DocumentBody, Settled } from "@/components/documents/DocumentBody";
 import { PaidStamp } from "@/components/documents/PaidStamp";
 import { HeldPaper } from "@/components/motion/HeldPaper";
 import { Travel } from "@/components/motion/Travel";
@@ -80,7 +80,7 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
 
   return (
     <>
-      <HeldPaper paper={isDraft ? "original" : "copy"} />
+      <HeldPaper issued={!isDraft} />
       <header className="mb-8 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">
           <h1 className="type-title flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -141,12 +141,13 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
         </Notice>
       ) : null}
 
-      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="flex min-w-0 flex-col gap-12">
+      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="flex min-w-0 flex-col gap-7">
           <DocumentBody
             label={t(settled || isDraft ? "invoices.total" : "invoices.balanceDue")}
             amount={settled || isDraft ? invoice.total : balance}
-            stamp={<PaidStamp paidAt={invoice.status === "PAID" ? (invoice.paidAt ?? invoice.updatedAt).toISOString() : null} className="sm:mr-4" />}
+            stamp={<PaidStamp paidAt={invoice.status === "PAID" ? (invoice.paidAt ?? invoice.updatedAt).toISOString() : null} />}
+            settled={!settled && invoice.paid + invoice.credited > 0 && balance > 0 ? <Settled label={t("invoices.paid")} amount={invoice.paid + invoice.credited} total={invoice.total} currency={invoice.currency} /> : null}
             items={readLineItems(invoice.items)}
             totals={{
               currency: invoice.currency,
@@ -188,7 +189,7 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
             </Section>
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-10">
+        <div className="flex min-w-0 flex-col gap-7">
           <Section>
             <SectionHeader title={t("invoices.details")} />
             <dl className="grid gap-3 max-xl:grid-cols-2">

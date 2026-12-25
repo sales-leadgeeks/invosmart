@@ -17,7 +17,7 @@ type ColorFieldProps = {
 /** A color picker with the hex code next to it, for a color someone already has. */
 export const ColorField = ({ label, codeLabel, hint, error, value, onChange }: ColorFieldProps) => (
   <div className="flex w-full items-start gap-3">
-    <label className="type-label flex shrink-0 flex-col gap-0.5 rounded-sm border border-edge bg-surface px-3 pt-1.5">
+    <label className="type-label flex shrink-0 flex-col gap-0.5 field px-3.5 pt-1.5">
       {label}
       <input
         type="color"

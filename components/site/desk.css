@@ -4,9 +4,11 @@
  * who wants less motion, everything already lies in its place below the headline.
  */
 .desk {
-  --hero: calc(100svh - 4.0625rem);
+  --hero: calc(100svh - 4.25rem);
   --lead: 9.5rem;
   --row: 12rem;
+  /* On a phone the things have a narrow column next to the words. */
+  --fit: 0.84;
 }
 
 .desk-hero {
@@ -27,7 +29,7 @@
   position: absolute;
   left: calc(50% + var(--dx, 0rem));
   top: calc(50% + var(--dy, 0rem));
-  width: var(--size);
+  width: calc(var(--size) * var(--fit));
   translate: -50% -50%;
 }
 
@@ -46,6 +48,7 @@
 @media (min-width: 64rem) {
   .desk {
     --row: 14rem;
+    --fit: 1;
     --width: min(76rem, 100vw - 6rem);
   }
 

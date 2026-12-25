@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { GlossLink } from "@/components/ui/Gloss";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -57,9 +57,9 @@ export function SetupChecklist({ workspaceId, done, leads }: SetupChecklistProps
     </ol>
   );
   const hide = (
-    <button type="button" className="ls-card pill" disabled={skipping} aria-busy={skipping || undefined} onClick={() => void skip()}>
+    <Button variant="secondary" loading={skipping} onClick={() => void skip()}>
       {t("setup.skip")}
-    </button>
+    </Button>
   );
   const startLabel = (
     <>
@@ -75,9 +75,9 @@ export function SetupChecklist({ workspaceId, done, leads }: SetupChecklistProps
         <p className="type-label px-3 pb-4">{progress}</p>
         <div className="ls-well p-1">{tiles}</div>
         <div className="flex flex-wrap gap-3 px-1 pb-1 pt-4">
-          <Link href={start.href} className="ls-card pill">
+          <ButtonLink href={start.href} variant="secondary">
             {startLabel}
-          </Link>
+          </ButtonLink>
           {hide}
         </div>
       </section>

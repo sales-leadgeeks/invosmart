@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// Writes the three Lottie animations in components/motion/lottie. They are drawn
+// Writes the two Lottie animations in components/motion/lottie. They are drawn
 // here, in code: plain shape layers, no expressions, images, texts or effects.
-// The colors are the --art-* tokens of app/globals.css; every fill also has the
-// name of its token as a class, so the page can color it for a dark theme.
+// Every plain fill has the name of its token as a class, so the page colors it (app/globals.css).
 //
 //   node scripts/generate-lottie.mjs
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -10,15 +9,16 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const css = readFileSync(resolve(root, "app/globals.css"), "utf8");
+const [css, surface] = ["app/globals.css", "app/living-surface.css"].map((file) => readFileSync(resolve(root, file), "utf8"));
 const FPS = 30;
 
-/** "ink" -> [r, g, b, 1] from the light values of the stylesheet. */
-const color = (name) => {
-  const value = name === "on" ? "13 22 54" : name === "ink" ? /--color-primary: ([\d ]+);/.exec(css)[1] : name === "success" ? /--color-success: ([\d ]+);/.exec(css)[1] : new RegExp(`--art-${name}: #([0-9a-f]{6});`).exec(css)[1];
-  const rgb = value.includes(" ") ? value.split(" ").map(Number) : [0, 2, 4].map((at) => Number.parseInt(value.slice(at, at + 2), 16));
-  return [...rgb.map((channel) => Math.round((channel / 255) * 1000) / 1000), 1];
-};
+/** "#5b9bff" -> [0.357, 0.608, 1] */
+const channels = (values) => values.map((channel) => Math.round((channel / 255) * 1000) / 1000);
+/** One of the hues of app/living-surface.css. */
+const hue = (name) => (name === "white" ? [1, 1, 1] : channels([0, 2, 4].map((at) => Number.parseInt(new RegExp(`--${name}: #([0-9a-f]{6});`).exec(surface)[1].slice(at, at + 2), 16))));
+/** What a token looks like until the stylesheet of the page has the last word. */
+const TOKENS = { ink: "c2", deep: "on", on: "on", yellow: "c1", gold: "c1" };
+const color = (name) => [...(name === "success" ? channels(/--color-success: ([\d ]+);/.exec(css)[1].split(" ").map(Number)) : hue(TOKENS[name])), 1];
 
 // ---- Values: a constant, or [frame, value] pairs with one shared easing -------
 /** cubic-bezier(0.23, 1, 0.32, 1), like everything else that moves. */
@@ -48,9 +48,7 @@ const path = (points, closed = false) => ({
   ks: value({ c: closed, v: points.map(([x, y]) => [x, y]), i: points.map(([, , x = 0, y = 0]) => [x, y]), o: points.map(([, , , , x = 0, y = 0]) => [x, y]) }),
 });
 const fill = (name) => ({ ty: "fl", c: value(color(name)), o: value(100), r: 1, cl: `art-${name}` });
-/** The hues of app/living-surface.css. The player replaces them with those of the reader (components/motion/Lottie.tsx), so a gradient carries their names. */
-const surface = readFileSync(resolve(root, "app/living-surface.css"), "utf8");
-const hue = (name) => (name === "white" ? [1, 1, 1] : [0, 2, 4].map((at) => Math.round((Number.parseInt(new RegExp(`--${name}: #([0-9a-f]{6});`).exec(surface)[1].slice(at, at + 2), 16) / 255) * 1000) / 1000));
+/** The player replaces the hues with those of the reader (components/motion/Lottie.tsx), so a gradient carries their names. */
 const gradient = (names, start, end, opacity = 100) => ({ ty: "gf", nm: names.join(" "), o: value(opacity), r: 1, t: 1, s: value(start), e: value(end), g: { p: names.length, k: value(names.flatMap((name, index) => [index / (names.length - 1), ...hue(name)])) } });
 const line = (name, width) => ({ ty: "st", c: value(color(name)), o: value(100), w: value(width), lc: 2, lj: 2, cl: `art-${name}-line` });
 const trim = (end, ease) => ({ ty: "tm", s: value(0), e: value(end, ease), o: value(0), m: 1 });
@@ -72,37 +70,7 @@ const layer = (nm, shapes, { at = [0, 0], move = at, scale = [100, 100], turn = 
 /** The first layer is on top. */
 const animation = (nm, width, height, frames, layers) => ({ v: "5.13.0", fr: FPS, ip: 0, op: frames, w: width, h: height, nm, ddd: 0, assets: [], layers: layers.map((entry, index) => ({ ...entry, ind: index + 1, op: frames })) });
 
-// ---- 1. Nothing to do yet: the nota yawns, pulls up the pink copy and sleeps ----
-const sleepingNota = () => {
-  const END = 140;
-  const foot = [120, 164];
-  // Two calm breaths once it sleeps.
-  const breath = [[0, [100, 100]], [14, [100, 100]], [26, [96, 105]], [40, [100, 100]], [66, [100, 100]], [84, [101.5, 97.5], SOFT], [102, [100, 100], SOFT], [120, [101.5, 97.5], SOFT], [END - 1, [100, 100]]];
-  const body = { at: foot, scale: breath, turn: [[0, 0], [44, 0], [66, -5], [END - 1, -5]], ease: SOFT };
-  const eye = (x) => path([[x - 8, 96, 0, 0, 3, 6], [x + 8, 96, -3, 6, 0, 0]]);
-  const zed = (size) => path([[-size, -size], [size, -size], [-size, size], [size, size]]);
-  const snore = (nm, start, from, to, size, width) =>
-    layer(nm, [group(zed(size), line("ink", width))], { move: [[start, from], [start + 44, to]], opacity: [[start, 0], [start + 12, 100]], scale: [[start, [50, 50]], [start + 24, [100, 100]]], turn: 8 });
-  return animation("Sleeping nota", 240, 190, END, [
-    snore("z small", 66, [160, 66], [172, 54], 5, 3.5),
-    snore("z middle", 78, [168, 54], [190, 38], 7, 4),
-    snore("z large", 90, [178, 42], [212, 20], 9, 4.5),
-    layer("blanket", [group(path([[64, 128, 0, 0, 14, -12], [104, 126, -14, 8, 14, -8], [146, 126, -14, 8, 12, -6], [178, 124], [180, 168], [62, 168]], true), fill("pink")), group(path([[70, 131, 0, 0, 12, -8], [104, 132, -14, 8, 14, -8], [146, 132, -14, 8, 10, -5], [172, 130]]), line("rose", 5))], {
-      at: foot,
-      move: [[0, [120, 196]], [46, [120, 196]], [70, foot]],
-      opacity: [[0, 0], [46, 0], [54, 100]],
-    }),
-    layer("eyes shut", [group(eye(102), eye(138), line("deep", 4))], { ...body, opacity: [[0, 0], [22, 0], [24, 100], [36, 100], [38, 0], [50, 0], [54, 100]] }),
-    layer("eyes open", [group(circle(102, 97, 9), circle(138, 97, 9), fill("deep"))], { ...body, opacity: [[0, 100], [22, 100], [24, 0], [36, 0], [38, 100], [50, 100], [54, 0]] }),
-    layer("yawn", [group(ellipse(120, 114, 15, 17), fill("rose"))], { ...body, at: [120, 114], move: [120, 114], turn: 0, scale: [[0, [0, 0]], [14, [30, 12]], [26, [100, 100]], [36, [100, 100]], [46, [0, 0]]], ease: SOFT }),
-    layer("binding", [group(...[84, 96, 108, 120, 132, 144, 156].map((x) => circle(x, 52, 4.5)), fill("paper")), group(rect(72, 40, 96, 24, 3), fill("ink"))], body),
-    layer("sheet", [group(rect(84, 74, 34, 7), fill("deep")), group(rect(72, 42, 96, 124, 3), fill("paper"))], body),
-    layer("books", [group(rect(74, 44, 96, 122, 3), fill("yellow"))], { ...body, turn: [[0, 5], [44, 5], [66, 1], [END - 1, 1]] }),
-    layer("shadow", [group(ellipse(122, 169, 132, 12), fill("tint"))], { opacity: 45 }),
-  ]);
-};
-
-// ---- 2. Paid: a rubber stamp comes down and leaves a ring with a check ----------
+// ---- 1. Paid: a rubber stamp comes down and leaves a ring with a check ----------
 const paidStamp = () => {
   const END = 46;
   const HIT = 13;
@@ -123,7 +91,7 @@ const paidStamp = () => {
   ]);
 };
 
-// ---- 3. Nothing to do yet, on a living surface: a letter yawns and falls asleep in its glossy envelope ----
+// ---- 2. Nothing to do yet, on a living surface: a letter yawns and falls asleep in its glossy envelope ----
 const sleepingEnvelope = () => {
   const END = 140;
   const foot = [120, 168];
@@ -155,7 +123,7 @@ const sleepingEnvelope = () => {
 };
 
 mkdirSync(resolve(root, "components/motion/lottie"), { recursive: true });
-for (const [name, content] of [["sleeping-nota", sleepingNota()], ["paid-stamp", paidStamp()], ["sleeping-envelope", sleepingEnvelope()]]) {
+for (const [name, content] of [["paid-stamp", paidStamp()], ["sleeping-envelope", sleepingEnvelope()]]) {
   const file = `components/motion/lottie/${name}.json`;
   const text = `${JSON.stringify(content)}\n`;
   writeFileSync(resolve(root, file), text);

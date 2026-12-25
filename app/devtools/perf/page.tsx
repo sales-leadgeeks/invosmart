@@ -72,7 +72,7 @@ const Measurements = async ({ range, metric, t, format }: MeasurementsProps) => 
           points={trend.map((point) => ({ at: point.at, values: quantiles(metric, point) }))}
         />
       </SectionBody>
-      <Table label={t("operator.performance.routes")} className="border-t border-line">
+      <Table label={t("operator.performance.routes")}>
         <thead>
           <tr>
             <Th>{t("operator.performance.route")}</Th>
@@ -101,7 +101,7 @@ const Measurements = async ({ range, metric, t, format }: MeasurementsProps) => 
       </Table>
       {apis.length > 0 ? (
         <>
-          <SectionHeader title={t("operator.performance.apis")} className="border-t" />
+          <SectionHeader title={t("operator.performance.apis")} className="pb-0!" />
           <Table label={t("operator.performance.apis")}>
             <thead>
               <tr>
@@ -149,7 +149,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
     <>
       <PageHeader title={t("operator.performance.title")} description={t("operator.performance.description", { rate: format.percent(getPerfToolsSampleRate()) })} />
       {configured ? (
-        <Section>
+        <Section className="flex flex-col gap-5">
           <StatusTabs
             label={t("operator.performance.range")}
             tabs={(Object.keys(PERFORMANCE_RANGES) as PerformanceRange[]).map((name) => ({

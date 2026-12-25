@@ -12,7 +12,7 @@ export function DocumentLines({ items, currency }: { items: LineInput[]; currenc
   const discounted = items.some((item) => item.discount);
   const taxed = items.some((item) => item.taxes);
   return (
-    <Table grid label={t("documents.items")}>
+    <Table label={t("documents.items")}>
       <thead>
         <tr>
           <Th>{t("documents.itemName")}</Th>

@@ -16,7 +16,7 @@ const details = ({ type, data }: TimelineEntry, currency: string): string[] => {
 
 export function InvoiceTimeline({ entries, currency, t, format }: InvoiceTimelineProps) {
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("invoices.timeline.title")} />
       <ol className="divide-y divide-line">
         {entries.map((entry) => (

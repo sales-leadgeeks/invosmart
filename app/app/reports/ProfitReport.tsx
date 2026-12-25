@@ -1,12 +1,12 @@
 import { ColumnChart } from "@/components/charts/ColumnChart";
-import { ShareBar } from "@/components/charts/ShareBar";
+import { Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { cn } from "@/lib/cn";
 import { categoryName } from "@/lib/expenses/categories";
 import { formatMoney } from "@/lib/money";
 import { profitReport } from "@/lib/reports/profit";
 
-import { NothingInPeriod, ReportIntro, SectionTitle, Figures, totalRowClass, type ReportContext } from "./parts";
+import { NothingInPeriod, ReportIntro, ReportPart, ReportParts, ShareList, Figures, totalRowClass, type ReportContext } from "./parts";
 
 export async function ProfitReport(context: ReportContext) {
   const { db, scope, request, t, format } = context;
@@ -23,7 +23,7 @@ export async function ProfitReport(context: ReportContext) {
       {empty ? (
         <NothingInPeriod {...context} />
       ) : (
-        <>
+        <ReportParts>
           <Figures
             figures={[
               { label: incomeLabel, value: amount(totals.income) },
@@ -31,7 +31,7 @@ export async function ProfitReport(context: ReportContext) {
               { label: t("reports.profit.profit"), value: amount(totals.profit) },
             ]}
           />
-          <div className="mb-6">
+          <Section>
             <ColumnChart
               title={t("reports.profit.chart")}
               series={[incomeLabel, t("reports.profit.expenses")]}
@@ -43,62 +43,57 @@ export async function ProfitReport(context: ReportContext) {
                 values: [row.income, row.expenses],
               }))}
             />
-          </div>
-          <Table label={t("reports.names.profit")}>
-            <thead>
-              <tr>
-                <Th>{t("reports.profit.month")}</Th>
-                {/* First, because a phone has no room for all three. */}
-                <Th numeric>{t("reports.profit.profit")}</Th>
-                <Th numeric>{incomeLabel}</Th>
-                <Th numeric>{t("reports.profit.expenses")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {months.map((row) => (
-                <Tr key={row.month}>
-                  <Td className="whitespace-nowrap">{format.calendarMonth(row.month)}</Td>
-                  <Td numeric className={cn("whitespace-nowrap font-bold", row.profit < 0 && "text-danger")}>
-                    {amount(row.profit)}
-                  </Td>
-                  <Td numeric className="whitespace-nowrap">
-                    {amount(row.income)}
-                  </Td>
-                  <Td numeric className="whitespace-nowrap">
-                    {amount(row.expenses)}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <Tr className={totalRowClass}>
-                <Th scope="row">{t("reports.total")}</Th>
-                {[totals.profit, totals.income, totals.expenses].map((value, index) => (
-                  <Td key={index} numeric className="whitespace-nowrap">
-                    {amount(value)}
-                  </Td>
-                ))}
-              </Tr>
-            </tfoot>
-          </Table>
-          <SectionTitle title={t("reports.profit.byCategory")} description={categories.length === 0 ? t("reports.profit.noExpenses") : undefined} />
-          {categories.length > 0 ? (
-            <ul className="flex flex-col gap-3 pb-5">
-              {categories.map((row) => {
-                const name = categoryName(row.category, t);
-                return (
-                  <li key={name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 text-sm sm:grid-cols-[15rem_minmax(0,1fr)_9rem]">
-                    <span className="truncate">{name}</span>
-                    <span className="text-right font-medium tabular-nums sm:order-last">{amount(row.amount)}</span>
-                    <span className="col-span-2 sm:col-span-1">
-                      <ShareBar share={row.amount / totals.expenses} />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-        </>
+            <div className="mt-6">
+              <Table label={t("reports.names.profit")}>
+                <thead>
+                  <tr>
+                    <Th>{t("reports.profit.month")}</Th>
+                    {/* First, because a phone has no room for all three. */}
+                    <Th numeric>{t("reports.profit.profit")}</Th>
+                    <Th numeric>{incomeLabel}</Th>
+                    <Th numeric>{t("reports.profit.expenses")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {months.map((row) => (
+                    <Tr key={row.month}>
+                      <Td className="whitespace-nowrap">{format.calendarMonth(row.month)}</Td>
+                      <Td numeric className={cn("whitespace-nowrap font-bold", row.profit < 0 && "text-danger")}>
+                        {amount(row.profit)}
+                      </Td>
+                      <Td numeric className="whitespace-nowrap">
+                        {amount(row.income)}
+                      </Td>
+                      <Td numeric className="whitespace-nowrap">
+                        {amount(row.expenses)}
+                      </Td>
+                    </Tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <Tr className={totalRowClass}>
+                    <Th scope="row">{t("reports.total")}</Th>
+                    {[totals.profit, totals.income, totals.expenses].map((value, index) => (
+                      <Td key={index} numeric className="whitespace-nowrap">
+                        {amount(value)}
+                      </Td>
+                    ))}
+                  </Tr>
+                </tfoot>
+              </Table>
+            </div>
+          </Section>
+          <ReportPart title={t("reports.profit.byCategory")} description={categories.length === 0 ? t("reports.profit.noExpenses") : undefined}>
+            {categories.length > 0 ? (
+              <ShareList
+                rows={categories.map((row) => {
+                  const name = categoryName(row.category, t);
+                  return { key: name, label: name, amount: amount(row.amount), share: row.amount / totals.expenses };
+                })}
+              />
+            ) : null}
+          </ReportPart>
+        </ReportParts>
       )}
     </>
   );

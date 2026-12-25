@@ -32,7 +32,7 @@ export default async function FederationPage() {
         </Notice>
       ) : null}
       {config ? (
-        <div className="mb-5 grid items-start gap-x-12 gap-y-10 xl:grid-cols-2">
+        <div className="mb-5 grid items-start gap-7 xl:grid-cols-2">
           <Section>
             <SectionHeader title={t("operator.federation.peers")} />
             {peers.length === 0 ? (

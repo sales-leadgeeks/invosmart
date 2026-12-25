@@ -10,17 +10,8 @@ export type ThemeShape = { primary: string; mode: ThemeMode };
 export const DEFAULT_THEME: ThemeShape = { primary: "#1b45ae", mode: "light" };
 export const THEME_COOKIE = "invosmart.theme";
 
-/**
- * What text can be printed on: the four papers, and the slips that lie on top.
- * The same values are in app/globals.css; a test compares them.
- */
-export const PAPERS: Record<ThemeMode, Record<"original" | "copy" | "books" | "office" | "slip", string>> = {
-  light: { original: "#ffffff", copy: "#fbdfe4", books: "#fbeeb4", office: "#eceef3", slip: "#ffffff" },
-  dark: { original: "#141c36", copy: "#331b2b", books: "#2e2810", office: "#1d212d", slip: "#212c50" },
-};
-
-/** The page before anything is known about it, also the color of the browser. */
-export const MODE_BACKGROUND: Record<ThemeMode, string> = { dark: PAPERS.dark.original, light: PAPERS.light.original };
+/** The ground below everything (app/living-surface.css), also the color of the browser. */
+export const MODE_BACKGROUND: Record<ThemeMode, string> = { dark: "#090812", light: "#fffbf8" };
 
 type Rgb = [number, number, number];
 
@@ -109,6 +100,24 @@ export const surfaceSet = (primary: string): SurfaceSet => {
   return hue < 62 || hue >= 325 ? SURFACE_SETS.red : hue < 185 ? SURFACE_SETS.green : hue < 245 ? SURFACE_SETS.blue : SURFACE_SETS.violet;
 };
 
+/**
+ * What text without a card of its own color can lie on: the ground, where each
+ * of its lights is strongest, the cards and wells on it, and the pink and the
+ * yellow sheet of the landing page. The shares are
+ * those of app/living-surface.css and app/living-surface.theme.css.
+ */
+export const surfacesOf = ({ primary, mode }: ThemeShape): Rgb[] => {
+  const { c1, c2, c3 } = surfaceSet(primary);
+  const lit = (base: string, color: string, share: number) => mix(toRgb(base), toRgb(color), share);
+  if (mode === "light") {
+    const ground = MODE_BACKGROUND.light;
+    return [toRgb(ground), lit(ground, c1, 0.3), lit(ground, c2, 0.26), lit(ground, c3, 0.3), WHITE, lit("#ffffff", c3, 0.09), toRgb("#fbd9e1"), toRgb("#fbeaae")];
+  }
+  const ground = MODE_BACKGROUND.dark;
+  const cards = [lit("#1c1630", c2, 0.24), lit("#0b0815", c3, 0.26)];
+  return [toRgb(ground), lit(ground, c1, 0.18), lit(ground, c2, 0.3), lit(ground, c3, 0.26), ...cards, ...cards.map((card) => mix(card, WHITE, 0.05)), toRgb("#4b2539"), toRgb("#453b16")];
+};
+
 const surfaceVariables = ({ primary, mode }: ThemeShape): Record<string, string> => {
   const { c1, c2, c3, ink, tint } = surfaceSet(primary);
   return { "--c1": c1, "--c2": c2, "--c3": c3, "--glow": toRgb(c2).join(" "), "--tint": tint, "--on": ink, "--ink": mode === "dark" ? "#f3f4ff" : ink };
@@ -119,14 +128,14 @@ export const themeVariables = (theme: ThemeShape): Record<string, string> => {
   const { primary, mode } = theme;
   const channels = (rgb: Rgb) => rgb.join(" ");
   const primaryRgb = toRgb(primary);
-  const papers = Object.values(PAPERS[mode]).map(toRgb);
-  // AA is 4.5. Thin light writing on dark paper needs more to be as easy to read.
-  const ink = mode === "dark" ? ensureContrast(primaryRgb, papers, lighten, 7) : ensureContrast(primaryRgb, papers, darken, 4.6);
-  // Filled buttons. On dark paper the ink itself is light, so it is the fill. On
-  // light paper: the color as it is, with black or white text; when neither
+  const papers = surfacesOf(theme);
+  // AA is 4.5. Thin light writing on a dark ground needs more to be as easy to read.
+  const ink = mode === "dark" ? ensureContrast(primaryRgb, papers, lighten, 7) : ensureContrast(primaryRgb, papers, darken, 5.2);
+  // Filled buttons. On a dark ground the ink itself is light, so it is the fill. On
+  // a light one: the color as it is, with black or white text; when neither
   // reaches AA, a darker one with white text.
   const onPrimary = contrastRatio(primaryRgb, BLACK) >= 4.5 ? BLACK : WHITE;
-  const [fill, onFill] = mode === "dark" ? [ink, toRgb(PAPERS.dark.original)] : [onPrimary === WHITE ? ensureContrast(primaryRgb, [WHITE], darken, 4.6) : primaryRgb, onPrimary];
+  const [fill, onFill] = mode === "dark" ? [ink, toRgb("#0d1636")] : [onPrimary === WHITE ? ensureContrast(primaryRgb, [WHITE], darken, 4.6) : primaryRgb, onPrimary];
   return {
     ...surfaceVariables(theme),
     "--color-primary": channels(primaryRgb),
@@ -134,7 +143,7 @@ export const themeVariables = (theme: ThemeShape): Record<string, string> => {
     "--color-on-primary": channels(onFill),
     "--color-primary-ink": channels(ink),
     // The edge of a control needs 3:1 to be found, and an example inside it 4.5:1 to be read.
-    "--share-edge": String(thinInk(ink, papers, 0.65, 3.1)),
+    "--share-edge": String(thinInk(ink, papers, 0.4, 3.1)),
     "--share-example": String(thinInk(ink, papers, 0.75, 4.6)),
   };
 };

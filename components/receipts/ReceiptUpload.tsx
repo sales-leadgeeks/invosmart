@@ -61,25 +61,25 @@ export function ReceiptUpload({ onScanned }: { onScanned: (draft: ReceiptDraft) 
 
   return (
     <div className="flex flex-col gap-4">
-        <label
-          htmlFor={id}
-          onDrop={onDrop}
-          onDragOver={(event) => event.preventDefault()}
-          className={cn(
-            "flex min-h-44 cursor-pointer flex-col justify-end gap-1 border-2 border-dashed border-edge bg-surface p-5 transition-colors duration-press hover:border-primary-ink hover:bg-overlay/6",
-            "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
-            scanning && "pointer-events-none opacity-70",
-          )}
-        >
-          <span className="ink-link w-fit text-lg font-bold">{t(scanning ? "receipts.scan.scanning" : "receipts.scan.choose")}</span>
-          <span className="text-sm text-muted">{t("receipts.scan.hint")}</span>
-          <input id={id} type="file" accept="image/*" disabled={scanning} onChange={onChange} className="sr-only" />
-        </label>
-        <p className="text-sm text-muted">{t("receipts.scan.notStored")}</p>
-        <p role="status" className="sr-only">
-          {scanning ? t("receipts.scan.scanning") : ""}
-        </p>
-        {error ? <Notice tone="danger">{error}</Notice> : null}
+      <label
+        htmlFor={id}
+        onDrop={onDrop}
+        onDragOver={(event) => event.preventDefault()}
+        className={cn(
+          "ls-well flex min-h-44 cursor-pointer flex-col justify-end gap-1 border-2 border-dashed border-edge p-5 transition-colors duration-press hover:border-primary-ink",
+          "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
+          scanning && "pointer-events-none opacity-70",
+        )}
+      >
+        <span className="ink-link w-fit text-lg font-bold">{t(scanning ? "receipts.scan.scanning" : "receipts.scan.choose")}</span>
+        <span className="text-sm text-muted">{t("receipts.scan.hint")}</span>
+        <input id={id} type="file" accept="image/*" disabled={scanning} onChange={onChange} className="sr-only" />
+      </label>
+      <p className="text-sm text-muted">{t("receipts.scan.notStored")}</p>
+      <p role="status" className="sr-only">
+        {scanning ? t("receipts.scan.scanning") : ""}
+      </p>
+      {error ? <Notice tone="danger">{error}</Notice> : null}
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function PaidStamp({ paidAt, className }: { /** Null until it is paid. */
   const [openedPaid] = useState(paidAt !== null);
   if (paidAt === null) return null;
   return (
-    <div className={cn("pointer-events-none inline-flex -rotate-6 items-center gap-3 text-success", className)}>
+    <div className={cn("ls-glass pointer-events-none inline-flex items-center gap-3 px-5 py-3.5 text-success", className)}>
       <div className="relative shrink-0" style={{ width: RING, height: RING }}>
         {openedPaid ? (
           <Seal />

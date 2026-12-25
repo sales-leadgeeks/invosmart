@@ -37,7 +37,7 @@ describe("Lottie", () => {
 
   it("shows the last frame, complete and still, for someone who wants less motion", async () => {
     allowMotion(false);
-    render(<Lottie name="sleeping-nota" />);
+    render(<Lottie name="sleeping-envelope" />);
     await waitFor(() => expect(loadAnimation).toHaveBeenCalledTimes(1));
     expect(loadAnimation.mock.calls[0][0].autoplay).toBe(false);
     expect(animation.goToAndStop).not.toHaveBeenCalled();

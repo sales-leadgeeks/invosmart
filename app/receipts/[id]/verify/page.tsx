@@ -72,9 +72,9 @@ export default async function ReceiptVerifyPage({ params, searchParams }: PagePr
       {payment.refundedAmount > 0 ? (
         <p className="mt-2 font-semibold text-warning">{t("payments.refunded", { amount: formatMoney(payment.refundedAmount, payment.paidCurrency) })}</p>
       ) : null}
-      <dl className="mt-8 border-t-2 border-primary-ink">
+      <dl className="ls-well mt-8 px-4 py-1.5 sm:px-5">
         {facts.map(([label, value]) => (
-          <div key={label} className="grid grid-cols-[9rem_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-2.5">
+          <div key={label} className="grid grid-cols-[9rem_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-2.5 last:border-b-0">
             <dt className="type-label">{label}</dt>
             <dd className="break-words font-semibold">{value}</dd>
           </div>

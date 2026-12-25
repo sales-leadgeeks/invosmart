@@ -62,50 +62,52 @@ export function BrandingForm({ settings }: { settings: WorkspaceSettings }) {
   };
 
   return (
-    <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
-          <form onSubmit={save} noValidate className="flex flex-col gap-5">
-            <TextField
-              label={t("branding.logo")}
-              hint={t("branding.logoHint")}
-              error={checked && !isLogoUrl(logoUrl) ? t("branding.logoInvalid") : null}
-              type="url"
-              maxLength={2000}
-              placeholder="https://"
-              value={form.logoUrl}
-              onChange={(event) => change({ logoUrl: event.target.value })}
-            />
-            <div className="flex flex-col items-start gap-3">
-              <ColorField
-                label={t("branding.color")}
-                codeLabel={t("theme.colorCode")}
-                hint={t("theme.colorHint")}
-                error={checked && !isHexColor(form.primaryColor) ? t("theme.colorInvalid") : null}
-                value={form.primaryColor}
-                onChange={(primaryColor) => change({ primaryColor })}
-              />
-              {form.primaryColor.toLowerCase() === primary ? null : (
-                <Button variant="secondary" size="sm" onClick={() => change({ primaryColor: primary })}>
-                  {t("branding.useThemeColor")}
-                </Button>
-              )}
-            </div>
-            <SelectField label={t("branding.font")} value={form.fontFamily} onChange={(event) => change({ fontFamily: event.target.value as Font })}>
-              {(Object.keys(FONTS) as Font[]).map((font) => (
-                <option key={font} value={font}>
-                  {t(`branding.fonts.${font}`)}
-                </option>
-              ))}
-            </SelectField>
-            {error ? <Notice tone="danger">{error}</Notice> : null}
-            <Button type="submit" loading={saving} className="self-start">
-              {t("branding.save")}
-            </Button>
-          </form>
+    <div className="grid items-start gap-7 lg:grid-cols-2">
       <Section>
+        <form onSubmit={save} noValidate className="flex flex-col gap-5">
+          <TextField
+            label={t("branding.logo")}
+            hint={t("branding.logoHint")}
+            error={checked && !isLogoUrl(logoUrl) ? t("branding.logoInvalid") : null}
+            type="url"
+            maxLength={2000}
+            placeholder="https://"
+            value={form.logoUrl}
+            onChange={(event) => change({ logoUrl: event.target.value })}
+          />
+          <div className="flex flex-col items-start gap-3">
+            <ColorField
+              label={t("branding.color")}
+              codeLabel={t("theme.colorCode")}
+              hint={t("theme.colorHint")}
+              error={checked && !isHexColor(form.primaryColor) ? t("theme.colorInvalid") : null}
+              value={form.primaryColor}
+              onChange={(primaryColor) => change({ primaryColor })}
+            />
+            {form.primaryColor.toLowerCase() === primary ? null : (
+              <Button variant="secondary" size="sm" onClick={() => change({ primaryColor: primary })}>
+                {t("branding.useThemeColor")}
+              </Button>
+            )}
+          </div>
+          <SelectField label={t("branding.font")} value={form.fontFamily} onChange={(event) => change({ fontFamily: event.target.value as Font })}>
+            {(Object.keys(FONTS) as Font[]).map((font) => (
+              <option key={font} value={font}>
+                {t(`branding.fonts.${font}`)}
+              </option>
+            ))}
+          </SelectField>
+          {error ? <Notice tone="danger">{error}</Notice> : null}
+          <Button type="submit" loading={saving} className="self-start">
+            {t("branding.save")}
+          </Button>
+        </form>
+      </Section>
+      <Section sunk>
         <SectionHeader title={t("branding.preview")} description={t("branding.previewHint")} />
         <SectionBody>
           {/* Paper is white in both modes. */}
-          <div data-theme="light" style={{ fontFamily: FONTS[form.fontFamily] }} className="overflow-hidden border border-edge bg-white text-[#14182b]">
+          <div data-theme="light" style={{ fontFamily: FONTS[form.fontFamily] }} className="overflow-hidden rounded-[18px] bg-white shadow-[0_18px_34px_-18px_rgb(30_40_90/0.45)] text-[#14182b]">
             <div className="h-2" style={{ backgroundColor: normalizeHex(form.primaryColor, DEFAULT_THEME.primary) }} />
             <div className="flex flex-col gap-6 p-5">
               <div className="flex items-start justify-between gap-4">

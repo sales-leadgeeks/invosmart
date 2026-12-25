@@ -26,7 +26,7 @@ type ColumnChartProps = {
 };
 
 /** The same ink twice, so the two stay apart without color. */
-const SERIES = ["bg-primary-ink", "hatched"];
+const SERIES = ["series-1", "series-2"];
 const MAX_LABELS = 12;
 
 /**
@@ -59,7 +59,7 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
           <span className="flex flex-wrap gap-4 type-label">
             {series.map((name, index) => (
               <span key={name} className="flex items-center gap-1.5">
-                <span className={cn("size-3", SERIES[index])} aria-hidden />
+                <span className={cn("size-3 rounded-[4px]", SERIES[index])} aria-hidden />
                 {name}
               </span>
             ))}
@@ -90,13 +90,13 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
             ))}
             <div className="absolute inset-0 flex" aria-hidden>
               {groups.map((group, index) => (
-                <div key={group.key} onPointerEnter={() => setActive(index)} className={cn("h-full min-w-0 flex-1", index === active && "bg-overlay/8")}>
+                <div key={group.key} onPointerEnter={() => setActive(index)} className={cn("h-full min-w-0 flex-1", index === active && "rounded-xl bg-overlay/8")}>
                   <div className="flex h-full justify-center gap-1 px-[10%]">
                     {group.values.map((value, seriesIndex) => (
                       <div key={series[seriesIndex]} className="relative h-full max-w-9 flex-1">
                         {value === 0 ? null : (
                           <span
-                            className={cn("absolute inset-x-0 min-h-px", SERIES[seriesIndex])}
+                            className={cn("absolute inset-x-0 min-h-px rounded-t-lg", SERIES[seriesIndex])}
                             style={{ bottom: `${Math.min(zero, position(value))}%`, height: `${Math.abs(position(value) - zero)}%` }}
                           />
                         )}
@@ -109,14 +109,14 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
             {current && active !== null ? (
               <div
                 className={cn(
-                  "pointer-events-none slip absolute top-1 z-10 px-3 py-2 text-xs shadow-slip",
+                  "pointer-events-none slip absolute top-1 z-10 px-3 py-2 text-xs",
                   active < groups.length / 2 ? "right-1" : "left-1",
                 )}
               >
                 <p className="text-muted">{current.title}</p>
                 {current.values.map((value, index) => (
                   <p key={series[index]} className="mt-1 flex items-center gap-2 whitespace-nowrap">
-                    <span className={cn("size-2.5 shrink-0", SERIES[index])} aria-hidden />
+                    <span className={cn("size-2.5 shrink-0 rounded-[3px]", SERIES[index])} aria-hidden />
                     <span className="font-semibold tabular-nums">{formatMoney(value, currency)}</span>
                     <span className="text-muted">{series[index]}</span>
                   </p>

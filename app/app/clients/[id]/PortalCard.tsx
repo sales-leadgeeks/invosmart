@@ -33,7 +33,7 @@ export function PortalCard({ clientId, initialUrl }: { clientId: string; initial
   };
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("portal.title")} />
       <SectionBody className="flex flex-col gap-3">
         <p className="text-sm text-muted">{t("portal.description")}</p>

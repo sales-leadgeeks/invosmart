@@ -3,7 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-const FILES = ["sleeping-nota", "paid-stamp", "sleeping-envelope"].map((name) => `components/motion/lottie/${name}.json`);
+const FILES = ["paid-stamp", "sleeping-envelope"].map((name) => `components/motion/lottie/${name}.json`);
 
 /** Every object in the file, however deep. */
 const objects = (value: unknown): Array<Record<string, unknown>> =>

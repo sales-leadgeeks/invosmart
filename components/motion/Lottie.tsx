@@ -8,7 +8,6 @@ import { mayMove } from "@/lib/motion/tokens";
 
 /** Written by scripts/generate-lottie.mjs. Each is a file of its own, loaded when it is shown. */
 const ANIMATIONS = {
-  "sleeping-nota": { load: () => import("./lottie/sleeping-nota.json"), width: 240, height: 190 },
   "sleeping-envelope": { load: () => import("./lottie/sleeping-envelope.json"), width: 240, height: 190 },
   "paid-stamp": { load: () => import("./lottie/paid-stamp.json"), width: 160, height: 176 },
 } as const;

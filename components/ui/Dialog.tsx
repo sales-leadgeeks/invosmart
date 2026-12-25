@@ -66,13 +66,13 @@ export function Dialog({ open, onClose, title, description, children, footer, ro
         onClose();
       }}
       className={cn(
-        "slip opens m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-visible p-0 shadow-slip",
+        "slip opens m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-visible rounded-[28px]! p-0",
         WIDTHS[size],
       )}
     >
       {present ? (
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
-          <header className="flex items-start justify-between gap-4 px-5 pt-4">
+          <header className="flex items-start justify-between gap-4 px-6 pt-5">
             <div>
               <h2 id={`${id}-title`} className="text-xl">
                 {said.title}
@@ -87,10 +87,10 @@ export function Dialog({ open, onClose, title, description, children, footer, ro
               <X className="size-4" aria-hidden />
             </Button>
           </header>
-          {said.children ? <div className="overflow-y-auto px-5 py-4">{said.children}</div> : <div className="h-4" />}
+          {said.children ? <div className="overflow-y-auto px-6 py-4">{said.children}</div> : <div className="h-4" />}
           {/* What goes wrong while it is open is said here: the page behind it cannot be reached (context/ToastContext.tsx). */}
-          <div data-messages className="flex flex-col gap-2 px-5 not-empty:pb-4" />
-          {said.footer ? <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4">{said.footer}</footer> : null}
+          <div data-messages className="flex flex-col gap-2 px-6 not-empty:pb-4" />
+          {said.footer ? <footer className="flex flex-wrap justify-end gap-2.5 px-6 pb-6 pt-2">{said.footer}</footer> : null}
         </div>
       ) : null}
     </dialog>

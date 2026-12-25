@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { contrastRatio, DEFAULT_THEME, normalizeHex, PAPERS, parseTheme, serializeTheme, surfaceSet, themeVariables, type ThemeMode } from "@/lib/theme/colors";
+import { contrastRatio, DEFAULT_THEME, MODE_BACKGROUND, normalizeHex, parseTheme, serializeTheme, surfaceSet, surfacesOf, themeVariables, type ThemeMode } from "@/lib/theme/colors";
 
 const rgb = (channels: string) => channels.split(" ").map(Number) as [number, number, number];
 const fromHex = (hex: string) => [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16)) as [number, number, number];
@@ -22,8 +22,8 @@ describe("theme colors", () => {
         const variables = themeVariables({ primary: color, mode });
         const pair = (left: string, right: [number, number, number]) => contrastRatio(rgb(variables[left]), right);
         expect(pair("--color-primary-fill", rgb(variables["--color-on-primary"])), `${color} fill`).toBeGreaterThanOrEqual(4.5);
-        for (const [name, hex] of Object.entries(PAPERS[mode])) {
-          const paper = fromHex(hex);
+        for (const paper of surfacesOf({ primary: color, mode })) {
+          const name = paper.join(" ");
           expect(pair("--color-primary-ink", paper), `${color} ink on ${name} ${mode}`).toBeGreaterThanOrEqual(4.5);
           for (const [share, ratio] of [["--share-edge", 3], ["--share-example", 4.5]] as const) {
             const thin = rgb(variables["--color-primary-ink"]).map((ink, index) => paper[index] + (ink - paper[index]) * Number(variables[share])) as [number, number, number];
@@ -34,13 +34,16 @@ describe("theme colors", () => {
     }
   });
 
-  it("has the papers of the stylesheet, and every state can be read on each of them", () => {
+  it("has the ground of the stylesheet, and every state can be read on everything that lies on it", () => {
     for (const mode of ["light", "dark"] as const) {
-      const { slip, ...papers } = PAPERS[mode];
-      for (const [name, paper] of Object.entries(papers)) expect(token(`paper-${name}`, mode), `${name} ${mode}`).toEqual(fromHex(paper));
-      expect(token("color-slip", mode)).toEqual(fromHex(slip));
-      for (const ink of ["text", "success", "warning", "danger"]) {
-        for (const [name, paper] of Object.entries(PAPERS[mode])) expect(contrastRatio(token(`color-${ink}`, mode), fromHex(paper)), `${ink} on ${name} ${mode}`).toBeGreaterThanOrEqual(4.5);
+      expect(token("color-bg", mode)).toEqual(fromHex(MODE_BACKGROUND[mode]));
+      // One color of each of the four sets of hues.
+      for (const primary of [DEFAULT_THEME.primary, "#0f766e", "#b91c1c", "#6d28d9"]) {
+        const surfaces = surfacesOf({ primary, mode });
+        for (const name of ["color-bg", "color-slip"]) if (mode === "light" || name === "color-bg") expect(surfaces).toContainEqual(token(name, mode));
+        for (const ink of ["text", "success", "warning", "danger"]) {
+          for (const surface of surfaces) expect(contrastRatio(token(`color-${ink}`, mode), surface), `${ink} on ${surface.join(" ")} ${mode}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });

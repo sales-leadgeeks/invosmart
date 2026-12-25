@@ -8,7 +8,6 @@ export default async function AppNotFound() {
   return (
       <EmptyState
         titleAs="h1"
-        className="border-0! pt-0!"
         title={t("notFound.title")}
         description={t("notFound.appDescription")}
         action={<ButtonLink href="/app/dashboard">{t("crash.dashboard")}</ButtonLink>}

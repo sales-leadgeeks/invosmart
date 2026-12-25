@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { SelectField } from "@/components/ui/Field";
-import { Section, SectionHeader } from "@/components/ui/Section";
+import { Rows, Section, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -49,7 +49,7 @@ export function MemberList({ workspaceId, roles, canManage, userId, members }: M
   return (
     <Section>
       <SectionHeader title={t("team.members")} />
-      <ul className="divide-y divide-line">
+      <Rows>
         {members.map((member) => (
           <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
             <div className="min-w-0">
@@ -80,7 +80,7 @@ export function MemberList({ workspaceId, roles, canManage, userId, members }: M
             )}
           </li>
         ))}
-      </ul>
+      </Rows>
       <ConfirmActionDialog
         open={removing !== null}
         title={t("team.removeTitle")}

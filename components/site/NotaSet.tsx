@@ -79,11 +79,11 @@ export function NotaSet() {
         </div>
         <Badge>{t("landing.example.badge")}</Badge>
       </div>
-      <table className="mt-4 w-full border-collapse border border-edge">
+      <table className="mt-5 w-full border-collapse">
         <thead>
           <tr>
             {[t("documents.quantity"), t("documents.itemName"), t("documents.price"), t("documents.amount")].map((label, index) => (
-              <th key={label} scope="col" className={cn("type-label border border-edge px-2 py-1.5", index > 1 ? "text-right" : "text-left", index === 2 && "max-sm:hidden")}>
+              <th key={label} scope="col" className={cn("type-label border-b border-edge px-2 py-1.5", index > 1 ? "text-right" : "text-left", index === 2 && "max-sm:hidden")}>
                 {index === 0 ? <abbr title={label} className="no-underline">{t("landing.example.qty")}</abbr> : label}
               </th>
             ))}
@@ -92,26 +92,26 @@ export function NotaSet() {
         <tbody>
           {rows.map((row, index) => {
             const name = items[index].name;
-            const cell = "border border-edge px-2";
-            const input = "h-10 w-full bg-transparent font-medium tabular-nums text-text outline-none";
+            const cell = "border-b border-line px-2 py-1.5";
+            const input = "field h-10 w-full px-2.5 font-medium tabular-nums text-text";
             return (
               <tr key={row.key}>
-                <td className={cn(cell, "w-14 has-focus-visible:outline-2 has-focus-visible:-outline-offset-1 has-focus-visible:outline-primary-ink")}>
+                <td className={cn(cell, "w-18 pl-0")}>
                   {writable ? (
                     <input inputMode="numeric" aria-label={`${t("documents.quantity")}: ${name}`} value={row.qty} onChange={(event) => write(index, { qty: digits(event.target.value, 3) })} className={input} />
                   ) : (
-                    <span className="flex h-10 items-center font-medium tabular-nums">{row.qty}</span>
+                    <span className="flex h-10 items-center px-2.5 font-medium tabular-nums">{row.qty}</span>
                   )}
                 </td>
                 <td className={cn(cell, "font-medium")}>
                   {name}
                   {row.discountBps ? <span className="type-label ml-1.5">−{formatRate(row.discountBps)}</span> : null}
                 </td>
-                <td className={cn(cell, "w-28 max-sm:hidden has-focus-visible:outline-2 has-focus-visible:-outline-offset-1 has-focus-visible:outline-primary-ink")}>
+                <td className={cn(cell, "w-32 max-sm:hidden")}>
                   {writable ? (
                     <input inputMode="numeric" aria-label={`${t("documents.price")}: ${name}`} value={grouped(row.price)} onChange={(event) => write(index, { price: digits(event.target.value) })} className={cn(input, "text-right")} />
                   ) : (
-                    <span className="flex h-10 items-center justify-end font-medium tabular-nums">{grouped(row.price)}</span>
+                    <span className="flex h-10 items-center justify-end px-2.5 font-medium tabular-nums">{grouped(row.price)}</span>
                   )}
                 </td>
                 <td className={cn(cell, "w-32 whitespace-nowrap text-right font-medium tabular-nums")}>{money(amounts.lines[index])}</td>
@@ -127,7 +127,7 @@ export function NotaSet() {
             <dd>{money(value)}</dd>
           </div>
         ))}
-        <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-edge pt-1.5 text-xl font-bold font-narrow">
+        <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-line pt-2 text-2xl font-bold font-narrow">
           <dt>{t("invoices.total")}</dt>
           <dd>{money(amounts.total)}</dd>
         </div>
@@ -135,17 +135,15 @@ export function NotaSet() {
     </>
   );
 
-  // The words stand on one line with the rest of the page, whatever the window is.
-  const edges = "px-5 sm:px-8 lg:pl-12 lg:pr-[max(3rem,calc(50vw-38rem))]";
-  const sheet = cn(edges, "col-start-1 row-start-1 grid grid-rows-[1fr_auto] pt-7 lg:pt-14");
-  const name = "type-label border-t border-line py-2.5";
+  const sheet = "col-start-1 row-start-1 grid grid-rows-[1fr_auto] px-5 pt-6 sm:px-7 sm:pt-7";
+  const name = "type-label py-2.5 text-text!";
   return (
-    <section aria-label={t("landing.example.label")} className="grid grid-cols-[minmax(0,1fr)]">
+    <section aria-label={t("landing.example.label")} className="grid grid-cols-1">
       {/* Each copy is longer than the sheet on top of it, so its name can be read below. */}
-      <div className={cn(edges, "col-start-1 row-start-1 grid content-end bg-[rgb(var(--paper-books))]")}>
-        <p className="type-label py-2.5">{t("landing.copies.books.name")}</p>
+      <div className="ls-card sheet-yellow col-start-1 row-start-1 grid content-end px-5 sm:px-7">
+        <p className={name}>{t("landing.copies.books.name")}</p>
       </div>
-      <div className={cn(sheet, "mb-10 border-b border-edge bg-[rgb(var(--paper-copy))]")}>
+      <div className={cn("ls-card sheet-pink", sheet, "mb-10")}>
         <div inert={!sent}>
           {content(false)}
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-3">
@@ -158,11 +156,10 @@ export function NotaSet() {
             </Button>
           </div>
         </div>
-        {/* Below the original its edge is the line already. */}
-        <p className={cn(name, !sent && "border-transparent")}>{t("landing.copies.you.name")}</p>
+        <p className={name}>{t("landing.copies.you.name")}</p>
       </div>
       {sent ? null : (
-        <div ref={original} className={cn(sheet, "relative z-10 mb-20 origin-bottom-left border-b border-edge bg-[rgb(var(--paper-original))]")}>
+        <div ref={original} className={cn("ls-card", sheet, "z-10 mb-20 origin-bottom-left")}>
           <div>
             {content(true)}
             <div className="flex min-h-14 flex-wrap items-center justify-end gap-3 py-3">

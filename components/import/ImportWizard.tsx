@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button, buttonClasses, ButtonLink } from "@/components/ui/Button";
 import { CheckboxField, SelectField } from "@/components/ui/Field";
 import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Steps } from "@/components/ui/Steps";
@@ -24,7 +24,7 @@ type Done = { created: number; exists: number; invalid: number; interrupted: boo
 
 type ImportWizardProps = { kind: ImportKind; fields: ImportFieldOption[]; taxInclusive?: boolean };
 
-const LAYOUT = "grid gap-x-12 gap-y-10 lg:grid-cols-[13rem_minmax(0,1fr)]";
+const LAYOUT = "grid gap-7 lg:grid-cols-[13rem_minmax(0,1fr)]";
 const HINTED = ["currency", "status", "paidOn", "price", "taxRate", "total"];
 
 /**
@@ -147,7 +147,7 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
   return (
     <div className={LAYOUT}>
       {steps}
-      <div className="flex min-w-0 flex-col gap-12">
+      <div className="flex min-w-0 flex-col gap-7">
         <Section>
           <SectionHeader title={t("imports.file.title")} />
           <SectionBody className="flex flex-col gap-4">
@@ -156,8 +156,8 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
             <div className="flex flex-wrap items-center gap-3">
               <label
                 className={cn(
-                  "inline-flex min-h-10 cursor-pointer items-center rounded-sm border px-4 font-semibold transition-colors duration-press has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
-                  file ? "border-edge hover:bg-overlay/10" : "border-transparent bg-primary-fill text-on-primary hover:bg-primary-fill/88",
+                  buttonClasses(file ? "secondary" : "primary", "md"),
+                  "cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-ink",
                   busy && "pointer-events-none opacity-60",
                 )}
               >
@@ -228,7 +228,7 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
                 ))}
               </div>
             </SectionBody>
-            <p className="type-label mt-2 border-t border-line pt-3">{t("imports.columns.sample")}</p>
+            <p className="type-label mb-2 mt-6">{t("imports.columns.sample")}</p>
             <Table label={t("imports.columns.sample")}>
               <thead>
                 <tr>
@@ -249,7 +249,7 @@ export function ImportWizard({ kind, fields, taxInclusive = false }: ImportWizar
                 ))}
               </tbody>
             </Table>
-            <SectionBody className="flex flex-col gap-4">
+            <SectionBody className="flex flex-col gap-4 pt-5">
               {error && !report ? <Notice tone="danger">{error}</Notice> : null}
               <Button className="self-start" variant={report ? "secondary" : "primary"} loading={busy === "check"} disabled={busy !== null} onClick={() => void check()}>
                 {t("imports.columns.check")}

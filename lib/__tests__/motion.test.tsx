@@ -34,7 +34,7 @@ afterEach(() => {
 
 describe("tearOff", () => {
   const sheet = () => {
-    document.body.innerHTML = `<div id="${SHEET_ID}"><span data-paper="original"></span><input id="a" name="a"><dialog open>Sure?</dialog><p>INV-1</p></div>`;
+    document.body.innerHTML = `<div id="${SHEET_ID}"><input id="a" name="a"><dialog open>Sure?</dialog><p>INV-1</p></div>`;
     document.querySelector("input")!.value = "typed";
     return document.getElementById(SHEET_ID)!;
   };
@@ -47,8 +47,8 @@ describe("tearOff", () => {
     expect(picture).toHaveAttribute("aria-hidden", "true");
     expect(picture.inert).toBe(true);
     expect(picture.querySelector("input")).toHaveValue("typed");
-    // The page underneath keeps its ids, its paper and its dialog to itself.
-    expect(picture.querySelector("[id], [name], [data-paper], dialog")).toBeNull();
+    // The page underneath keeps its ids and its dialog to itself.
+    expect(picture.querySelector("[id], [name], dialog")).toBeNull();
     expect(animate).not.toHaveBeenCalled();
 
     showCopy();
@@ -90,12 +90,12 @@ describe("tearOff", () => {
     expect(torn()).toBeNull();
   });
 
-  it("is let go by the page that turned from an original into a copy", () => {
-    const { rerender } = render(<HeldPaper paper="original" />);
+  it("is let go by the page that turned from a draft into an issued document", () => {
+    const { rerender } = render(<HeldPaper issued={false} />);
     sheet();
     tearOff();
     expect(animate).not.toHaveBeenCalled();
-    rerender(<HeldPaper paper="copy" />);
+    rerender(<HeldPaper issued />);
     expect(animate).toHaveBeenCalledTimes(1);
   });
 });

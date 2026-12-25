@@ -55,28 +55,32 @@ export const DeskStory = ({ t, children }: { t: Translate; children: ReactNode }
     <div className="desk-lead flex items-center justify-center px-5 text-center sm:px-8">
       <h2 className="type-title relative z-10">{t("landing.flow.title")}</h2>
     </div>
-    <ol className="mx-auto w-full px-5 pb-20 sm:px-8 lg:grid lg:w-(--width) lg:grid-cols-5 lg:px-0 lg:pb-28">
-      {STEPS.map(({ step, things }, index) => (
-        <li key={step} className="moves grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-6 lg:block" style={{ "--i": index } as CSSProperties}>
-          <div className="desk-art">
-            {things.map(({ art: Thing, size, dx = "0rem", dy = "0rem", wide, small, turn }) => (
-              <div
-                key={turn}
-                className="desk-piece"
-                style={{ "--size": size, "--dx": dx, "--dy": dy, "--hx": wide[0], "--hy": wide[1], "--hg": wide[2], "--sx": small[0], "--sy": small[1], "--sg": small[2], "--turn": turn } as CSSProperties}
-              >
-                <div className="desk-turn">
-                  <Thing />
+    <div className="relative mx-auto w-full px-5 sm:px-8 lg:w-(--width) lg:px-0">
+      {/* The tray on which they come together. */}
+      <span aria-hidden className="ls-well absolute inset-x-3 -inset-y-4 lg:-inset-x-6 lg:-inset-y-6" />
+      <ol className="lg:grid lg:grid-cols-5">
+        {STEPS.map(({ step, things }, index) => (
+          <li key={step} className="moves grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-6 lg:block" style={{ "--i": index } as CSSProperties}>
+            <div className="desk-art">
+              {things.map(({ art: Thing, size, dx = "0rem", dy = "0rem", wide, small, turn }) => (
+                <div
+                  key={turn}
+                  className="desk-piece"
+                  style={{ "--size": size, "--dx": dx, "--dy": dy, "--hx": wide[0], "--hy": wide[1], "--hg": wide[2], "--sx": small[0], "--sy": small[1], "--sg": small[2], "--turn": turn } as CSSProperties}
+                >
+                  <div className="desk-turn">
+                    <Thing />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-          <div className="relative z-10 lg:border-t-2 lg:border-primary-ink lg:pr-6 lg:pt-4">
-            <h3 className="text-lg font-bold">{t(`landing.flow.${step}.title`)}</h3>
-            <p className="mt-1">{t(`landing.flow.${step}.body`)}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+              ))}
+            </div>
+            <div className="relative z-10 max-lg:pr-2 lg:px-3 lg:pt-2">
+              <h3 className="text-lg font-bold">{t(`landing.flow.${step}.title`)}</h3>
+              <p className="mt-1">{t(`landing.flow.${step}.body`)}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   </section>
 );

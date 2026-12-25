@@ -992,6 +992,7 @@
   },
   "landing": {
     "title": "Send the invoice. InvoSmart does the reminding.",
+    "titleAccent": "reminding",
     "lead": "Invoicing for freelancers and small businesses in Indonesia. Prices in rupiah, PPN already set up, and a payment link your client can open without an account.",
     "example": {
       "badge": "Example",

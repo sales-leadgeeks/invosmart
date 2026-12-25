@@ -80,7 +80,7 @@ export function ImportResults({ kind, report: { counts, items }, error, importin
           ))}
         </tbody>
       </Table>
-      <SectionBody className="flex flex-col gap-4">
+      <SectionBody className="flex flex-col gap-4 pt-5">
         {items.length < total ? <p className="text-sm text-muted">{t("imports.check.shown")}</p> : null}
         {counts.new === 0 ? <Notice tone="info">{t("imports.check.nothingNew")}</Notice> : counts.invalid > 0 ? <Notice tone="warning">{t("imports.check.partial")}</Notice> : null}
         {error ? <Notice tone="danger">{error}</Notice> : null}

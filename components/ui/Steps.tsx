@@ -11,7 +11,7 @@ export const StepMark = ({ state, number, draw = false, className }: StepMarkPro
       <circle cx="14" cy="14" r="12.5" strokeWidth="1.8" opacity={state === "ahead" ? 0.45 : 1} />
       <path d="m8.5 14.5 4 4 7.5-8.5" strokeWidth="2.6" pathLength={1} className={cn("drawn", draw && "drawn-now")} data-drawn={state === "done" || undefined} />
     </svg>
-    {number && state !== "done" ? <span className={cn("text-xs font-bold tabular-nums", state === "ahead" && "opacity-80")}>{number}</span> : null}
+    {number && state !== "done" ? <span className="text-xs font-bold tabular-nums">{number}</span> : null}
   </span>
 );
 

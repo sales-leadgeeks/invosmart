@@ -31,7 +31,7 @@ export function SessionSettings({ signIns }: { signIns: SignIn[] }) {
   };
 
   return (
-    <Section>
+    <Section sunk>
       <SectionHeader title={t("account.sessions")} />
       {signIns.length > 0 ? (
         <Table label={t("account.recentSignIns")}>
@@ -55,7 +55,7 @@ export function SessionSettings({ signIns }: { signIns: SignIn[] }) {
       ) : (
         <SectionBody className="text-sm text-muted">{t("account.noSignIns")}</SectionBody>
       )}
-      <SectionBody>
+      <SectionBody className="pt-4">
         <Button variant="danger" onClick={() => setConfirming(true)}>
           {t("account.signOutEverywhere")}
         </Button>

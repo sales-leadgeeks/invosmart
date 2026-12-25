@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
 import { Facts } from "@/components/ui/Facts";
-import { Badge, EmptyState, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
+import { Badge, EmptyState, Rows, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -66,11 +66,11 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
         <EmptyState title={t("api.empty")} description={t("api.emptyDescription")} action={add} />
       ) : (
         <SectionBody>
-          <ul className="divide-y divide-line">
+          <Rows>
             {keys.map((key) => {
               const { tone, label } = state(key);
               return (
-                <li key={key.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <li key={key.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {key.name} <Badge tone={tone}>{label}</Badge>
@@ -95,7 +95,7 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
                 </li>
               );
             })}
-          </ul>
+          </Rows>
         </SectionBody>
       )}
 
@@ -115,7 +115,7 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
         {open?.kind === "token" ? (
           <Dialog open onClose={close} title={t("api.tokenTitle")} description={t("api.tokenDescription")} footer={<Button onClick={close}>{t("common.close")}</Button>}>
             <div className="flex flex-col gap-3">
-              <code className="block break-all border border-line bg-bg p-3 text-sm">{open.token}</code>
+              <code className="ls-well block break-all p-4 [--r:16px] text-sm">{open.token}</code>
               <Button variant="secondary" onClick={() => void copy(open.token)}>
                 {t("common.copy")}
               </Button>

@@ -65,7 +65,7 @@ export function ThemeSettingsPanel({ aiAvailable }: { aiAvailable: boolean }) {
     });
   };
 
-  if (isLoading) return <Skeleton className="h-96 max-w-3xl" />;
+  if (isLoading) return <Skeleton className="h-96 max-w-3xl rounded-[24px]" />;
 
   return (
     <Section className="max-w-3xl">
@@ -89,8 +89,8 @@ export function ThemeSettingsPanel({ aiAvailable }: { aiAvailable: boolean }) {
                   variant="secondary"
                   aria-pressed={primary === preset.primary}
                   onClick={() => showColor(preset.primary)}
-                  className="aria-pressed:border-primary-ink aria-pressed:shadow-[inset_0_0_0_1px_rgb(var(--color-primary-ink))]"
-                  icon={<span aria-hidden className="size-4" style={{ backgroundColor: preset.primary }} />}
+                  className="aria-pressed:outline-2! aria-pressed:-outline-offset-2 aria-pressed:outline-primary-ink"
+                  icon={<span aria-hidden className="size-5 rounded-full shadow-[inset_0_2px_3px_rgb(255_255_255/0.55)]" style={{ backgroundColor: preset.primary }} />}
                 >
                   {t(`theme.colors.${preset.name}`)}
                 </Button>

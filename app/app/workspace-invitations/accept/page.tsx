@@ -35,7 +35,6 @@ export default async function AcceptInvitationPage({ searchParams }: { searchPar
       {invitation && !problem ? (
         <EmptyState
           titleAs="h1"
-          className="border-0! pt-0!"
           title={t("team.joinTitle", { name: invitation.organization.name })}
           description={t("team.joinDescription", { role: t(`team.roles.${invitation.role}`), email: user.email })}
           action={<JoinButton token={token as string} />}
@@ -43,7 +42,6 @@ export default async function AcceptInvitationPage({ searchParams }: { searchPar
       ) : (
         <EmptyState
           titleAs="h1"
-          className="border-0! pt-0!"
           title={t("team.invitationUnusable")}
           description={t(`errors.${problem?.code}` as MessageKey)}
           action={<ButtonLink href="/app/workspaces">{t("nav.manageWorkspaces")}</ButtonLink>}
