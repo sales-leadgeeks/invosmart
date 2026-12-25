@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useSyncExternalStore } from "react";
 
+import { Ground } from "@/components/layout/Ground";
 import { Button } from "@/components/ui/Button";
 import { createTranslator, DEFAULT_LOCALE, isValidLocale, LOCALE_COOKIE } from "@/lib/i18n/core";
 import { loadSentry } from "@/lib/monitoring/sentry-browser";
@@ -39,7 +40,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
 
   return (
     <html lang={locale} data-theme={theme.mode} style={themeVariables(theme) as CSSProperties}>
-      <body className="ls-ground grid min-h-dvh place-items-center p-4">
+      <body className="grid min-h-dvh place-items-center p-4">
+        <Ground />
         <main className="ls-card flex max-w-lg flex-col gap-4 p-6 text-text sm:p-10">
           <h1 className="type-title">{t("crash.title")}</h1>
           <p className="text-muted">{t("crash.body")}</p>

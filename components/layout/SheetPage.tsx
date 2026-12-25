@@ -16,7 +16,7 @@ type SheetPageProps = {
 
 /** A page outside the app: one raised card on the same ground, without the menu. */
 export const SheetPage = ({ tools, art, wide = false, bare = false, children }: SheetPageProps) => (
-  <div className="ls-ground flex min-h-dvh flex-col">
+  <div className="flex min-h-dvh flex-col">
     <header className="flex items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-12">
       <Link href="/" className="text-lg font-bold">
         InvoSmart

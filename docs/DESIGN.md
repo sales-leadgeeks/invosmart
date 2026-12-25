@@ -25,7 +25,7 @@ Every page is a living surface ([ADR 024](./adr/024-living-surface-everywhere.md
 
 | Material | For | Component |
 |---|---|---|
-| `.ls-ground` | The page and the frame around it: light in the corners, a faint grid | `AppShell`, `SheetPage`, `SharedPage`, the layout of the public pages |
+| `.ls-ground` | What every page lies on: light in the corners, a faint grid. One layer as large as the window, which stays while the page scrolls | `Ground`, in `app/layout.tsx` |
 | `.ls-color` with `.ls-glass` inside | The one amount a page is about, and what belongs to it. At most one per page, and only for an amount (or the last call on the landing page) | `AmountCard`, `GlassFacts` |
 | `.ls-card` | What can be read or filled in: a section, a dialog, a menu, a message | `Section`, `Dialog`, `Popover`, `Toast` |
 | `.ls-card .ls-stack` | A collection: tabs, search and rows | `ListCard` |

@@ -12,7 +12,7 @@ import { isSignedIn } from "@/lib/signed-in";
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const [{ t }, signedIn] = await Promise.all([getI18n(), isSignedIn()]);
   return (
-    <div className="ls-ground flex min-h-dvh flex-col overflow-x-clip">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-primary-fill focus:px-4 focus:py-2 focus:text-on-primary">
         {t("nav.skipToContent")}
       </a>

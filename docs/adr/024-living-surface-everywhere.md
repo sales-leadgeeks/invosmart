@@ -8,7 +8,7 @@ After ADR 023 the dashboard and the other pages looked like two products. The pa
 
 ## Decision
 - **The shared parts carry the look.** `Section`, `Table`, `Button`, the fields, dialogs and lists have their material built in, so a page is composed and not styled. New: `AmountCard`, `ListCard`, `Rows`.
-- **One ground for every page.** The papers, `components/layout/paper.ts` and their tokens are gone. Whether a document is a draft or issued is said by its state, as before.
+- **One ground for every page**, one layer of the size of the window. Painted over the length of the landing page it delayed the first paint on a slow phone from 0.6 to 1.4 seconds. The papers, `components/layout/paper.ts` and their tokens are gone. Whether a document is a draft or issued is said by its state, as before.
 - **The colored card is for the one amount a page is about**; a page without one has none. The dark panel is for what to do with the page. Both at most once.
 - **Lists, forms and long text stay calm**: a raised card, rows and fields pressed in.
 - **Pink and yellow remain on the landing page only**, as two sheets, because its words speak of the pink and the yellow copy.

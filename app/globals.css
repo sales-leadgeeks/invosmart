@@ -77,7 +77,7 @@
     margin: 0;
     min-height: 100vh;
     background: rgb(var(--color-bg));
-    color: rgb(var(--color-text));
+    color: var(--ink);
     font-family: var(--font-sans), Arial, sans-serif;
     font-size: 0.9375rem;
     line-height: 1.5;
@@ -329,8 +329,8 @@
 .accent-word {
   --c2: var(--word-from);
   --c3: var(--word-to);
-  display: inline-block;
-  margin: -0.12em -0.06em -0.18em 0;
+  /* Not an inline-block: a screen reader would hear a space before what follows. The padding gives the ink room for the slant. */
+  margin-right: -0.06em;
   padding: 0.12em 0.12em 0.18em 0.02em;
   font-family: var(--font-accent), Georgia, serif;
   font-size: 1.22em;

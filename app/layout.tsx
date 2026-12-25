@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import type { CSSProperties, ReactNode } from "react";
 
 import { ArtPaints } from "@/components/art/ArtPaints";
+import { Ground } from "@/components/layout/Ground";
 import ClientProviders from "@/components/ClientProviders";
 import { PWARegister } from "@/components/PWARegister";
 import { appUrl } from "@/lib/app-url";
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // The theme provider updates these attributes in the browser.
     <html lang={locale} data-theme={theme.mode} style={themeVariables(theme) as CSSProperties} suppressHydrationWarning>
       <body className={`${sans.variable} ${narrow.variable} ${mono.variable} antialiased`}>
+        <Ground />
         <ArtPaints />
         <ClientProviders locale={locale} theme={theme}>
           {children}

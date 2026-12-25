@@ -35,7 +35,7 @@ type SharedDocumentProps = {
 /** The page around a link to one document, for someone without an account. */
 export function SharedPage({ t, children }: { t: Translate; children: ReactNode }) {
   return (
-    <div className="ls-ground min-h-dvh overflow-x-clip">
+    <div className="min-h-dvh overflow-x-clip">
       <main className="mx-auto max-w-4xl px-3 py-6 sm:px-8 sm:py-12">
         {children}
         <p className="type-label mt-10 px-2">{t("share.poweredBy")}</p>
