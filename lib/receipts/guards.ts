@@ -1,38 +1,20 @@
-/**
- * Receipt feature guards and validation
- */
+import type { ReceiptPosition } from "@prisma/client";
 
-import { ReceiptPosition } from '@prisma/client';
+const POSITIONS = { "bottom-left": "bottom_left", "bottom-right": "bottom_right", center: "center" } as const satisfies Record<string, ReceiptPosition>;
+export type PositionPreset = keyof typeof POSITIONS;
 
-export function ensureFeatureEnabled(featureName: string): void {
-  const enabled = process.env[`ENABLE_${featureName}`] === 'true';
-  if (!enabled) {
-    throw new Error(`Feature ${featureName} is not enabled`);
-  }
-}
+/** Receipts are on unless ENABLE_RECEIPTS is "false". */
+export const areReceiptsEnabled = (env: Record<string, string | undefined> = process.env): boolean => env.ENABLE_RECEIPTS?.trim().toLowerCase() !== "false";
 
-export function ensureReceiptsEnabled(): void {
-  ensureFeatureEnabled('RECEIPTS');
-}
+const allowedPositions = (env: Record<string, string | undefined>): PositionPreset[] => {
+  const known = (env.RECEIPT_ALLOWED_POSITIONS ?? "").split(",").map((value) => value.trim()).filter((value): value is PositionPreset => value in POSITIONS);
+  return known.length > 0 ? known : (Object.keys(POSITIONS) as PositionPreset[]);
+};
 
-export function ensureReceiptStampsEnabled(): void {
-  ensureFeatureEnabled('RECEIPT_STAMPS');
-}
-
-export function ensurePositionPreset(position: string): ReceiptPosition {
-  const allowed = (process.env.RECEIPT_ALLOWED_POSITIONS || 'bottom-left,bottom-right,center')
-    .split(',')
-    .map(p => p.trim());
-  
-  if (!allowed.includes(position)) {
-    throw new Error(`Position ${position} not allowed. Allowed: ${allowed.join(', ')}`);
-  }
-  
-  const mapped: Record<string, ReceiptPosition> = {
-    'bottom-left': 'bottom_left',
-    'bottom-right': 'bottom_right',
-    'center': 'center',
-  };
-  
-  return mapped[position] as ReceiptPosition;
-}
+/** The stored position for a requested one, the configured default for none, null when it is not allowed. */
+export const resolvePosition = (requested: string | undefined, env: Record<string, string | undefined> = process.env): ReceiptPosition | null => {
+  const allowed = allowedPositions(env);
+  const preset = requested ?? env.RECEIPT_DEFAULT_POSITION?.trim() ?? "bottom-right";
+  if (allowed.includes(preset as PositionPreset)) return POSITIONS[preset as PositionPreset];
+  return requested === undefined ? POSITIONS[allowed[0]] : null;
+};

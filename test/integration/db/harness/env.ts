@@ -21,6 +21,25 @@ export const integrationDatabaseUrl = (port: number): string =>
   `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?connection_limit=1&pool_timeout=30`;
 
 /**
+ * A real PostgreSQL on this loopback port instead of PGlite. PGlite has one
+ * connection, so two requests never overlap there; here they do, and tests that
+ * run requests in parallel meet real locks.
+ */
+export const postgresPort = (env: Env = process.env): number | null => {
+  const raw = env.INTEGRATION_POSTGRES_PORT;
+  if (!raw) return null;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error(`INTEGRATION_POSTGRES_PORT must be a TCP port, got "${raw}"`);
+  return port;
+};
+
+/** The harness drops and creates this database, so the name is fixed. */
+export const POSTGRES_DATABASE = "invosmart_integration";
+
+export const postgresUrl = (port: number, database: string = POSTGRES_DATABASE): string =>
+  `postgresql://postgres:postgres@127.0.0.1:${port}/${database}?connection_limit=10&pool_timeout=30`;
+
+/**
  * Validates the injected database URL before anything can connect to it:
  * loopback host, the integration port (E2E_DB_PORT+10, which must also be the
  * port globalSetup reported) and a single-connection pool.
@@ -30,6 +49,11 @@ export const assertIntegrationDatabaseUrl = (
   injectedPort: unknown,
   env: Env = process.env,
 ): string => {
+  const realPort = postgresPort(env);
+  if (realPort !== null) {
+    if (url !== postgresUrl(realPort)) throw new Error("integration guard: the injected URL is not the one of INTEGRATION_POSTGRES_PORT");
+    return url;
+  }
   const expectedPort = integrationDbPort(env);
   if (Number(injectedPort) !== expectedPort) {
     throw new Error(

@@ -29,6 +29,16 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder
+    # For the second run of the integration tests, below.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,6 +49,10 @@ jobs:
         run: node -e "if (!process.versions.node.startsWith('24.')) { throw new Error('Release certification requires Node.js 24'); }"
       - name: Install dependencies
         run: npm ci
+      # Blocking for high and critical findings in what ships to production.
+      # An advisory without a fix needs an entry in SECURITY.md ("Dependencies").
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Generate Prisma client
         run: npx --no-install prisma generate
       - name: Release certification preflight
@@ -62,24 +76,36 @@ jobs:
         run: npm run test:doc-checks
       - name: Typecheck
         run: npm run typecheck
+      - name: Typecheck integration tests
+        run: npm run typecheck:tests
       - name: Typecheck e2e sources
         run: npm run typecheck:e2e
         env:
           NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
           ENABLE_TELEMETRY: "false"
-      - name: Unit tests
-        run: npm run test
+      # Unit tests, and the [INT] scenarios against an in-memory pglite-server
+      # started by the suite itself (E2E_DB_PORT+10); the job's placeholder
+      # DATABASE_URL is never used (the harness injects and guards its own
+      # loopback URL). Fails below the thresholds in vitest.coverage.config.mts.
+      - name: Unit and integration tests with coverage
+        run: npm run test:coverage
         env:
           NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
           ENABLE_TELEMETRY: "false"
-      # [INT] scenarios against an in-memory pglite-server started by the
-      # suite itself (E2E_DB_PORT+10); the job's placeholder DATABASE_URL is
-      # never used (the harness injects and guards its own loopback URL).
-      - name: Integration tests (PGlite)
+      # The integration tests again on a real server with parallel connections, where races
+      # between requests, webhooks and cron runs can happen.
+      - name: Integration tests (PostgreSQL)
         run: npm run test:integration
         env:
+          INTEGRATION_POSTGRES_PORT: "5432"
           NEXT_PUBLIC_ENABLE_TELEMETRY: "false"
           ENABLE_TELEMETRY: "false"
+      # Blocking: prisma/migrations must build an empty database (in-memory
+      # PGlite on E2E_DB_PORT+20) and leave no difference from schema.prisma.
+      - name: Migration replay and drift check
+        run: node test/e2e/support/db/serve.mjs --check
+        env:
+          E2E_SCHEMA_MODE: migrate
       # Plain production build (no e2e stamp). The browser suite, including the
       # critical contract spec (tagged @smoke), runs in the e2e-smoke job
       # against its own `npm run e2e:build`.
@@ -365,6 +391,13 @@ jobs:
         run: |
           url="$(npx --yes vercel@62.0.0 deploy --prod --token="$VERCEL_TOKEN")"
           echo "url=${url}" >> "$GITHUB_OUTPUT"
+      # The previous release kept running between the migrations and the line
+      # above. This records what it wrote in a way the new one does not expect
+      # (scripts/reconcile-ledger.ts), and finds nothing in most deploys.
+      - name: Repair what the previous release wrote meanwhile
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: npm run db:reconcile -- --apply
 
   # @staging tier: no database, no webServer, no provider stub
   # (playwright.config.ts with PLAYWRIGHT_BASE_URL set). The account comes

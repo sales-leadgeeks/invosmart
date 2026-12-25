@@ -1,10 +1,17 @@
-// Schema switch point: `push` (default) or `migrate`. Child env is built explicitly.
+// Schema switch point: `migrate` (default, the production path) or `push`.
+// Child env is built explicitly.
 import { spawn, spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { assertE2eDatabaseUrl } from "./guard.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+
+export const DEFAULT_SCHEMA_MODE = "migrate";
+
+export function schemaMode(env = process.env) {
+  return env.E2E_SCHEMA_MODE?.trim() || DEFAULT_SCHEMA_MODE;
+}
 
 export function buildSchemaEnv(databaseUrl) {
   return {
@@ -39,7 +46,7 @@ function schemaOutput(mode, res) {
 }
 
 export function applySchema({
-  mode = process.env.E2E_SCHEMA_MODE ?? "push",
+  mode = schemaMode(),
   databaseUrl,
   port = process.env.E2E_DB_PORT ?? "54329",
   run = spawnSync,
@@ -67,13 +74,46 @@ function spawnCollect(cmd, args, options) {
  * (schema connections, then `ready`, then the app) is the real order.
  */
 export async function applySchemaAsync({
-  mode = process.env.E2E_SCHEMA_MODE ?? "push",
+  mode = schemaMode(),
   databaseUrl,
   port = process.env.E2E_DB_PORT ?? "54329",
   run = spawnCollect,
 } = {}) {
   const { args, options } = prepareSchemaCommand({ mode, databaseUrl, port });
   return schemaOutput(mode, await run("npx", args, options));
+}
+
+/** `prisma migrate diff` from the live database to schema.prisma; exit code 2 means drift. */
+export function driftArgs(databaseUrl) {
+  return [
+    "--no-install",
+    "prisma",
+    "migrate",
+    "diff",
+    "--from-url",
+    databaseUrl,
+    "--to-schema-datamodel",
+    "prisma/schema.prisma",
+    "--script",
+    "--exit-code",
+  ];
+}
+
+/** Throws with the missing SQL when the database does not match schema.prisma. */
+export async function assertNoSchemaDrift({
+  databaseUrl,
+  port = process.env.E2E_DB_PORT ?? "54329",
+  run = spawnCollect,
+} = {}) {
+  const env = buildSchemaEnv(databaseUrl);
+  assertE2eDatabaseUrl(env.DATABASE_URL, port, "DATABASE_URL");
+  const res = await run("npx", driftArgs(databaseUrl), { cwd: repoRoot, env, encoding: "utf8" });
+  if (res.status === 0) return;
+  const out = `${res.stdout ?? ""}${res.stderr ?? ""}`;
+  if (res.status === 2) {
+    throw new Error(`e2e schema: prisma/migrations does not produce schema.prisma. Missing SQL:\n${out}`);
+  }
+  throw new Error(`e2e schema: drift check failed with exit ${res.status}:\n${out}${res.error ? `\n${res.error.message}` : ""}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

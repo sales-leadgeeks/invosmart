@@ -12,10 +12,9 @@
 import { expect, test } from "../../fixtures";
 import { midtransNotification } from "../../support/api-factories";
 import { covers, createMidtransAttempt, createStripeSession, getAttempt } from "./payment-helpers";
+import { fact, formatMoney, statusTab } from "../../support/ui";
 
-/** lib/currency.ts formatCurrency for IDR (id-ID, no fraction digits). */
-const idr = (amount: number) =>
-  new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
+/** lib/currency.ts formatMoney for IDR (id-ID, no fraction digits). */
 
 test.describe("payments: attempts and reporting", () => {
   test(
@@ -63,19 +62,20 @@ test.describe("payments: attempts and reporting", () => {
       await factory.payInvoiceViaMidtrans(paidInvoice);
 
       const body = (await (await api.get("/api/invoices")).json()) as {
-        stats: { revenue: number };
+        stats: { revenue: unknown };
         filterCounts: Record<string, number>;
       };
-      expect(body.stats.revenue).toBe(paidInvoice.total);
+      expect(body.stats.revenue).toEqual([{ currency: "IDR", amount: paidInvoice.total }]);
       expect(body.filterCounts).toMatchObject({ ALL: 2, PAID: 1, SENT: 1 });
 
-      const radioCount = (name: string) => page.getByRole("radio", { name, exact: true }).locator("span").nth(1);
       await page.goto("/app/dashboard");
       await expect(page.getByRole("link", { name: paidInvoice.number })).toBeVisible();
       await expect(page.getByRole("link", { name: openInvoice.number })).toBeVisible();
-      await expect(page.locator("article").filter({ hasText: "Total pendapatan" })).toContainText(idr(paidInvoice.total));
-      await expect(radioCount("Paid")).toHaveText("1");
-      await expect(radioCount("Sent")).toHaveText("1");
+      await expect(fact(page, "Received this month")).toHaveText(formatMoney(paidInvoice.total, "IDR"));
+      await expect(fact(page, "Outstanding")).toHaveText(formatMoney(openInvoice.total, "IDR"));
+      await page.goto("/app/invoices");
+      await expect(statusTab(page, "Paid")).toContainText("1");
+      await expect(statusTab(page, "Sent")).toContainText("1");
     },
   );
 

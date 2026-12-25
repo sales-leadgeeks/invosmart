@@ -2,8 +2,8 @@
 //
 // Everything goes through the app's HTTP API (the Playwright process never
 // talks to the database). Rerun-safe within one server lifetime (a retried
-// setup reuses what an earlier attempt created): registration accepts 409,
-// the RBAC workspace is looked up by name, and invitations are only sent to
+// setup reuses what an earlier attempt created): registration answers the same
+// for an existing account, the RBAC workspace is looked up by name, and invitations are only sent to
 // personas that are not members yet.
 import { mkdirSync } from "node:fs";
 
@@ -23,15 +23,16 @@ import {
 } from "../playwright.env";
 import {
   acceptInvitation,
-  apiRequest,
   createWorkspace,
   ensureActiveWorkspace,
   inviteMember,
   listWorkspaces,
+  registerUser,
   switchWorkspace,
   type WorkspaceMembership,
 } from "../support/api-factories";
 import { csrfHeaders, loginViaCredentialsApi } from "../support/auth";
+import { confirmEmailAddress } from "../support/mailbox";
 
 const DISPLAY_NAMES: Record<E2ePersona, string> = {
   owner: "E2E Owner",
@@ -41,21 +42,13 @@ const DISPLAY_NAMES: Record<E2ePersona, string> = {
   platformAdmin: "E2E Platform Admin",
 };
 
-/** POST /api/auth/register; 201 (new) or 409 (already registered) are both fine. */
-async function registerOrReuse(request: APIRequestContext, persona: E2ePersona): Promise<"created" | "reused"> {
-  const response = await apiRequest(request, "POST", "/api/auth/register", {
-    data: { name: DISPLAY_NAMES[persona], email: E2E_PERSONAS[persona], password: E2E_PERSONA_PASSWORD },
-  });
-  if (response.status() === 201) return "created";
-  if (response.status() === 409) return "reused";
-  throw new Error(`register ${persona} -> ${response.status()}: ${(await response.text()).slice(0, 300)}`);
-}
-
-/** A logged-in request context for the persona (registered if needed). */
+/** A logged-in request context for the persona, registered and confirmed if needed. */
 async function personaContext(baseURL: string, persona: E2ePersona): Promise<APIRequestContext> {
   const request = await playwrightRequest.newContext({ baseURL });
-  await registerOrReuse(request, persona);
-  await loginViaCredentialsApi(request, { email: E2E_PERSONAS[persona], password: E2E_PERSONA_PASSWORD });
+  const email = E2E_PERSONAS[persona];
+  await registerUser(request, { name: DISPLAY_NAMES[persona], email, password: E2E_PERSONA_PASSWORD });
+  const session = await loginViaCredentialsApi(request, { email, password: E2E_PERSONA_PASSWORD });
+  if (!session.emailVerified) await confirmEmailAddress(request, email);
   return request;
 }
 
@@ -115,12 +108,10 @@ setup("personas, RBAC workspace and storageStates", async ({ baseURL }) => {
     // platformAdmin: a platform admin through ADMIN_USER_IDS (ADMIN_EMAILS is
     // ignored by the app). Its User row was pre-created with the fixed id
     // E2E_PLATFORM_ADMIN_ID by support/db/seed-platform-admin.mjs before the
-    // app started, so registration must answer 409 here; the session id
-    // proves the login is the seeded row. The seed writes no workspace, so the
+    // app started; the session id proves the login is the seeded row. The seed writes no workspace, so the
     // personal workspace is created through the API (ensureActiveWorkspace).
     const platformAdmin = await playwrightRequest.newContext({ baseURL });
     contexts.push(platformAdmin);
-    expect(await registerOrReuse(platformAdmin, "platformAdmin"), "platformAdmin must be pre-seeded by serve.mjs").toBe("reused");
     const adminSession = await loginViaCredentialsApi(platformAdmin, {
       email: E2E_PERSONAS.platformAdmin,
       password: E2E_PERSONA_PASSWORD,

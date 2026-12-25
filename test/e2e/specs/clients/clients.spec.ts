@@ -1,23 +1,16 @@
 // F9 Clients: CLI-01..04 (plan .plans/e2e-scenarios.md, "F9 Clients").
 //
 // Verified against the code:
-// - /app/clients/new (ClientFormClient) POSTs /api/clients with csrfFetch and
-//   routes to /app/clients; ?edit=<id> loads the same form as "Edit Client" and
-//   PUTs /api/clients/<id>. On error it shows `error.message || error` from the
-//   JSON body.
-// - /app/clients lists the workspace's 10 newest clients as cards (h3 = name);
-//   /app/clients/<id> shows the name (h1), contact info, "Edit" and "Delete"
-//   (window.confirm, refused while the client has invoices) and calls
-//   notFound() for a client outside the active workspace.
+// - /app/clients/new and /app/clients/<id>/edit render components/clients/ClientForm.tsx
+//   and open the client's page after saving.
+// - /app/clients is a searchable, sortable, paged table; /app/clients/<id>
+//   offers "Delete" only while the client has no invoices and calls notFound()
+//   for a client outside the active workspace.
 // - POST /api/clients first looks for a client with the same email in the
 //   caller's workspace scope and answers 409 { code: "CLIENT_EMAIL_CONFLICT",
 //   field: "email" }; only then does
-//   prisma.client.create run, where @@unique([organizationId, email]) and
-//   @@unique([userId, email]) (prisma/schema.prisma) apply. A P2002 from
-//   create answers 409 { code: "CLIENT_EMAIL_CONFLICT", field: "email" }
-//   (CLI-03c). Clients are meant to be unique per WORKSPACE, so the per-user
-//   constraint is itself the bug; dropping it is a schema change, and CLI-03b
-//   documents the desired 201 as test.fail until that migration lands.
+//   prisma.client.create run, where @@unique([organizationId, email])
+//   (prisma/schema.prisma) applies. A P2002 from create answers the same 409.
 // - Every factory user has a membership, so the workspace scope is
 //   { organizationId } in both WORKSPACE_AUTH_MODE values; nothing here is
 //   mode-dependent.
@@ -25,6 +18,7 @@
 import { expect, test } from "../../fixtures";
 import { ClientFormPage } from "../../pages/ClientFormPage";
 import { uniqueEmail, type ClientRecord } from "../../support/api-factories";
+import { tableRow } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -44,12 +38,11 @@ test(
     expect(response.status()).toBe(201);
     const { data: created } = (await response.json()) as { data: ClientRecord };
 
-    await expect(page).toHaveURL(/\/app\/clients$/);
-    const card = page.getByRole("link").filter({ has: page.getByRole("heading", { name: client.name }) });
-    await expect(card).toBeVisible();
-    await expect(card).toContainText(client.email);
-
-    await card.click();
+    await expect(page).toHaveURL(new RegExp(`/app/clients/${created.id}$`));
+    await page.goto("/app/clients");
+    await page.getByRole("searchbox").fill(client.email);
+    await expect(tableRow(page, client.name)).toContainText(client.company);
+    await tableRow(page, client.name).getByRole("link").click();
     await expect(page).toHaveURL(new RegExp(`/app/clients/${created.id}$`));
     await expect(page.getByRole("heading", { level: 1, name: client.name })).toBeVisible();
     await expect(page.getByText(client.email, { exact: true })).toBeVisible();
@@ -59,7 +52,7 @@ test(
 
 test(
   "CLI-02 editing and deleting a client is reflected in the list and the audit log",
-  { annotation: covers("/app/clients/new", "/api/clients/[id]", "/app/clients/[id]", "/app/clients", "/api/admin/audit-logs") },
+  { annotation: covers("/app/clients/[id]/edit", "/api/clients/[id]", "/app/clients/[id]", "/app/clients", "/api/admin/audit-logs") },
   async ({ isolatedUser }) => {
     const { page, api, factory } = isolatedUser;
     const client = await factory.createClient({ name: `E2E CLI-02 ${tag()}` });
@@ -74,22 +67,16 @@ test(
     await form.field("name").fill(renamed);
     expect((await form.submit()).status()).toBe(200);
 
-    await expect(page).toHaveURL(/\/app\/clients$/);
-    await expect(page.getByRole("heading", { name: renamed })).toBeVisible();
-    await expect(page.getByRole("heading", { name: client.name, exact: true })).toHaveCount(0);
-
-    // Delete through the detail page (window.confirm).
-    await page.getByRole("link").filter({ has: page.getByRole("heading", { name: renamed }) }).click();
     await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
-    page.once("dialog", (dialog) => void dialog.accept());
+
     const deleted = page.waitForResponse(
       (r) => new URL(r.url()).pathname === `/api/clients/${client.id}` && r.request().method() === "DELETE",
     );
     await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("alertdialog", { name: `Delete ${renamed}?` }).getByRole("button", { name: "Delete" }).click();
     expect((await deleted).status()).toBe(200);
     await expect(page).toHaveURL(/\/app\/clients$/);
-    await expect(page.getByRole("heading", { name: renamed })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "No clients found" })).toBeVisible();
+    await expect(page.getByText("No clients yet")).toBeVisible();
     expect((await api.get(`/api/clients/${client.id}`)).status()).toBe(404);
 
     await expect
@@ -139,42 +126,31 @@ test.describe("CLI-03 duplicate client email", () => {
     {
       annotation: [
         ...covers("/api/clients"),
-        {
-          type: "issue",
-          description:
-            "prisma/schema.prisma Client @@unique([userId, email]) (map client_user_email) makes client emails unique per USER across workspaces; the intended rule is per workspace (@@unique([organizationId, email])). Needs a migration that drops client_user_email; until then the create answers 409 CLIENT_EMAIL_CONFLICT (CLI-03c).",
-        },
       ],
     },
     async ({ newApiUser }) => {
-      // Desired behaviour, blocked on the schema change: a second workspace of
-      // the same user accepts the email (201).
-      test.fail(true, "schema: Client @@unique([userId, email]) blocks per-workspace client emails (migration pending)");
       const a = await newApiUser("cli03b-a");
       const email = uniqueEmail("cli03b");
       await a.factory.createClient({ email });
 
       const second = await a.factory.createWorkspace();
       const response = await a.api.post("/api/clients", { organizationId: second.organizationId, data: { name: `E2E CLI-03b ${tag()}`, email } });
-      test.info().annotations.push({ type: "observed-status", description: String(response.status()) });
       expect(response.status()).toBe(201);
       expect((await response.json()).data).toMatchObject({ email, organizationId: second.organizationId });
     },
   );
 
   test(
-    "CLI-03c the same user reusing a client email in a second workspace never gets a 500 (409 CLIENT_EMAIL_CONFLICT until the schema changes)",
+    "CLI-03c concurrent creates with one email in one workspace: one 201, the rest 409",
     { annotation: covers("/api/clients") },
     async ({ newApiUser }) => {
       const a = await newApiUser("cli03c-a");
       const email = uniqueEmail("cli03c");
-      await a.factory.createClient({ email });
-
-      const second = await a.factory.createWorkspace();
-      const response = await a.api.post("/api/clients", { organizationId: second.organizationId, data: { name: `E2E CLI-03c ${tag()}`, email } });
-      // 201 once the per-user constraint is dropped (then CLI-03b passes too).
-      expect([201, 409]).toContain(response.status());
-      if (response.status() === 409) {
+      const responses = await Promise.all(
+        Array.from({ length: 4 }, () => a.api.post("/api/clients", { data: { name: `E2E CLI-03c ${tag()}`, email } })),
+      );
+      expect(responses.map((response) => response.status()).sort()).toEqual([201, 409, 409, 409]);
+      for (const response of responses.filter((candidate) => candidate.status() === 409)) {
         expect(await response.json()).toMatchObject({ code: "CLIENT_EMAIL_CONFLICT", field: "email", error: expect.any(String) });
       }
     },
@@ -186,19 +162,17 @@ test(
   { annotation: covers("/app/clients/new", "/api/clients", "/app/clients/[id]", "/api/clients/[id]") },
   async ({ persona, isolatedUser, newApiUser }) => {
     const viewer = await persona("viewer");
-    const form = new ClientFormPage(viewer.page);
-    await form.gotoNew();
-    await form.fill({ name: `E2E CLI-04 ${tag()}`, email: uniqueEmail("cli04") });
-    const response = await form.submit();
+    await viewer.page.goto("/app/clients/new");
+    await expect(viewer.page.getByText("Your role in this workspace does not allow this.")).toBeVisible();
+    const response = await viewer.api.post("/api/clients", { data: { name: `E2E CLI-04 ${tag()}`, email: uniqueEmail("cli04") } });
     expect(response.status()).toBe(403);
-    await expect(viewer.page.getByText("Workspace access denied")).toBeVisible();
-    await expect(viewer.page).toHaveURL(/\/app\/clients\/new$/);
 
     const owner = await newApiUser("cli04-a");
     const client = await owner.factory.createClient();
     const { page, api } = isolatedUser;
     const detail = await page.goto(`/app/clients/${client.id}`);
     expect(detail?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
     await expect(page.getByRole("heading", { name: client.name })).toHaveCount(0);
     expect((await api.get(`/api/clients/${client.id}`)).status()).toBe(404);
     // Control: the owner still reads it.

@@ -1,167 +1,125 @@
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
+import { ArrowRight } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
 
-import { InsightClient } from "./InsightClient";
-import { getRevenueInsight } from "@/lib/analytics";
+import { ColumnChart } from "@/components/charts/ColumnChart";
+import { ReportFilters } from "@/components/reports/ReportFilters";
+import { Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
+import { Table, Td, Th, Tr } from "@/components/ui/Table";
+import { isAiConfigured } from "@/lib/ai/invoice-draft";
 import { db } from "@/lib/db";
-import {
-  InvoiceStatusEnum,
-  parseInvoiceStatus,
-  type InvoiceInsightSummary,
-} from "@/lib/schemas";
-import { authOptions } from "@/server/auth";
-import { resolveWorkspaceContext } from "@/lib/workspaces";
+import { getI18n } from "@/lib/i18n/server";
+import { pickCurrency } from "@/lib/invoices/currencies";
+import { loadAppPage } from "@/lib/invoices/page-data";
+import { firstParam, type SearchParams } from "@/lib/lists";
+import { formatMoney } from "@/lib/money";
+import { loadInsight } from "@/lib/reports/insight";
+import { getReportCurrencies } from "@/lib/reports/request";
 
-type SummaryTotals = {
-  revenue: number;
-  paidInvoices: number;
-  overdueInvoices: number;
-  outstandingInvoices: number;
-  averageInvoice: number;
-};
+import { InsightSummary } from "./InsightSummary";
 
-type InvoiceSummaryRecord = {
-  total: number;
-  status: unknown;
-  client: string;
-  issuedAt: Date;
-};
+const TOP_CLIENTS = 6;
 
-const buildSummary = async (userId: string, organizationId?: string | null) => {
-  const [revenueInsight, invoices] = await Promise.all([
-    getRevenueInsight(userId),
-    db.invoice.findMany({
-      where: organizationId ? { organizationId } : { userId },
-      select: {
-        total: true,
-        status: true,
-        client: true,
-        issuedAt: true,
-      },
-    }),
-  ]);
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("nav.aiInsights") };
+}
 
-  const invoiceRecords = invoices as InvoiceSummaryRecord[];
-
-  const totals = invoiceRecords.reduce(
-    (acc: SummaryTotals, invoice: InvoiceSummaryRecord) => {
-      const status = parseInvoiceStatus(invoice.status);
-
-      if (status === InvoiceStatusEnum.enum.PAID) {
-        acc.revenue += invoice.total;
-        acc.paidInvoices += 1;
-      }
-      if (status === InvoiceStatusEnum.enum.OVERDUE) {
-        acc.overdueInvoices += 1;
-      }
-      if (
-        status === InvoiceStatusEnum.enum.SENT ||
-        status === InvoiceStatusEnum.enum.UNPAID ||
-        status === InvoiceStatusEnum.enum.OVERDUE
-      ) {
-        acc.outstandingInvoices += 1;
-      }
-      return acc;
-    },
-    {
-      revenue: 0,
-      paidInvoices: 0,
-      overdueInvoices: 0,
-      outstandingInvoices: 0,
-      averageInvoice: 0,
-    } as SummaryTotals,
-  );
-
-  totals.averageInvoice = invoices.length ? Math.round(totals.revenue / invoices.length) : 0;
-
-  const clientMap = new Map<string, { revenue: number; paidInvoices: number; overdueInvoices: number }>();
-
-  invoiceRecords.forEach((invoice) => {
-    const status = parseInvoiceStatus(invoice.status);
-
-    const entry = clientMap.get(invoice.client) ?? {
-      revenue: 0,
-      paidInvoices: 0,
-      overdueInvoices: 0,
-    };
-
-    if (status === InvoiceStatusEnum.enum.PAID) {
-      entry.revenue += invoice.total;
-      entry.paidInvoices += 1;
-    }
-
-    if (status === InvoiceStatusEnum.enum.OVERDUE) {
-      entry.overdueInvoices += 1;
-    }
-
-    clientMap.set(invoice.client, entry);
-  });
-
-  const topClients = Array.from(clientMap.entries())
-    .map(([client, value]) => ({ client, ...value }))
-    .sort((a, b) => b.revenue - a.revenue);
-
-  const recentInvoices = invoiceRecords
-    .slice()
-    .sort((a, b) => b.issuedAt.getTime() - a.issuedAt.getTime())
-    .slice(0, 8)
-    .map((invoice) => ({
-      client: invoice.client,
-      total: invoice.total,
-      status: parseInvoiceStatus(invoice.status),
-      issuedAt: invoice.issuedAt.toISOString(),
-    }));
-
-  const lastMonth = revenueInsight.revenue.at(-1) ?? 0;
-  const previousMonth = revenueInsight.revenue.at(-2) ?? 0;
-
-  const summary: InvoiceInsightSummary = {
-    totals,
-    monthlyRevenue: revenueInsight.months.map((month, index) => ({
-      month,
-      revenue: revenueInsight.revenue[index] ?? 0,
-      paid: revenueInsight.paid[index] ?? 0,
-      overdue: revenueInsight.overdue[index] ?? 0,
-    })),
-    topClients,
-    recentInvoices,
-    period: {
-      label: `${revenueInsight.months[0] ?? ""} – ${
-        revenueInsight.months[revenueInsight.months.length - 1] ?? ""
-      }`,
-      months: revenueInsight.months,
-      currency: "IDR",
-    },
-    trend: {
-      lastMonth,
-      previousMonth,
-    },
-  };
-
-  return { summary, revenueInsight } as const;
-};
-
-export const metadata = {
-  title: "AI Invoice Insights",
-};
-
-export default async function InvoiceInsightPage() {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    redirect("/auth/login");
-  }
-
-  const workspace = await resolveWorkspaceContext(session.user.id);
-  if (!workspace) {
-    redirect("/app/workspaces");
-  }
-
-  const data = await buildSummary(session.user.id, workspace.organizationId);
+export default async function InsightPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const [{ t, format, settings, organizationId }, params] = await Promise.all([loadAppPage(), searchParams]);
+  const currencies = await getReportCurrencies(db, organizationId, settings.defaultCurrency);
+  const currency = pickCurrency(currencies, firstParam(params.currency));
+  const insight = await loadInsight(db, { organizationId, currency, timeZone: settings.timeZone });
+  const amount = (value: number) => formatMoney(value, currency);
+  const period = t("reports.period.range", { from: format.calendarDate(insight.range.from), to: format.calendarDate(insight.range.to) });
+  const topClients = insight.clients.filter(({ received }) => received > 0).slice(0, TOP_CLIENTS);
+  const nothing = insight.received === 0 && insight.outstanding === 0 && insight.expenses === 0;
 
   return (
-    <main className="relative mx-auto w-full max-w-6xl px-4 pb-24 pt-10">
-      <InsightClient summary={data.summary} revenueInsight={data.revenueInsight} />
-    </main>
+    <>
+      <PageHeader title={t("nav.aiInsights")} description={t("insight.description", { period })} />
+      <div className="flex flex-col gap-5">
+        {nothing ? null : isAiConfigured() ? <InsightSummary key={currency} currency={currency} /> : <Notice tone="warning">{t("errors.AI_NOT_CONFIGURED")}</Notice>}
+        <Card>
+          <ReportFilters currencies={currencies} currency={currency} />
+          {nothing ? (
+            <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency })} />
+          ) : (
+            <>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-line px-4 py-4 sm:px-5 lg:grid-cols-4">
+                {[
+                  [t("insight.received"), insight.received],
+                  [t("insight.expenses"), insight.expenses],
+                  [t("insight.outstanding"), insight.outstanding],
+                  [t("insight.overdue"), insight.overdue],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-sm text-muted">{label}</dt>
+                    <dd className="mt-0.5 text-base font-semibold sm:text-xl">{amount(Number(value))}</dd>
+                  </div>
+                ))}
+              </dl>
+              <CardBody>
+                <ColumnChart
+                  title={t("insight.byMonth")}
+                  series={[t("insight.received"), t("insight.expenses")]}
+                  currency={currency}
+                  groups={insight.months.map(({ month, received, expenses }) => ({
+                    key: month,
+                    label: format.shortMonth(month),
+                    title: format.calendarMonth(month),
+                    values: [received, expenses],
+                  }))}
+                />
+              </CardBody>
+              <Table label={t("insight.byMonth")} className="border-t border-line">
+                <thead>
+                  <tr>
+                    <Th>{t("reports.profit.month")}</Th>
+                    <Th numeric>{t("insight.received")}</Th>
+                    <Th numeric>{t("insight.expenses")}</Th>
+                    <Th numeric>{t("insight.paidInvoices")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {insight.months.map(({ month, received, expenses, paidInvoices }) => (
+                    <Tr key={month}>
+                      <Td className="whitespace-nowrap">{format.calendarMonth(month)}</Td>
+                      <Td numeric className="whitespace-nowrap">
+                        {amount(received)}
+                      </Td>
+                      <Td numeric className="whitespace-nowrap">
+                        {amount(expenses)}
+                      </Td>
+                      <Td numeric>{format.number(paidInvoices)}</Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </Table>
+            </>
+          )}
+        </Card>
+        {topClients.length > 0 ? (
+          <Card>
+            <CardHeader
+              title={t("insight.topClients")}
+              actions={
+                <Link href="/app/reports?report=revenue" className="inline-flex items-center gap-1 text-sm text-primary-ink underline-offset-2 hover:underline">
+                  {t("insight.allReports")}
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              }
+            />
+            <ul className="divide-y divide-line">
+              {topClients.map(({ clientId, client, received }) => (
+                <li key={`${clientId}:${client}`} className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm sm:px-5">
+                  <span className="min-w-0 truncate font-medium">{client}</span>
+                  <span className="whitespace-nowrap tabular-nums">{amount(received)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
+      </div>
+    </>
   );
 }

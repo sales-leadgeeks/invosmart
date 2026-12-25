@@ -1,122 +1,70 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AIInvoiceGeneratorClient } from "@/app/app/ai-invoice/AIInvoiceGeneratorClient";
+import { InvoiceComposer } from "@/app/app/ai-invoice/InvoiceComposer";
+import { ToastProvider } from "@/context/ToastContext";
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
+const fetchMock = vi.fn();
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: pushMock,
-    refresh: refreshMock,
-  }),
-}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock, refresh: refreshMock }) }));
 
-describe("AIInvoiceGeneratorClient", () => {
-  let fetchMock: ReturnType<typeof vi.fn>;
+const draft = {
+  client: "PT Kreatif Digital",
+  currency: "IDR",
+  items: [{ name: "Desain Logo", qty: 1, price: 2_000_000 }],
+  dueAt: "2099-06-01T00:00:00.000Z",
+  notes: "Pembayaran 14 hari setelah invoice diterima.",
+};
 
+const generate = async () => {
+  render(
+    <ToastProvider>
+      <InvoiceComposer defaults={{ taxRates: [{ name: "PPN", rateBps: 1_100, isDefault: true }], taxInclusive: false }} />
+    </ToastProvider>,
+  );
+  fireEvent.change(screen.getByLabelText(/what do you want to invoice/i), { target: { value: "Buat invoice desain logo" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create draft" }));
+};
+
+describe("AI invoice composer", () => {
   beforeEach(() => {
-    fetchMock = vi.fn();
+    vi.clearAllMocks();
+    fetchMock.mockReset();
     global.fetch = fetchMock;
-    pushMock.mockReset();
-    refreshMock.mockReset();
   });
 
-  it("menampilkan form review setelah draft AI berhasil dibuat", async () => {
-    fetchMock.mockImplementation((input: RequestInfo | URL) => {
-      const url = typeof input === "string" ? input : input.toString();
+  it("shows the proposal in the invoice form and saves nothing by itself", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: draft }));
+    await generate();
 
-      if (url === "/api/invoices/ai") {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({
-            data: {
-              client: "PT Kreatif Digital",
-              items: [{ name: "Desain Logo", qty: 1, price: 2_000_000 }],
-              dueAt: "2024-06-01T00:00:00.000Z",
-              notes: "Pembayaran 14 hari setelah invoice diterima.",
-            },
-          }),
-        });
-      }
-
-      throw new Error(`Unexpected fetch call to ${url}`);
-    });
-
-    render(<AIInvoiceGeneratorClient />);
-
-    const promptInput = screen.getByLabelText(/instruksi ai/i);
-    fireEvent.change(promptInput, { target: { value: "Buat invoice desain logo" } });
-
-    const generateButton = screen.getByRole("button", { name: /generate draft/i });
-    fireEvent.click(generateButton);
-
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/invoices/ai",
-        expect.objectContaining({ method: "POST" }),
-      );
-    });
-
-    const clientField = await screen.findByDisplayValue("PT Kreatif Digital");
-    expect(clientField).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: /review draft invoice/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("PT Kreatif Digital")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Desain Logo")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/invoices/ai", expect.objectContaining({ method: "POST" }));
   });
 
-  it("memungkinkan menyimpan draft setelah hasil AI muncul", async () => {
-    fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === "string" ? input : input.toString();
-
-      if (url === "/api/invoices/ai") {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({
-            data: {
-              client: "PT Kreatif Digital",
-              items: [{ name: "Desain Logo", qty: 1, price: 2_000_000 }],
-              dueAt: "2024-06-01T00:00:00.000Z",
-              notes: "Pembayaran 14 hari setelah invoice diterima.",
-            },
-          }),
-        });
-      }
-
-      if (url === "/api/invoices") {
-        expect(init?.method).toBe("POST");
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({ data: { id: "inv-ai-1" } }),
-        });
-      }
-
-      throw new Error(`Unexpected fetch call to ${url}`);
-    });
-
-    render(<AIInvoiceGeneratorClient />);
-
-    const promptInput = screen.getByLabelText(/instruksi ai/i);
-    fireEvent.change(promptInput, { target: { value: "Buat invoice desain logo" } });
-
-    const generateButton = screen.getByRole("button", { name: /generate draft/i });
-    fireEvent.click(generateButton);
-
+  it("saves the reviewed proposal through the normal invoice endpoint", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: draft }));
+    fetchMock.mockResolvedValueOnce(Response.json({ data: { id: "inv-ai-1" } }, { status: 201 }));
+    await generate();
     await screen.findByDisplayValue("PT Kreatif Digital");
 
-    const saveDraftButton = screen.getByRole("button", { name: /simpan sebagai draft/i });
-    fireEvent.click(saveDraftButton);
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/invoices",
-        expect.objectContaining({ method: "POST" }),
-      );
-    });
-
-    expect(pushMock).toHaveBeenCalledWith("/app/invoices/inv-ai-1");
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/app/invoices/inv-ai-1"));
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe("/api/invoices");
+    expect(JSON.parse(init.body as string)).toMatchObject({ client: draft.client, status: "DRAFT", items: draft.items, taxes: [{ name: "PPN", rateBps: 1_100 }] });
     expect(refreshMock).toHaveBeenCalled();
   });
-});
 
+  it("explains an unusable AI answer and keeps the prompt", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "x", code: "AI_ANSWER_INVALID" }, { status: 422 }));
+    await generate();
+    expect(await screen.findByText(/could not be read/i)).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Buat invoice desain logo")).toBeInTheDocument();
+  });
+});

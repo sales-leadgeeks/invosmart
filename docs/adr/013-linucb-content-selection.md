@@ -1,7 +1,7 @@
 # 13. LinUCB Contextual Bandit for Content Variant Scoring
 
 ## Status
-Accepted (2026-10-16, recorded retroactively). Supersedes [ADR 006](006-thompson-sampling-ab-testing.md) for content variant scoring.
+Superseded by [ADR 018](018-agents-opt-in-ledger-postgres.md). Accepted 2026-10-16, recorded retroactively. Supersedes [ADR 006](006-thompson-sampling-ab-testing.md) for content variant scoring.
 
 ## Context
 ADR 006 chose an engagement score inspired by Thompson Sampling. Phase 1 (2026-08-11) replaced it with a contextual bandit, so that variant scores account for experiment context (axis, target metric, baseline and global signals), not just raw engagement.

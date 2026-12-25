@@ -1,13 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const openAiCreate = vi.hoisted(() => vi.fn());
-
-vi.mock("openai", () => ({
-  default: class MockOpenAI {
-    chat = { completions: { create: openAiCreate } };
-  },
-}));
-
 import { AI_PROVIDER_ORDER, createClient, resolveModelForProvider } from "@/lib/ai";
 
 const messages = [{ role: "user" as const, content: "hello" }];
@@ -17,7 +9,13 @@ const geminiOk = (text: string) =>
   new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 });
 
 describe("lib/ai provider failover", () => {
-  const fetchMock = vi.fn();
+  // One fetch stub in front of two provider mocks, split by host.
+  const geminiFetch = vi.fn();
+  const openAiFetch = vi.fn();
+  const fetchMock = vi.fn((url: string, init: RequestInit) =>
+    url.startsWith("https://api.openai.com/") ? openAiFetch(url, init) : geminiFetch(url, init),
+  );
+  const openAiBody = () => JSON.parse(openAiFetch.mock.calls[0][1].body as string);
   let warn: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -26,15 +24,17 @@ describe("lib/ai provider failover", () => {
     vi.stubEnv("OPENAI_API_KEY", "openai-test-key");
     vi.stubEnv("AI_REQUEST_TIMEOUT_MS", "");
     warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    openAiCreate.mockResolvedValue(openAiResult);
+    vi.stubEnv("OPENAI_BASE_URL", "");
+    openAiFetch.mockImplementation(async () => Response.json(openAiResult));
   });
 
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
-    fetchMock.mockReset();
-    openAiCreate.mockReset();
+    fetchMock.mockClear();
+    geminiFetch.mockReset();
+    openAiFetch.mockReset();
     warn.mockRestore();
   });
 
@@ -43,40 +43,42 @@ describe("lib/ai provider failover", () => {
   });
 
   it("uses Gemini without touching OpenAI when Gemini answers", async () => {
-    fetchMock.mockResolvedValue(geminiOk("from gemini"));
+    geminiFetch.mockResolvedValue(geminiOk("from gemini"));
 
     const result = await createClient().chat.completions.create({ model: "gemini-2.5-flash", messages });
 
     expect(result.choices[0].message.content).toBe("from gemini");
-    expect(openAiCreate).not.toHaveBeenCalled();
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: expect.any(AbortSignal) });
+    expect(openAiFetch).not.toHaveBeenCalled();
+    const [url, init] = geminiFetch.mock.calls[0];
+    expect(init).toMatchObject({ headers: { "x-goog-api-key": "gemini-test-key" }, signal: expect.any(AbortSignal) });
+    expect(url).not.toContain("gemini-test-key");
   });
 
   it("falls back to OpenAI with gpt-4o-mini when Gemini answers 503", async () => {
-    fetchMock.mockResolvedValue(new Response("overloaded", { status: 503 }));
+    geminiFetch.mockResolvedValue(new Response("overloaded", { status: 503 }));
 
     const result = await createClient().chat.completions.create({ model: "gemini-2.5-flash", messages, temperature: 0.2 });
 
     expect(result).toEqual(openAiResult);
-    expect(openAiCreate).toHaveBeenCalledTimes(1);
-    expect(openAiCreate.mock.calls[0][0]).toEqual({ model: "gpt-4o-mini", messages, temperature: 0.2 });
-    expect(warn).toHaveBeenCalledWith("ai provider failover", { from: "gemini", to: "openai", reason: "http_503" });
+    expect(openAiFetch).toHaveBeenCalledTimes(1);
+    expect(openAiBody()).toEqual({ model: "gpt-4o-mini", messages, temperature: 0.2 });
+    expect(warn).toHaveBeenCalledWith("[warn] AI provider failover from=gemini to=openai reason=http_503");
     // Neither key nor prompt is logged.
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/test-key|hello/);
   });
 
   it.each([408, 429, 500])("treats Gemini HTTP %i as retryable", async (status) => {
-    fetchMock.mockResolvedValue(new Response("err", { status }));
+    geminiFetch.mockResolvedValue(new Response("err", { status }));
 
     await expect(createClient().chat.completions.create({ model: "gemini-2.5-flash", messages })).resolves.toEqual(openAiResult);
-    expect(openAiCreate).toHaveBeenCalledTimes(1);
+    expect(openAiFetch).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to OpenAI when Gemini times out", async () => {
     vi.useFakeTimers();
     vi.stubEnv("AI_REQUEST_TIMEOUT_MS", "1000");
     let aborted = false;
-    fetchMock.mockImplementation(
+    geminiFetch.mockImplementation(
       (_url: string, init: RequestInit) =>
         new Promise((_, reject) => {
           init.signal?.addEventListener("abort", () => {
@@ -91,42 +93,54 @@ describe("lib/ai provider failover", () => {
 
     await expect(pending).resolves.toEqual(openAiResult);
     expect(aborted).toBe(true);
-    expect(warn).toHaveBeenCalledWith("ai provider failover", { from: "gemini", to: "openai", reason: "timeout" });
+    expect(warn).toHaveBeenCalledWith("[warn] AI provider failover from=gemini to=openai reason=timeout");
   });
 
   it("falls back to OpenAI on a Gemini network error", async () => {
-    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    geminiFetch.mockRejectedValue(new TypeError("fetch failed"));
 
     await expect(createClient().chat.completions.create({ model: "gemini-2.5-flash", messages })).resolves.toEqual(openAiResult);
-    expect(warn).toHaveBeenCalledWith("ai provider failover", { from: "gemini", to: "openai", reason: "network" });
+    expect(warn).toHaveBeenCalledWith("[warn] AI provider failover from=gemini to=openai reason=network");
   });
 
   it.each([400, 401, 403, 404])("propagates Gemini HTTP %i without calling OpenAI", async (status) => {
-    fetchMock.mockResolvedValue(new Response("bad request", { status }));
+    geminiFetch.mockResolvedValue(new Response("bad request", { status }));
 
     await expect(createClient().chat.completions.create({ model: "gemini-2.5-flash", messages })).rejects.toThrow(
       `Gemini API error ${status}`,
     );
-    expect(openAiCreate).not.toHaveBeenCalled();
+    expect(openAiFetch).not.toHaveBeenCalled();
   });
 
   it("propagates the Gemini error when only the Gemini key is set", async () => {
     vi.stubEnv("OPENAI_API_KEY", "");
-    fetchMock.mockResolvedValue(new Response("overloaded", { status: 503 }));
+    geminiFetch.mockResolvedValue(new Response("overloaded", { status: 503 }));
 
     await expect(createClient().chat.completions.create({ model: "gemini-2.5-flash", messages })).rejects.toThrow(
       "Gemini API error 503",
     );
-    expect(openAiCreate).not.toHaveBeenCalled();
+    expect(openAiFetch).not.toHaveBeenCalled();
   });
 
   it("propagates the OpenAI error when OpenAI is primary and no Gemini key is set", async () => {
     vi.stubEnv("GEMINI_API_KEY", "");
-    openAiCreate.mockRejectedValue(Object.assign(new Error("upstream down"), { status: 503 }));
+    openAiFetch.mockResolvedValue(new Response("upstream down", { status: 503 }));
 
     await expect(createClient().chat.completions.create({ model: "gpt-4o-mini", messages })).rejects.toThrow("upstream down");
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(openAiCreate.mock.calls[0][1]).toMatchObject({ signal: expect.any(AbortSignal) });
+    expect(geminiFetch).not.toHaveBeenCalled();
+    expect(openAiFetch.mock.calls[0]).toMatchObject([
+      "https://api.openai.com/v1/chat/completions",
+      { headers: { Authorization: "Bearer openai-test-key" }, signal: expect.any(AbortSignal) },
+    ]);
+  });
+
+  it("sends OpenAI requests to OPENAI_BASE_URL when it is set", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv("OPENAI_BASE_URL", "http://127.0.0.1:4010/openai/v1/");
+    geminiFetch.mockResolvedValue(Response.json(openAiResult));
+
+    await expect(createClient().chat.completions.create({ model: "gpt-4o-mini", messages })).resolves.toEqual(openAiResult);
+    expect(fetchMock.mock.calls[0][0]).toBe("http://127.0.0.1:4010/openai/v1/chat/completions");
   });
 
   it("throws when neither key is configured", () => {

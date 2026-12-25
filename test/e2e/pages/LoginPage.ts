@@ -1,23 +1,23 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** /auth/login (app/auth/login/login-form.tsx). */
+/** /auth/login (app/auth/login/LoginForm.tsx), in English. */
 export class LoginPage {
   readonly heading: Locator;
   readonly email: Locator;
   readonly password: Locator;
   readonly submit: Locator;
   readonly googleButton: Locator;
-  /** FormError (role=alert); Next's route announcer also has role=alert, so it is excluded. */
+  /** The error notice; Next's route announcer also has role=alert, so it is excluded. */
   readonly formError: Locator;
-  /** FormSuccess (role=status), e.g. the post-registration message. */
+  /** The notice above the form, e.g. after registering. */
   readonly formSuccess: Locator;
 
   constructor(readonly page: Page) {
-    this.heading = page.getByRole("heading", { name: "Masuk ke Invosmart" });
+    this.heading = page.getByRole("heading", { name: "Sign in" });
     this.email = page.getByLabel("Email");
-    this.password = page.getByLabel("Password");
-    this.submit = page.getByRole("button", { name: "Masuk", exact: true });
-    this.googleButton = page.getByRole("button", { name: "Lanjutkan dengan Google" });
+    this.password = page.getByLabel("Password", { exact: true });
+    this.submit = page.getByRole("button", { name: "Sign in", exact: true });
+    this.googleButton = page.getByRole("button", { name: "Continue with Google" });
     this.formError = page.locator('[role="alert"]:not(#__next-route-announcer__)');
     this.formSuccess = page.getByRole("status").filter({ hasText: /\S/ });
   }

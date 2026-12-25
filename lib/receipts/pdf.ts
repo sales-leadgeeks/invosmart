@@ -1,241 +1,90 @@
-/**
- * Receipt PDF Generator - Separate document from invoice
- */
+import type { Receipt } from "@prisma/client";
 
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
-import { Receipt, Payment, Invoice, User } from '@prisma/client';
-import { formatAmount, formatDate, formatDateTime } from './format';
-import { PAID_STAMP_SVG, COMPANY_SEAL_PLACEHOLDER_SVG, getDigitalSignatureBlock, svgToDataUrl } from './stamp-assets';
+import type { InvoiceRow, PaymentRow } from "@/lib/db";
+import { createTranslator, type MessageKey } from "@/lib/i18n/core";
+import { createFormatter } from "@/lib/i18n/format";
+import { documentLocale, documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
+import { pdfIssuer, type InvoiceDocument } from "@/lib/invoices/pdf";
+import { formatMoney } from "@/lib/money";
+import { paymentMethodKey } from "@/lib/payments/methods";
+import { writeHeader } from "@/lib/pdf/header";
+import { hexColor, INK, MUTED, PAGE, PdfWriter } from "@/lib/pdf/writer";
 
-type ReceiptWithRelations = Receipt & {
-  payment: Payment & {
-    invoice: Invoice & { user: User };
-  };
+export type ReceiptDocument = Receipt & {
+  payment: PaymentRow & { invoice: InvoiceRow & Pick<InvoiceDocument, "organization" | "client_rel" | "user"> };
 };
 
-type StampConfig = {
-  enabled: boolean;
-  svg: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  opacity?: number;
-};
+const LEFT = PAGE.margin;
+const RIGHT = PAGE.width - PAGE.margin;
 
-export async function generateReceiptPdf(receipt: ReceiptWithRelations): Promise<Buffer> {
-  const pdfDoc = await PDFDocument.create();
-  const page = pdfDoc.addPage([595, 842]); // A4 size
-  const { width: pageWidth, height: pageHeight } = page.getSize();
-  
-  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  
+/** Where the stamp goes; the company logo is printed next to it when enabled. */
+const STAMP_X: Record<Receipt["positionPreset"], number> = { bottom_left: LEFT + 10, center: PAGE.width / 2 - 70, bottom_right: RIGHT - 160 };
+
+/** Proof of one payment, in the client's language. */
+export async function generateReceiptPdf(receipt: ReceiptDocument, verifyUrl?: string): Promise<Uint8Array> {
   const { payment } = receipt;
-  const { invoice, paidAmount, paidAt, method, note } = payment;
-  const { user, client, number: invoiceNumber, total: invoiceTotal } = invoice;
-  
-  // Header - Company Name & Logo
-  let yPos = pageHeight - 60;
-  page.drawText(user.name || 'InvoSmart', {
-    x: 50,
-    y: yPos,
-    size: 20,
-    font: fontBold,
-    color: rgb(0.1, 0.1, 0.3),
-  });
-  
-  // Title
-  yPos -= 40;
-  page.drawText('BUKTI PEMBAYARAN', {
-    x: 50,
-    y: yPos,
-    size: 16,
-    font: fontBold,
-    color: rgb(0.2, 0.2, 0.4),
-  });
-  
-  // Receipt metadata
-  yPos -= 30;
-  const metaFontSize = 11;
-  const lineHeight = 18;
-  
-  const metadata = [
-    ['No. Bukti:', receipt.receiptNo],
-    ['Tanggal:', formatDateTime(receipt.createdAt)],
-    ['Invoice:', invoiceNumber],
-    ['Pelanggan:', client],
-    ['', ''],
-    ['Jumlah Tagihan:', formatAmount(invoiceTotal)],
-    ['Jumlah Dibayar:', formatAmount(paidAmount, payment.paidCurrency)],
-    ['Metode Pembayaran:', method || '-'],
-    ['Tanggal Bayar:', formatDate(paidAt)],
+  const { invoice } = payment;
+  const locale = documentLocale(invoice);
+  const t = createTranslator(locale);
+  const format = createFormatter(locale, documentTimeZone(invoice));
+  const issuer = await pdfIssuer(issuerOf(invoice));
+  const { logo } = issuer;
+  const writer = await PdfWriter.create({ font: issuer.font, title: `${t("pdf.receipt")} ${receipt.receiptNo}`, author: issuer.name, lang: locale });
+
+  await writeHeader(writer, t, issuer, t("pdf.receipt"));
+  writer.y -= 6;
+
+  const methodKey = paymentMethodKey(payment.method);
+  const rows: Array<[MessageKey, string]> = [
+    ["pdf.receiptNumber", receipt.receiptNo],
+    ["pdf.receivedFrom", invoice.client],
+    ["pdf.forInvoice", invoice.number],
+    ["payments.date", format.longDate(payment.paidAt)],
+    ["payments.method", methodKey ? t(methodKey) : (payment.method ?? "–")],
+    ["pdf.invoiceTotal", formatMoney(invoice.total, invoice.currency)],
   ];
-  
-  for (const [label, value] of metadata) {
-    if (label) {
-      page.drawText(label, {
-        x: 50,
-        y: yPos,
-        size: metaFontSize,
-        font,
-        color: rgb(0.3, 0.3, 0.3),
-      });
-      page.drawText(value, {
-        x: 200,
-        y: yPos,
-        size: metaFontSize,
-        font: label.startsWith('Jumlah') ? fontBold : font,
-        color: rgb(0.1, 0.1, 0.1),
-      });
-    }
-    yPos -= lineHeight;
+  for (const [key, value] of rows) {
+    writer.text(t(key), LEFT, { color: MUTED });
+    writer.paragraph(value, LEFT + 150, RIGHT - LEFT - 150, { bold: true, lineHeight: 20 });
   }
-  
-  // Notes
-  if (note) {
-    yPos -= 10;
-    page.drawText('Catatan:', {
-      x: 50,
-      y: yPos,
-      size: metaFontSize,
-      font: fontBold,
-      color: rgb(0.3, 0.3, 0.3),
-    });
-    yPos -= lineHeight;
-    page.drawText(note, {
-      x: 50,
-      y: yPos,
-      size: 10,
-      font,
-      color: rgb(0.2, 0.2, 0.2),
-    });
-    yPos -= 30;
+  if (payment.note) {
+    writer.text(t("payments.note"), LEFT, { color: MUTED });
+    writer.paragraph(payment.note, LEFT + 150, RIGHT - LEFT - 150);
+    writer.y -= 6;
   }
-  
-  // Verification token hint
-  yPos -= 40;
-  page.drawText('Token Verifikasi: ' + receipt.verifyToken.substring(0, 16) + '...', {
-    x: 50,
-    y: yPos,
-    size: 8,
-    font,
-    color: rgb(0.5, 0.5, 0.5),
-  });
-  
-  // Apply stamps based on position preset and flags
-  const stamps: StampConfig[] = [];
-  
-  if (receipt.stampPaidEnabled) {
-    stamps.push(createStampConfig('PAID', receipt.positionPreset, pageWidth, pageHeight));
-  }
-  
-  if (receipt.stampCompanySealEnabled) {
-    stamps.push(createStampConfig('SEAL', receipt.positionPreset, pageWidth, pageHeight, true));
-  }
-  
-  for (const stamp of stamps) {
-    if (stamp.enabled) {
-      await embedSvgStamp(pdfDoc, page, stamp);
-    }
-  }
-  
-  // Digital signature block
-  if (receipt.signatureEnabled && user.name) {
-    const sigBlock = getDigitalSignatureBlock(user.name, 'Authorized', new Date());
-    const sigLines = sigBlock.split('\n');
-    let sigY = 150;
-    page.drawText('___________________', {
-      x: pageWidth - 200,
-      y: sigY,
-      size: 10,
-      font,
-      color: rgb(0.3, 0.3, 0.3),
-    });
-    sigY -= 15;
-    for (const line of sigLines) {
-      page.drawText(line, {
-        x: pageWidth - 200,
-        y: sigY,
-        size: 9,
-        font,
-        color: rgb(0.2, 0.2, 0.2),
-      });
-      sigY -= 12;
-    }
-  }
-  
-  // Footer
-  page.drawText('Dokumen ini dihasilkan secara otomatis oleh sistem InvoSmart', {
-    x: 50,
-    y: 40,
-    size: 8,
-    font,
-    color: rgb(0.6, 0.6, 0.6),
-  });
-  
-  const pdfBytes = await pdfDoc.save();
-  return Buffer.from(pdfBytes);
-}
 
-function createStampConfig(
-  type: 'PAID' | 'SEAL',
-  position: string,
-  pageWidth: number,
-  pageHeight: number,
-  offsetForSecond = false
-): StampConfig {
-  const baseConfig = {
-    enabled: true,
-    svg: type === 'PAID' ? PAID_STAMP_SVG : COMPANY_SEAL_PLACEHOLDER_SVG,
-    width: type === 'PAID' ? 120 : 100,
-    height: type === 'PAID' ? 120 : 100,
-    opacity: 0.9,
-  };
-  
-  let x = 72;
-  let y = pageHeight - 200;
-  
-  switch (position) {
-    case 'bottom_left':
-      x = 72 + (offsetForSecond ? 140 : 0);
-      y = 120;
-      break;
-    case 'bottom_right':
-      x = pageWidth - 220 - (offsetForSecond ? 140 : 0);
-      y = 120;
-      break;
-    case 'center':
-      x = pageWidth / 2 - 100 + (offsetForSecond ? 120 : -20);
-      y = pageHeight / 2 - 60;
-      baseConfig.opacity = 0.15;
-      break;
+  writer.ensure(60);
+  writer.y -= 30;
+  writer.fill(LEFT, writer.y - 14, RIGHT - LEFT, 40, hexColor("#f1f5f9"));
+  writer.text(t("pdf.amountReceived"), LEFT + 14, { size: 11, color: INK });
+  writer.text(formatMoney(payment.paidAmount, payment.paidCurrency), RIGHT - 14, { size: 16, bold: true, align: "right" });
+  writer.y -= 34;
+  if (payment.refundedAmount > 0) {
+    writer.text(t("payments.refunded", { amount: formatMoney(payment.refundedAmount, payment.paidCurrency) }), RIGHT - 14, { color: MUTED, align: "right" });
+    writer.y -= 20;
   }
-  
-  return { ...baseConfig, x, y };
-}
 
-async function embedSvgStamp(
-  pdfDoc: PDFDocument,
-  page: ReturnType<PDFDocument['addPage']>,
-  config: StampConfig
-): Promise<void> {
-  try {
-    const dataUrl = await svgToDataUrl(config.svg);
-    const base64 = dataUrl.split(',')[1];
-    if (!base64) return;
-    
-    const svgImage = await pdfDoc.embedPng(Buffer.from(base64, 'base64')).catch(() => null);
-    if (!svgImage) return;
-    
-    page.drawImage(svgImage, {
-      x: config.x,
-      y: config.y,
-      width: config.width,
-      height: config.height,
-      opacity: config.opacity,
-    });
-  } catch (error) {
-    console.error('Failed to embed stamp:', error);
+  writer.ensure(150);
+  const stampY = writer.y - 90;
+  const stampX = STAMP_X[receipt.positionPreset];
+  if (receipt.stampPaidEnabled) writer.stamp(t("pdf.paidStamp"), { x: stampX, y: stampY, color: hexColor("#15803d") });
+  if (receipt.stampCompanySealEnabled && logo) {
+    const beside = receipt.positionPreset === "bottom_right" ? stampX - 20 : stampX + 250;
+    await writer.image(logo, { right: beside, top: stampY + 50, width: 90, height: 60 });
   }
+  if (receipt.signatureEnabled) {
+    const x = receipt.positionPreset === "bottom_left" ? RIGHT - 170 : LEFT;
+    writer.fill(x, stampY, 170, 0.8, MUTED);
+    writer.text(invoice.user.name || issuer.name, x, { bold: true }, stampY - 14);
+    writer.text(issuer.name, x, { size: 9, color: MUTED }, stampY - 27);
+  }
+  writer.y = stampY - 60;
+
+  if (verifyUrl) {
+    writer.ensure(40);
+    writer.text(t("pdf.verifyAt"), LEFT, { size: 8, color: MUTED });
+    writer.y -= 11;
+    writer.paragraph(verifyUrl, LEFT, RIGHT - LEFT, { size: 8, color: MUTED });
+  }
+  return writer.finish((page, pages) => t("pdf.footer", { date: format.dateTime(new Date()), page, pages }));
 }

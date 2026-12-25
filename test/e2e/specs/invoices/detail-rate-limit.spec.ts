@@ -14,6 +14,7 @@
 // more detail pages than the old bucket allowed, then user B's first render
 // still succeeds.
 import { expect, test } from "../../fixtures";
+import { invoiceHeading } from "../../support/ui";
 
 /** lib/rate-limit.ts maxRequests of the "invoices" bucket the old self-fetch consumed. */
 const OLD_INVOICES_BUCKET_LIMIT = 10;
@@ -37,10 +38,10 @@ test(
       const response = await a.page.goto(`/app/invoices/${invoiceA.id}`);
       expect(response?.status(), `user A render ${index + 1}`).toBe(200);
     }
-    await expect(a.page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
+    await expect(invoiceHeading(a.page, invoiceA.number)).toBeVisible();
 
     const response = await pageB.goto(`/app/invoices/${invoiceB.id}`);
     expect(response?.status(), "user B's first detail render").toBe(200);
-    await expect(pageB.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
+    await expect(invoiceHeading(pageB, invoiceB.number)).toBeVisible();
   },
 );

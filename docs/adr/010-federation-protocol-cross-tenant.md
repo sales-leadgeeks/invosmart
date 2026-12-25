@@ -1,7 +1,7 @@
 # 10. Federation Protocol for Cross-Tenant Data
 
 ## Status
-Accepted
+Accepted. Amended by [ADR 018](018-agents-opt-in-ledger-postgres.md): one event type with five numbers, stored in the database; payload encryption removed.
 
 Amended 2026-10: Ed25519 removed from the protocol schema (it was never implemented; only RSA-SHA256 and HMAC-SHA256 are signed and verified). The HMAC signing key (`FEDERATION_HMAC_SECRET`) is separated from the peer bearer token (`FEDERATION_TOKEN_SECRET`), and inbound events on `POST /api/federation/events` get a 5-minute freshness window and durable replay protection (`FederationInboundEvent`, unique signature hash). RSA/HMAC signing itself stands, so no new ADR.
 

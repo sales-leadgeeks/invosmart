@@ -1,62 +1,63 @@
-import Link from "next/link";
-import { getServerSession } from "next-auth";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { authOptions } from "@/server/auth";
+import { ButtonLink } from "@/components/ui/Button";
+import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/Card";
 import { db } from "@/lib/db";
+import { getI18n } from "@/lib/i18n/server";
+import { getPageSession, getPageWorkspace } from "@/lib/page-session";
+
+import { NewWorkspace } from "./NewWorkspace";
 import { WorkspaceSwitchButton } from "./WorkspaceSwitchButton";
 
-export default async function WorkspacesPage() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return null;
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("team.workspaces") };
+}
 
-  const [user, memberships] = await Promise.all([
-    db.user.findUnique({ where: { id: session.user.id }, select: { activeOrganizationId: true } }),
+export default async function WorkspacesPage() {
+  const userId = (await getPageSession())?.user?.id;
+  if (!userId) redirect("/auth/login");
+
+  const [{ t }, active, memberships] = await Promise.all([
+    getI18n(),
+    getPageWorkspace(userId),
     db.membership.findMany({
-      where: { userId: session.user.id },
-      include: { organization: true },
+      where: { userId },
+      include: { organization: { select: { name: true, _count: { select: { memberships: true } } } } },
       orderBy: { createdAt: "asc" },
     }),
   ]);
 
   return (
-    <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10">
-      <header>
-        <p className="text-sm uppercase tracking-[0.2em] text-indigo-300">Workspace</p>
-        <h1 className="mt-2 text-3xl font-semibold text-white">Your workspaces</h1>
-        <p className="mt-2 text-sm text-white/70">
-          Choose the workspace whose invoices, clients, and team activity you want to manage.
-        </p>
-      </header>
-      <div className="grid gap-4 md:grid-cols-2">
-        {memberships.map((membership) => (
-          <article
-            key={membership.id}
-            className={`rounded-2xl border p-5 ${membership.organizationId === user?.activeOrganizationId ? "border-indigo-400/60 bg-indigo-500/10" : "border-white/10 bg-white/5"}`}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-medium text-white">{membership.organization.name}</h2>
-                <p className="mt-1 text-sm text-white/60">Role: {membership.role}</p>
-              </div>
-              {membership.organizationId === user?.activeOrganizationId ? (
-                <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs text-emerald-200">Active</span>
-              ) : null}
-            </div>
-            <Link
-              href={`/app/workspaces/${membership.organizationId}`}
-              className="mt-4 inline-flex rounded-full border border-white/15 px-4 py-2 text-sm text-white/80 hover:border-white/40 hover:text-white"
-            >
-              Manage workspace
-            </Link>
-            <WorkspaceSwitchButton organizationId={membership.organizationId} active={membership.organizationId === user?.activeOrganizationId} />
-          </article>
-        ))}
-      </div>
-      {memberships.length === 0 ? (
-        <p className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-4 text-sm text-amber-100">
-          Your personal workspace is being provisioned. Refresh this page once the migration has completed.
-        </p>
-      ) : null}
-    </section>
+    <>
+      <PageHeader title={t("team.workspaces")} description={t("team.workspacesDescription")} actions={<NewWorkspace />} />
+      <Card>
+        {memberships.length === 0 ? (
+          <EmptyState title={t("team.noWorkspace")} description={t("team.noWorkspaceDescription")} />
+        ) : (
+          <ul className="divide-y divide-line">
+            {memberships.map(({ id, organizationId, role, organization }) => (
+              <li key={id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="min-w-0 break-words text-base">{organization.name}</h2>
+                    {organizationId === active?.organizationId ? <Badge tone="success">{t("team.active")}</Badge> : null}
+                  </div>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {t("team.yourRole", { role: t(`team.roles.${role}`) })} · {t("team.memberCount", { count: organization._count.memberships })}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <ButtonLink href={`/app/workspaces/${organizationId}`} variant="secondary" size="sm" aria-label={t("team.membersOf", { name: organization.name })}>
+                    {t("team.members")}
+                  </ButtonLink>
+                  {organizationId === active?.organizationId ? null : <WorkspaceSwitchButton organizationId={organizationId} name={organization.name} />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
   );
 }

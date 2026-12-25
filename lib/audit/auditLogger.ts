@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
 
@@ -16,7 +17,13 @@ export enum AuditAction {
   AUTH_LOGOUT = "AUTH_LOGOUT",
   AI_AUTO_ACTION = "AI_AUTO_ACTION",
   AI_AUTO_REVERT = "AI_AUTO_REVERT",
-  AI_RECOVERY_ROLLBACK = "AI_RECOVERY_ROLLBACK",
+  AI_AUTO_REAPPLY = "AI_AUTO_REAPPLY",
+  AI_RECOMMENDATION_DECISION = "AI_RECOMMENDATION_DECISION",
+  AI_LOOP_SWITCH = "AI_LOOP_SWITCH",
+  EXPERIMENT_START = "EXPERIMENT_START",
+  EXPERIMENT_WINNER = "EXPERIMENT_WINNER",
+  FEATURE_FLAG_SAVE = "FEATURE_FLAG_SAVE",
+  FEATURE_FLAG_DELETE = "FEATURE_FLAG_DELETE",
   INVOICE_EMAIL_ACCEPTED = "INVOICE_EMAIL_ACCEPTED",
   INVOICE_EMAIL_DELIVERED = "INVOICE_EMAIL_DELIVERED",
   INVOICE_EMAIL_DELAYED = "INVOICE_EMAIL_DELAYED",
@@ -32,7 +39,10 @@ export enum AuditEntity {
   USER = "User",
   AUTH = "Auth",
   AI_AUTO_ACTION = "AiAutoAction",
-  RECOVERY = "Recovery",
+  AI_RECOMMENDATION = "OptimizationLog",
+  AI_LOOP = "AutonomyLoop",
+  EXPERIMENT = "ContentExperiment",
+  FEATURE_FLAG = "FeatureFlag",
   CLIENT = "Client",
   RETENTION = "Retention",
 }
@@ -116,7 +126,7 @@ export async function logAuditEvent(input: LogAuditEventInput) {
       },
     });
   } catch (error) {
-    console.error("[AuditLogger] Failed to persist audit log entry:", error);
+    logger.error("Audit entry could not be saved", { error });
     return null;
   }
 }

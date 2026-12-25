@@ -21,7 +21,7 @@ const createKey = (organizationId: string, expiresAt: string) =>
   );
 
 const v1List = (token: string) =>
-  listV1Invoices(request("/api/v1/invoices", { headers: { authorization: `Bearer ${token}` } }));
+  listV1Invoices(request("/api/v1/invoices", { headers: { authorization: `Bearer ${token}` } }), routeParams({}));
 
 describe("API-04 expired API key", () => {
   it("the API refuses to create a key that is already expired", async () => {
@@ -39,7 +39,8 @@ describe("API-04 expired API key", () => {
 
     const created = await createKey(organization.id, new Date(Date.now() + 60 * 60_000).toISOString());
     expect(created.status).toBe(201);
-    const { token, data } = (await created.json()) as { token: string; data: { id: string } };
+    const { data } = (await created.json()) as { data: { id: string; token: string } };
+    const { token } = data;
     await waitFor(() => db.auditLog.findFirst({ where: { entityId: data.id, action: "API_KEY_CREATE" } }));
 
     // Positive control: the same key works while it is valid.

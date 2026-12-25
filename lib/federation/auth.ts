@@ -2,6 +2,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
+import { logger } from "@/lib/logger";
+
 const sha256 = (value: string) => createHash("sha256").update(value, "utf8").digest();
 
 // Hash both sides so the buffers always have equal length (timingSafeEqual
@@ -21,8 +23,7 @@ let warnedMissingSecret = false;
  *
  * Returns null when the bearer matches. Fails closed otherwise: 503 when the
  * secret is unset in production, 401 on a missing or wrong bearer (and when the
- * secret is unset outside production). There is no session fallback here;
- * routes that also accept platform-admin sessions check those themselves.
+ * secret is unset outside production). A session never counts here.
  */
 export const requireFederationBearer = (request: Request) => {
   const secret = process.env.FEDERATION_TOKEN_SECRET?.trim();
@@ -31,9 +32,7 @@ export const requireFederationBearer = (request: Request) => {
     if (process.env.NODE_ENV === "production") {
       if (!warnedMissingSecret) {
         warnedMissingSecret = true;
-        console.warn(
-          "[security] FEDERATION_TOKEN_SECRET is not set: federation peer bearer auth is disabled (fail closed).",
-        );
+        logger.warn("FEDERATION_TOKEN_SECRET is not set: federation peers are refused");
       }
       return NextResponse.json({ error: "Federation is not configured" }, { status: 503 });
     }

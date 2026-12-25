@@ -9,9 +9,8 @@
 // - snap.js comes from getSnapScriptUrl(NEXT_PUBLIC_MIDTRANS_CLIENT_KEY): the
 //   "SB-Mid" key selects https://app.sandbox.midtrans.com/snap/snap.js, which the
 //   `guards` fixture maps to the stub's fake /snap.js.
-// - The server Snap client (lib/payments/midtrans.ts) picks isProduction from
-//   NODE_ENV, which is "production" under `next start`, so the create call goes
-//   to the stub's /snap-production/v1 path despite the sandbox key (see PAY-01).
+// - The server Snap client (lib/payments/midtrans.ts) follows the prefix of its
+//   key in the same way, so the create call goes to the stub's /snap-sandbox/v1.
 // - Notification (app/api/payments/midtrans/notification/route.ts): signature
 //   sha512(order_id + status_code + gross_amount + server key) (403 when wrong),
 //   attempt looked up by order_id (404 unknown), amount and currency verified
@@ -29,7 +28,7 @@
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "../../fixtures";
-import { toStripeMinorUnit } from "../../../../lib/payments/money";
+import { toStripeAmount } from "../../../../lib/payments/money";
 import { midtransNotification } from "../../support/api-factories";
 import { E2E_SECRETS } from "../../playwright.env";
 import {
@@ -43,6 +42,7 @@ import {
   uniqueTag,
   type MidtransSnapBody,
 } from "./payment-helpers";
+import { invoiceHeading, takePayment } from "../../support/ui";
 
 test.describe("payments: Midtrans checkout", () => {
   test(
@@ -51,11 +51,6 @@ test.describe("payments: Midtrans checkout", () => {
       tag: "@smoke",
       annotation: [
         ...covers("/app/invoices/[id]", "/api/payments/midtrans/create", "/api/payments/[attemptId]"),
-        {
-          type: "product-bug",
-          description:
-            "Snap environment mismatch: the browser loads the sandbox snap.js (SB-Mid client key) but the server calls the PRODUCTION Snap API because lib/payments/midtrans.ts sets isProduction from NODE_ENV (production under next start). The stub received /snap-production/v1/transactions with a sandbox (SB-) server key.",
-        },
       ],
     },
     async ({ persona, factory, api, stub, guards }) => {
@@ -85,20 +80,14 @@ test.describe("payments: Midtrans checkout", () => {
       });
 
       await page.goto(`/app/invoices/${invoice.id}`);
-      await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
-      await expect
-        .poll(() => page.evaluate(() => typeof (window as unknown as { snap?: { pay?: unknown } }).snap?.pay), {
-          message: "fake snap.js loaded through the guards mapping",
-        })
-        .toBe("function");
-      expect(guards.snapRequests).toEqual(["https://app.sandbox.midtrans.com/snap/snap.js"]);
+      await expect(invoiceHeading(page, invoice.number)).toBeVisible();
+      // The popup script is only loaded for someone who wants to take a payment.
+      expect(guards.snapRequests).toEqual([]);
 
-      await page.getByRole("button", { name: "Pay Now" }).click();
-      await expect(page.getByRole("heading", { name: "Select Payment Method" })).toBeVisible();
       const createResponse = page.waitForResponse(
         (r) => new URL(r.url()).pathname === "/api/payments/midtrans/create" && r.request().method() === "POST",
       );
-      await page.getByRole("button", { name: /Midtrans/ }).click();
+      await takePayment(page, "Midtrans");
       const response = await createResponse;
       expect(response.status()).toBe(200);
       const created = (await response.json()) as { attemptId: string; orderId: string; token: string; status: string };
@@ -109,13 +98,13 @@ test.describe("payments: Midtrans checkout", () => {
       // snap.pay(token) ran with the stub's token and its onSuccess routed back.
       await expect(page).toHaveURL(new RegExp(`/app/invoices/${invoice.id}\\?payment=success$`));
       expect(await page.evaluate(() => (window as unknown as { __e2eSnapTokens: string[] }).__e2eSnapTokens)).toEqual([created.token]);
+      expect(guards.snapRequests).toEqual(["https://app.sandbox.midtrans.com/snap/snap.js"]);
 
       const calls = snapTransactionRequests(await stub.requests());
       expect(calls).toHaveLength(1);
       const [call] = calls;
-      // The plan expected /snap-sandbox (sandbox key). The app sends the actual
-      // path below; see the product-bug annotation.
-      expect(call.path).toBe("/snap-production/v1/transactions");
+      // A production build with a sandbox key calls the sandbox.
+      expect(call.path).toBe("/snap-sandbox/v1/transactions");
       expect(call.headers.authorization).toBe(`Basic ${Buffer.from(`${E2E_SECRETS.MIDTRANS_SERVER_KEY}:`).toString("base64")}`);
       const body = call.json as MidtransSnapBody;
       expect(body.transaction_details).toEqual({ order_id: created.orderId, gross_amount: invoice.total });
@@ -183,9 +172,9 @@ test.describe("payments: Midtrans checkout", () => {
 
       const { page } = await persona("owner");
       await page.goto(`/app/invoices/${invoice.id}`);
-      await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
-      await expect(page.getByText("Lunas", { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Pay Now" })).toHaveCount(0);
+      await expect(invoiceHeading(page, invoice.number)).toBeVisible();
+      await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: "Take payment" })).toHaveCount(0);
     },
   );
 });
@@ -250,7 +239,7 @@ test.describe("payments: Midtrans notification rules", () => {
     { transactionStatus: "cancel", attemptStatus: "CANCELLED" },
   ]) {
     test(
-      `PAY-05 a "${transactionStatus}" notification moves the attempt to ${attemptStatus} and the invoice stays unpaid`,
+      `PAY-05 a "${transactionStatus}" notification moves the attempt to ${attemptStatus}, the invoice stays unpaid, and a late settlement still counts`,
       { annotation: covers("/api/payments/midtrans/notification", "/api/payments/[attemptId]") },
       async ({ factory, api, payments }) => {
         const invoice = await factory.createInvoice({ status: "SENT" });
@@ -269,10 +258,11 @@ test.describe("payments: Midtrans notification rules", () => {
 
         expect(await getAttempt(api, created.attemptId)).toMatchObject({ status: attemptStatus, payments: [], invoice: { status: "SENT" } });
 
-        // Terminal: a late settlement for the same attempt is an invalid transition.
+        // Money that arrives after all, for example with another method in the same
+        // Snap window, is recorded: it was taken from the payer.
         const late = await payments.postMidtransNotification(midtransNotification({ orderId: created.orderId, grossAmount: invoice.total }));
-        expect(late.status()).toBe(409);
-        expect((await getInvoice(api, invoice.id)).status).toBe("SENT");
+        expect(late.status()).toBe(200);
+        expect(await getAttempt(api, created.attemptId)).toMatchObject({ status: "SETTLED", invoice: { status: "PAID" } });
       },
     );
   }
@@ -325,7 +315,7 @@ test.describe("payments: Midtrans notification rules", () => {
       for (const url of ["/api/payments/midtrans/create", "/api/payments/stripe/create-session"]) {
         const response = await api.post(url, { data: { invoiceId: invoice.id } });
         expect(response.status(), url).toBe(409);
-        expect(await response.json()).toEqual({ error: "Invoice is already paid" });
+        expect(await response.json()).toEqual({ error: "Invoice is already paid", code: "INVOICE_ALREADY_PAID" });
       }
 
       // A new settlement (different provider transaction) for the settled attempt.
@@ -357,7 +347,7 @@ test.describe("payments: Midtrans notification rules", () => {
           sessionId: stripeSession.sessionId,
           attemptId: stripeSession.attemptId,
           invoiceId: invoice.id,
-          amountMinor: toStripeMinorUnit(invoice.total, "IDR"),
+          amountMinor: toStripeAmount(invoice.total, "IDR"),
           currency: "IDR",
         }),
       );
@@ -395,7 +385,7 @@ test.describe("payments: Midtrans notification rules", () => {
       const invoice = await factory.createInvoice({ status: "SENT", currency: "USD", items: [{ name: "E2E design", qty: 3, price: 120 }] });
       const response = await api.post("/api/payments/midtrans/create", { data: { invoiceId: invoice.id } });
       expect(response.status()).toBe(422);
-      expect(await response.json()).toEqual({ error: "Midtrans only supports IDR invoices" });
+      expect(await response.json()).toEqual({ error: "Midtrans only supports IDR invoices", code: "PAYMENT_CURRENCY_UNSUPPORTED" });
       expect(snapTransactionRequests(await stub.requests())).toHaveLength(0);
     },
   );

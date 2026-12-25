@@ -1,71 +1,67 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
 
-import { authOptions } from "@/server/auth";
+import { ButtonLink } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/Card";
 import { db } from "@/lib/db";
-import { resolveWorkspaceContext, hasWorkspacePermission } from "@/lib/workspaces";
-import { WorkspaceInvitationPanel } from "./WorkspaceInvitationPanel";
+import { getI18n } from "@/lib/i18n/server";
+import { admitsNewPeople } from "@/lib/auth/registration";
+import { getPageSession, getPageWorkspace } from "@/lib/page-session";
+import { hasWorkspacePermission, resolveWorkspaceContext } from "@/lib/workspaces";
 
-type WorkspaceDetailPageProps = { params: Promise<{ id: string }> };
+import { Invitations } from "./Invitations";
+import { MemberList } from "./MemberList";
 
-export default async function WorkspaceDetailPage({ params }: WorkspaceDetailPageProps) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect("/auth/login");
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("nav.team") };
+}
 
+export default async function WorkspacePage({ params }: { params: Promise<{ id: string }> }) {
+  const userId = (await getPageSession())?.user?.id;
+  if (!userId) redirect("/auth/login");
   const { id } = await params;
-  const context = await resolveWorkspaceContext(session.user.id, id);
-  if (!context || context.organizationId !== id || !hasWorkspacePermission(context.role, "read")) {
-    notFound();
-  }
+  const [workspace, active] = await Promise.all([resolveWorkspaceContext(userId, id), getPageWorkspace(userId)]);
+  if (!workspace?.membership || workspace.organizationId !== id) notFound();
 
-  const [organization, members] = await Promise.all([
-    db.organization.findUnique({ where: { id } }),
+  const { role } = workspace.membership;
+  const canManage = hasWorkspacePermission(role, "manage_members");
+  const [{ t }, organization, members, invitations, newPeople] = await Promise.all([
+    getI18n(),
+    db.organization.findUniqueOrThrow({ where: { id }, select: { name: true } }),
     db.membership.findMany({
       where: { organizationId: id },
-      include: { user: { select: { id: true, name: true, email: true } } },
+      select: { id: true, role: true, user: { select: { id: true, name: true, email: true } } },
       orderBy: { createdAt: "asc" },
     }),
+    canManage
+      ? db.workspaceInvitation.findMany({
+          where: { organizationId: id, acceptedAt: null, revokedAt: null },
+          select: { id: true, email: true, role: true, expiresAt: true },
+          orderBy: { createdAt: "desc" },
+        })
+      : [],
+    canManage ? admitsNewPeople(db, id) : false,
   ]);
-  if (!organization) notFound();
+  const roles = role === "OWNER" ? (["ADMIN", "MEMBER", "VIEWER"] as const) : (["MEMBER", "VIEWER"] as const);
 
   return (
-    <section className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link href="/app/workspaces" className="text-sm text-indigo-300 hover:text-indigo-200">← All workspaces</Link>
-          <h1 className="mt-3 text-3xl font-semibold text-white">{organization.name}</h1>
-          <p className="mt-2 text-sm text-white/70">Your role: {context.role}</p>
-        </div>
-        <span className="rounded-full border border-white/15 px-3 py-1 text-xs uppercase tracking-wide text-white/70">
-          {context.role}
-        </span>
-      </header>
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-medium text-white">Members</h2>
-            <p className="mt-1 text-sm text-white/60">Membership is checked server-side for every workspace request.</p>
-          </div>
-          {hasWorkspacePermission(context.role, "manage_members") ? (
-            <span className="rounded-full bg-indigo-400/15 px-3 py-1 text-xs text-indigo-200">Member management enabled</span>
-          ) : null}
-        </div>
-        <ul className="mt-5 divide-y divide-white/10">
-          {members.map((member) => (
-            <li key={member.id} className="flex items-center justify-between gap-4 py-3">
-              <div>
-                <p className="text-sm font-medium text-white">{member.user.name || member.user.email}</p>
-                <p className="text-xs text-white/50">{member.user.email}</p>
-              </div>
-              <span className="text-xs text-white/60">{member.role}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {hasWorkspacePermission(context.role, "manage_members") ? (
-        <WorkspaceInvitationPanel organizationId={id} />
-      ) : null}
-    </section>
+    <>
+      <PageHeader
+        title={organization.name}
+        description={t("team.yourRole", { role: t(`team.roles.${role}`) })}
+        actions={
+          // Handing over and closing are there; the settings follow the active workspace.
+          canManage && active?.organizationId === id ? (
+            <ButtonLink href="/app/settings/workspace" variant="secondary">
+              {t("workspaceSettings.title")}
+            </ButtonLink>
+          ) : null
+        }
+      />
+      <div className="flex max-w-4xl flex-col gap-5">
+        <MemberList workspaceId={id} roles={roles} canManage={canManage} userId={userId} members={members} />
+        {canManage ? <Invitations workspaceId={id} roles={roles} invitations={invitations} admitsNewPeople={newPeople} /> : null}
+      </div>
+    </>
   );
 }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { isStripeConfigured, stripe } from '@/lib/payments/stripe';
 import { db } from '@/lib/db';
 import { logAuditEvent, AuditAction, AuditEntity } from '@/lib/audit/auditLogger';
-import { fromStripeMinorUnit } from '@/lib/payments/money';
+import { fromStripeAmount } from '@/lib/payments/money';
 import {
   PAYMENT_ATTEMPT_STATUS,
   PAYMENT_PROVIDERS,
@@ -19,9 +19,12 @@ import {
   buildAttemptMetadata,
   getDuplicateSettlementMarker,
   getReviewRequiredMarker,
-  lockPaymentAttempt,
   settleInvoiceOnce,
 } from '@/lib/payments/settlement';
+import { lockInvoice, lockPaymentAttempt } from '@/lib/payments/locks';
+import { refreshInvoiceBalance } from '@/lib/invoices/ledger';
+import { reportChargeback } from '@/lib/payments/chargebacks';
+import { logger } from '@/lib/logger';
 
 type StripePayload = Record<string, unknown>;
 
@@ -60,7 +63,7 @@ function getStripeAmountAndCurrency(
   // attempt itself is immutable, while paid/refunded events remain strict.
   const actualAmount = rawAmount === null || rawAmount === undefined
     ? undefined
-    : fromStripeMinorUnit(Number(rawAmount), expectedCurrency);
+    : fromStripeAmount(Number(rawAmount), expectedCurrency);
   const actualCurrency = rawCurrency || (status === PAYMENT_ATTEMPT_STATUS.SETTLED || status === PAYMENT_ATTEMPT_STATUS.REFUNDED ? undefined : expectedCurrency);
   return { actualAmount, actualCurrency };
 }
@@ -85,9 +88,15 @@ export async function POST(request: Request) {
       process.env.STRIPE_WEBHOOK_SECRET!,
     );
   } catch (error: unknown) {
-    const err = error as Error;
-    console.error(`Webhook signature verification failed: ${err.message}`);
+    logger.warn('Stripe webhook signature was refused', { error });
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
+  }
+
+  if (event.type === 'charge.dispute.created') {
+    const { id, payment_intent: intent } = event.data.object;
+    const providerPaymentId = typeof intent === 'string' ? intent : intent?.id;
+    if (providerPaymentId) await reportChargeback(db, PAYMENT_PROVIDERS.STRIPE, { providerPaymentId }, id);
+    return NextResponse.json({ received: true, review: true }, { status: 200 });
   }
 
   const nextStatus = mapStripeStatus(event.type, event.data.object as unknown as StripePayload);
@@ -254,7 +263,7 @@ export async function POST(request: Request) {
           attemptId: txAttempt.id,
           invoiceId: txAttempt.invoiceId,
           gatewayPaymentId,
-          paidAt: settledAt,
+          currency: txAttempt.currency,
           createPayment: () => tx.payment.create({
             data: {
               invoiceId: txAttempt.invoiceId,
@@ -279,8 +288,8 @@ export async function POST(request: Request) {
         } else if (outcome.kind === 'recorded') {
           paymentId = outcome.payment.id;
           if (outcome.manualReview) {
-            // Invoice was already PAID without any Payment row (marked paid
-            // by hand). Record the gateway payment, but flag it for review.
+            // Marked paid by hand before the money arrived. Record the gateway
+            // payment, but flag it: the client may have paid twice.
             review = {
               reason: 'gateway_payment_on_manually_paid_invoice',
               paymentId: outcome.payment.id,
@@ -290,7 +299,7 @@ export async function POST(request: Request) {
           }
         } else {
           marker = {
-            reason: 'invoice_already_settled',
+            reason: outcome.reason,
             refundRequired: true,
             settledPaymentId: outcome.settledPaymentId,
             providerEventId: event.id,
@@ -302,7 +311,7 @@ export async function POST(request: Request) {
 
       const refundAmountForMarker = payload.amount_refunded === undefined
         ? undefined
-        : fromStripeMinorUnit(Number(payload.amount_refunded), txAttempt.currency);
+        : fromStripeAmount(Number(payload.amount_refunded), txAttempt.currency);
       if (
         marker && isRefund && refundAmountForMarker !== undefined &&
         isFullyRefunded(txAttempt.amount, refundAmountForMarker)
@@ -323,28 +332,23 @@ export async function POST(request: Request) {
 
       if (replayPayment) {
         paymentId = replayPayment.id;
-        // Replay of a settlement for an attempt that already owns a Payment.
-        await tx.invoice.update({
-          where: { id: txAttempt.invoiceId },
-          data: { status: 'PAID', paidAt: settledAt },
-        });
       }
 
       // A refund of a duplicate settlement has no Payment row and must not
       // touch the invoice: the invoice is still paid by the winning payment.
       if (isRefund && !previousMarker) {
+        await lockInvoice(tx, txAttempt.invoiceId);
         const payment = await tx.payment.findFirst({ where: { attemptId: txAttempt.id } });
         if (!payment) throw new PaymentLifecycleError(409, 'Refund received before settlement');
         const amountRefunded = payload.amount_refunded === undefined
           ? undefined
-          : fromStripeMinorUnit(Number(payload.amount_refunded), txAttempt.currency);
+          : fromStripeAmount(Number(payload.amount_refunded), txAttempt.currency);
         const refundedAmount = calculateRefundedAmount({
           paidAmount: payment.paidAmount,
           currentRefundedAmount: payment.refundedAmount,
           cumulativeRefundedAmount: amountRefunded,
           fullRefund: amountRefunded !== undefined && isFullyRefunded(payment.paidAmount, amountRefunded),
         });
-        const fullyRefunded = isFullyRefunded(payment.paidAmount, refundedAmount);
         paymentId = payment.id;
         await tx.payment.update({
           where: { id: payment.id },
@@ -354,13 +358,8 @@ export async function POST(request: Request) {
             gatewayMetadata: JSON.parse(JSON.stringify(payload)),
           },
         });
-        await tx.invoice.update({
-          where: { id: txAttempt.invoiceId },
-          data: {
-            status: fullyRefunded ? 'UNPAID' : 'PAID',
-            paidAt: fullyRefunded ? null : (txAttempt.invoice.paidAt || new Date()),
-          },
-        });
+        const refunded = refundedAmount - payment.refundedAmount;
+        await refreshInvoiceBalance(tx, txAttempt.invoiceId, refunded > 0 ? { event: { type: 'REFUNDED', amount: refunded } } : {});
       }
 
       return {
@@ -394,9 +393,12 @@ export async function POST(request: Request) {
 
     if (result.duplicateSettlement?.firstDetection) {
       const { marker } = result.duplicateSettlement;
-      console.error(
-        `[payments] Duplicate settlement: Stripe payment ${paymentIntentId ?? event.id} (attempt ${attempt.id}) arrived for invoice ${result.invoiceId}, which is already settled. No Payment was created; manual refund required.`,
-      );
+      logger.error('Duplicate settlement: no payment was created, manual refund required', {
+        provider: 'stripe',
+        providerPaymentId: paymentIntentId ?? event.id,
+        attemptId: attempt.id,
+        invoiceId: result.invoiceId,
+      });
       void logAuditEvent({
         tenantId: result.organizationId,
         userId: result.userId,
@@ -416,9 +418,11 @@ export async function POST(request: Request) {
     }
 
     if (result.manualReview) {
-      console.warn(
-        `[payments] Stripe payment ${paymentIntentId ?? event.id} was recorded for invoice ${result.invoiceId}, which was already marked PAID without a Payment. Review required.`,
-      );
+      logger.warn('Payment recorded for an invoice already marked paid by hand, review required', {
+        provider: 'stripe',
+        providerPaymentId: paymentIntentId ?? event.id,
+        invoiceId: result.invoiceId,
+      });
       void logAuditEvent({
         tenantId: result.organizationId,
         userId: result.userId,
@@ -456,7 +460,7 @@ export async function POST(request: Request) {
       });
       if (existingEvent) return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
     }
-    console.error('Error processing Stripe webhook:', error);
+    logger.error('Stripe webhook failed', { error });
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

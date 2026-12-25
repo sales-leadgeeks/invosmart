@@ -1,43 +1,20 @@
-import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
+import type { Metadata } from "next";
 
-import { db } from "@/lib/db";
-import { authOptions } from "@/server/auth";
+import { PageHeader } from "@/components/ui/Card";
+import { getI18n } from "@/lib/i18n/server";
+
 import { LanguageSettingsPanel } from "./LanguageSettingsPanel";
-import type { Locale } from "@/lib/i18n";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("nav.language") };
+}
 
 export default async function LanguageSettingsPage() {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    redirect("/auth/login");
-  }
-
-  const user = await db.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      locale: true,
-      name: true,
-      email: true,
-    },
-  });
-
-  const currentLocale = (user?.locale === "id" ? "id" : "en") as Locale;
-  const userName = user?.name ?? session.user.name ?? user?.email ?? "User";
-
+  const { t } = await getI18n();
   return (
-    <main className="relative mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 pb-24 pt-10">
-      <header className="space-y-4">
-        <p className="text-xs uppercase tracking-[0.42em] text-text/50">Pengaturan / Settings</p>
-        <div className="max-w-3xl space-y-3">
-          <h1 className="text-4xl font-semibold text-text">Pengaturan Bahasa ({userName})</h1>
-          <p className="text-base text-text/65">
-            Pilih dan kelola bahasa antarmuka aplikasi. Setiap perubahan disimpan ke profil Anda dan berlaku di seluruh aplikasi.
-          </p>
-        </div>
-      </header>
-
-      <LanguageSettingsPanel initialLocale={currentLocale} />
-    </main>
+    <>
+      <PageHeader title={t("nav.language")} description={t("settings.language.description")} />
+      <LanguageSettingsPanel />
+    </>
   );
 }

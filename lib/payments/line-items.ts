@@ -1,10 +1,10 @@
-import { toStripeMinorUnit } from '@/lib/payments/money';
+import { toStripeAmount } from '@/lib/payments/money';
 
 /**
  * Invoice line items are persisted as `{ name, qty, price }` (see
  * InvoiceItemSchema in lib/schemas.ts). Invoice amounts (price, tax, total)
- * are stored in the currency's major unit (whole rupiah for IDR). Midtrans
- * takes them as is; Stripe amounts are converted with toStripeMinorUnit, which
+ * are integers in the app's minor unit (whole rupiah for IDR, cents for USD).
+ * Midtrans takes rupiah as is; Stripe amounts go through toStripeAmount, which
  * follows Stripe's own currency table (IDR is two-decimal on Stripe).
  */
 type StoredInvoiceItem = { id?: unknown; name?: unknown; qty?: unknown; price?: unknown };
@@ -102,7 +102,7 @@ export type StripeLineItem = {
 
 /**
  * Build Stripe Checkout `line_items` whose sum equals
- * `toStripeMinorUnit(invoice.total)` (the amount_total the webhook verifies).
+ * `toStripeAmount(invoice.total)` (the amount_total the webhook verifies).
  * Zero-priced items are dropped; if the lines do not add up to the total (or
  * no priced item remains) a single "Invoice <number>" total line is sent.
  */
@@ -113,15 +113,15 @@ export function buildStripeLineItems(invoice: PayableInvoice): StripeLineItem[] 
     price_data: { currency: lower, product_data: { name }, unit_amount: unitAmount },
     quantity,
   });
-  const expected = toStripeMinorUnit(invoice.total, currency);
+  const expected = toStripeAmount(invoice.total, currency);
   const single = [line(totalLineName(invoice), expected)];
 
   const lines = normalizeItems(invoice.items)
-    .map((item) => line(item.name, toStripeMinorUnit(item.price, currency), item.qty))
+    .map((item) => line(item.name, toStripeAmount(item.price, currency), item.qty))
     .filter((item) => item.price_data.unit_amount > 0);
   if (lines.length === 0) return single;
 
-  const tax = toStripeMinorUnit(invoice.tax || 0, currency);
+  const tax = toStripeAmount(invoice.tax || 0, currency);
   if (tax > 0) lines.push(line('Tax', tax));
 
   const sum = lines.reduce((acc, item) => acc + item.price_data.unit_amount * item.quantity, 0);

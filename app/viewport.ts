@@ -1,11 +1,8 @@
 import type { Viewport } from "next";
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1016" },
-  ],
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 1, // Common for PWAs
-};
+import { MODE_BACKGROUND } from "@/lib/theme/colors";
+
+/** Zooming stays possible: capping maximumScale fails WCAG 1.4.4. */
+export const baseViewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+export const themeColor = MODE_BACKGROUND;

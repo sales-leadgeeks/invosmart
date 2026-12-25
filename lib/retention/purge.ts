@@ -1,4 +1,6 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+
+import type { DbTx } from "@/lib/db";
 import { z } from "zod";
 
 /**
@@ -10,12 +12,14 @@ import { z } from "zod";
  *   (b) null AuditLog.ipAddress older than ipDays (rows are kept);
  *   (c) delete InvoiceReminderOccurrence rows in a terminal state
  *       (SENT/FAILED/SKIPPED) scheduled more than reminderDays ago; their
- *       InvoiceReminderDelivery rows go with them (FK cascade).
+ *       InvoiceReminderDelivery rows go with them (FK cascade);
+ *   (d) delete Notification rows, finished WebhookDelivery rows and
+ *       conversations with the assistant older than notificationDays.
  *
- * Only AuditLog and InvoiceReminderOccurrence are touched. Financial records
- * (payments, attempts, provider events, invoices, receipts) are kept
- * indefinitely, and the unique provider event ids are what keep webhook
- * replays idempotent; this module must never reference them.
+ * Nothing else is touched. Financial records (payments, attempts, provider
+ * events, invoices, receipts) are kept, and the unique provider event ids are
+ * what keep webhook replays idempotent; this module must never reference them.
+ * lib/retention/closed-workspaces.ts erases those of closed workspaces.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -26,6 +30,8 @@ export type RetentionConfig = {
   auditLogDays: number;
   ipDays: number;
   reminderDays: number;
+  notificationDays: number;
+  closedWorkspaceDays: number;
   batchSize: number;
   maxBatches: number;
 };
@@ -35,11 +41,14 @@ export type RetentionPurgeResult = {
   auditLogsDeleted: number;
   ipAddressesCleared: number;
   reminderOccurrencesDeleted: number;
+  notificationsDeleted: number;
+  webhookDeliveriesDeleted: number;
+  assistantMessagesDeleted: number;
   batches: number;
   truncated: boolean;
 };
 
-export type RetentionPurgeStep = "auditLogs" | "ipAddresses" | "reminderOccurrences";
+export type RetentionPurgeStep = "auditLogs" | "ipAddresses" | "reminderOccurrences" | "notifications" | "webhookDeliveries" | "assistantMessages" | "closedWorkspaces";
 
 /**
  * A real run that failed part-way. `partial` holds what the completed batches
@@ -77,6 +86,8 @@ const retentionEnvSchema = z
     RETENTION_AUDIT_LOG_DAYS: positiveInt(365),
     RETENTION_IP_DAYS: positiveInt(90),
     RETENTION_REMINDER_DAYS: positiveInt(365),
+    RETENTION_NOTIFICATION_DAYS: positiveInt(90),
+    RETENTION_CLOSED_WORKSPACE_DAYS: positiveInt(3_650),
     RETENTION_BATCH_SIZE: positiveInt(1000),
     RETENTION_MAX_BATCHES: positiveInt(20),
   })
@@ -96,6 +107,8 @@ export const readRetentionConfig = (env: NodeJS.ProcessEnv = process.env): Reten
     RETENTION_AUDIT_LOG_DAYS: env.RETENTION_AUDIT_LOG_DAYS,
     RETENTION_IP_DAYS: env.RETENTION_IP_DAYS,
     RETENTION_REMINDER_DAYS: env.RETENTION_REMINDER_DAYS,
+    RETENTION_NOTIFICATION_DAYS: env.RETENTION_NOTIFICATION_DAYS,
+    RETENTION_CLOSED_WORKSPACE_DAYS: env.RETENTION_CLOSED_WORKSPACE_DAYS,
     RETENTION_BATCH_SIZE: env.RETENTION_BATCH_SIZE,
     RETENTION_MAX_BATCHES: env.RETENTION_MAX_BATCHES,
   });
@@ -111,12 +124,17 @@ export const readRetentionConfig = (env: NodeJS.ProcessEnv = process.env): Reten
     auditLogDays: parsed.data.RETENTION_AUDIT_LOG_DAYS,
     ipDays: parsed.data.RETENTION_IP_DAYS,
     reminderDays: parsed.data.RETENTION_REMINDER_DAYS,
+    notificationDays: parsed.data.RETENTION_NOTIFICATION_DAYS,
+    closedWorkspaceDays: parsed.data.RETENTION_CLOSED_WORKSPACE_DAYS,
     batchSize: parsed.data.RETENTION_BATCH_SIZE,
     maxBatches: parsed.data.RETENTION_MAX_BATCHES,
   };
 };
 
-export type RetentionDb = Pick<PrismaClient, "auditLog" | "invoiceReminderOccurrence">;
+/** How long the financial records of a closed workspace stay, for the texts that promise it. */
+export const closedRecordYears = (): number => Math.round(readRetentionConfig().closedWorkspaceDays / 365);
+
+export type RetentionDb = Pick<DbTx, "auditLog" | "invoiceReminderOccurrence" | "notification" | "webhookDelivery" | "assistantMessage">;
 
 export type RunRetentionPurgeInput = {
   now: Date;
@@ -127,12 +145,13 @@ export type RunRetentionPurgeInput = {
 
 type StepOutcome = { affected: number; batches: number; truncated: boolean };
 
-const emptyOutcome = (): StepOutcome => ({ affected: 0, batches: 0, truncated: false });
+export const emptyOutcome = (): StepOutcome => ({ affected: 0, batches: 0, truncated: false });
 
 export const retentionCutoffs = (now: Date, config: RetentionConfig) => ({
   auditLog: new Date(now.getTime() - config.auditLogDays * DAY_MS),
   ip: new Date(now.getTime() - config.ipDays * DAY_MS),
   reminder: new Date(now.getTime() - config.reminderDays * DAY_MS),
+  notification: new Date(now.getTime() - config.notificationDays * DAY_MS),
 });
 
 /**
@@ -140,7 +159,7 @@ export const retentionCutoffs = (now: Date, config: RetentionConfig) => ({
  * so each batch reads the next oldest rows. Progress is written to `outcome`
  * after every batch, so it is still accurate when a later batch throws.
  */
-const deleteInBatches = async (
+export const deleteInBatches = async (
   config: RetentionConfig,
   outcome: StepOutcome,
   select: () => Promise<Array<{ id: string }>>,
@@ -180,18 +199,27 @@ export const runRetentionPurge = async ({
     scheduledAt: { lt: cutoffs.reminder },
     status: { in: [...TERMINAL_REMINDER_OCCURRENCE_STATUSES] },
   };
+  const notificationWhere: Prisma.NotificationWhereInput = { createdAt: { lt: cutoffs.notification } };
+  const webhookWhere: Prisma.WebhookDeliveryWhereInput = { createdAt: { lt: cutoffs.notification }, status: { in: ["SUCCEEDED", "FAILED"] } };
+  const assistantWhere: Prisma.AssistantMessageWhereInput = { createdAt: { lt: cutoffs.notification } };
 
   if (dryRun) {
-    const [auditLogsDeleted, ipAddressesCleared, reminderOccurrencesDeleted] = await Promise.all([
+    const [auditLogsDeleted, ipAddressesCleared, reminderOccurrencesDeleted, notificationsDeleted, webhookDeliveriesDeleted, assistantMessagesDeleted] = await Promise.all([
       db.auditLog.count({ where: auditLogWhere }),
       db.auditLog.count({ where: ipWhere() }),
       db.invoiceReminderOccurrence.count({ where: reminderWhere }),
+      db.notification.count({ where: notificationWhere }),
+      db.webhookDelivery.count({ where: webhookWhere }),
+      db.assistantMessage.count({ where: assistantWhere }),
     ]);
     return {
       dryRun: true,
       auditLogsDeleted,
       ipAddressesCleared,
       reminderOccurrencesDeleted,
+      notificationsDeleted,
+      webhookDeliveriesDeleted,
+      assistantMessagesDeleted,
       batches: 0,
       truncated: false,
     };
@@ -200,13 +228,20 @@ export const runRetentionPurge = async ({
   const auditLogs = emptyOutcome();
   const ip = emptyOutcome();
   const reminders = emptyOutcome();
+  const notifications = emptyOutcome();
+  const webhooks = emptyOutcome();
+  const assistant = emptyOutcome();
+  const outcomes = [auditLogs, ip, reminders, notifications, webhooks, assistant];
   const result = (): RetentionPurgeResult => ({
     dryRun: false,
     auditLogsDeleted: auditLogs.affected,
     ipAddressesCleared: ip.affected,
     reminderOccurrencesDeleted: reminders.affected,
-    batches: auditLogs.batches + ip.batches + reminders.batches,
-    truncated: auditLogs.truncated || ip.truncated || reminders.truncated,
+    notificationsDeleted: notifications.affected,
+    webhookDeliveriesDeleted: webhooks.affected,
+    assistantMessagesDeleted: assistant.affected,
+    batches: outcomes.reduce((sum, { batches }) => sum + batches, 0),
+    truncated: outcomes.some(({ truncated }) => truncated),
   });
 
   let step: RetentionPurgeStep = "auditLogs";
@@ -268,6 +303,30 @@ export const runRetentionPurge = async ({
           orderBy: { createdAt: "asc" },
         }),
       (ids) => db.invoiceReminderOccurrence.deleteMany({ where: { id: { in: ids } } }),
+    );
+
+    // (d) Old notifications, the log of finished webhook deliveries, and conversations.
+    const oldest = { select: { id: true }, take: config.batchSize, orderBy: { createdAt: "asc" } } as const;
+    step = "notifications";
+    await deleteInBatches(
+      config,
+      notifications,
+      () => db.notification.findMany({ where: notificationWhere, ...oldest }),
+      (ids) => db.notification.deleteMany({ where: { id: { in: ids } } }),
+    );
+    step = "webhookDeliveries";
+    await deleteInBatches(
+      config,
+      webhooks,
+      () => db.webhookDelivery.findMany({ where: webhookWhere, ...oldest }),
+      (ids) => db.webhookDelivery.deleteMany({ where: { id: { in: ids } } }),
+    );
+    step = "assistantMessages";
+    await deleteInBatches(
+      config,
+      assistant,
+      () => db.assistantMessage.findMany({ where: assistantWhere, ...oldest }),
+      (ids) => db.assistantMessage.deleteMany({ where: { id: { in: ids } } }),
     );
   } catch (error) {
     throw new RetentionPurgeError(result(), step, error);

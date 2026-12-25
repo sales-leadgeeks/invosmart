@@ -10,21 +10,19 @@ vi.mock("next-auth", () => ({
 
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
 
-vi.mock("openai", () => ({
-  __esModule: true,
-  default: vi.fn(() => ({
-    chat: {
-      completions: {
-        create: createMock,
-      },
-    },
-  })),
+vi.mock("@/lib/ai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai")>()),
+  createClient: () => ({ chat: { completions: { create: createMock } } }),
 }));
+
+import { db } from "@/lib/db";
+import { actAsMember } from "@/test/helpers/member";
 
 describe("POST /api/invoices/ai", () => {
   beforeEach(() => {
     getServerSessionMock.mockReset();
     createMock.mockReset();
+    actAsMember(db);
   process.env.OPENAI_API_KEY = "test-key";
   process.env.GEMINI_API_KEY = "";
   });
@@ -69,7 +67,7 @@ describe("POST /api/invoices/ai", () => {
     expect(createMock).toHaveBeenCalledTimes(1);
   });
 
-  it("mengembalikan fallback dan status 400 ketika respons AI tidak valid", async () => {
+  it("returns 422 with a stable code when the AI answer is not an invoice", async () => {
     const { POST } = await import("@/app/api/invoices/ai/route");
 
     getServerSessionMock.mockResolvedValueOnce({ user: { id: "user-1" } });
@@ -92,15 +90,8 @@ describe("POST /api/invoices/ai", () => {
 
     const response = await POST(request as unknown as NextRequest);
 
-    expect(response.status).toBe(400);
-    const body = await response.json();
-
-    expect(body.error).toBe("Invalid AI response");
-    expect(body.fallback).toMatchObject({
-      client: "",
-      items: [{ name: "", qty: 1, price: 0 }],
-      notes: "",
-    });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: "AI_ANSWER_INVALID" });
   });
 });
 

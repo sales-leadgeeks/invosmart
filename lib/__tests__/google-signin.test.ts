@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const delegates = () => ({ user: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() } });
@@ -54,13 +54,15 @@ const expectNoWrites = () => {
 };
 
 describe("Google signIn callback", () => {
+  beforeEach(() => void vi.stubEnv("REGISTRATION", "open"));
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     for (const group of [root, tx]) {
       for (const fn of Object.values(group.user)) fn.mockReset();
     }
     root.$transaction.mockReset();
     root.$transaction.mockImplementation(async (fn: (c: unknown) => Promise<unknown>) => fn(tx));
-    tx.organization.create.mockReset().mockResolvedValue({ id: "org-new", name: "Ari's Workspace" });
+    tx.organization.create.mockReset().mockResolvedValue({ id: "org-new", name: "Ari" });
     tx.membership.findFirst.mockReset().mockResolvedValue(null);
     tx.membership.create.mockReset().mockResolvedValue({
       id: "m-new",
@@ -95,7 +97,7 @@ describe("Google signIn callback", () => {
     expect(result).toBe(true);
     expect(user.id).toBe("user-new");
     expect(tx.user.create).toHaveBeenCalledWith({
-      data: { email: "ari@example.com", name: "Ari", password: null },
+      data: { email: "ari@example.com", name: "Ari", password: null, emailVerifiedAt: expect.any(Date) },
     });
     expect(tx.organization.create).toHaveBeenCalledTimes(1);
     expect(tx.membership.create).toHaveBeenCalledTimes(1);
@@ -111,7 +113,7 @@ describe("Google signIn callback", () => {
     expect(user.id).toBe("user-g");
     expect(root.user.update).toHaveBeenCalledWith({
       where: { email: "ari@example.com" },
-      data: { name: "Ari" },
+      data: { name: "Ari", emailVerifiedAt: expect.any(Date) },
     });
     expect(root.$transaction).not.toHaveBeenCalled();
   });

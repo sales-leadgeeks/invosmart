@@ -1,7 +1,7 @@
 # 8. Glassmorphism Design System
 
 ## Status
-Accepted
+Superseded by [019](019-plain-design-system.md)
 
 ## Context
 InvoSmart requires a premium, modern visual identity to establish credibility and trust as a financial/invoicing tool. The UI needs to be visually distinct, support theming, and provide a high-end feel that differentiates it from legacy enterprise software.

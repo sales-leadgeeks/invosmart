@@ -104,6 +104,10 @@ async function seed() {
   };
 }
 
+// Rows with a computed field are proxies with a symbol-keyed function of their
+// own, so two reads of one row are not toEqual(); plain copies are.
+const plain = <T extends object>(row: T | null) => (row ? Object.fromEntries(Object.entries(row)) : null);
+
 const snapshot = async (s: Seed) => ({
   audits: await db.auditLog.findMany({ where: { entity: s.marker }, orderBy: { createdAt: "asc" } }),
   occurrences: await db.invoiceReminderOccurrence.findMany({
@@ -114,10 +118,10 @@ const snapshot = async (s: Seed) => ({
     where: { occurrence: { occurrenceKey: { startsWith: s.marker } } },
     orderBy: { id: "asc" },
   }),
-  invoice: await db.invoice.findUnique({ where: { id: s.invoice.id } }),
-  attempt: await db.paymentAttempt.findUnique({ where: { id: s.payments.attempt.id } }),
-  paymentEvent: await db.paymentEvent.findUnique({ where: { id: s.payments.paymentEvent.id } }),
-  payment: await db.payment.findUnique({ where: { id: s.payments.payment.id } }),
+  invoice: plain(await db.invoice.findUnique({ where: { id: s.invoice.id } })),
+  attempt: plain(await db.paymentAttempt.findUnique({ where: { id: s.payments.attempt.id } })),
+  paymentEvent: plain(await db.paymentEvent.findUnique({ where: { id: s.payments.paymentEvent.id } })),
+  payment: plain(await db.payment.findUnique({ where: { id: s.payments.payment.id } })),
 });
 
 const purgeAuditRows = () => db.auditLog.count({ where: { action: "RETENTION_PURGE" } });
@@ -172,9 +176,9 @@ describe("RET-INT-01 the retention cron purges only what the policy allows", () 
 
     // Financial records are untouched.
     expect(after.invoice).not.toBeNull();
-    expect(after.attempt).toEqual(s.payments.attempt);
-    expect(after.paymentEvent).toEqual(s.payments.paymentEvent);
-    expect(after.payment).toEqual(s.payments.payment);
+    expect(after.attempt).toEqual(plain(s.payments.attempt));
+    expect(after.paymentEvent).toEqual(plain(s.payments.paymentEvent));
+    expect(after.payment).toEqual(plain(s.payments.payment));
 
     // One audit row per run, system actor, no IP.
     expect(await purgeAuditRows()).toBe(auditRowsBefore + 1);

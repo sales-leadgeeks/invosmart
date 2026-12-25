@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { AuditAction, AuditEntity, logAuditEvent } from "@/lib/audit/auditLogger";
 import { requireCronAuthorization } from "@/lib/cron-auth";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
+import { purgeClosedWorkspaces } from "@/lib/retention/closed-workspaces";
 import {
   RetentionConfigError,
   RetentionPurgeError,
@@ -52,7 +54,7 @@ async function handle(request: NextRequest) {
     config = readRetentionConfig();
   } catch (error) {
     if (error instanceof RetentionConfigError) {
-      console.error("[cron/retention] invalid configuration", { message: error.message });
+      logger.error("Retention configuration is invalid", { error });
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
     throw error;
@@ -72,27 +74,33 @@ async function handle(request: NextRequest) {
   let failure: { partial: RetentionPurgeResult; failedStep: RetentionPurgeStep | null } | undefined;
   try {
     result = await runRetentionPurge({ now, dryRun, config, db });
+    Object.assign(result, await purgeClosedWorkspaces(db, { now, dryRun, config }));
   } catch (error) {
     const cause = error instanceof RetentionPurgeError ? error.cause : error;
     failure =
       error instanceof RetentionPurgeError
         ? { partial: error.partial, failedStep: error.failedStep }
-        : {
+        : result
+          ? { partial: result, failedStep: "closedWorkspaces" }
+          : {
             partial: {
               dryRun,
               auditLogsDeleted: 0,
               ipAddressesCleared: 0,
               reminderOccurrencesDeleted: 0,
+              notificationsDeleted: 0,
+              webhookDeliveriesDeleted: 0,
+              assistantMessagesDeleted: 0,
               batches: 0,
               truncated: false,
             },
             failedStep: null,
           };
-    console.error("[cron/retention] purge failed", {
+    logger.error("Retention purge failed", {
       failedStep: failure.failedStep,
       partial: failure.partial,
       // Name and Prisma code only: the message may quote row data.
-      error: cause instanceof Error ? cause.name : typeof cause,
+      cause: cause instanceof Error ? cause.name : typeof cause,
       code: (cause as { code?: unknown } | null)?.code,
     });
   } finally {
@@ -103,9 +111,7 @@ async function handle(request: NextRequest) {
         data: dryRun ? { claimedUntil: null } : { claimedUntil: null, lastRunAt: new Date() },
       });
     } catch (error) {
-      console.error("[cron/retention] lease release failed", {
-        message: error instanceof Error ? error.message : String(error),
-      });
+      logger.error("Retention lease could not be released", { error });
     }
   }
 
@@ -126,7 +132,7 @@ async function handle(request: NextRequest) {
     );
   }
 
-  console.info("[cron/retention]", JSON.stringify(result));
+  logger.info("Retention purge finished", { result });
 
   // Dry runs change nothing, including the audit trail.
   if (!dryRun) {

@@ -1,6 +1,7 @@
 /**
- * Re-encrypt every workspace notification secret (Slack webhook URL) with the
- * active WORKSPACE_NOTIFICATION_ENCRYPTION_KEY, in the v2 format. Run after a
+ * Re-encrypt every workspace secret (Slack webhook URLs, webhook signing secrets)
+ * and every two-factor secret with the active
+ * WORKSPACE_NOTIFICATION_ENCRYPTION_KEY, in the v2 format. Run after a
  * key rotation (SECURITY.md "Secrets"); the old key must still be listed in
  * WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING.
  *
@@ -15,7 +16,8 @@
  */
 import { PrismaClient } from "@prisma/client";
 
-import { ReencryptGuardError, reencryptEndpoints, type ReencryptClient } from "../lib/team/reencrypt-secrets";
+import { twoFactorSecretTable } from "../lib/auth/two-factor-secrets";
+import { ReencryptGuardError, reencryptEndpoints } from "../lib/team/reencrypt-secrets";
 import { describeDatabaseTarget } from "../lib/workspace-backfill";
 
 async function main() {
@@ -40,7 +42,7 @@ async function main() {
 
   const db = new PrismaClient();
   try {
-    const result = await reencryptEndpoints({ db: db as unknown as ReencryptClient, apply });
+    const result = await reencryptEndpoints({ tables: [db.workspaceNotificationEndpoint, db.webhookEndpoint, twoFactorSecretTable(db)], apply });
     console.log(`scanned: ${result.scanned}`);
     console.log(`${apply ? "reencrypted" : "would reencrypt"}: ${result.reencrypted}`);
     console.log(`skipped (already v2 under the active key): ${result.skipped}`);

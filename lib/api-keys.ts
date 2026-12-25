@@ -1,19 +1,22 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { API_KEY_SCOPES, type ApiKeyScope } from "@/lib/api-scopes";
 import { db } from "@/lib/db";
 
-/** Scopes supported by the first public API release. */
-export const API_KEY_SCOPES = [
-  "invoices:read",
-  "invoices:write",
-  "clients:read",
-  "clients:write",
-] as const;
-
-export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
-
-/** New keys default to read-only access until the creator opts into writes. */
-export const DEFAULT_API_KEY_SCOPES = ["invoices:read", "clients:read"] as const;
+/** What managers may see of a key: everything except the digest of its secret. */
+export const apiKeyFields = {
+  id: true,
+  organizationId: true,
+  createdById: true,
+  name: true,
+  prefix: true,
+  scopes: true,
+  expiresAt: true,
+  revokedAt: true,
+  lastUsedAt: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 /**
  * The public portion of a token is deliberately short and non-secret. It is
@@ -39,7 +42,7 @@ export type ApiKeyDateLike = Date | string | number;
 export type StoredApiKey = {
   id: string;
   organizationId: string;
-  createdById?: string;
+  createdById: string;
   name?: string;
   prefix: string;
   secretHash: string;
@@ -54,7 +57,7 @@ export type VerifiedApiKey = {
   id: string;
   organizationId: string;
   /** User who created the key; retained as the actor for legacy row fields. */
-  userId: string | null;
+  userId: string;
   prefix: string;
   name?: string;
   scopes: ApiKeyScope[];
@@ -238,7 +241,7 @@ export const verifyApiKey = async (
     apiKey: {
       id: record.id,
       organizationId: record.organizationId,
-      userId: record.createdById ?? null,
+      userId: record.createdById,
       prefix: record.prefix,
       name: record.name,
       scopes: scopes as ApiKeyScope[],

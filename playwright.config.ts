@@ -104,7 +104,7 @@ function webServers(): PlaywrightTestConfig["webServer"] {
       url: E2E_DB_READY_URL,
       env: {
         E2E_DB_PORT: String(E2E_DB_PORT),
-        E2E_SCHEMA_MODE: process.env.E2E_SCHEMA_MODE ?? "push",
+        E2E_SCHEMA_MODE: process.env.E2E_SCHEMA_MODE ?? "migrate",
         E2E_DB_LOG_FILE,
         ...e2ePlatformAdminSeedEnv(),
       },

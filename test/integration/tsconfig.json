@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "incremental": false, "plugins": [] },
+  "include": ["../../next-env.d.ts", "../../types/**/*.d.ts", "db/**/*.ts", "pages/**/*.ts", "pages/**/*.tsx", "../helpers/**/*.ts", "../../vitest.integration.config.mts"],
+  "exclude": ["../../node_modules"]
+}

@@ -55,16 +55,54 @@ test("midtrans sandbox and production paths are distinct and recorded", async ()
   assert.deepEqual(await (await fetch(`${url}/__requests`)).json(), []);
 });
 
+test("whatsapp and customer webhooks", async () => {
+  const message = { messaging_product: "whatsapp", to: "6281234567890", type: "template", template: { name: "t", language: { code: "id" } } };
+  assert.match((await (await post("/whatsapp/v26.0/1000/messages", message)).json()).messages[0].id, /^wamid\./);
+  assert.equal((await post("/whatsapp/v26.0/1000/messages", { ...message, to: "0812" })).status, 400);
+  assert.equal((await post("/hooks/any", { type: "invoice.paid" })).status, 200);
+});
+
+test("emails can be read and cleared per recipient", async () => {
+  await post("/resend/emails", { to: "a+1@x.test", subject: "A" });
+  await post("/resend/emails", { to: "b@x.test", subject: "B" });
+  const inbox = async (to) => (await (await fetch(`${url}/__requests?to=${encodeURIComponent(to)}`)).json()).map((r) => r.json.subject);
+  assert.deepEqual(await inbox("a+1@x.test"), ["A"]);
+  await fetch(`${url}/__requests?to=${encodeURIComponent("a+1@x.test")}`, { method: "DELETE" });
+  assert.deepEqual(await inbox("a+1@x.test"), []);
+  assert.deepEqual(await inbox("b@x.test"), ["B"]);
+});
+
+test("a scripted conversation: answers come in the order they were queued", async () => {
+  const ask = async () => (await (await post("/openai/v1/chat/completions", { messages: [{ role: "user", content: "x" }] })).json()).choices[0].message.content;
+  for (const content of [{ tool: "a", args: {} }, "plain"]) await post("/__fixtures", { target: "/openai", content });
+  assert.deepEqual([JSON.parse(await ask()), await ask()], [{ tool: "a", args: {} }, "plain"]);
+});
+
 test("resend and posthog", async () => {
   assert.ok((await (await post("/resend/emails")).json()).id);
   assert.deepEqual(await (await post("/posthog/capture/")).json(), {});
 });
 
+test("posthog queries: answered by name, only for a key and a known query", async () => {
+  const query = (name, headers = { authorization: "Bearer phx_e2e" }, values) =>
+    fetch(`${url}/posthog/api/projects/1/query/`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify({ name, query: { kind: "HogQLQuery", query: "select 1", values } }),
+    });
+  assert.equal((await (await query("invosmart route vitals")).json()).results[0].length, 8);
+  assert.equal((await (await query("invosmart vitals trend")).json()).results.length, 24);
+  assert.equal((await (await query("invosmart route comparison", undefined, { route: "/help" })).json()).results[0][3], 3_900);
+  assert.equal((await query("anything else")).status, 400);
+  assert.equal((await query("invosmart api latency", {})).status, 401);
+});
+
 test("openai: default, keyword, image and header selection", async () => {
   assert.equal((await content(await chat("buat invoice"))).client, "Acme Stub Co");
-  assert.equal((await content(await chat("Buatkan palet warna primer"))).primary, "#0F766E");
-  assert.ok((await content(await chat("Anda adalah analis finansial"))).totalRevenue);
-  assert.ok((await content(await chat("Anda adalah AI governance explainer"))).why);
+  assert.equal((await content(await chat("Suggest a brand color for a business"))).primary, "#0F766E");
+  assert.ok((await content(await chat("Financial summary: {}"))).recommendation);
+  const agent = await post("/openai/v1/chat/completions", { messages: [{ role: "system", content: "You explain a page speed suggestion to..." }, { role: "user", content: "{}" }] });
+  assert.ok((await content(agent)).why);
   const img = [{ type: "text", text: "scan" }, { type: "image_url", image_url: { url: "data:image/png;base64,AA" } }];
   assert.equal((await content(await chat(img))).client, "Toko Stub Mart");
   const mal = await (await chat("x", { "x-e2e-fixture": "completion-malformed" })).json();

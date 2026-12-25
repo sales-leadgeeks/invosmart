@@ -103,11 +103,13 @@ describe("Signature-verified CSRF exemption (webhooks and share checkout)", () =
     "/api/payments/stripe/webhook",
     "/api/payments/midtrans/notification",
     "/api/webhooks/resend",
+    "/api/webhooks/whatsapp",
     "/api/share/checkout",
+    "/api/share/quote-decision",
     "/api/federation/events",
   ];
 
-  it("lists exactly the three webhook paths plus the share checkout and federation ingest, frozen", () => {
+  it("lists exactly the four webhook paths, the two share-link actions and federation ingest, frozen", () => {
     expect([...CSRF_EXEMPT_WEBHOOK_PATHS]).toEqual(exempt);
     expect(Object.isFrozen(CSRF_EXEMPT_WEBHOOK_PATHS)).toBe(true);
   });
@@ -189,5 +191,31 @@ describe("Signature-verified CSRF exemption (webhooks and share checkout)", () =
       new NextRequest("http://localhost:3000/api/health", { method: "GET" })
     );
     expect(res.headers.get("set-cookie")).toContain("__Host-csrf-token=");
+  });
+});
+
+describe("account routes need the CSRF token, with or without a session", () => {
+  it.each([
+    ["POST", "/api/account/password/forgot"],
+    ["POST", "/api/account/password/reset"],
+    ["POST", "/api/account/email/confirm"],
+    ["POST", "/api/account/email/confirmation"],
+    ["PUT", "/api/account/email"],
+    ["PUT", "/api/account/password"],
+    ["DELETE", "/api/account/sessions"],
+    ["PATCH", "/api/account"],
+    ["POST", "/api/account/two-factor"],
+    ["PUT", "/api/account/two-factor"],
+    ["DELETE", "/api/account/two-factor"],
+    ["POST", "/api/account/two-factor/recovery-codes"],
+  ])("%s %s", (method, path) => {
+    process.env.NODE_ENV = "production";
+    expect(handleCsrfAndResponse(new NextRequest(`http://localhost:3000${path}`, { method })).status).toBe(403);
+  });
+
+  it("the public account pages issue the token their forms need", () => {
+    process.env.NODE_ENV = "production";
+    const response = handleCsrfAndResponse(new NextRequest("http://localhost:3000/auth/forgot"));
+    expect(setCookies(response).some((cookie) => cookie.startsWith("__Host-csrf-token="))).toBe(true);
   });
 });

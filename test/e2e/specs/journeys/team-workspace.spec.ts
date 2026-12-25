@@ -6,10 +6,10 @@
 //   switches back to the personal workspace first so the later UI switch is
 //   a real change.
 // - /app/workspaces/<id> "Create invite" returns the raw token once; the
-//   invitee opens /app/workspace-invitations/accept?token=... ("Welcome to the
-//   team"). Accepting does not switch the invitee's active workspace.
+//   invitee opens /app/workspace-invitations/accept?token=... and joins, which
+//   makes the workspace their active one.
 // - New invoices land in the active workspace; /app/workspaces "Switch
-//   workspace" posts /api/workspaces/switch and reloads.
+//   workspace" posts /api/workspaces/switch and opens the dashboard.
 // - VIEWER has read only: PUT/DELETE /api/invoices/<id> answer 403 in both
 //   WORKSPACE_AUTH_MODE values (explicit x-organization-id membership).
 // - /api/v1/invoices is scoped to the key's workspace (lib/api-v1/auth.ts).
@@ -18,21 +18,18 @@ import { InvoiceFormPage } from "../../pages/InvoiceFormPage";
 import { WorkspacePage } from "../../pages/WorkspacePage";
 import type { InvoiceRecord } from "../../support/api-factories";
 import { v1Client, type V1Success } from "../api-v1/v1";
+import { dashboardHeading } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** Full PUT /api/invoices/[id] body (InvoiceUpdateSchema wants the totals echoed back). */
+/** Full PUT /api/invoices/[id] body; the server computes the amounts. */
 const invoiceUpdateBody = (invoice: InvoiceRecord, notes: string) => ({
   id: invoice.id,
   client: invoice.client,
   clientId: invoice.clientId,
   items: invoice.items,
-  taxRate: invoice.subtotal > 0 ? invoice.tax / invoice.subtotal : 0,
-  subtotal: invoice.subtotal,
-  tax: invoice.tax,
-  total: invoice.total,
   status: invoice.status,
   issuedAt: invoice.issuedAt,
   dueAt: invoice.dueAt,
@@ -76,17 +73,17 @@ test(
     const invited = await ownerWorkspaces.invite(member.user.email, "MEMBER");
     expect(invited.status()).toBe(201);
     const link = (await ownerWorkspaces.inviteLink.textContent())!.trim();
-    expect(new URL(link).searchParams.get("token")).toBe(((await invited.json()) as { token: string }).token);
+    expect(new URL(link).searchParams.get("token")).toBe(((await invited.json()) as { data: { token: string } }).data.token);
 
     // 3. The member accepts at the link.
     const memberPage = await (await _newBrowserContext(await member.api.request.storageState())).newPage();
     await memberPage.goto(new URL(link).pathname + new URL(link).search);
-    await expect(memberPage.getByRole("heading", { level: 1, name: "Welcome to the team" })).toBeVisible();
+    await memberPage.getByRole("button", { name: "Join workspace" }).click();
+    await expect(dashboardHeading(memberPage)).toBeVisible();
     await owner.page.reload();
-    await expect(ownerWorkspaces.member(member.user.email)).toContainText("MEMBER");
+    await expect(ownerWorkspaces.member(member.user.email).getByRole("combobox")).toHaveValue("MEMBER");
 
-    // 4. The member switches to B and creates an invoice through the form.
-    await member.factory.switchWorkspace(workspaceB.organizationId);
+    // 4. The member is in B now and creates an invoice through the form.
     const clientName = `JRN-02 Klien ${tag()}`;
     const form = new InvoiceFormPage(memberPage);
     await form.goto();
@@ -105,7 +102,7 @@ test(
     await ownerWorkspaces.gotoList();
     expect((await ownerWorkspaces.switchTo(nameB)).status()).toBe(200);
     await owner.page.goto("/app/dashboard");
-    await expect(owner.page.getByRole("heading", { level: 1, name: "Dashboard invoice" })).toBeVisible();
+    await expect(dashboardHeading(owner.page)).toBeVisible();
     const row = owner.page.getByRole("row").filter({ has: owner.page.getByRole("link", { name: invoice.number }) });
     await expect(row).toBeVisible();
     await expect(row).toContainText(clientName);

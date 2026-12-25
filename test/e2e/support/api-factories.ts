@@ -5,11 +5,15 @@
 // Every request carries a fresh `x-forwarded-for` (rate-limit isolation) and
 // the CSRF header, except the forged provider webhooks, which are sent the way
 // the provider sends them (signature only; the middleware exempts them).
+import { addDays, endOfDay, toCalendarDate } from "../../../lib/dates";
+import type { ReminderChannel } from "../../../lib/reminders/channels";
+import { reminderTime } from "../../../lib/reminders/schedule";
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 
-import { toStripeMinorUnit } from "../../../lib/payments/money";
+import { toStripeAmount } from "../../../lib/payments/money";
 import { csrfHeaders, loginViaCredentialsApi, uniqueForwardedFor, type SessionUser } from "./auth";
+import { confirmEmailAddress } from "./mailbox";
 import { signMidtrans, signStripe } from "./webhooks";
 
 type Json = Record<string, unknown>;
@@ -154,8 +158,8 @@ export async function ensureActiveWorkspace(request: APIRequestContext): Promise
 export type LoggedInUser = RegisteredUser & { id: string; workspace: WorkspaceMembership };
 
 /**
- * Register a fresh user, log `request` in through the credentials API and
- * make sure it has an active workspace. The building block for personas and
+ * Register a fresh user, confirm the address, log `request` in through the
+ * credentials API and make sure it has an active workspace. The building block for personas and
  * `isolatedUser`.
  */
 export async function registerAndLogin(
@@ -163,6 +167,7 @@ export async function registerAndLogin(
   input: Partial<RegisteredUser> = {},
 ): Promise<LoggedInUser> {
   const user = await registerUser(request, input);
+  await confirmEmailAddress(request, user.email);
   const session: SessionUser = await loginViaCredentialsApi(request, user);
   const workspace = await ensureActiveWorkspace(request);
   return { ...user, id: session.id, workspace };
@@ -213,18 +218,23 @@ export type InvoiceInput = {
   /**
    * DRAFT (default) and SENT are set by POST /api/invoices; the create API
    * rejects any other initial status, so UNPAID, OVERDUE and PAID are applied
-   * with a follow-up PUT /api/invoices/<id> (the edit form's path). PAID set
+   * with a follow-up PATCH /api/invoices/<id> (the "Mark as paid" path). PAID set
    * this way is a manual mark-paid with no Payment row; use
    * payInvoiceViaMidtrans/Stripe for a real payment.
    */
   status?: InvoiceStatus;
   /** ISO string, Date, or null; defaults to today+7d. */
   dueAt?: string | Date | null;
+  /** Prices are minor units: 1050 is USD 10.50, 150000 is Rp 150.000. */
   items?: InvoiceItemInput[];
+  /** Fraction of one tax; omitted: the workspace's default taxes. */
   taxRate?: number;
   notes?: string | null;
   currency?: string;
 };
+
+const taxesOf = (taxRate: number | undefined) =>
+  taxRate === undefined ? {} : { taxes: taxRate === 0 ? [] : [{ name: "Tax", rateBps: Math.round(taxRate * 10_000) }] };
 
 export type InvoiceRecord = {
   id: string;
@@ -248,7 +258,7 @@ export const DEFAULT_INVOICE_ITEMS: InvoiceItemInput[] = [{ name: "E2E consultin
 
 /**
  * POST /api/invoices (201); totals are computed by the server. For a status
- * other than DRAFT/SENT, a PUT then applies it (see InvoiceInput.status).
+ * other than DRAFT/SENT, a PATCH then applies it (see InvoiceInput.status).
  * Note that the app turns SENT/UNPAID with a past `dueAt` into OVERDUE.
  */
 export async function createInvoice(
@@ -268,7 +278,7 @@ export async function createInvoice(
         status: initialStatus,
         dueAt,
         items: input.items ?? DEFAULT_INVOICE_ITEMS,
-        ...(input.taxRate === undefined ? {} : { taxRate: input.taxRate }),
+        ...taxesOf(input.taxRate),
         notes: input.notes ?? null,
         currency: input.currency ?? "IDR",
       },
@@ -278,30 +288,10 @@ export async function createInvoice(
   );
   if (status === initialStatus) return created;
 
-  // InvoiceUpdateSchema wants the full invoice with totals that match
-  // calculateTotals(items, taxRate); echo the server's own values back.
-  const taxRate = input.taxRate ?? (created.subtotal > 0 ? created.tax / created.subtotal : 0);
   const { data: updated } = await expectJson<{ data: InvoiceRecord }>(
-    await apiRequest(request, "PUT", `/api/invoices/${encodeURIComponent(created.id)}`, {
-      ...options,
-      data: {
-        id: created.id,
-        client: created.client,
-        clientId: created.clientId,
-        items: created.items,
-        taxRate,
-        subtotal: created.subtotal,
-        tax: created.tax,
-        total: created.total,
-        status,
-        issuedAt: created.issuedAt,
-        dueAt: created.dueAt,
-        notes: created.notes,
-        currency: created.currency,
-      },
-    }),
+    await apiRequest(request, "PATCH", `/api/invoices/${encodeURIComponent(created.id)}`, { ...options, data: { status } }),
     200,
-    "PUT /api/invoices/[id]",
+    "PATCH /api/invoices/[id]",
   );
   return updated;
 }
@@ -344,7 +334,7 @@ export async function createTemplate(
 // Workspace administration
 // ---------------------------------------------------------------------------
 
-export type ApiKeyScope = "invoices:read" | "invoices:write" | "clients:read" | "clients:write";
+export type ApiKeyScope = `${"invoices" | "clients" | "payments" | "quotes" | "templates" | "recurring" | "reminders"}:${"read" | "write"}`;
 
 /**
  * POST /api/workspaces/<id>/api-keys (201). The raw `token` is returned once.
@@ -356,7 +346,7 @@ export async function createApiKey(
   organizationId: string,
   input: { name?: string; scopes?: ApiKeyScope[]; expiresInDays?: number } = {},
 ): Promise<{ key: Json & { id: string; prefix: string; scopes: ApiKeyScope[] }; token: string }> {
-  const body = await expectJson<{ data: Json & { id: string; prefix: string; scopes: ApiKeyScope[] }; token: string }>(
+  const { data } = await expectJson<{ data: Json & { id: string; prefix: string; scopes: ApiKeyScope[]; token: string } }>(
     await apiRequest(request, "POST", `/api/workspaces/${encodeURIComponent(organizationId)}/api-keys`, {
       data: {
         name: input.name ?? `E2E key ${randomTag()}`,
@@ -367,17 +357,29 @@ export async function createApiKey(
     201,
     "POST /api/workspaces/[id]/api-keys",
   );
-  return { key: body.data, token: body.token };
+  return { key: data, token: data.token };
 }
 
 /**
  * POST /api/workspaces/<id>/reminder-rules (201). `offsetDays` is relative to
  * the due date (negative = before); the default is 3 days before.
  */
+/**
+ * A due date whose reminder, `offsetDays` from it, became due within the last
+ * day: reminders go out at 09:00 in the workspace's time zone, and new
+ * workspaces are in Jakarta.
+ */
+export const dueForReminder = (offsetDays: number, now = new Date()): Date => {
+  const zone = "Asia/Jakarta";
+  const today = toCalendarDate(now, zone);
+  const day = reminderTime(endOfDay(today, zone), 0, zone) <= now ? today : addDays(today, -1);
+  return endOfDay(addDays(day, -offsetDays), zone);
+};
+
 export async function createReminderRule(
   request: APIRequestContext,
   organizationId: string,
-  input: { name?: string; offsetDays?: number; channels?: Array<"EMAIL" | "SLACK">; enabled?: boolean } = {},
+  input: { name?: string; offsetDays?: number; channels?: ReminderChannel[]; enabled?: boolean } = {},
 ): Promise<Json & { id: string; offsetDays: number; channels: string[] }> {
   const body = await expectJson<{ data: Json & { id: string; offsetDays: number; channels: string[] } }>(
     await apiRequest(request, "POST", `/api/workspaces/${encodeURIComponent(organizationId)}/reminder-rules`, {
@@ -400,14 +402,14 @@ export async function inviteMember(
   organizationId: string,
   input: { email: string; role?: "ADMIN" | "MEMBER" | "VIEWER" },
 ): Promise<{ invitation: Json & { id: string; email: string; role: string }; token: string }> {
-  const body = await expectJson<{ data: Json & { id: string; email: string; role: string }; token: string }>(
+  const { data } = await expectJson<{ data: Json & { id: string; email: string; role: string; token: string } }>(
     await apiRequest(request, "POST", `/api/workspaces/${encodeURIComponent(organizationId)}/invitations`, {
       data: { email: input.email, role: input.role ?? "MEMBER" },
     }),
     201,
     "POST /api/workspaces/[id]/invitations",
   );
-  return { invitation: body.data, token: body.token };
+  return { invitation: data, token: data.token };
 }
 
 /**
@@ -587,7 +589,7 @@ export async function payInvoiceViaMidtrans(
 
 /**
  * `checkout.session.completed` event for a Stripe attempt. `amountMinor` is in
- * Stripe minor units (lib/payments/money.ts toStripeMinorUnit): IDR and USD are
+ * Stripe minor units (lib/payments/money.ts toStripeAmount): IDR and USD are
  * both x100 on Stripe (Rp150.000 -> 15000000).
  */
 export function stripeCheckoutCompletedEvent(input: {
@@ -647,7 +649,7 @@ export async function payInvoiceViaStripe(
         attemptId: created.attemptId,
         invoiceId: invoice.id,
         // Stripe minor units (IDR x100), as the webhook verifies amount_total.
-        amountMinor: toStripeMinorUnit(pending.amount, pending.currency),
+        amountMinor: toStripeAmount(pending.amount, pending.currency),
         currency: pending.currency,
       }),
     ),
@@ -681,30 +683,24 @@ export async function createReceipt(
   );
 }
 
-export type ExperimentAxis = "HOOK" | "CAPTION" | "CTA" | "SCHEDULE";
-export type ExperimentRecord = {
-  experiment: Json & { id: number; organizationId: string | null; contentId: number; axis: ExperimentAxis };
-  variants: Array<Json & { id: number; variantKey: string }>;
-};
-
 /**
- * POST /api/opt/local/start (200) in the caller's active workspace. `contentId`
- * is a free integer (no FK); it defaults to a random one.
+ * A running experiment (POST /api/opt/experiments, 201) with these results per
+ * variant; the first is today's version. Needs the platform administrator.
  */
 export async function createExperiment(
   request: APIRequestContext,
-  input: { contentId?: number; axis?: ExperimentAxis; baseline?: Json } = {},
-): Promise<ExperimentRecord> {
-  const body = await expectJson<{ experiment: ExperimentRecord }>(
-    await apiRequest(request, "POST", "/api/opt/local/start", {
-      data: {
-        contentId: input.contentId ?? Math.floor(Math.random() * 1_000_000_000),
-        axis: input.axis ?? "HOOK",
-        baseline: input.baseline ?? { hook: `E2E baseline ${randomTag()}` },
-      },
-    }),
-    200,
-    "POST /api/opt/local/start",
-  );
-  return body.experiment;
+  results: Array<{ impressions: number; conversions: number }> = [],
+): Promise<number> {
+  type Experiment = { id: number; variants: Array<{ id: number }> };
+  const post = async (path: string, data: Json) =>
+    (await expectJson<{ data: Experiment }>(await apiRequest(request, "POST", `/api/opt/${path}`, { data }), 201, `POST /api/opt/${path}`)).data;
+  const content = (index: number) => ({ hook: `E2E version ${index} ${randomTag()}` });
+  let experiment = await post("experiments", { contentId: Math.floor(Math.random() * 1_000_000_000), axis: "HOOK", content: content(0) });
+  for (let index = 1; index < results.length; index += 1) {
+    experiment = await post(`experiments/${experiment.id}/variants`, { content: content(index) });
+  }
+  for (const [index, { impressions, conversions }] of results.entries()) {
+    await post(`variants/${experiment.variants[index].id}/results`, { impressions, clicks: conversions, conversions, dwellMs: 0 });
+  }
+  return experiment.id;
 }

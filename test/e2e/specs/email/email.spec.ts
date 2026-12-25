@@ -20,12 +20,11 @@
 //   (400 on any failure), matches the invoice by data.tags.invoice_id and the
 //   entry by data.email_id, and deduplicates by the svix-id event id.
 import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
-
 import { expect, test, type Api } from "../../fixtures";
 import { E2E_SECRETS } from "../../playwright.env";
 import { uniqueForwardedFor } from "../../support/auth";
 import { signResend } from "../../support/webhooks";
+import { fact, sendEmailFromPage } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 const RESEND_WEBHOOK = "/api/webhooks/resend";
@@ -89,15 +88,6 @@ async function postResendEvent(
   });
 }
 
-async function openSendEmailDialog(page: Page) {
-  await page.getByRole("button", { name: "Send Email" }).click();
-  const dialog = page.getByRole("dialog", { name: "Send Invoice via Email" });
-  // The dialog root is a zero-size wrapper (its panel is position: fixed), so
-  // Playwright reports the root itself as hidden; check its title instead.
-  await expect(dialog.getByRole("heading", { name: "Send Invoice via Email" })).toBeVisible();
-  return dialog;
-}
-
 test.describe("email delivery", () => {
   test(
     "MAIL-01 sending from the detail page calls Resend with the recipient and the invoice number; the UI shows success",
@@ -108,17 +98,13 @@ test.describe("email delivery", () => {
 
       const { page } = await persona("owner");
       await page.goto(`/app/invoices/${invoice.id}`);
-      const dialog = await openSendEmailDialog(page);
-      await dialog.getByLabel("Recipient Email").fill(to);
-      const sent = page.waitForResponse(
-        (r) => new URL(r.url()).pathname === `/api/invoices/${invoice.id}/send-email` && r.request().method() === "POST",
-      );
-      await dialog.getByRole("button", { name: "Send Email" }).click();
-      const response = await sent;
+      const { dialog, response } = await sendEmailFromPage(page, invoice.id, to);
       expect(response.status()).toBe(200);
       const { messageId } = (await response.json()) as { messageId: string };
-      await expect(dialog.getByText("Email sent successfully!")).toBeVisible();
-      await expect(page.getByText(/^Last sent:/)).toBeVisible();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText("Email sent", { exact: true })).toBeVisible();
+      await expect(fact(page, "Last sent")).not.toBeEmpty();
+      await expect(page.getByRole("listitem").filter({ hasText: "Sent by email" })).toContainText(to);
 
       const calls = (await stub.requests("/resend/emails")).filter((entry) => entry.method === "POST");
       expect(calls).toHaveLength(1);
@@ -212,19 +198,12 @@ test.describe("email delivery", () => {
 
       const { page } = await persona("owner");
       await page.goto(`/app/invoices/${invoice.id}`);
-      const dialog = await openSendEmailDialog(page);
-      await dialog.getByLabel("Recipient Email").fill(to);
-      const sent = page.waitForResponse(
-        (r) => new URL(r.url()).pathname === `/api/invoices/${invoice.id}/send-email` && r.request().method() === "POST",
-      );
-      await dialog.getByRole("button", { name: "Send Email" }).click();
-      const response = await sent;
+      const { dialog, response } = await sendEmailFromPage(page, invoice.id, to);
       // 5xx from the provider is retryable: 503 with Retry-After.
       expect(response.status()).toBe(503);
       expect(response.headers()["retry-after"]).toBeTruthy();
-      await expect(dialog.getByText("Failed to send email")).toBeVisible();
-      await expect(dialog.getByText("Email sent successfully!")).toHaveCount(0);
-      await expect(page.getByText(/^Last sent:/)).toHaveCount(0);
+      await expect(dialog.getByRole("alert")).toHaveText("The email could not be sent right now. Try again in a few minutes.");
+      await expect(page.getByText("Last sent")).toHaveCount(0);
 
       expect((await stub.requests("/resend/emails")).filter((entry) => entry.method === "POST")).toHaveLength(1);
       const row = await getInvoiceRow(api, invoice.id);

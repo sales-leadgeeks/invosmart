@@ -1,66 +1,32 @@
-import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcrypt";
+// `npm run db:seed`: creates the demo account (see demo.ts), once.
+import { parseArgs } from "node:util";
 
-import {
-  createUserWithPersonalWorkspace,
-  ensurePersonalWorkspace,
-  type WorkspaceDatabase,
-} from "../lib/workspace-provisioning";
+import { db } from "@/lib/db";
 
-const db = new PrismaClient();
+import { seedDemo } from "./demo";
 
-async function main() {
-  const hashedPassword = await bcrypt.hash("demo123", 10);
-  
-  const workspaceClient = db as unknown as WorkspaceDatabase;
-  const email = "demo@invosmart.dev";
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
-  // The demo account gets a personal workspace like any real signup, so it
-  // works under WORKSPACE_AUTH_MODE=enforce.
-  const existing = await db.user.findUnique({ where: { email } });
-  const user = existing
-    ? await db.user.update({ where: { id: existing.id }, data: { password: hashedPassword } })
-    : await createUserWithPersonalWorkspace<{ id: string; name: string | null; email: string }>(
-        { email, name: "Demo User", password: hashedPassword },
-        workspaceClient,
-      );
-
-  if (existing) {
-    await ensurePersonalWorkspace(user.id, user, workspaceClient);
+const main = async () => {
+  const { values } = parseArgs({ options: { email: { type: "string", default: "demo@example.com" }, password: { type: "string" } } });
+  const { hostname } = new URL(process.env.DATABASE_URL ?? "");
+  // The default password is in the repository, so it must not reach a shared database.
+  if (!values.password && !LOCAL_HOSTS.includes(hostname)) {
+    throw new Error(`The database is on ${hostname}, not on this machine. Choose a password: npm run db:seed -- --password <password>`);
   }
+  const login = { email: values.email, password: values.password ?? "demo-invosmart" };
+  const result = await seedDemo(db, login);
+  console.log(result === "created" ? `Demo account created. Sign in as ${login.email}${values.password ? "" : ` with the password ${login.password}`}` : `${login.email} exists already; nothing was changed.`);
+};
 
-  const membership = await db.membership.findFirst({
-    where: { userId: user.id },
-    orderBy: { createdAt: "asc" },
-  });
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});
 
-  const existingInvoice = await db.invoice.findFirst({
-    where: { number: "INV-2025-001", userId: user.id },
-  });
-
-  if (!existingInvoice) {
-    await db.invoice.create({
-      data: {
-        number: "INV-2025-001",
-        client: "PT Contoh Sejahtera",
-        items: [{ name: "Desain Logo", qty: 1, price: 2_000_000 }],
-        subtotal: 2_000_000,
-        tax: 200_000,
-        total: 2_200_000,
-        status: "DRAFT",
-        issuedAt: new Date(),
-        userId: user.id,
-        organizationId: membership?.organizationId,
-      },
-    });
-  }
-}
-
-main()
-  .catch((error) => {
-    console.error(error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+// Once nothing is left to do, so audit entries still being written get saved.
+process.once("beforeExit", async () => {
+  // PGlite keeps the prepared statements of a closed connection; the next client would collide with them.
+  await db.$executeRawUnsafe("DEALLOCATE ALL").catch(() => undefined);
+  await db.$disconnect();
+});

@@ -9,12 +9,16 @@ type SpanOptions = {
 };
 
 type SpanLike = {
-  setStatus?: (status: string) => void;
+  setStatus?: (status: { code: 0 | 1 | 2; message?: string }) => void;
   setAttribute?: (key: string, value: unknown) => void;
   spanContext?: () => { traceId?: string } | undefined;
 };
 
 const TRACE_HEADER_NAME = "x-trace-id";
+
+// OpenTelemetry span status codes.
+const SPAN_OK = { code: 1 } as const;
+const SPAN_ERROR = { code: 2, message: "internal_error" } as const;
 
 const extractRequestAttributes = (args: unknown[]) => {
   if (!args.length) {
@@ -74,7 +78,7 @@ export const withSpan = <TArgs extends unknown[]>(
     return sentryAny.startSpan({ name, op, attributes }, async (span) => {
       try {
         const response = await handler(...args);
-        span?.setStatus?.("ok");
+        span?.setStatus?.(SPAN_OK);
         const traceId =
           span?.spanContext?.()?.traceId ?? sentryAny.getActiveSpan?.()?.spanContext?.()?.traceId;
 
@@ -84,7 +88,7 @@ export const withSpan = <TArgs extends unknown[]>(
 
         return response;
       } catch (error) {
-        span?.setStatus?.("internal_error");
+        span?.setStatus?.(SPAN_ERROR);
         span?.setAttribute?.("invosmart.error", true);
         span?.setAttribute?.("error.message", error instanceof Error ? error.message : "Unknown error");
         throw error;

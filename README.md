@@ -40,18 +40,31 @@ Before you begin, ensure you have met the following requirements:
 
 ## ⚡ Quick Start
 
-Follow these steps to get the project up and running locally on dev port **1234**:
+With Node.js 24, and nothing else installed:
 
 ```bash
 git clone <repo>
 cd invosmart
 npm install
-cp .env.example .env
-# Edit .env with your specific values
-npx prisma migrate dev  # Run Prisma migrations
-npm run db:seed         # Optional: seed sample data
-npm run dev      # → http://localhost:1234
+npm run local    # → http://localhost:1234
 ```
+
+`npm run local` creates `.env` with new secrets, starts a database in
+`.local/db` (PGlite, no PostgreSQL needed), applies the migrations, fills in demo
+data and starts the app. Sign in as `demo@example.com` with the password
+`demo-invosmart`. Delete `.local` to start over.
+
+To use your own PostgreSQL instead:
+
+```bash
+cp .env.example .env    # then set DATABASE_URL and the secrets
+npx prisma migrate dev
+npm run db:seed         # Optional: the same demo data
+npm run dev
+```
+
+Going to production: the
+[go-live checklist](./docs/DEPLOYMENT.md#go-live-checklist).
 
 ---
 
@@ -68,6 +81,7 @@ npm run dev      # → http://localhost:1234
 | `test:e2e:smoke` | `npm run test:e2e:smoke` | Playwright `@smoke` subset |
 | `test:e2e:contract` | `npm run test:e2e:contract` | No-DB contract gate (app server only) |
 | `test:e2e:staging` | `npm run test:e2e:staging` | `@staging` specs against `PLAYWRIGHT_BASE_URL` |
+| `test:coverage` | `npm run test:coverage` | Unit and integration tests together, with coverage thresholds |
 | `test:integration` | `npm run test:integration` | Vitest DB integration layer |
 | `e2e:build` | `npm run e2e:build` | Production build for e2e (see below) |
 | `e2e:db` | `npm run e2e:db` | In-memory PGlite Postgres server for e2e |
@@ -76,8 +90,8 @@ npm run dev      # → http://localhost:1234
 | `e2e:report` | `npm run e2e:report` | Open the Playwright HTML report |
 | `db:push` | `npm run db:push` | Push Prisma schema to database |
 | `db:studio` | `npm run db:studio` | Open Prisma Studio GUI |
-| `db:seed` | `npm run db:seed` | Seed database |
-| `qa:lighthouse` | `npm run qa:lighthouse` | Run Lighthouse audit |
+| `local` | `npm run local` | Database, migrations, demo data and dev server in one command |
+| `db:seed` | `npm run db:seed` | Create the demo account and its data, once |
 | `release` | `npm run release` | Trigger semantic release |
 
 ---
@@ -99,23 +113,23 @@ invosmart/
 ├── app/                  # Next.js App Router pages & API routes
 │   ├── api/             # Route handlers (see API Reference below)
 │   ├── app/             # Authenticated app pages (dashboard, invoices, clients, workspaces, admin, settings)
-│   ├── auth/            # Login/register pages
-│   ├── devtools/        # AI monitoring dashboards (platform admins)
+│   ├── auth/            # Sign-in, registration, password reset and email confirmation pages
+│   ├── devtools/        # performance and AI agent pages (platform admins)
 │   ├── receipts/        # Public receipt verification
 │   └── share/           # Public signed invoice links
 ├── components/          # React UI components (auth, invoices, layout, payments, telemetry, ui)
-├── context/             # React contexts (theme, toast, AI optimizer)
+├── context/             # React contexts (theme, toast)
 ├── emails/              # React Email templates
 ├── hooks/               # Custom React hooks
 ├── lib/                 # Core business logic
 │   ├── ai/              # AI agent modules (docs/ai/)
 │   ├── api-v1/          # Customer API auth, rate limits, idempotency
 │   ├── audit/           # Audit logging
-│   ├── federation/      # Cross-tenant FDP protocol
+│   ├── federation/      # reports between deployments (FDP)
 │   ├── payments/        # Stripe / Midtrans checkout & settlement
 │   ├── security/        # CSRF, CSP
 │   ├── team/            # Workspaces, reminders, Slack delivery
-│   └── …                # cache, email, i18n, invoices, monitoring, receipts, stats
+│   └── …                # one folder per domain (docs/ARCHITECTURE.md)
 ├── middleware/          # Request middleware helpers
 ├── prisma/              # Database schema, migrations & seeds
 ├── scripts/             # Release, e2e and docs tooling
@@ -130,24 +144,19 @@ invosmart/
 
 ## ✨ Key Features
 
-- 🧾 **Invoice CRUD**: Seamless creation and management with auto-numbering.
-- 🤖 **AI Invoice Composer**: Convert natural language directly into structured invoices.
-- 📸 **AI Receipt Scanner**: Extract structured data from receipt images effortlessly.
-- 📄 **PDF Export**: Generate professional invoices with custom branding.
-- 📊 **Dashboard**: Comprehensive revenue analytics and insights.
-- 🧠 **AI Optimization**: Advanced 6-agent AI system for intelligent automation.
-- 🎨 **Modern Design**: Sleek dark/light glassmorphism UI.
-- 🔒 **Authentication**: Secure NextAuth integration with Google OAuth.
-- 📈 **Observability**: Built-in Sentry error tracking and PostHog analytics.
-- 🚀 **CI/CD**: Streamlined Vercel deployment pipeline.
-- 🔄 **Invoice Templates**: Save and reuse invoice templates per-user.
-- 📥 **CSV / Excel Export**: Download invoice lists in multiple formats.
-- 🌐 **i18n**: Multi-language support (English + Indonesian) with per-user locale.
-- 📉 **Bayesian A/B Stats**: Statistical significance analysis for A/B experiments.
-- 🚩 **Feature Flags**: Runtime feature toggles per-tenant with admin UI.
-- 🏥 **Uptime Monitoring**: Endpoint health checks with alerts.
-- 💳 **Payment Lifecycle**: Idempotent Midtrans/Stripe checkout with signed webhook reconciliation.
-- ✉️ **Invoice Delivery**: Retryable Resend delivery with signed status webhooks and payment links.
+- 🧾 **Invoices**: numbering per workspace, taxes (PPN), discounts, credit notes, voiding, history, templates, recurring schedules, PDF.
+- 📝 **Quotes**: sent as a link that the client accepts or declines, then turned into an invoice.
+- 💳 **Payments**: Midtrans and Stripe checkout with signed webhooks, refunds and disputes; payments recorded by hand, in part or in full; receipts anyone can verify.
+- ✉️ **Delivery and reminders**: invoices and reminders by email, reminders by WhatsApp and Slack, with delivery status and retries.
+- 👥 **Client portal**: one link where a client sees their invoices, balance and statement.
+- 📊 **Money overview**: dashboard, receivables by age, revenue by client, tax, cash-flow forecast and profit; expenses with categories.
+- 🤖 **AI help**: invoice drafts from text, receipt scans, a summary of the numbers, and an assistant that answers questions and prepares changes for you to confirm.
+- 🔁 **Import and export**: clients and invoices from CSV; lists, reports and the whole workspace to Excel or CSV.
+- 🏢 **Teams**: workspaces with four roles, invitations, ownership transfer and an audit log.
+- 🔌 **For other software**: a versioned API with scoped keys, and signed webhooks.
+- 🔒 **Accounts**: confirmed addresses, two-factor sign-in, Google sign-in, sessions you can end, data export and deletion.
+- 🎨 **Interface**: Indonesian and English, dark and light, built for phones and keyboards, installable.
+- 🛠 **For operators**: feature flags, uptime checks, error tracking, page speed, experiments and six optional AI agents.
 
 ---
 
@@ -157,26 +166,33 @@ Route handlers live under `app/api/`. This is an index by domain; the linked doc
 
 | Domain | Route prefixes | Reference |
 |--------|----------------|-----------|
-| **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md) |
-| **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`), `/api/invoices/export` (CSV, or `?format=xlsx` for an Excel 2003 XML Spreadsheet served as `.xml`), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
+| **Auth** | `/api/auth/[...nextauth]`, `/api/auth/register` | [SECURITY.md](./SECURITY.md#authentication) |
+| **Account** | `/api/account` (name, delete), `/api/account/export`, `/api/account/password` (+ `/forgot`, `/reset`), `/api/account/email` (+ `/confirm`, `/confirmation`), `/api/account/sessions`, `/api/account/two-factor` (+ `/recovery-codes`) | [SECURITY.md](./SECURITY.md#authentication) |
+| **Invoices** | `/api/invoices`, `/api/invoices/[id]` (+ `/pdf`, `/send-email`, `/payments`, `/credit-notes`, `/void`, `/duplicate`), `/api/invoices/bulk`, `/api/invoices/recurring/*`, `/api/invoices/export` (`.csv`, or `.xlsx` with `?format=xlsx`), `/api/invoices/import` and `/api/clients/import` (CSV), `/api/invoices/templates/*`, `/api/invoices/ai`, `/api/clients/*` | session API, workspace-scoped |
+| **Expenses** | `/api/expenses`, `/api/expenses/[id]`, `/api/expenses/categories/*`, `/api/expenses/export` (`.xlsx`, or `.csv` with `?format=csv`) | session API, workspace-scoped |
+| **Reports** | `/api/reports/[report]/export` (`aging`, `revenue`, `tax`, `cash-flow`, `profit`; `.xlsx`, or `.csv` with `?format=csv`), `/api/insight/revenue` | session API, workspace-scoped |
 | **Payments** | `/api/payments`, `/api/payments/[attemptId]`, `/api/payments/{stripe,midtrans}/*` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |
-| **Public share** | `/api/share/checkout` (checkout from the invoice share link, authorised by the share token, no session) | [SECURITY.md](./SECURITY.md#public-links), [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#payments) |
-| **Workspaces & team** | `/api/workspaces/*` (members, invitations, API keys, notifications, reminder rules), `/api/workspace-invitations/[token]/accept` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md) |
-| **Customer API v1** | `/api/v1/invoices/*`, `/api/v1/clients/*`, `/api/openapi.json` | [docs/API.md](./docs/API.md) |
+| **Quotes** | `/api/quotes`, `/api/quotes/[id]` (+ `/status`, `/decision`, `/convert`, `/send-email`, `/pdf`) | session API, workspace-scoped |
+| **Public share** | `/api/share/*`: checkout, quote answers, and invoice, quote, receipt and statement PDFs, authorised by a signed link, no session | [SECURITY.md](./SECURITY.md#public-links), [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md#payments) |
+| **Workspaces & team** | `/api/workspaces/*` (settings, tax rates, webhooks, members, invitations, API keys, notifications, reminder rules), `/api/workspace-invitations/[token]/accept` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md) |
+| **Customer API v1** | `/api/v1/*` (invoices, clients, payments, quotes, templates, recurring invoices, reminders), `/api/openapi.json` | [docs/API.md](./docs/API.md) |
 | **Receipts** | `/api/receipts/*` | |
-| **AI / optimizer** | `/api/ai/*`, `/api/ai-optimizer/*`, `/api/opt/*`, `/api/insight/revenue`, `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
-| **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*`, `/api/dev/perf/summary` | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |
-| **User settings** | `/api/user/{locale,theme,branding}` | |
-| **Cron** | `/api/cron/{uptime,reminders,reminder-delivery,autonomy}` (Vercel Cron, every 5 min, `CRON_SECRET`; the autonomy loop ships paused), `/api/cron/retention` (daily 03:00 UTC data-retention purge, gated by `RETENTION_ENABLED`) | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) |
-| **Webhooks** | `/api/payments/stripe/webhook`, `/api/payments/midtrans/notification`, `/api/webhooks/resend` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |
-| **Health** | `/api/health` (shallow), `/api/health?db=1` (adds a database ping; the uptime cron's default probe) | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) |
+| **Assistant** | `/api/assistant` (ask, clear), `/api/assistant/actions/[id]` (confirm, cancel) | [SECURITY.md](./SECURITY.md#ai-assistant) |
+| **AI agents** | `/api/ai/*`, `/api/opt/*` (experiments, automated actions), `/api/federation/{status,events}` | [docs/ai/](./docs/ai/) |
+| **Admin / platform** | `/api/admin/*` (feature flags, uptime, audit logs), `/api/devtools/*` (loop, measurements, recommendations) | [docs/WORKSPACE_RBAC.md](./docs/WORKSPACE_RBAC.md#platform-administrators) |
+| **Reminders & notifications** | `/api/reminders/*` (deliveries, retry), `/api/notifications/*` (own list, unread count, preferences) | [docs/runbooks/reminder-delivery.md](./docs/runbooks/reminder-delivery.md) |
+| **User settings** | `/api/user/{locale,theme}` | |
+| **Cron** | `/api/cron/{uptime,reminders,reminder-delivery,recurring-invoices,autonomy}` (Vercel Cron, every 5 min; `/api/cron/webhooks` every minute; `CRON_SECRET`; the autonomy loop ships paused), `/api/cron/retention` (daily 03:00 UTC data-retention purge, gated by `RETENTION_ENABLED`) | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) |
+| **Webhooks** | `/api/payments/stripe/webhook`, `/api/payments/midtrans/notification`, `/api/webhooks/resend`, `/api/webhooks/whatsapp` | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |
+| **Health** | `/api/health/live` (shallow), `/api/health/ready` (adds a database ping); `/api/health` and `/api/health?db=1` answer the same (the latter is the uptime cron's default probe) | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) |
 
 ---
 
 ## 🔐 Authentication
 
 InvoSmart uses [NextAuth.js](https://next-auth.js.org/) for robust and secure authentication. 
-- **Flow**: Session-based authentication integrated tightly with Next.js App Router.
+- **Flow**: Signed session tokens that the server checks against the account on every request, so a password change or "sign out everywhere" ends them at once.
+- **Accounts**: Email confirmation, password reset by email, two-factor sign-in with recovery codes, password and address changes, and recent sign-ins on `/app/profile`.
 - **Route Protection**: Middleware requires a session for `/app/*`; `/devtools/*` and global admin pages/APIs additionally require platform-admin identity (`ADMIN_USER_IDS`) enforced in the page, API route or server action itself.
 - **Providers**: Out-of-the-box support for Google OAuth. Configure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to enable social login.
 
@@ -184,8 +200,7 @@ InvoSmart uses [NextAuth.js](https://next-auth.js.org/) for robust and secure au
 
 ## 🧠 AI Agent System
 
-The core intelligence of InvoSmart is driven by a sophisticated 6-agent AI architecture designed to optimize, learn, govern, and federate tasks autonomously. 
-For a deep dive into the AI mechanics, refer to the following documentation:
+Six optional agents help the people who run a deployment: they suggest improvements for slow pages, measure the effect, withdraw what did harm and complete decided experiments. They are off by default, cannot read or change customer data, and everything they change by themselves is recorded and can be reverted. More:
 - [Architecture Details](docs/ARCHITECTURE.md)
 - [AI subsystem docs](docs/ai/)
 - [Agent & contributor instructions](AGENTS.md)
@@ -197,14 +212,15 @@ For a deep dive into the AI mechanics, refer to the following documentation:
 We ensure reliability through comprehensive testing:
 - **Unit Tests**: Powered by Vitest. Run using `npm run test`.
 - **E2E Tests**: Powered by Playwright against a real in-memory Postgres (PGlite) and a local provider stub; no `.env`, database or provider account needed. Requires Node 24 and `npx playwright install chromium`.
-- **`e2e:build`**: runs `next build` with the fixed e2e `NEXT_PUBLIC_*` values and writes `.next/e2e-build.json` (a fingerprint of those values plus `git rev-parse HEAD`) so the Playwright config can detect a stale build. `next/font` fetches Google Fonts at build time, so `e2e:build` (like `npm run build`) needs network access. A plain `npm run build` removes the stamp.
-- **Coverage**: We maintain high coverage expectations across core business logic (`lib/`) and UI components (`components/`).
+- **`e2e:build`**: runs `next build` with the fixed e2e `NEXT_PUBLIC_*` values and writes `.next/e2e-build.json` (a fingerprint of those values plus `git rev-parse HEAD`) so the Playwright config can detect a stale build. A plain `npm run build` removes the stamp.
+- **Coverage**: `npm run test:coverage` fails below 80% of all lines, or 95% for money, numbering, invoices, payments and authorization.
 
 ```bash
 npm run e2e:build            # once per code change (~3 min); E2E_APP_PORT=<port> if 3000 is busy, same value for the run
 npm run test:e2e:smoke       # @smoke tier (PR gate)
 npm run test:e2e             # full local tier (everything except @staging)
 npm run test:integration     # Vitest DB integration layer (own PGlite)
+npm run test:coverage        # unit and integration tests with thresholds
 npm run test:e2e:contract    # no-DB browser contract gate
 npm run test:stub            # provider stub self-tests
 npm run test:db-support      # DB guard, schema helper and pglite-server filter tests
@@ -222,7 +238,7 @@ InvoSmart deploys to Vercel from GitHub Actions ([`.github/workflows/release.yml
 - **Pushes to `main` and PRs to `main`** run `build-and-test` (release check, Prisma validate, lint, `docs:env-check`, `docs:route-check`, `docs:link-check`, typecheck, unit tests, DB integration tests, build) and the `e2e-smoke` Playwright tier. The full e2e tier runs nightly ([`e2e-full.yml`](./.github/workflows/e2e-full.yml)).
 - **A push to `main`** then runs `release` (semantic-release). When it publishes a version (`feat:`/`fix:` commits since the last `v*` tag), `deploy` ships that release commit (`vercel deploy --prod`) and the `@staging` tier runs. Pushing a tag deploys nothing.
 - **Database migrations** are applied by the `deploy` job (`prisma migrate deploy`, before `vercel deploy`) using the `PRODUCTION_DATABASE_URL` secret of the `production` GitHub environment, which the repository owner creates (direct, non-pooled connection string).
-- **Crons** (`vercel.json`): `/api/cron/uptime`, `/api/cron/reminders`, `/api/cron/reminder-delivery`, `/api/cron/autonomy`, every 5 minutes (the autonomy loop runs only after a platform admin resumes it in DevTools; minimum interval 5 minutes, see [ADR 016](./docs/adr/016-autonomy-loop-cron-scheduling.md)); `/api/cron/retention`, daily at 03:00 UTC (purges nothing until `RETENTION_ENABLED=true`; see [SECURITY.md](./SECURITY.md#retention-and-deletion)).
+- **Crons** (`vercel.json`): `/api/cron/uptime`, `/api/cron/reminders`, `/api/cron/reminder-delivery`, `/api/cron/recurring-invoices`, `/api/cron/autonomy`, every 5 minutes (the autonomy loop runs only after a platform admin resumes it in DevTools; minimum interval 5 minutes, see [ADR 016](./docs/adr/016-autonomy-loop-cron-scheduling.md)); `/api/cron/retention`, daily at 03:00 UTC (purges nothing until `RETENTION_ENABLED=true`; see [SECURITY.md](./SECURITY.md#retention-and-deletion)).
 
 Release order, rollback and verification: [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md). Staging certification: [docs/runbooks/release-certification.md](./docs/runbooks/release-certification.md).
 

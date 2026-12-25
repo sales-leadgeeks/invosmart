@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { clearRateLimiters } from "@/lib/rate-limit";
 
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
+vi.mock("@/lib/invoices", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/invoices")>()), markOverdueInvoices: vi.fn(async () => 1) }));
 vi.mock("@/lib/server-telemetry", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server-telemetry")>()),
   captureServerEvent: vi.fn(),
@@ -50,14 +51,14 @@ describe("GET /api/invoices/[id] status mapping", () => {
     const response = await call("inv-1");
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: "Unauthorized" });
+    expect(await response.json()).toEqual({ error: "Unauthorized", code: "UNAUTHORIZED" });
   });
 
   it("400 Missing invoice id when the id param is absent", async () => {
     const response = await call(undefined);
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Missing invoice id" });
+    expect(await response.json()).toEqual({ error: "Missing invoice id", code: "INVALID_REQUEST" });
   });
 
   it("403 Workspace access denied without membership", async () => {
@@ -66,7 +67,7 @@ describe("GET /api/invoices/[id] status mapping", () => {
     const response = await call("inv-1", { "x-organization-id": "org-b" });
 
     expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: "Workspace access denied" });
+    expect(await response.json()).toEqual({ error: "Workspace access denied", code: "WORKSPACE_ACCESS_DENIED" });
   });
 
   it("404 Invoice not found for an invoice outside the workspace", async () => {
@@ -75,7 +76,7 @@ describe("GET /api/invoices/[id] status mapping", () => {
     const response = await call("inv-of-org-b");
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "Invoice not found" });
+    expect(await response.json()).toEqual({ error: "Invoice not found", code: "INVOICE_NOT_FOUND" });
   });
 
   it("200 with { data } for a visible invoice", async () => {
@@ -100,7 +101,6 @@ describe("GET /api/invoices/[id] status mapping", () => {
       db.invoice.findFirst
         .mockResolvedValueOnce(row as never)
         .mockResolvedValueOnce({ ...row, status: "OVERDUE" } as never);
-      db.invoice.updateMany.mockResolvedValue({ count: 1 } as never);
 
       const response = await call("inv-1", { "x-forwarded-for": "198.51.100.23, 10.0.0.1" });
 

@@ -1,5 +1,3 @@
-import * as Sentry from "@sentry/nextjs";
-
 import { getTelemetryDistinctId, trackEvent } from "@/lib/telemetry";
 
 type WebVitalMetric = {
@@ -154,44 +152,6 @@ const getReducedMotionPreference = () => {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 };
 
-const extractTraceIdFromSpan = (span: unknown) => {
-  if (!span || typeof span !== "object") {
-    return undefined;
-  }
-
-  const candidate = span as { spanContext?: () => { traceId?: string | undefined } | undefined };
-  const context = typeof candidate.spanContext === "function" ? candidate.spanContext() : undefined;
-  const traceId = context?.traceId;
-
-  return typeof traceId === "string" ? traceId : undefined;
-};
-
-const getTraceId = () => {
-  try {
-    const sentryAny = Sentry as unknown as {
-      getCurrentHub?: () => { getScope?: () => { getSpan?: () => unknown } };
-      getActiveSpan?: () => unknown;
-    };
-
-    const hub = typeof sentryAny.getCurrentHub === "function" ? sentryAny.getCurrentHub() : undefined;
-    const spanTraceId = extractTraceIdFromSpan(hub?.getScope?.()?.getSpan?.());
-    if (spanTraceId) {
-      return spanTraceId;
-    }
-
-    const activeSpan = typeof sentryAny.getActiveSpan === "function" ? sentryAny.getActiveSpan() : undefined;
-    const activeTraceId = extractTraceIdFromSpan(activeSpan);
-    if (activeTraceId) {
-      return activeTraceId;
-    }
-
-    const globalTrace = (globalThis as { __INVOSMART_TRACE_ID__?: string }).__INVOSMART_TRACE_ID__;
-    return globalTrace;
-  } catch {
-    return undefined;
-  }
-};
-
 const getNavigationTimings = () => {
   if (typeof performance === "undefined" || typeof performance.getEntriesByType !== "function") {
     return null;
@@ -220,7 +180,6 @@ const getNavigationTimings = () => {
 const sharedProps = () => ({
   route: getRoute(),
   theme_mode: getThemeMode(),
-  trace_id: getTraceId() ?? null,
   reduced_motion: getReducedMotionPreference(),
   distinct_id: getTelemetryDistinctId() ?? null,
   ...getDeviceContext(),

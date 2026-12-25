@@ -7,11 +7,12 @@
 //   global, so the spec only looks at stub calls to its own client email.
 // - With the default rule (offsetDays -3, EMAIL) and dueAt = now + 3d - 1h the
 //   occurrence's scheduledAt is now - 1h, inside the (now - 24h, now] window.
-// - lib/team/reminder-delivery.ts auditDelivery() writes
+// - lib/reminders/deliver.ts auditDelivery() writes
 //   { tenantId: <workspace>, action: "INVOICE_REMINDER_SENT", entity:
 //   "InvoiceReminderDelivery", entityId: <delivery id>, details: {
 //   occurrenceKey, channel, attempts, providerRef, ... } } (no userId: the cron
 //   acts as the system), so the workspace audit API lists it.
+import { dueForReminder } from "../../support/api-factories";
 import { createReminderOccurrenceKey } from "../../../../lib/team/reminders";
 import { expect, test, type Api } from "../../fixtures";
 import { E2E_SECRETS } from "../../playwright.env";
@@ -20,8 +21,6 @@ import { uniqueEmail } from "../../support/api-factories";
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
 const BEARER = { authorization: `Bearer ${E2E_SECRETS.CRON_SECRET}` };
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 
 async function runCron(api: Api, path: string) {
   const response = await api.get(path, { headers: BEARER });
@@ -56,7 +55,7 @@ test(
       clientId: client.id,
       client: client.name,
       status: "SENT",
-      dueAt: new Date(Date.now() + 3 * DAY_MS - HOUR_MS),
+      dueAt: dueForReminder(-3),
     });
     const occurrenceKey = createReminderOccurrenceKey({
       organizationId,
@@ -75,7 +74,7 @@ test(
     );
     expect(emails).toHaveLength(1);
     const email = emails[0].json as { subject: string; tags?: Array<{ name: string; value: string }> };
-    expect(email.subject).toContain(`Invoice #${invoice.number} reminder`);
+    expect(email.subject).toContain(`Pengingat invoice #${invoice.number}`);
     expect(email.tags).toEqual(expect.arrayContaining([{ name: "reminder_occurrence", value: occurrenceKey }]));
 
     let sentRow: AuditRow | undefined;

@@ -29,7 +29,9 @@ export const E2E_APP_URL = `http://localhost:${E2E_APP_PORT}`;
 // The database and the provider stub bind to 127.0.0.1 only.
 export const E2E_STUB_URL = `http://127.0.0.1:${E2E_STUB_PORT}`;
 export const E2E_DB_READY_URL = `http://127.0.0.1:${E2E_DB_PORT + 1}/ready`;
-export const E2E_DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${E2E_DB_PORT}/postgres?connection_limit=1&pool_timeout=30`;
+// PGlite serves one client. Prisma would replace an idle connection after five
+// minutes, in the middle of a full run, and the next query could find no server.
+export const E2E_DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${E2E_DB_PORT}/postgres?connection_limit=1&pool_timeout=30&max_idle_connection_lifetime=0`;
 export const E2E_PLACEHOLDER_DATABASE_URL = "postgresql://placeholder:placeholder@localhost:5432/placeholder";
 
 export const E2E_WORKSPACE_AUTH_MODE = process.env.E2E_WORKSPACE_AUTH_MODE === "compat" ? "compat" : "enforce";
@@ -98,6 +100,10 @@ export const E2E_SECRETS = {
   // Standard Webhooks secret: "whsec_" + base64.
   RESEND_WEBHOOK_SECRET: `whsec_${Buffer.from("e2e-resend-webhook-secret").toString("base64")}`,
   OPENAI_API_KEY: "sk-e2e",
+  POSTHOG_API_KEY: "phx_e2e",
+  WHATSAPP_ACCESS_TOKEN: "e2e-whatsapp-token",
+  WHATSAPP_APP_SECRET: "e2e-whatsapp-app-secret",
+  WHATSAPP_VERIFY_TOKEN: "e2e-whatsapp-verify-token",
 } as const;
 
 // Variables that must be absent during a local run. Kept blank, never omitted.
@@ -113,10 +119,7 @@ export const E2E_BLANK_ENV = {
   DISCORD_WEBHOOK_URL: "",
   SENTRY_DSN: "",
   NEXT_PUBLIC_SENTRY_DSN: "",
-  SENTRY_AUTH_TOKEN: "",
   SENTRY_ENV: "",
-  POSTHOG_API_KEY: "",
-  POSTHOG_PROJECT_ID: "",
   NEXT_PUBLIC_POSTHOG_KEY: "",
   CLOUDINARY_URL: "",
   FEDERATION_ENDPOINTS: "",
@@ -154,29 +157,34 @@ export const e2eAppEnv = (): Record<string, string> => ({
   MIDTRANS_SERVER_KEY: E2E_SECRETS.MIDTRANS_SERVER_KEY,
   MIDTRANS_CLIENT_KEY: E2E_SECRETS.MIDTRANS_CLIENT_KEY,
   NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: E2E_SECRETS.MIDTRANS_CLIENT_KEY,
+  // Every test makes its own accounts and workspaces.
+  REGISTRATION: "open",
+  ONLINE_PAYMENT_WORKSPACE_IDS: "*",
   RESEND_API_KEY: E2E_SECRETS.RESEND_API_KEY,
   RESEND_FROM_EMAIL: "InvoSmart E2E <billing@invosmart.test>",
   RESEND_WEBHOOK_SECRET: E2E_SECRETS.RESEND_WEBHOOK_SECRET,
   RESEND_BASE_URL: `${E2E_STUB_URL}/resend`,
+  WHATSAPP_ACCESS_TOKEN: E2E_SECRETS.WHATSAPP_ACCESS_TOKEN,
+  WHATSAPP_PHONE_NUMBER_ID: "100000000000001",
+  WHATSAPP_REMINDER_TEMPLATE: "invoice_reminder",
+  WHATSAPP_APP_SECRET: E2E_SECRETS.WHATSAPP_APP_SECRET,
+  WHATSAPP_VERIFY_TOKEN: E2E_SECRETS.WHATSAPP_VERIFY_TOKEN,
   OPENAI_API_KEY: E2E_SECRETS.OPENAI_API_KEY,
   OPENAI_BASE_URL: `${E2E_STUB_URL}/openai/v1`,
   // Read by the Stripe/Midtrans seams added in Step 6; ignored by the app until then.
   INVOSMART_E2E_PROVIDER_BASE_URL: E2E_STUB_URL,
   POSTHOG_API_HOST: `${E2E_STUB_URL}/posthog`,
+  POSTHOG_API_KEY: E2E_SECRETS.POSTHOG_API_KEY,
+  POSTHOG_PROJECT_ID: "1",
   UPTIME_MONITORED_ENDPOINTS: `${E2E_APP_URL}/api/health,${E2E_APP_URL}/api/invoices`,
   ENABLE_TELEMETRY: "false",
   NEXT_PUBLIC_ENABLE_TELEMETRY: "false",
   ENABLE_RECEIPTS: "true",
   ENABLE_RECEIPT_STAMPS: "true",
   ENABLE_AI_OPTIMIZER: "true",
-  ENABLE_AI_OPTIMIZER_LOCAL: "true",
-  ENABLE_AI_OPTIMIZER_GLOBAL: "true",
   ENABLE_AI_LEARNING: "true",
-  ENABLE_AI_GOVERNANCE: "true",
   ENABLE_AI_AUTONOMY: "true",
-  ENABLE_AI_ORCHESTRATION: "memory",
-  ENABLE_AI_FEDERATION: "false",
-  AI_SA_MAX_AUTOPUBLISH_PER_DAY: "1",
+  AI_SA_MAX_AUTOPUBLISH_PER_DAY: "10",
 });
 
 // Provider credentials and base URLs blanked in contract-only mode.
@@ -191,10 +199,17 @@ const PROVIDER_KEYS = [
   "RESEND_FROM_EMAIL",
   "RESEND_WEBHOOK_SECRET",
   "RESEND_BASE_URL",
+  "WHATSAPP_ACCESS_TOKEN",
+  "WHATSAPP_PHONE_NUMBER_ID",
+  "WHATSAPP_REMINDER_TEMPLATE",
+  "WHATSAPP_APP_SECRET",
+  "WHATSAPP_VERIFY_TOKEN",
   "OPENAI_API_KEY",
   "OPENAI_BASE_URL",
   "INVOSMART_E2E_PROVIDER_BASE_URL",
   "POSTHOG_API_HOST",
+  "POSTHOG_API_KEY",
+  "POSTHOG_PROJECT_ID",
 ] as const;
 
 /**

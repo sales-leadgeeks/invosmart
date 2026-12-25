@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { csrfFetch, getCsrfTokenFromCookie } from "../security/csrf-client";
 import {

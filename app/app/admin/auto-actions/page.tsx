@@ -1,93 +1,164 @@
-import { AutoActionType } from "@prisma/client";
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
+import type { AiAutoAction, AutoActionStatus } from "@prisma/client";
+import type { Metadata } from "next";
+import Link from "next/link";
 
-import { serializeAutoAction } from "@/lib/ai/approval-gates";
+import { Pagination } from "@/components/lists/Pagination";
+import { StatusTabs } from "@/components/lists/StatusTabs";
+import { probabilityText } from "@/components/operator/text";
+import { Badge, Card, EmptyState, PageHeader, type Tone } from "@/components/ui/Card";
+import { Table, Td, Th, Tr } from "@/components/ui/Table";
+import { listAutoActions, type AutoActionRow } from "@/lib/ai/auto-actions";
+import { agentRoleSchema } from "@/lib/ai/protocol";
 import { db } from "@/lib/db";
-import { authOptions } from "@/server/auth";
-import { resolveWorkspaceContext } from "@/lib/workspaces";
+import { loadOperatorPage } from "@/lib/devtools/operator-page";
+import type { Translate } from "@/lib/i18n/core";
+import type { Formatter } from "@/lib/i18n/format";
+import { getI18n } from "@/lib/i18n/server";
+import { firstParam, listHref, parseListQuery, type SearchParams } from "@/lib/lists";
 
-type AutoActionPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+import { variantName } from "../experiments/content";
+import { ActionButton } from "./ActionButton";
+
+const BASE_PATH = "/app/admin/auto-actions";
+
+const TONES: Record<AutoActionStatus, Tone> = { applied: "success", reverted: "neutral", failed: "danger" };
+
+const TABS = [undefined, "applied", "reverted"] as const;
+
+type Text = { t: Translate; format: Formatter };
+
+const agentName = (agent: string | null, t: Translate) => {
+  const role = agentRoleSchema.safeParse(agent).data;
+  return role ? t(`operator.overview.names.${role}`) : null;
 };
 
-const resolveSearchParams = async (
-  searchParams: AutoActionPageProps["searchParams"],
-) => (await searchParams) ?? {};
-
-const actionLabel: Record<AutoActionType, string> = {
-  AUTOPUBLISH: "Autopublish",
-  SCHEDULE_UPDATE: "Schedule Update",
-  AUTO_REVERT: "Auto Revert",
-  AUTO_CTA_TUNE: "CTA Tune",
-};
-
-const formatDateTime = (value: string) => new Date(value).toLocaleString("id-ID", { hour12: false });
-
-export default async function AutoActionsPage({ searchParams }: AutoActionPageProps) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect("/auth/login");
-  const workspace = await resolveWorkspaceContext(session.user.id);
-  if (!workspace?.organizationId) redirect("/app/workspaces");
-
-  const resolvedSearchParams = await resolveSearchParams(searchParams);
-
-  const actionTypeParam =
-    typeof resolvedSearchParams.actionType === "string" ? resolvedSearchParams.actionType : undefined;
-
-  const actionType = actionTypeParam && actionTypeParam in AutoActionType ? (actionTypeParam as AutoActionType) : undefined;
-
-  const actions = await db.aiAutoAction.findMany({
-    where: {
-      organizationId: workspace.organizationId,
-      ...(actionType ? { actionType } : {}),
-    },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-  });
-
-  const serialized = actions.map((action) => serializeAutoAction(action));
-
+const Target = ({ action: { target, experimentId }, t }: { action: AiAutoAction; t: Translate }) => {
+  const id = target?.startsWith("recommendation:") ? target.slice("recommendation:".length) : null;
+  if (id) {
+    return (
+      <Link href={`/devtools/ai-tuning?q=${encodeURIComponent(id)}`} className="text-primary-ink underline-offset-2 hover:underline">
+        {t("operator.actions.recommendation")}
+      </Link>
+    );
+  }
+  if (experimentId === null) return "–";
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/5">
-      <header className="flex flex-col gap-2 border-b border-white/10 px-6 py-4">
-        <h1 className="text-lg font-semibold text-white">AUTO Actions Log</h1>
-        <p className="text-xs text-white/60">
-          Menampilkan 50 tindakan otomatis terbaru. Gunakan query string ?organizationId=&lt;uuid&gt; untuk filter per organisasi.
-        </p>
-      </header>
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-left text-sm text-white/80">
-          <thead className="bg-white/10 text-xs uppercase text-white/60">
-            <tr>
-              <th className="px-6 py-3">Waktu</th>
-              <th className="px-6 py-3">Organisasi</th>
-              <th className="px-6 py-3">Aksi</th>
-              <th className="px-6 py-3">Konten</th>
-              <th className="px-6 py-3">Eksperimen</th>
-              <th className="px-6 py-3">Varian</th>
-              <th className="px-6 py-3">Confidence</th>
-              <th className="px-6 py-3">Status</th>
-              <th className="px-6 py-3">Alasan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {serialized.map((action) => (
-              <tr key={action.id} className="border-t border-white/10">
-                <td className="px-6 py-3">{formatDateTime(action.createdAt)}</td>
-                <td className="px-6 py-3">{action.organizationId ?? "Global"}</td>
-                <td className="px-6 py-3">{actionLabel[action.actionType]}</td>
-                <td className="px-6 py-3">{action.contentId ?? "–"}</td>
-                <td className="px-6 py-3">{action.experimentId ?? "–"}</td>
-                <td className="px-6 py-3">{action.variantId ?? "–"}</td>
-                <td className="px-6 py-3">{action.confidence ? `${(action.confidence * 100).toFixed(1)}%` : "–"}</td>
-                <td className="px-6 py-3">{action.status}</td>
-                <td className="px-6 py-3 max-w-[320px] text-xs text-white/60">{action.reason ?? "–"}</td>
+    <Link href={`/app/admin/experiments/${experimentId}`} className="text-primary-ink underline-offset-2 hover:underline">
+      {t("operator.actions.experiment", { id: experimentId })}
+    </Link>
+  );
+};
+
+const evidenceLines = ({ evidence, reason }: AiAutoAction, { t, format }: Text): string[] => {
+  const { impact, probability, impressions } = (evidence ?? {}) as Record<string, number | undefined>;
+  return [
+    ...(impact === undefined ? [] : [t("operator.actions.evidence.impact", { value: format.percent(Math.abs(impact)) })]),
+    ...(probability === undefined ? [] : [t("operator.actions.evidence.probability", { value: probabilityText(probability, format) })]),
+    ...(impressions === undefined ? [] : [t("operator.actions.evidence.impressions", { value: format.number(impressions) })]),
+    ...(evidence === null && reason ? [reason] : []),
+  ];
+};
+
+const stateText = (state: unknown, { variant }: AutoActionRow, t: Translate): string => {
+  const { status, rollback, winnerVariantId } = (state ?? {}) as { status?: string; rollback?: boolean; winnerVariantId?: number | null };
+  if (!status) return "–";
+  if (rollback) return t("operator.recommendations.withdrawn");
+  const name = (t as (key: string) => string)(`operator.actions.states.${status}`);
+  if (winnerVariantId === undefined) return name;
+  return `${name}, ${winnerVariantId === null || !variant ? t("operator.actions.noWinner") : t("operator.actions.winner", { name: variantName(variant.variantKey, t) })}`;
+};
+
+/** Emails of the operators named in the list. */
+const loadPeople = async (actions: AiAutoAction[]): Promise<Map<string, string>> => {
+  const ids = [...new Set(actions.flatMap(({ statusChangedBy }) => statusChangedBy ?? []))];
+  const users = ids.length > 0 ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true } }) : [];
+  return new Map(users.map(({ id, email }) => [id, email]));
+};
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("operator.actions.title") };
+}
+
+export default async function AutoActionsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const [{ t, format }, params] = await Promise.all([loadOperatorPage(), searchParams]);
+  const status = TABS.find((tab) => tab === firstParam(params.status));
+  const { page, pageSize } = parseListQuery(params, ["id"], { sort: "id", dir: "desc" });
+  const { actions, pagination } = await listAutoActions({ status, page, pageSize });
+  const people = await loadPeople(actions);
+  return (
+    <>
+      <PageHeader title={t("operator.actions.title")} description={t("operator.actions.description")} />
+      <Card>
+        <StatusTabs
+          label={t("common.status")}
+          tabs={TABS.map((tab) => ({
+            key: tab ?? "all",
+            label: t(`operator.actions.${tab ?? "all"}`),
+            href: listHref(BASE_PATH, {}, { status: tab }),
+            current: tab === status,
+          }))}
+        />
+        {actions.length === 0 ? (
+          <EmptyState title={status ? t("lists.noResults") : t("operator.actions.empty")} description={status ? undefined : t("operator.actions.emptyHint")} />
+        ) : (
+          <Table label={t("operator.actions.title")}>
+            <thead>
+              <tr>
+                <Th>{t("operator.actions.action")}</Th>
+                <Th>{t("operator.actions.record")}</Th>
+                <Th>{t("operator.actions.why")}</Th>
+                <Th>{t("operator.actions.change")}</Th>
+                <Th>{t("common.status")}</Th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+            </thead>
+            <tbody>
+              {actions.map((action) => (
+                <Tr key={action.id}>
+                  <Td className="min-w-44 align-top">
+                    <span className="font-medium">{t(`operator.actions.types.${action.actionType}`)}</span>
+                    <span className="block text-xs text-muted">
+                      {[agentName(action.agent, t), format.dateTime(action.createdAt)].filter(Boolean).join(", ")}
+                    </span>
+                    {action.previousState && action.status !== "failed" ? <ActionButton id={action.id} status={action.status} /> : null}
+                  </Td>
+                  <Td className="whitespace-nowrap align-top">
+                    <Target action={action} t={t} />
+                  </Td>
+                  <Td className="min-w-44 align-top">
+                    {evidenceLines(action, { t, format }).map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </Td>
+                  <Td className="min-w-44 align-top text-xs">
+                    {action.previousState ? (
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+                        <dt className="text-muted">{t("operator.actions.before")}</dt>
+                        <dd>{stateText(action.previousState, action, t)}</dd>
+                        <dt className="text-muted">{t("operator.actions.after")}</dt>
+                        <dd>{stateText(action.newState, action, t)}</dd>
+                      </dl>
+                    ) : (
+                      <span className="text-muted">{t("operator.actions.noState")}</span>
+                    )}
+                  </Td>
+                  <Td className="align-top">
+                    <Badge tone={TONES[action.status]}>{t(`operator.actions.${action.status}`)}</Badge>
+                    {action.statusChangedAt ? (
+                      <span className="mt-1 block max-w-56 text-xs text-muted">
+                        {t("operator.actions.statusBy", { date: format.dateTime(action.statusChangedAt), person: people.get(action.statusChangedBy ?? "") ?? action.statusChangedBy ?? "–" })}
+                        {action.statusChangeReason ? <span className="block">{action.statusChangeReason}</span> : null}
+                      </span>
+                    ) : null}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+        <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
+      </Card>
+    </>
   );
 }

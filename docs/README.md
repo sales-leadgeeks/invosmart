@@ -13,7 +13,7 @@ Every maintained document, one line each. If you add a doc, add it here. If two 
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md): components, boundaries, data flow, diagrams.
 - [adr/](./adr/README.md): Architecture Decision Records 001–015; superseded records point to their replacement.
-- [DESIGN.md](./DESIGN.md): UI/UX design system (glassmorphism tokens, typography, layout).
+- [DESIGN.md](./DESIGN.md): design system: tokens, components, layout, charts, accessibility, voice.
 
 ## Product
 
@@ -35,7 +35,7 @@ Every maintained document, one line each. If you add a doc, add it here. If two 
 
 - [DEPLOYMENT.md](./DEPLOYMENT.md): environments, release flow, migrations, rollback, crons.
 - [runbooks/release-certification.md](./runbooks/release-certification.md): staging release certification gates (payments, email, browser, customer API).
-- [runbooks/ai-optimizer.md](./runbooks/ai-optimizer.md): AI content optimizer operations and troubleshooting.
+- [runbooks/ai-optimizer.md](./runbooks/ai-optimizer.md): operating the AI agents: switching on, checking, reverting, troubleshooting.
 - [runbooks/reminder-delivery.md](./runbooks/reminder-delivery.md): invoice reminder pipeline; stuck `PROCESSING`, repeated `FAILED`, cron not firing, duplicate sends.
 - [runbooks/backup-restore.md](./runbooks/backup-restore.md): database backup expectations, restore-to-staging verification, interaction with Prisma migrations.
 - [OBSERVABILITY.md](./OBSERVABILITY.md): Sentry, PostHog, uptime, alert webhooks, audit logs, logging: where each signal goes and who is alerted, with gaps.
@@ -46,14 +46,13 @@ Every maintained document, one line each. If you add a doc, add it here. If two 
 
 ## AI subsystem
 
-- [ai/orchestration.md](./ai/orchestration.md): orchestrator and the Multi-Agent Protocol (MAP).
-- [ai/autonomy.md](./ai/autonomy.md): autonomous loop and adaptive scaling.
-- [ai/optimizer.md](./ai/optimizer.md): optimizer agent.
-- [ai/learning.md](./ai/learning.md): learning loop.
-- [ai/governance.md](./ai/governance.md): governance, policy and explainability layer.
-- [ai/federation.md](./ai/federation.md): federation layer and FDP protocol.
-- [ai/content-optimizer-phase12.md](./ai/content-optimizer-phase12.md): content auto-optimization engine (local/global optimizer, approval gates).
-- [../.omo/plans/recovery-agent-integration.md](../.omo/plans/recovery-agent-integration.md): Recovery Agent integration notes.
+- [ai/orchestration.md](./ai/orchestration.md): the six agents, their switches and their events (MAP).
+- [ai/autonomy.md](./ai/autonomy.md): the five-minute loop, its state and its switch.
+- [ai/optimizer.md](./ai/optimizer.md): suggestions for slow pages.
+- [ai/learning.md](./ai/learning.md): measuring changes and withdrawing harmful ones.
+- [ai/governance.md](./ai/governance.md): **canonical** limits of the agents: data access, what each writes, automated actions and reverting, policy, trust score.
+- [ai/federation.md](./ai/federation.md): sharing the trust score between deployments.
+- [ai/experiments.md](./ai/experiments.md): content experiments and when one has a winner.
 
 ## Archive (not maintained)
 

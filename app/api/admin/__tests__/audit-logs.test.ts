@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 
 import { db } from "@/lib/db";
+import { actAsMember } from "@/test/helpers/member";
 import { resolveWorkspaceContextForRequest } from "@/lib/workspaces";
 import { GET } from "../audit-logs/route";
 
@@ -34,6 +35,7 @@ const memberContext = (role: Role) => ({
 describe("GET /api/admin/audit-logs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    actAsMember(db);
   });
 
   it("returns 401 Unauthorized when session is missing", async () => {
@@ -66,7 +68,7 @@ describe("GET /api/admin/audit-logs", () => {
     const mockLogs = [
       {
         id: "log_1",
-        tenantId: "tenant_a",
+        tenantId: "org-1",
         userId: "usr_1",
         action: "INVOICE_CREATE",
         entity: "Invoice",
@@ -100,7 +102,7 @@ describe("GET /api/admin/audit-logs", () => {
     vi.mocked(db.auditLog.findMany).mockResolvedValue([]);
     vi.mocked(db.auditLog.count).mockResolvedValue(0);
 
-    const url = "http://localhost:3000/api/admin/audit-logs?action=INVOICE_CREATE&entity=Invoice&userId=admin_1&tenantId=tenant_a&fromDate=2026-01-01T00:00:00Z&toDate=2026-08-11T00:00:00Z&limit=10&skip=20";
+    const url = "http://localhost:3000/api/admin/audit-logs?action=INVOICE_CREATE&entity=Invoice&userId=admin_1&tenantId=org-1&fromDate=2026-01-01T00:00:00Z&toDate=2026-08-11T00:00:00Z&limit=10&skip=20";
     const request = new NextRequest(url);
     const response = await GET(request);
     const body = await response.json();
@@ -114,7 +116,7 @@ describe("GET /api/admin/audit-logs", () => {
         action: "INVOICE_CREATE",
         entity: "Invoice",
         userId: "admin_1",
-        tenantId: "tenant_a",
+        tenantId: "org-1",
         createdAt: {
           gte: expect.any(Date),
           lte: expect.any(Date),
@@ -139,6 +141,7 @@ describe("GET /api/admin/audit-logs", () => {
     getServerSessionMock.mockResolvedValue({
       user: { id: "admin_1", email: "admin@invosmart.id" },
     });
+    resolveWorkspaceMock.mockResolvedValueOnce({ userId: "admin_1", organizationId: null, role: "LEGACY", membership: null });
 
     const request = new NextRequest("http://localhost:3000/api/admin/audit-logs?userId=usr_victim");
     const response = await GET(request);

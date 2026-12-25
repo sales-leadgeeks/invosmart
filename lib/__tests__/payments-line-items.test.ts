@@ -134,17 +134,17 @@ describe('buildStripeLineItems', () => {
     expect(stripeSum(rows)).toBe(11_000);
   });
 
-  it('converts to cents for two-decimal currencies', () => {
+  it('charges the stored cents for two-decimal currencies', () => {
     const rows = buildStripeLineItems({
       number: 'INV-USD',
       currency: 'usd',
-      items: [{ name: 'Consulting', qty: 3, price: 40 }],
-      tax: 12,
-      total: 132,
+      items: [{ name: 'Consulting', qty: 3, price: 4_050 }],
+      tax: 1_215,
+      total: 13_365,
     });
-    expect(rows[0].price_data.unit_amount).toBe(4000);
+    expect(rows[0].price_data.unit_amount).toBe(4_050);
     expect(rows[0].price_data.currency).toBe('usd');
-    expect(stripeSum(rows)).toBe(13_200);
+    expect(stripeSum(rows)).toBe(13_365);
   });
 
   it('falls back to a single total line on any remainder (positive or negative)', () => {

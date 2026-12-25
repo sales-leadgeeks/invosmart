@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 import http from "node:http";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applySchemaAsync } from "./schema.mjs";
+import { applySchemaAsync, assertNoSchemaDrift, schemaMode } from "./schema.mjs";
 import { assertE2eDatabaseUrl } from "./guard.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -120,6 +120,10 @@ try {
   // happen, before `ready` (a sync push would buffer them until afterwards).
   logLine(process.stdout, "applying schema");
   await applySchemaAsync({ databaseUrl, port: dbPort });
+  if (check && schemaMode() === "migrate") {
+    logLine(process.stdout, "comparing the migrated database with schema.prisma");
+    await assertNoSchemaDrift({ databaseUrl, port: dbPort });
+  }
   if (!check) await seedPlatformAdmin();
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

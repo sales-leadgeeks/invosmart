@@ -8,6 +8,7 @@ class UserDelegate {
 }
 
 class OrganizationDelegate {
+  findUniqueOrThrow = vi.fn();
   count = vi.fn();
   create = vi.fn();
   findMany = vi.fn();
@@ -56,6 +57,7 @@ export enum InvoiceStatus {
   PAID = "PAID",
   UNPAID = "UNPAID",
   OVERDUE = "OVERDUE",
+  VOID = "VOID",
 }
 
 export enum PolicyStatus {
@@ -89,6 +91,8 @@ export enum AutoActionType {
   SCHEDULE_UPDATE = "SCHEDULE_UPDATE",
   AUTO_REVERT = "AUTO_REVERT",
   AUTO_CTA_TUNE = "AUTO_CTA_TUNE",
+  RECOMMENDATION_WITHDRAWN = "RECOMMENDATION_WITHDRAWN",
+  WINNER_SELECTED = "WINNER_SELECTED",
 }
 
 export enum AutoActionStatus {
@@ -108,6 +112,23 @@ export enum WorkspaceRole {
   ADMIN = "ADMIN",
   MEMBER = "MEMBER",
   VIEWER = "VIEWER",
+}
+
+class InvoiceEventDelegate {
+  create = vi.fn(async () => ({ id: "event-1", createdAt: new Date() }));
+  findMany = vi.fn(async () => []);
+}
+
+/** Nobody listens unless a test says so. */
+class SubscriberDelegate {
+  findMany = vi.fn(async () => []);
+  createMany = vi.fn(async () => ({ count: 0 }));
+}
+
+class CreditNoteDelegate {
+  count = vi.fn();
+  create = vi.fn();
+  findMany = vi.fn();
 }
 
 class ClientDelegate {
@@ -171,15 +192,38 @@ class FederationInboundEventDelegate {
   deleteMany = vi.fn();
 }
 
+/** Fragments for $queryRaw; the double of $queryRaw never reads them. */
+export const Prisma = {
+  sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
+  raw: (text: string) => ({ strings: [text], values: [] }),
+};
+
+class ExpenseDelegate {
+  count = vi.fn();
+  create = vi.fn();
+  findMany = vi.fn();
+  groupBy = vi.fn();
+}
+
 export class PrismaClient {
   // Interactive transactions run the callback against this same client.
   $transaction = vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(this));
+  /** The money extension (lib/db.ts) only converts bigint; the doubles return numbers. */
+  $extends = () => this;
+  $queryRaw = vi.fn();
+  $executeRaw = vi.fn();
   user = new UserDelegate();
   organization = new OrganizationDelegate();
   membership = new MembershipDelegate();
   apiKey = new ApiKeyDelegate();
   invoice = new InvoiceDelegate();
+  invoiceEvent = new InvoiceEventDelegate();
+  notification = new SubscriberDelegate();
+  webhookEndpoint = new SubscriberDelegate();
+  webhookDelivery = new SubscriberDelegate();
+  creditNote = new CreditNoteDelegate();
   auditLog = new AuditLogDelegate();
+  expense = new ExpenseDelegate();
   client = new ClientDelegate();
   invoiceTemplate = new InvoiceTemplateDelegate();
   featureFlag = new FeatureFlagDelegate();

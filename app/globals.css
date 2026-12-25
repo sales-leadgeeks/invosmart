@@ -1,252 +1,135 @@
 @import "tailwindcss";
+@config "../tailwind.config.ts";
 
+/*
+ * Color tokens are space-separated RGB channels: rgb(var(--color-text) / 0.8).
+ * The brand variables are rendered on <html> from the reader's theme
+ * (lib/theme/colors.ts); the values here are the defaults.
+ */
 :root {
   color-scheme: dark;
   --color-primary: 99 102 241;
-  --color-accent: 34 211 238;
+  --color-primary-fill: 95 98 231;
+  --color-on-primary: 255 255 255;
+  --color-primary-ink: 146 148 245;
   --color-bg: 14 16 22;
+  --color-surface: 24 27 34;
+  --color-raised: 31 35 45;
   --color-text: 243 244 246;
-  --surface-base: 24 27 34;
-  --surface-elevated: 31 35 45;
-  --surface-border: 255 255 255;
+  --color-muted: 164 171 184;
+  --color-line: 52 58 71;
+  --color-overlay: 255 255 255;
+  --color-success: 74 222 128;
+  --color-warning: 251 191 36;
+  --color-danger: 251 140 150;
+  --color-info: 125 178 255;
+  /* Chart series, in this order; told apart with every kind of color vision. */
+  --color-series-1: 51 140 237;
+  --color-series-2: 231 102 36;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --color-bg: 255 255 255;
+  --color-primary-ink: 74 78 181;
+  --color-bg: 248 250 252;
+  --color-surface: 255 255 255;
+  --color-raised: 241 245 249;
   --color-text: 15 23 42;
-  --surface-base: 255 255 255;
-  --surface-elevated: 241 245 249;
-  --surface-border: 148 163 184;
+  --color-muted: 71 85 105;
+  --color-line: 214 221 230;
+  --color-overlay: 15 23 42;
+  --color-success: 21 110 58;
+  --color-warning: 146 84 4;
+  --color-danger: 185 28 50;
+  --color-info: 29 86 190;
+  --color-series-1: 37 125 224;
+  --color-series-2: 226 97 31;
 }
 
-body {
-  background:
-    radial-gradient(circle at 20% 20%, rgba(var(--color-primary) / 0.18), transparent 55%),
-    radial-gradient(circle at 80% 0%, rgba(var(--color-accent) / 0.15), transparent 45%),
-    rgb(var(--color-bg));
-  color: rgb(var(--color-text));
-  font-family: var(--font-geist-sans), "Inter", system-ui, sans-serif;
-  margin: 0;
-  min-height: 100vh;
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: rgb(var(--color-bg));
+    color: rgb(var(--color-text));
+    font-family: var(--font-sans), "Inter", system-ui, sans-serif;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: rgb(var(--color-line));
+  }
+
+  /* One visible focus style for everything that does not define its own. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-primary-ink));
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 16px keeps iOS from zooming into a focused field. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background-image:
-    linear-gradient(120deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(300deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 120px 120px;
-  background-position: 0 0, 60px 60px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 70%);
-  pointer-events: none;
-  z-index: 0;
+/* The bar while a page loads; it waits a moment, so quick pages do not flash. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
-* {
-  letter-spacing: -0.015em;
+@keyframes progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-weight: 700;
-}
-
-p,
-label,
-span,
-input,
-textarea,
-select,
-button {
-  font-weight: 400;
-  line-height: 1.4;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 ::selection {
   background: rgba(var(--color-primary) / 0.35);
   color: rgb(var(--color-text));
-}
-
-.glass-surface {
-  background: rgba(var(--surface-base) / 0.8);
-  border: 1px solid rgba(var(--surface-border) / 0.12);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
-}
-
-.gradient-button {
-  background-image: linear-gradient(
-    135deg,
-    rgba(var(--color-primary) / 0.95),
-    rgba(var(--color-accent) / 0.95)
-  );
-  box-shadow: 0 10px 25px rgba(var(--color-primary) / 0.35);
-  color: rgb(var(--color-text));
-}
-
-.gradient-button:hover {
-  box-shadow: 0 12px 32px rgba(var(--color-accent) / 0.4);
-}
-
-.gradient-border {
-  position: relative;
-  border-radius: 20px;
-  background: rgba(var(--surface-base) / 0.92);
-}
-
-.gradient-border::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  background: linear-gradient(120deg, rgba(var(--color-primary) / 0.6), rgba(var(--color-accent) / 0.6));
-  z-index: -1;
-  opacity: 0.7;
-}
-
-.bg-diagonal-grid {
-  background-image:
-    linear-gradient(125deg, rgba(var(--color-primary) / 0.06) 1px, transparent 1px),
-    linear-gradient(305deg, rgba(var(--color-accent) / 0.05) 1px, transparent 1px);
-  background-size: 140px 140px;
-  background-position: 0 0, 70px 70px;
-}
-
-.glow-border {
-  position: relative;
-  display: block;
-  border-radius: 1.75rem;
-  padding: 2px;
-  background: linear-gradient(135deg, rgba(var(--color-primary) / 0.65), rgba(var(--color-accent) / 0.45));
-  box-shadow: 0 25px 70px rgba(8, 10, 16, 0.55);
-}
-
-.glow-border::after {
-  content: "";
-  position: absolute;
-  inset: -35%;
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(var(--color-primary) / 0.35), rgba(var(--color-accent) / 0.25));
-  filter: blur(48px);
-  opacity: 0.45;
-  z-index: -1;
-}
-
-.glow-border-inner {
-  position: relative;
-  border-radius: inherit;
-  background: rgba(var(--surface-base) / 0.82);
-  border: 1px solid rgba(var(--surface-border) / 0.08);
-  backdrop-filter: blur(18px);
-}
-
-a[data-tooltip] {
-  position: relative;
-}
-
-a[data-tooltip]::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  left: 100%;
-  top: 50%;
-  transform: translate(10px, -50%);
-  white-space: nowrap;
-  font-size: 12px;
-  color: rgb(var(--color-text) / 0.9);
-  background: rgba(12, 15, 24, 0.65);
-  border: 1px solid rgba(var(--surface-border) / 0.16);
-  padding: 4px 10px;
-  border-radius: 10px;
-  opacity: 0;
-  filter: blur(6px);
-  pointer-events: none;
-  transition: opacity 0.25s ease, filter 0.25s ease;
-}
-
-.group:hover [data-tooltip]::after,
-a[data-tooltip]:focus-visible::after {
-  opacity: 1;
-  filter: blur(0);
-  transition-delay: 0.3s;
-}
-
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  50% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background-color: rgba(255, 255, 255, 0.06);
-}
-
-.skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.18) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  animation: shimmer 2.4s infinite;
-}
-
-@layer utilities {
-  .shadow-primary-glow {
-    box-shadow: 0 12px 32px rgba(var(--color-primary) / 0.35);
-  }
-
-  .shadow-accent-glow {
-    box-shadow: 0 16px 40px rgba(var(--color-accent) / 0.35);
-  }
-
-  .ring-primary {
-    --tw-ring-color: rgba(var(--color-primary) / 0.7);
-  }
-
-  .ring-accent {
-    --tw-ring-color: rgba(var(--color-accent) / 0.7);
-  }
-}
-
-/* Touch-friendly Improvements */
-a, button, input, select, textarea, [role="button"] {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (max-width: 768px) {
-  a, button, [role="button"], input, select {
-    min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
-  /* Reset display for block links so they don't break layout */
-  a.block {
-    display: block;
-  }
-  a.flex {
-    display: flex;
-  }
 }

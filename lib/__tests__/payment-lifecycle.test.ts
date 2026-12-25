@@ -105,7 +105,7 @@ describe('payment lifecycle', () => {
     expect(calculateRefundedAmount({
       paidAmount: 1000,
       currentRefundedAmount: 0,
-      incrementalRefundAmount: 250,
+      cumulativeRefundedAmount: 250,
     })).toBe(250);
     expect(calculateRefundedAmount({
       paidAmount: 1000,
@@ -119,5 +119,11 @@ describe('payment lifecycle', () => {
     })).toBe(1000);
     expect(isFullyRefunded(1000, 999)).toBe(false);
     expect(isFullyRefunded(1000, 1000)).toBe(true);
+  });
+
+  it.each(["EXPIRED", "CANCELLED", "FAILED"] as const)("records money that arrives after an attempt became %s, but nothing else", (status) => {
+    expect(decidePaymentTransition(status, "SETTLED")).toBe("apply");
+    expect(decidePaymentTransition(status, "AUTHORIZED")).toBe("apply");
+    expect(decidePaymentTransition(status, "REFUNDED")).toBe("invalid");
   });
 });

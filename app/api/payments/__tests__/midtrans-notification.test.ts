@@ -23,6 +23,8 @@ const state = vi.hoisted(() => {
       total: 1000,
       currency: 'IDR',
       status: 'UNPAID',
+      paid: 0,
+      credited: 0,
       paidAt: null,
     },
   };
@@ -66,6 +68,7 @@ const state = vi.hoisted(() => {
     },
     payment: {
       findFirst: vi.fn(async () => payments[0] || null),
+      findMany: vi.fn(async () => payments),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         const payment = { id: 'payment-1', ...data };
         payments.push(payment);
@@ -76,17 +79,14 @@ const state = vi.hoisted(() => {
         return payments[0];
       }),
     },
+    creditNote: { findMany: vi.fn(async () => []) },
+    invoiceEvent: { create: vi.fn(async () => ({})) },
     invoice: {
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         Object.assign(attempt.invoice, data);
         return attempt.invoice;
       }),
-      // Conditional claim used by the settlement guard (status != PAID).
-      updateMany: vi.fn(async ({ where, data }: { where: { status: { not: string } }; data: Record<string, unknown> }) => {
-        if (attempt.invoice.status === where.status.not) return { count: 0 };
-        Object.assign(attempt.invoice, data);
-        return { count: 1 };
-      }),
+      findUniqueOrThrow: vi.fn(async () => attempt.invoice),
     },
   };
   return { db, tx, attempt, events, payments };

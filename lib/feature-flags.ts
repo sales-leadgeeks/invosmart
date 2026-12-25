@@ -1,159 +1,111 @@
+import { Prisma, type FeatureFlag } from "@prisma/client";
+import { z } from "zod";
+
+import { AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
 import { db } from "@/lib/db";
-import type { FeatureFlag, Prisma } from "@prisma/client";
+import { DomainError, notFoundError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 
-export type FlagContext = {
-  tenantId?: string;
-  userId?: string;
-  [key: string]: unknown;
-};
-
-export type FeatureFlagInput = {
-  id?: string;
-  key: string;
-  name: string;
-  description?: string | null;
-  enabled?: boolean;
-  targetTenants?: unknown;
-  targetUsers?: unknown;
-};
+/** Flags are on or off for the whole deployment; an off flag can still be on for some workspaces or people. */
+export type FlagContext = { tenantId?: string; userId?: string };
 
 const DEFAULT_FLAGS: Record<string, boolean> = {
   bayesian_ab_overlay: true,
 };
 
-/**
- * Runtime feature flag evaluation helper.
- * Returns true if flag is enabled globally or matched by targetTenants / targetUsers in context.
- * Returns default/false on error or missing flag.
- */
-export async function getFlag(flagName: string, context?: FlagContext): Promise<boolean> {
+const ids = z.array(z.string().trim().min(1).max(100)).max(500);
+
+export const createFlagSchema = z
+  .object({
+    key: z.string().trim().regex(/^[a-z][a-z0-9_]{0,79}$/, "Use lower-case letters, digits and underscores"),
+    name: z.string().trim().min(1).max(120),
+    description: z.string().trim().max(500).optional(),
+    enabled: z.boolean(),
+    targetTenants: ids.default([]),
+    targetUsers: ids.default([]),
+  })
+  .strict();
+
+/** The key is what the code asks for, so it cannot change afterwards. */
+export const updateFlagSchema = z
+  .object({ name: createFlagSchema.shape.name, description: createFlagSchema.shape.description, enabled: z.boolean(), targetTenants: ids, targetUsers: ids })
+  .partial()
+  .strict();
+
+/** Older rows hold a JSON string or a single id instead of a list. */
+export const targetIds = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value !== "string" || !value) return [];
   try {
-    const flag = await db.featureFlag.findUnique({
-      where: { key: flagName },
-    });
-
-    if (!flag) {
-      return DEFAULT_FLAGS[flagName] ?? false;
-    }
-
-    if (flag.enabled) {
-      return true;
-    }
-
-    // Check targetTenants scope if provided in context
-    if (context?.tenantId && flag.targetTenants) {
-      let tenants: string[] = [];
-      if (Array.isArray(flag.targetTenants)) {
-        tenants = flag.targetTenants as string[];
-      } else if (typeof flag.targetTenants === "string") {
-        try {
-          tenants = JSON.parse(flag.targetTenants);
-        } catch {
-          tenants = [flag.targetTenants];
-        }
-      }
-      if (Array.isArray(tenants) && tenants.includes(context.tenantId)) {
-        return true;
-      }
-    }
-
-    // Check targetUsers scope if provided in context
-    if (context?.userId && flag.targetUsers) {
-      let users: string[] = [];
-      if (Array.isArray(flag.targetUsers)) {
-        users = flag.targetUsers as string[];
-      } else if (typeof flag.targetUsers === "string") {
-        try {
-          users = JSON.parse(flag.targetUsers);
-        } catch {
-          users = [flag.targetUsers];
-        }
-      }
-      if (Array.isArray(users) && users.includes(context.userId)) {
-        return true;
-      }
-    }
-
-    return false;
-  } catch (error) {
-    console.error(`[getFlag] Error evaluating flag "${flagName}":`, error);
-    return DEFAULT_FLAGS[flagName] ?? false;
+    return targetIds(JSON.parse(value));
+  } catch {
+    return [value];
   }
-}
+};
 
-/**
- * Get all feature flags ordered by creation date (newest first).
- */
-export async function getAllFlags(): Promise<FeatureFlag[]> {
+/** Falls back to the default of the flag, or off, when it is missing or cannot be read. */
+export const getFlag = async (key: string, { tenantId, userId }: FlagContext = {}): Promise<boolean> => {
   try {
-    return await db.featureFlag.findMany({
-      orderBy: { createdAt: "desc" },
-    });
+    const flag = await db.featureFlag.findUnique({ where: { key } });
+    if (!flag) return DEFAULT_FLAGS[key] ?? false;
+    return (
+      flag.enabled ||
+      (tenantId !== undefined && targetIds(flag.targetTenants).includes(tenantId)) ||
+      (userId !== undefined && targetIds(flag.targetUsers).includes(userId))
+    );
   } catch (error) {
-    console.error("[getAllFlags] Error fetching flags:", error);
-    return [];
+    logger.error("Feature flag could not be evaluated", { flag: key, error });
+    return DEFAULT_FLAGS[key] ?? false;
   }
-}
+};
 
-/**
- * Create or update a feature flag.
- */
-export async function upsertFlag(data: FeatureFlagInput): Promise<FeatureFlag> {
-  const targetTenantsValue =
-    data.targetTenants !== undefined ? (data.targetTenants as Prisma.InputJsonValue) : undefined;
-  const targetUsersValue =
-    data.targetUsers !== undefined ? (data.targetUsers as Prisma.InputJsonValue) : undefined;
+export const listFlags = (): Promise<FeatureFlag[]> => db.featureFlag.findMany({ orderBy: { key: "asc" } });
 
-  if (data.id) {
-    return await db.featureFlag.update({
-      where: { id: data.id },
-      data: {
-        key: data.key,
-        name: data.name,
-        description: data.description ?? null,
-        enabled: data.enabled ?? true,
-        targetTenants: targetTenantsValue,
-        targetUsers: targetUsersValue,
-      },
-    });
-  }
+const recorded = ({ key, name, description, enabled, targetTenants, targetUsers }: FeatureFlag) => ({ key, name, description, enabled, targetTenants, targetUsers });
 
-  return await db.featureFlag.upsert({
-    where: { key: data.key },
-    create: {
-      key: data.key,
-      name: data.name,
-      description: data.description ?? null,
-      enabled: data.enabled ?? true,
-      targetTenants: targetTenantsValue,
-      targetUsers: targetUsersValue,
-    },
-    update: {
-      name: data.name,
-      description: data.description ?? null,
-      enabled: data.enabled ?? true,
-      ...(targetTenantsValue !== undefined && { targetTenants: targetTenantsValue }),
-      ...(targetUsersValue !== undefined && { targetUsers: targetUsersValue }),
+const audit = (tx: Pick<typeof db, "auditLog">, action: AuditAction, userId: string, previous: FeatureFlag | null, next: FeatureFlag | null) =>
+  tx.auditLog.create({
+    data: {
+      userId,
+      action,
+      entity: AuditEntity.FEATURE_FLAG,
+      entityId: (next ?? previous)!.id,
+      details: { previous: previous && recorded(previous), next: next && recorded(next) },
     },
   });
-}
 
-/**
- * Toggle enabled state of a feature flag.
- */
-export async function toggleFlag(id: string, enabled: boolean): Promise<FeatureFlag> {
-  return await db.featureFlag.update({
-    where: { id },
-    data: { enabled },
+const hasCode = (error: unknown, code: string) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+
+export const createFlag = async (input: z.output<typeof createFlagSchema>, userId: string): Promise<FeatureFlag> => {
+  try {
+    return await db.$transaction(async (tx) => {
+      const flag = await tx.featureFlag.create({ data: { ...input, description: input.description || null } });
+      await audit(tx, AuditAction.FEATURE_FLAG_SAVE, userId, null, flag);
+      return flag;
+    });
+  } catch (error) {
+    if (hasCode(error, "P2002")) throw new DomainError("FLAG_KEY_TAKEN", "A flag with this key already exists", 409, "key");
+    throw error;
+  }
+};
+
+export const updateFlag = (id: string, input: z.output<typeof updateFlagSchema>, userId: string): Promise<FeatureFlag> =>
+  db.$transaction(async (tx) => {
+    const previous = await tx.featureFlag.findUnique({ where: { id } });
+    if (!previous) throw notFoundError("Flag");
+    const next = await tx.featureFlag.update({
+      where: { id },
+      data: { ...input, ...(input.description === undefined ? {} : { description: input.description || null }) },
+    });
+    await audit(tx, AuditAction.FEATURE_FLAG_SAVE, userId, previous, next);
+    return next;
   });
-}
 
-/**
- * Delete a feature flag by ID.
- */
-export async function deleteFlag(id: string): Promise<FeatureFlag> {
-  return await db.featureFlag.delete({
-    where: { id },
+export const deleteFlag = async (id: string, userId: string): Promise<void> => {
+  await db.$transaction(async (tx) => {
+    const flag = await tx.featureFlag.findUnique({ where: { id } });
+    if (!flag) throw notFoundError("Flag");
+    await tx.featureFlag.delete({ where: { id } });
+    await audit(tx, AuditAction.FEATURE_FLAG_DELETE, userId, flag, null);
   });
-}
-
+};

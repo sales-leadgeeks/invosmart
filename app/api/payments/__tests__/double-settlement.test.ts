@@ -65,19 +65,12 @@ const state = vi.hoisted(() => {
     invoice: {
       findUnique: vi.fn(async () => store.invoice),
       update: vi.fn(async ({ data }: { data: Row }) => Object.assign(store.invoice, data)),
-      // Mirrors the SQL semantics of the conditional claim: only rows whose
-      // status differs from PAID are updated.
-      updateMany: vi.fn(async ({ where, data }: { where: Row; data: Row }) => {
-        if (store.invoice.id === where.id && store.invoice.status !== where.status.not) {
-          Object.assign(store.invoice, data);
-          return { count: 1 };
-        }
-        return { count: 0 };
-      }),
+      findUniqueOrThrow: vi.fn(async () => ({ ...store.invoice })),
     },
+    creditNote: { findMany: vi.fn(async () => []) },
+    invoiceEvent: { create: vi.fn(async () => ({})) },
   };
-  // Row locks (SELECT ... FOR UPDATE and the implicit lock taken by an
-  // UPDATE) are held until the owning transaction finishes, like Postgres.
+  // Row locks (SELECT ... FOR UPDATE) are held until the owning transaction finishes, like Postgres.
   const locks = new Map<string, Promise<void>>();
   const acquire = async (key: string) => {
     const previous = locks.get(key) ?? Promise.resolve();
@@ -98,16 +91,6 @@ const state = vi.hoisted(() => {
           held.push(await acquire(`${table}:${id}`));
           return [{ id }];
         }),
-        invoice: {
-          ...models.invoice,
-          updateMany: vi.fn(async (args: { where: Row; data: Row }) => {
-            const release = await acquire(`Invoice:${args.where.id}`);
-            const result = await models.invoice.updateMany(args);
-            if (result.count === 1) held.push(release);
-            else release();
-            return result;
-          }),
-        },
       };
       try {
         return await cb(tx);
@@ -143,6 +126,8 @@ function seed(
     status: invoiceStatus,
     paidAt: invoiceStatus === 'PAID' ? new Date('2026-10-01T09:00:00Z') : null,
     total: TOTAL,
+    paid: 0,
+    credited: 0,
     currency: 'IDR',
   };
   state.store.attempts = [{
@@ -159,7 +144,7 @@ function seed(
   }];
   state.store.events = [];
   state.store.payments = invoiceStatus === 'PAID' && winnerPayment
-    ? [{ id: 'payment-winner', invoiceId: 'invoice-1', attemptId: 'attempt-winner', gatewayPaymentId: 'winner-tx', paidAmount: TOTAL, refundedAmount: 0 }]
+    ? [{ id: 'payment-winner', invoiceId: 'invoice-1', attemptId: 'attempt-winner', gatewayProvider: 'stripe', gatewayPaymentId: 'winner-tx', paidAmount: TOTAL, refundedAmount: 0 }]
     : [];
 }
 
@@ -317,9 +302,6 @@ describe('double settlement across providers', () => {
     const response = await midtransNotification(midtransRequest());
 
     expect(response.status).toBe(200);
-    expect(state.models.invoice.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'invoice-1', status: { not: 'PAID' } },
-    }));
     expect(state.store.payments).toHaveLength(1);
     expect(state.store.invoice.status).toBe('PAID');
     expect(duplicateAudits()).toHaveLength(0);

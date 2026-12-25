@@ -1,58 +1,70 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { getClientIp } from "@/lib/security";
+import { clearRequestCounts, countRequest, isOverLimit } from "@/lib/request-counter";
+import { getClientIp, networkOf } from "@/lib/security";
 
-type RateLimitEntry = {
-  count: number;
-  expiresAt: number;
+/**
+ * Requests per minute (or per window in WINDOWS) and bucket. Signed-in routes count per user, so people
+ * behind one office address do not share a limit; the others count per address.
+ */
+const LIMITS: Record<string, number> = {
+  // Anonymous
+  auth: 10,
+  "health-db": 10,
+  "federation-events": 10,
+  "federation-status": 30,
+  // One click on the share page sends up to 4 requests (SharePayButton retries
+  // a `retry: true` answer 3 times), and payers behind one NAT share an address.
+  "share-checkout": 20,
+  // Work that is expensive to serve or that costs money per call
+  "ai-assistant": 10,
+  "ai-drafts": 20,
+  "ai-explain": 20,
+  "ai-optimizer": 10,
+  "ai-variants": 20,
+  "federation-share": 10,
+  "ai-invoice-insight": 20,
+  "ai-theme": 20,
+  // A page that waits for a payment reloads every four seconds.
+  "share-page": 60,
+  export: 20,
+  "invoice-pdf": 60,
+  "invoice-send-email": 30,
+  "quote-send-email": 30,
+  receipts: 60,
+  "workspace-create": 10,
+  // Routes that ask for the current password again
+  "account-password": 10,
+};
+/** Minutes, for buckets that count over more than one. */
+const WINDOWS: Record<string, number> = { "account-password": 15 };
+/** Everyday reads and writes of the app: far above what a person does by hand. */
+const DEFAULT_USER_LIMIT = 240;
+const DEFAULT_ADDRESS_LIMIT = 30;
+
+type RateLimitOptions = {
+  /** Set it on every route that knows who is calling. */
+  userId?: string;
+  maxRequests?: number;
 };
 
-const limiter = new Map<string, RateLimitEntry>();
-const limitWindow = 60_000;
-const defaultMaxRequests = 10;
+export const tooManyRequests = (resetAt: number): Response =>
+  NextResponse.json(
+    { error: "Too many requests. Please try again later.", code: "RATE_LIMITED" },
+    { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))) } },
+  );
 
-const createKey = (bucket: string, ip: string) => `${bucket}:${ip}`;
-
-const resetEntry = (key: string, now: number) => {
-  limiter.set(key, { count: 1, expiresAt: now + limitWindow });
-};
-
-const incrementEntry = (key: string, entry: RateLimitEntry) => {
-  entry.count += 1;
-  limiter.set(key, entry);
-};
-
-export const rateLimit = (
+/** The 429 response when the caller is over the limit of `bucket`, else null. */
+export const rateLimit = async (
   request: NextRequest,
   bucket: string,
-  { maxRequests = defaultMaxRequests }: { maxRequests?: number } = {},
-): Response | null => {
-  const ip = getClientIp(request);
-  const now = Date.now();
-  const key = createKey(bucket, ip);
-  const entry = limiter.get(key);
-
-  if (!entry || entry.expiresAt <= now) {
-    resetEntry(key, now);
-    return null;
-  }
-
-  if (entry.count >= maxRequests) {
-    const retryAfter = Math.ceil((entry.expiresAt - now) / 1000);
-    return NextResponse.json(
-      { error: "Too many requests. Please try again later." },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": retryAfter.toString(),
-        },
-      },
-    );
-  }
-
-  incrementEntry(key, entry);
-  return null;
+  { userId, maxRequests }: RateLimitOptions = {},
+): Promise<Response | null> => {
+  const caller = userId ? `user:${userId}` : `ip:${networkOf(getClientIp(request))}`;
+  const limit = maxRequests ?? LIMITS[bucket] ?? (userId ? DEFAULT_USER_LIMIT : DEFAULT_ADDRESS_LIMIT);
+  const count = await countRequest(`app:${bucket}:${caller}`, limit, (WINDOWS[bucket] ?? 1) * 60_000);
+  return isOverLimit(count) ? tooManyRequests(count.resetAt) : null;
 };
 
-export const clearRateLimiters = () => limiter.clear();
+export const clearRateLimiters = clearRequestCounts;

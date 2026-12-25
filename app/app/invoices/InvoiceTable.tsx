@@ -1,0 +1,177 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+
+import { StatusBadge } from "@/components/invoices/StatusBadge";
+import { Button } from "@/components/ui/Button";
+import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
+import { Table, Td, Tr } from "@/components/ui/Table";
+import { useToast } from "@/context/ToastContext";
+import { apiRequest, describeError } from "@/lib/api/client";
+import { useTranslation, type MessageKey } from "@/lib/i18n";
+import { formatMoney } from "@/lib/money";
+import type { InvoiceStatusValue } from "@/lib/schemas";
+
+export type InvoiceListRow = {
+  id: string;
+  number: string;
+  client: string;
+  issuedAt: string;
+  dueAt: string | null;
+  status: InvoiceStatusValue;
+  total: number;
+  paid: number;
+  balance: number;
+  currency: string;
+};
+
+type BulkAction = "markSent" | "markPaid" | "delete";
+type BulkResult = { succeeded: number; results: Array<{ id: string; ok: boolean; code?: string }> };
+
+type InvoiceTableProps = {
+  rows: InvoiceListRow[];
+  /** Column headers, rendered by the server with their sort links. */
+  header: ReactNode;
+  canWrite: boolean;
+};
+
+const APPLIES: Record<BulkAction, (row: InvoiceListRow) => boolean> = {
+  markSent: ({ status }) => status === "DRAFT",
+  markPaid: ({ status }) => ["SENT", "UNPAID", "OVERDUE"].includes(status),
+  delete: ({ status }) => status === "DRAFT",
+};
+
+export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
+  const { t, format } = useTranslation();
+  const { notify } = useToast();
+  const router = useRouter();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [action, setAction] = useState<BulkAction | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Rows that left the page (another filter, a refresh) are no longer selected.
+  const chosen = rows.filter(({ id }) => selected.has(id));
+  const allChosen = rows.length > 0 && chosen.length === rows.length;
+  const targets = action ? chosen.filter(APPLIES[action]) : [];
+
+  const toggle = (id: string, checked: boolean) => {
+    const next = new Set(chosen.map((row) => row.id));
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelected(next);
+  };
+
+  const apply = async () => {
+    if (!action) return;
+    setBusy(true);
+    try {
+      const { succeeded, results } = await apiRequest<BulkResult>("/api/invoices/bulk", {
+        method: "POST",
+        body: { action, ids: targets.map(({ id }) => id) },
+      });
+      const failed = results.filter(({ ok }) => !ok);
+      notify({
+        title: t("invoices.bulk.done", { count: succeeded }),
+        description: failed.length > 0 ? t("invoices.bulk.failed", { count: failed.length }) : undefined,
+        variant: failed.length > 0 ? "error" : "success",
+      });
+      setSelected(new Set(failed.map(({ id }) => id)));
+      router.refresh();
+    } catch (failure) {
+      notify({ title: describeError(failure, t), variant: "error" });
+    } finally {
+      setBusy(false);
+      setAction(null);
+    }
+  };
+
+  const checkboxClass = "size-4 accent-primary-fill align-middle";
+  return (
+    <>
+      {canWrite && chosen.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-raised px-4 py-2 sm:px-5">
+          <p className="mr-auto text-sm font-medium" role="status">
+            {t("invoices.bulk.selected", { count: chosen.length })}
+          </p>
+          {(["markSent", "markPaid", "delete"] as const).map((value) => (
+            <Button key={value} size="sm" variant={value === "delete" ? "danger" : "secondary"} disabled={!chosen.some(APPLIES[value])} onClick={() => setAction(value)}>
+              {t(`invoices.bulk.${value}` as MessageKey)}
+            </Button>
+          ))}
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+            {t("common.clear")}
+          </Button>
+        </div>
+      ) : null}
+      <Table label={t("invoices.title")}>
+        <thead>
+          <tr>
+            {canWrite ? (
+              // Phones have no room for it; there, invoices are changed one by one.
+              <th scope="col" className="w-10 border-b border-line pl-5 max-sm:hidden">
+                <input
+                  type="checkbox"
+                  className={checkboxClass}
+                  aria-label={t("invoices.bulk.selectAll")}
+                  checked={allChosen}
+                  ref={(element) => {
+                    if (element) element.indeterminate = chosen.length > 0 && !allChosen;
+                  }}
+                  onChange={(event) => setSelected(new Set(event.target.checked ? rows.map(({ id }) => id) : []))}
+                />
+              </th>
+            ) : null}
+            {header}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <Tr key={row.id}>
+              {canWrite ? (
+                <td className="w-10 pl-5 max-sm:hidden">
+                  <input
+                    type="checkbox"
+                    className={checkboxClass}
+                    aria-label={t("invoices.bulk.select", { number: row.number })}
+                    checked={selected.has(row.id)}
+                    onChange={(event) => toggle(row.id, event.target.checked)}
+                  />
+                </td>
+              ) : null}
+              <Td className="whitespace-nowrap font-medium max-sm:pl-4">
+                <Link href={`/app/invoices/${row.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                  {row.number}
+                </Link>
+                <span className="block max-w-32 truncate text-xs font-normal text-muted sm:hidden">{row.client}</span>
+              </Td>
+              <Td className="min-w-36 max-sm:hidden">{row.client}</Td>
+              <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(row.issuedAt)}</Td>
+              <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(row.dueAt)}</Td>
+              <Td>
+                <StatusBadge status={row.status} partiallyPaid={row.paid > 0} />
+              </Td>
+              <Td numeric className="whitespace-nowrap font-medium">
+                {formatMoney(row.total, row.currency)}
+                {row.paid > 0 && row.balance > 0 ? (
+                  <span className="block text-xs font-normal text-muted">{t("invoices.dueAmount", { amount: formatMoney(row.balance, row.currency) })}</span>
+                ) : null}
+              </Td>
+            </Tr>
+          ))}
+        </tbody>
+      </Table>
+      <ConfirmActionDialog
+        open={action !== null}
+        title={action ? t(`invoices.bulk.${action}Title` as MessageKey, { count: targets.length }) : ""}
+        description={action ? t(`invoices.bulk.${action}Description` as MessageKey) : ""}
+        confirmLabel={action ? t(`invoices.bulk.${action}` as MessageKey) : ""}
+        confirmTone={action === "delete" ? "destructive" : "default"}
+        loading={busy}
+        onClose={() => setAction(null)}
+        onConfirm={() => void apply()}
+      />
+    </>
+  );
+}

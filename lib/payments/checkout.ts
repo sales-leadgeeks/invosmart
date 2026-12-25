@@ -1,9 +1,9 @@
-import type { PaymentAttempt } from '@prisma/client';
-
-import { db } from '@/lib/db';
-import { SUPPORTED_CURRENCIES } from '@/lib/currency';
+import { db, type InvoiceRow, type PaymentAttemptRow as PaymentAttempt } from '@/lib/db';
+import { balanceDue } from '@/lib/invoices/ledger';
+import { SUPPORTED_CURRENCIES } from '@/lib/money';
 import { midtransSnap } from '@/lib/payments/midtrans';
-import { stripe } from '@/lib/payments/stripe';
+import { isStripeConfigured, stripe } from '@/lib/payments/stripe';
+import { takesOnlinePayments } from '@/lib/payments/workspaces';
 import {
   buildMidtransItemDetails,
   buildStripeLineItems,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/payments/line-items';
 import {
   ACTIVE_PAYMENT_ATTEMPT_STATUSES,
+  ATTEMPT_LIFETIME_MINUTES,
   PAYMENT_ATTEMPT_STATUS,
   PAYMENT_PROVIDERS,
   createMidtransOrderId,
@@ -30,10 +31,14 @@ import {
 
 export type CheckoutProvider = (typeof PAYMENT_PROVIDERS)[keyof typeof PAYMENT_PROVIDERS];
 
-export type CheckoutInvoice = PayableInvoice & {
-  id: string;
-  client: string;
-};
+export type CheckoutInvoice = PayableInvoice & Pick<InvoiceRow, 'id' | 'client' | 'status' | 'paid' | 'credited'>;
+
+/**
+ * The invoice as the provider sees it: the total is what is still due. After a
+ * partial payment the items no longer add up to it, and lib/payments/line-items.ts
+ * sends one line instead.
+ */
+const chargeable = (invoice: CheckoutInvoice): PayableInvoice => ({ ...invoice, total: balanceDue(invoice) });
 
 export type FindOrCreateAttemptResult =
   /** An active attempt was reused (lookup or P2002 fallback); no provider call is needed. */
@@ -46,7 +51,7 @@ export type FindOrCreateAttemptResult =
 const defaultSource = (provider: CheckoutProvider) => `${provider}_checkout`;
 
 /**
- * Reuse an active attempt for the invoice/provider (or the attempt with the
+ * Reuse an active attempt for the balance due on the invoice (or the attempt with the
  * requested idempotency key), mark a stale one EXPIRED, otherwise create a new
  * PENDING attempt. Concurrent creates collide on the
  * (provider, idempotencyKey) / (provider, providerOrderId) unique constraints;
@@ -74,6 +79,8 @@ export async function findOrCreatePaymentAttempt({
   source?: string;
 }): Promise<FindOrCreateAttemptResult> {
   const invoiceId = invoice.id;
+  const amount = balanceDue(invoice);
+  const currency = invoice.currency.toUpperCase();
   const prefixFilter = reuseKeyPrefix ? { idempotencyKey: { startsWith: reuseKeyPrefix } } : {};
 
   if (reuseKeyPrefix) {
@@ -82,6 +89,10 @@ export async function findOrCreatePaymentAttempt({
         invoiceId,
         provider,
         ...prefixFilter,
+        // An attempt made before a partial payment asks for too much, and one
+        // made before the currency was corrected for the wrong money.
+        amount,
+        currency,
         status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES },
         expiresAt: { gt: now },
       },
@@ -102,17 +113,19 @@ export async function findOrCreatePaymentAttempt({
   });
 
   if (activeAttempt) {
-    if (requestedIdempotencyKey && !ACTIVE_PAYMENT_ATTEMPT_STATUSES.includes(activeAttempt.status)) {
+    const asksForTheSame = activeAttempt.amount === amount && activeAttempt.currency === currency;
+    if (requestedIdempotencyKey && (!asksForTheSame || !ACTIVE_PAYMENT_ATTEMPT_STATUSES.includes(activeAttempt.status))) {
       return { kind: 'idempotency_conflict' };
     }
-    if (isPaymentAttemptActive(activeAttempt.status, activeAttempt.expiresAt, now)) {
+    if (asksForTheSame && isPaymentAttemptActive(activeAttempt.status, activeAttempt.expiresAt, now)) {
       return { kind: 'existing', attempt: activeAttempt };
     }
     // Expiry is persisted before a retry can create another attempt. This
     // also makes a stale pending checkout visible to reconciliation jobs.
     if (ACTIVE_PAYMENT_ATTEMPT_STATUSES.includes(activeAttempt.status)) {
-      await db.paymentAttempt.update({
-        where: { id: activeAttempt.id },
+      // Only while it still is open: the payment may have arrived since the read.
+      await db.paymentAttempt.updateMany({
+        where: { id: activeAttempt.id, status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES } },
         data: { status: PAYMENT_ATTEMPT_STATUS.EXPIRED },
       });
     }
@@ -128,10 +141,10 @@ export async function findOrCreatePaymentAttempt({
         provider,
         idempotencyKey,
         providerOrderId: createMidtransOrderId(attemptId),
-        amount: invoice.total,
-        currency: invoice.currency.toUpperCase(),
+        amount,
+        currency,
         status: PAYMENT_ATTEMPT_STATUS.PENDING,
-        expiresAt: getAttemptExpiry(now),
+        expiresAt: getAttemptExpiry(now, ATTEMPT_LIFETIME_MINUTES[provider]),
         metadata: { source },
       },
     });
@@ -139,7 +152,7 @@ export async function findOrCreatePaymentAttempt({
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       const existing = await db.paymentAttempt.findFirst({
-        where: { invoiceId, provider, ...prefixFilter, status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES } },
+        where: { invoiceId, provider, amount, currency, ...prefixFilter, status: { in: ACTIVE_PAYMENT_ATTEMPT_STATUSES } },
         orderBy: { createdAt: 'desc' },
       });
       if (existing) return { kind: 'existing', attempt: existing };
@@ -207,9 +220,9 @@ export async function createStripeCheckout({
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'payment',
       expires_at: expiresAt,
-      // Line items sum to the invoice total exactly (items + tax + rounding
+      // Line items sum to the balance due exactly (items + tax + rounding
       // adjustment, or a single total line); see lib/payments/line-items.ts.
-      line_items: buildStripeLineItems(invoice),
+      line_items: buildStripeLineItems(chargeable(invoice)),
       client_reference_id: providerOrderId,
       success_url: successUrl,
       cancel_url: cancelUrl,
@@ -242,6 +255,11 @@ export async function createStripeCheckout({
   }
 }
 
+const MIDTRANS_MIN_EXPIRY_MINUTES = 5;
+
+/** Midtrans reads and writes Jakarta time: "2026-12-25 09:30:00 +0700". */
+const midtransTime = (instant: Date): string => `${new Date(instant.getTime() + 7 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ')} +0700`;
+
 /**
  * Create the Midtrans Snap transaction for a freshly created attempt and store
  * its token/redirect URL. On a provider error the attempt is marked FAILED and
@@ -261,14 +279,19 @@ export async function createMidtransCheckout({
   source?: string;
 }): Promise<PaymentAttempt> {
   const providerOrderId = attempt.providerOrderId ?? createMidtransOrderId(attempt.id);
+  // Both the page and what was chosen on it (a virtual account, for example) end with the attempt.
+  const startedAt = new Date();
+  const minutes = Math.max(MIDTRANS_MIN_EXPIRY_MINUTES, Math.floor(((attempt.expiresAt?.getTime() ?? 0) - startedAt.getTime()) / 60_000));
   const transactionDetails = {
+    page_expiry: { duration: minutes, unit: 'minute' },
+    expiry: { start_time: midtransTime(startedAt), duration: minutes, unit: 'minute' },
     transaction_details: {
       order_id: providerOrderId,
-      gross_amount: invoice.total,
+      gross_amount: balanceDue(invoice),
     },
     // item_details must sum to gross_amount exactly (items + tax + any
     // rounding adjustment); see lib/payments/line-items.ts.
-    item_details: buildMidtransItemDetails(invoice),
+    item_details: buildMidtransItemDetails(chargeable(invoice)),
     customer_details: {
       first_name: invoice.client,
     },
@@ -313,6 +336,16 @@ export function checkoutCurrencyError(provider: CheckoutProvider, currency: stri
 /** Midtrans needs the server key (Snap API) and the public client key (snap.js). */
 export function isMidtransCheckoutConfigured(env: Record<string, string | undefined> = process.env): boolean {
   return Boolean(env.MIDTRANS_SERVER_KEY?.trim() && env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY?.trim());
+}
+
+/** The provider is configured and this workspace may use it. */
+export function isCheckoutAvailable(provider: CheckoutProvider, organizationId: string | null): boolean {
+  return takesOnlinePayments(organizationId) && (provider === PAYMENT_PROVIDERS.STRIPE ? isStripeConfigured : isMidtransCheckoutConfigured());
+}
+
+/** Providers that can charge a document of this workspace in its currency. */
+export function availableCheckoutProviders({ currency, organizationId }: { currency: string; organizationId: string | null }): CheckoutProvider[] {
+  return (['midtrans', 'stripe'] as const).filter((provider) => isCheckoutAvailable(provider, organizationId) && !checkoutCurrencyError(provider, currency));
 }
 
 /**

@@ -16,6 +16,7 @@ import { decryptWorkspaceSecret } from "@/lib/team/secrets";
 import {
   DAY_MS,
   createInvoice,
+  createMember,
   createUser,
   createUserWithWorkspace,
   db,
@@ -36,10 +37,10 @@ async function invite(ownerWorkspace: Awaited<ReturnType<typeof createUserWithWo
     routeParams({ id: ownerWorkspace.organization.id }),
   );
   expect(res.status).toBe(201);
-  const body = (await res.json()) as { token: string; data: { id: string } };
+  const { data } = (await res.json()) as { data: { id: string; token: string } };
   // The create audit entry is fire-and-forget; let it land before moving on.
-  await waitFor(() => db.auditLog.findFirst({ where: { entityId: body.data.id, action: "WORKSPACE_INVITATION_CREATE" } }));
-  return body;
+  await waitFor(() => db.auditLog.findFirst({ where: { entityId: data.id, action: "WORKSPACE_INVITATION_CREATE" } }));
+  return { data, token: data.token };
 }
 
 const accept = (token: string) =>
@@ -75,6 +76,27 @@ describe("WS-INT-01 invitation tokens", () => {
         where: { organizationId_userId: { organizationId: owner.organization.id, userId: invitee.id } },
       }),
     ).toBeNull();
+  });
+
+  it("refuses a second open invitation, a member, and an admin role from an admin", async () => {
+    const owner = await createUserWithWorkspace();
+    const id = owner.organization.id;
+    const post = async (body: unknown) => {
+      const response = await createInvitation(request(`/api/workspaces/${id}/invitations`, { method: "POST", body }), routeParams({ id }));
+      return [response.status, (await response.json()).code];
+    };
+    const invitee = await createUser();
+    await invite(owner, invitee.email);
+    expect(await post({ email: invitee.email.toUpperCase() })).toEqual([409, "INVITATION_PENDING"]);
+    expect(await post({ email: owner.user.email })).toEqual([409, "ALREADY_MEMBER"]);
+    expect(await post({ email: "nobody" })).toEqual([400, "INVALID_REQUEST"]);
+
+    signInAs(await createMember(id, "ADMIN"));
+    expect(await post({ email: "new@invosmart.test", role: "ADMIN" })).toEqual([403, "ADMIN_NEEDS_OWNER"]);
+    signInAs(await createMember(id, "MEMBER"));
+    expect(await post({ email: "new@invosmart.test" })).toEqual([403, "WORKSPACE_ACCESS_DENIED"]);
+    signInAs(invitee);
+    expect(await post({ email: "new@invosmart.test" })).toEqual([404, "WORKSPACE_NOT_FOUND"]);
   });
 
   it("positive control: a fresh token is accepted once, then rejected", async () => {
@@ -160,7 +182,7 @@ describe("WS-14 compat legacy-row fallback", () => {
     return { user, organization, legacy };
   }
 
-  const list = () => listInvoices(request("/api/invoices"));
+  const list = () => listInvoices(request("/api/invoices"), routeParams({}));
 
   it("enforce: a user without membership is denied", async () => {
     process.env.WORKSPACE_AUTH_MODE = "enforce";

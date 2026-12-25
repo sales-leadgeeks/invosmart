@@ -40,6 +40,8 @@ vi.mock("@/lib/hash", () => ({
   hash: vi.fn(async (value: string) => `hashed-${value}`),
   verify: vi.fn(),
 }));
+// `after` needs a running Next server.
+vi.mock("@/lib/after-response", () => ({ afterResponse: vi.fn() }));
 vi.mock("@/lib/audit/auditLogger", async () => {
   const actual = await vi.importActual<typeof import("@/lib/audit/auditLogger")>(
     "@/lib/audit/auditLogger",
@@ -53,10 +55,11 @@ const registerRequest = () =>
   new NextRequest("http://localhost/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: "Ari", email: "ari@example.com", password: "rahasia123" }),
+    body: JSON.stringify({ name: "Ari", email: "ari@example.com", password: "rahasia1234" }),
   });
 
 const resetAll = () => {
+  vi.stubEnv("REGISTRATION", "open");
   for (const group of [root, tx]) {
     for (const key of ["user", "organization", "membership"] as const) {
       for (const fn of Object.values(group[key])) {
@@ -70,7 +73,7 @@ const resetAll = () => {
 
   tx.user.create.mockResolvedValue({ id: "user-new", name: "Ari", email: "ari@example.com" });
   tx.membership.findFirst.mockResolvedValue(null);
-  tx.organization.create.mockResolvedValue({ id: "org-new", name: "Ari's Workspace" });
+  tx.organization.create.mockResolvedValue({ id: "org-new", name: "Ari" });
   tx.membership.create.mockResolvedValue({
     id: "membership-new",
     organizationId: "org-new",
@@ -83,10 +86,15 @@ const expectWorkspaceProvisionedInTransaction = () => {
   expect(root.$transaction).toHaveBeenCalledTimes(1);
 
   expect(tx.user.create).toHaveBeenCalledWith({
-    data: { name: "Ari", email: "ari@example.com", password: "hashed-rahasia123" },
+    data: { name: "Ari", email: "ari@example.com", password: "hashed-rahasia1234", locale: "en" },
   });
   expect(tx.organization.create).toHaveBeenCalledWith({
-    data: { name: "Ari's Workspace", defaultCurrency: "IDR" },
+    data: {
+      name: "Ari",
+      defaultCurrency: "IDR",
+      documentLocale: "id",
+      taxRates: { create: [{ name: "PPN", rateBps: 1_100, isDefault: true }] },
+    },
   });
   expect(tx.membership.create).toHaveBeenCalledWith({
     data: { organizationId: "org-new", userId: "user-new", role: "OWNER" },
@@ -134,7 +142,7 @@ describe("registration provisions a personal workspace", () => {
       organizationId: "org-new",
       userId: "user-new",
       role: "OWNER",
-      organization: { id: "org-new", name: "Ari's Workspace" },
+      organization: { id: "org-new", name: "Ari" },
     };
     const activeOrganizationId = tx.user.update.mock.calls[0][0].data.activeOrganizationId;
     const afterSignup = {
@@ -161,28 +169,26 @@ describe("registration provisions a personal workspace", () => {
     expect(context).toMatchObject({ userId: "user-new", organizationId: "org-new", role: "OWNER" });
   });
 
-  it("returns 409 for a duplicate email and creates no workspace", async () => {
-    vi.stubEnv("WORKSPACE_AUTH_MODE", "enforce");
-    root.user.findUnique.mockResolvedValue({ id: "user-existing", email: "ari@example.com" });
+  it("answers a taken address like a new one and creates nothing", async () => {
+    root.user.findUnique.mockResolvedValue({ id: "user-existing", name: "Ari" });
 
     const { POST } = await import("@/app/api/auth/register/route");
     const response = await POST(registerRequest());
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ ok: true });
     expect(root.$transaction).not.toHaveBeenCalled();
-    expect(tx.user.create).not.toHaveBeenCalled();
-    expect(tx.organization.create).not.toHaveBeenCalled();
-    expect(tx.membership.create).not.toHaveBeenCalled();
   });
 
-  it("returns 409 when a concurrent signup wins the unique email race", async () => {
+  it("answers the same when a concurrent signup wins the race for the address", async () => {
     root.user.findUnique.mockResolvedValue(null);
     root.$transaction.mockRejectedValue(Object.assign(new Error("unique"), { code: "P2002" }));
 
     const { POST } = await import("@/app/api/auth/register/route");
     const response = await POST(registerRequest());
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ ok: true });
   });
 });
 
@@ -210,7 +216,7 @@ describe("OAuth first sign-in provisions a personal workspace", () => {
     expect(user.id).toBe("user-new");
     expect(root.$transaction).toHaveBeenCalledTimes(1);
     expect(tx.user.create).toHaveBeenCalledWith({
-      data: { email: "ari@example.com", name: "Ari", password: null },
+      data: { email: "ari@example.com", name: "Ari", password: null, emailVerifiedAt: expect.any(Date) },
     });
     expect(tx.organization.create).toHaveBeenCalledTimes(1);
     expect(tx.membership.create).toHaveBeenCalledWith({
@@ -248,7 +254,7 @@ describe("OAuth first sign-in provisions a personal workspace", () => {
     expect(user.id).toBe("user-raced");
     expect(root.user.update).toHaveBeenCalledWith({
       where: { email: "ari@example.com" },
-      data: { name: "Ari" },
+      data: { name: "Ari", emailVerifiedAt: expect.any(Date) },
     });
     expect(tx.organization.create).not.toHaveBeenCalled();
   });
@@ -298,7 +304,7 @@ describe("provisioning is idempotent and enforce still fails closed for existing
     });
     lockedTx.organization.create.mockImplementation(async () => {
       order.push("create");
-      return { id: "org-new", name: "Ari's Workspace" };
+      return { id: "org-new", name: "Ari" };
     });
     const client = {
       ...mocks.delegates(),

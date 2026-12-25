@@ -12,11 +12,95 @@ Related: [runbooks/release-certification.md](runbooks/release-certification.md)
 [../SECURITY.md](../SECURITY.md) (secrets), [`.env.example`](../.env.example)
 (every variable).
 
+## Go-live checklist
+
+Everything the owner does before the first customer, in this order. Values go
+into **Vercel → Project → Settings → Environment Variables → Production**
+unless the table says otherwise; a change needs a new deployment. What each
+variable does is in [`.env.example`](../.env.example), and how the app behaves
+without it in [INTEGRATIONS.md](INTEGRATIONS.md#summary). `$URL` is the public
+address, for example `https://app.example.com`.
+
+### 1. Required
+
+| What | Where to get it | Where to put it | Check |
+|---|---|---|---|
+| PostgreSQL 16 or newer | A managed provider, in the same region as the Vercel functions (for Indonesia: Singapore). Turn on daily backups and restore one ([runbook](runbooks/backup-restore.md)) | `DATABASE_URL`: the pooled address. GitHub secret `PRODUCTION_DATABASE_URL`: the direct one | `curl $URL/api/health/ready` answers `200` with `"db":"ok"` |
+| Vercel project | vercel.com, on a plan that allows cron jobs every minute (not Hobby) | GitHub environment `production`: see [Production prerequisites](#production-prerequisites) | The `deploy` job passes **Check deployment secrets** |
+| Domain | Your registrar, then Vercel → Domains | `NEXTAUTH_URL=$URL` | `$URL` opens over HTTPS |
+| Session secret | `openssl rand -base64 32` | `NEXTAUTH_SECRET` | Open `$URL/auth/register` right after the first deploy and create your account. Only the first account needs no invitation |
+| Cron secret | `openssl rand -base64 32` | `CRON_SECRET` | `curl -H "Authorization: Bearer $CRON_SECRET" $URL/api/cron/reminders` answers `200`, without the header `401` |
+| Workspace isolation | — | `WORKSPACE_AUTH_MODE=enforce`. A database with users from before workspaces needs the [backfill](WORKSPACE_RBAC.md#migration-sequence) first | Sign in; the workspace opens |
+| Encryption key | `openssl rand -base64 32`. Keep a copy outside Vercel: without it, stored secrets are lost | `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` | **Account** offers two-step verification |
+| Platform administrator | Sign in, open `$URL/api/auth/session`, copy `user.id` | `ADMIN_USER_IDS` | The menu shows the administration pages. From now on, whoever you invite to your workspace can create an account |
+| Who can register | Leave empty: only people you, or the `ADMIN`s of your workspace, invite there. `open` lets anyone in ([details](../SECURITY.md#who-may-create-an-account)) | `REGISTRATION` | In a private window, `$URL/auth/register` says that accounts are by invitation |
+| Company details | — | `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `COMPANY_CONTACT_EMAIL` | `$URL/privacy` shows no highlighted placeholder for them |
+
+### 2. Email, payments and shared limits
+
+Without these the app runs, but it cannot email, take online payments, or share
+rate limits between instances.
+
+| What | Where to get it | Where to put it | Check |
+|---|---|---|---|
+| Resend | resend.com: verify your sending domain (SPF, DKIM), then create an API key | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Invite a second address of yours and register with it: the confirmation arrives |
+| Resend webhook | Resend → Webhooks: `$URL/api/webhooks/resend`, all email events | `RESEND_WEBHOOK_SECRET` | Send an invoice; it changes to delivered |
+| Upstash Redis | upstash.com, or Vercel → Storage | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | The logs have no warning about process memory |
+| Who takes online payments | Sign in, open `$URL/api/workspaces`, copy the `organizationId` of your business | `ONLINE_PAYMENT_WORKSPACE_IDS` | The logs have no warning that no workspace can take online payments |
+| Midtrans | dashboard.midtrans.com → Settings → Access Keys. Sandbox first, then production | `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | The page behind an invoice link offers payment |
+| Midtrans notifications | Midtrans → Settings → Configuration → Payment Notification URL: `$URL/api/payments/midtrans/notification` | — | Pay a sandbox invoice; it becomes paid. Then test a partial refund and a cancelled card payment, which only the provider stub has covered |
+| Stripe | dashboard.stripe.com → Developers → API keys. Test mode first | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | A USD invoice link offers payment |
+| Stripe webhook | Stripe → Webhooks: `$URL/api/payments/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created` | `STRIPE_WEBHOOK_SECRET` | Pay in test mode; the invoice becomes paid |
+
+> **Online payments are for your own business.** There is one Midtrans and one
+> Stripe account for the whole deployment, so the money of every online payment
+> arrives there. Everyone with an account has a workspace of their own, so only
+> those in `ONLINE_PAYMENT_WORKSPACE_IDS` take online payments; others record
+> payments by hand. Listing the workspace of another business means collecting money for it,
+> which needs a payout process and may need a licence.
+
+### 3. Optional
+
+| What | Where to get it | Where to put it | Check |
+|---|---|---|---|
+| AI features | Google AI Studio or platform.openai.com. Set a spending limit there | `GEMINI_API_KEY` or `OPENAI_API_KEY` (both: failover); `AI_ASSISTANT_DAILY_LIMIT` | Ask the assistant a question |
+| Google sign-in | Google Cloud Console → Credentials → OAuth client, redirect address `$URL/api/auth/callback/google` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The sign-in page offers Google |
+| WhatsApp reminders | Meta Business: a WhatsApp number, a system user token, and the approved template in both languages ([texts](INTEGRATIONS.md#whatsapp)) | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_REMINDER_TEMPLATE` | Send one to your own number. This has never run against a real account |
+| WhatsApp webhook | Meta → WhatsApp → Configuration: `$URL/api/webhooks/whatsapp`, field `messages` | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Meta accepts the address |
+| Error tracking | sentry.io, a Next.js project | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENV=production`, `NEXT_PUBLIC_SENTRY_ENV=production` | The release shows up in Sentry |
+| Product analytics | posthog.com | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | Events arrive after you accept analytics |
+| Page speed and AI agents | PostHog → personal API key with only "Query Read", and the project number | `POSTHOG_API_KEY`, `POSTHOG_PROJECT_ID`, `POSTHOG_API_HOST`; the agents also need [their switches](#enabling-the-autonomy-loop) | `/devtools/perf` shows pages. This has never run against a real account |
+| Alerts for you | A Slack or Discord incoming webhook | `SLACK_WEBHOOK_URL`, `DISCORD_WEBHOOK_URL` | The next uptime alert arrives |
+
+### 4. Decisions and texts
+
+1. **Tax.** New Indonesian workspaces start with PPN 11%, which each workspace
+   can change. Have a tax adviser confirm the rate and how it is shown.
+2. **Legal texts.** Follow [Company details and legal texts](#company-details-and-legal-texts).
+3. **Retention.** The privacy policy promises deletion periods, which hold only
+   once `RETENTION_ENABLED=true`. Follow
+   [Enabling the retention purge](#enabling-the-retention-purge).
+4. **Company logo.** `scripts/generate-brand-images.mjs` made the icons; replace
+   them if you have a logo.
+
+### 5. The release itself
+
+1. Rehearse the migrations on a copy of the production database
+   ([Database migrations](#database-migrations)).
+2. Run `staging-certification` with sandbox keys
+   ([runbook](runbooks/release-certification.md)).
+3. Merge to `main`. The workflow releases, migrates and deploys.
+4. Go through [After every production deploy](#after-every-production-deploy).
+5. On a phone: create an invoice, send it to yourself, pay it as your client
+   would with a small real amount, refund it. Then invite a second address of
+   yours, register with it and join.
+
 ## Environments
 
 | Environment | Runs on | Database | Configuration |
 |---|---|---|---|
-| Local | `npm run dev` (port 1234), Node 24 (`.nvmrc`) | Your PostgreSQL via `DATABASE_URL`; `npx prisma migrate dev` | `.env` copied from `.env.example` |
+| Local, one command | `npm run local` (port 1234), Node 24 (`.nvmrc`) | PGlite in `.local/db`, migrated and filled with demo data | `.env` made from `.env.example` with new secrets |
+| Local, own database | `npm run dev` (port 1234) | Your PostgreSQL via `DATABASE_URL`; `npx prisma migrate dev` | `.env` copied from `.env.example` |
 | E2E / CI | `next start` on an `npm run e2e:build` build, started by `playwright.config.ts` | In-memory PGlite (`npm run e2e:db`) | Fixed values from the e2e harness; no `.env`, no provider accounts. See [E2E_TESTING.md](E2E_TESTING.md) |
 | Staging | A Vercel deployment at the URL in the `STAGING_NEXTAUTH_URL` secret | Staging PostgreSQL (`STAGING_DATABASE_URL`) | GitHub environment `staging` (`STAGING_*` secrets) for CI checks; the Vercel project's environment variables for the app itself |
 | Production | Vercel, deployed by the `deploy` job | Managed PostgreSQL; migrated by the `deploy` job | Vercel project environment variables for the app; GitHub environment `production` (`PRODUCTION_DATABASE_URL`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, created by the repository owner; see [Production prerequisites](#production-prerequisites)) for the `deploy` job |
@@ -33,13 +117,14 @@ Production must set every variable marked required in `.env.example`, plus:
 - `CRON_SECRET`
 - `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` (plus `WORKSPACE_NOTIFICATION_ENCRYPTION_KEYRING` during a rotation, and `WORKSPACE_NOTIFICATION_ENCRYPTION_V2_WRITE=true` once v2 writes are enabled; see [Rotating the notification key](#rotating-the-notification-key))
 - the Stripe, Midtrans and Resend keys and webhook secrets
-- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, so `/api/v1` rate limits and idempotency hold across instances
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, so rate limits and `/api/v1` idempotency hold across instances
 
 `INVOSMART_E2E_PROVIDER_BASE_URL` must never be set outside the e2e suite.
 
 ### Rotating the notification key
 
-`WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` encrypts workspace Slack webhook URLs.
+`WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` encrypts workspace Slack webhook URLs
+and two-factor secrets.
 The formats, the one-time enablement of v2 writes and the rotation runbook are
 in [SECURITY.md](../SECURITY.md#notification-key-rotation). The deploy-side
 steps:
@@ -97,9 +182,9 @@ the same run.
 4. `npm run lint`
 5. `npm run docs:env-check`, `npm run docs:route-check`, `npm run docs:link-check`
    and `npm run test:doc-checks` (tests for the two docs check scripts)
-6. `npm run typecheck` and `npm run typecheck:e2e`
-7. `npm run test`
-8. `npm run test:integration` (PGlite)
+6. `npm run typecheck`, `npm run typecheck:tests` and `npm run typecheck:e2e`
+7. `npm run test:coverage`: the unit and integration tests (PGlite), with coverage thresholds
+8. `npm run test:integration` again on PostgreSQL 16
 9. `npm run build`
 
 It uploads `QA-report/` and `test-results/` as evidence.
@@ -138,6 +223,10 @@ In order, it:
    Vercel project, since `.vercel/` is gitignored and the checkout is not
    linked. The CLI version is pinned so a new Vercel CLI release cannot
    change the deploy unannounced; bump it deliberately.
+8. runs `npm run db:reconcile -- --apply`. The previous release keeps serving
+   between the migration and the end of the deploy; this records payments it
+   wrote in a way the new one does not expect (`lib/invoices/reconcile.ts`) and
+   does nothing otherwise. Run it by hand after a rollback, too.
 
 Vercel builds the deployment itself, using the project's environment
 variables, not the CI build.
@@ -228,8 +317,26 @@ with the list of missing names, before any migration or deploy.
 | Variable | `E2E_STAGING_INBOX` | both |
 | Secret | `STAGING_DATABASE_URL`, `STAGING_NEXTAUTH_SECRET`, `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET`, `STAGING_STRIPE_PUBLISHABLE_KEY`, `STAGING_MIDTRANS_SERVER_KEY`, `STAGING_MIDTRANS_CLIENT_KEY`, `STAGING_RESEND_API_KEY`, `STAGING_RESEND_FROM_EMAIL`, `STAGING_RESEND_WEBHOOK_SECRET` | `staging-certification` only |
 
+The staging deployment itself also needs `ONLINE_PAYMENT_WORKSPACE_IDS=*` with
+sandbox keys, because the tests pay invoices of workspaces they create.
+
 Without the `staging` secrets, `post-deploy-tests` fails after a successful
 production deploy; production is already live at that point.
+
+### Company details and legal texts
+
+The public privacy policy (`/privacy`) and terms (`/terms`) are drafts and say
+so at the top. Before offering the service to customers:
+
+1. Set `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS` and `COMPANY_CONTACT_EMAIL`.
+2. Have a lawyer review both texts (`lib/legal/privacy.ts`, `lib/legal/terms.ts`,
+   each in English and Indonesian) and complete every highlighted
+   `[placeholder]`: hosting and database provider, data transfers, who receives
+   online payments, liability, disputes.
+3. Enable the [retention purge](#enabling-the-retention-purge): the policy
+   promises its periods.
+4. Change `LEGAL_UPDATED_AT` in `lib/legal/document.ts` and remove the draft
+   notice from `components/site/LegalPage.tsx`.
 
 ### Deploying an existing tag
 
@@ -362,38 +469,39 @@ Vercel environment variables and redeploy.
 
 ## Scheduled jobs
 
-`vercel.json` runs five crons: four every 5 minutes and the retention purge
-daily at 03:00 UTC. Vercel calls them with `GET` and
+`vercel.json` runs seven crons: webhooks every minute, five every 5 minutes, and
+the retention purge daily at 03:00 UTC. Vercel calls them with `GET` and
 `Authorization: Bearer $CRON_SECRET`, which `lib/cron-auth.ts` requires in
 production; without `CRON_SECRET` they return `503`.
 
 | Path | What it does | Failure signals |
 |---|---|---|
 | `/api/cron/uptime` | `runUptimeChecks()` (`lib/monitoring/uptime.ts`) probes `UPTIME_MONITORED_ENDPOINTS` with a 5 s timeout (default when unset: `/api/health?db=1`, a health check with a database ping; relative entries resolve against `NEXT_PUBLIC_APP_URL`, then `NEXTAUTH_URL`, then `https://$VERCEL_URL`, so the deployed host is probed; absolute URLs are used as is), stores `UptimeCheck` rows, and sends a Slack/Discord alert for endpoints that are down | `500` from the route; gaps in `UptimeCheck` rows; the admin uptime page |
-| `/api/cron/reminders` | For every enabled `InvoiceReminderRule`, creates an `InvoiceReminderOccurrence` for `SENT`, `UNPAID` and `OVERDUE` invoices whose reminder time fell within the last 24 hours. A unique `occurrenceKey` makes reruns idempotent | If the cron is down for more than 24 hours, the missed reminders are **skipped**, not caught up |
-| `/api/cron/reminder-delivery` | `dispatchReminderDeliveries({ limit: 50 })` (`lib/team/reminder-delivery.ts`) claims pending delivery rows, sends through Resend or the workspace's encrypted Slack endpoint, retries after 5 min, 15 min, 1 h and 6 h, and reclaims rows stuck in `PROCESSING` for more than 10 minutes | `500` from the route; delivery rows in `RETRY`/`FAILED`; occurrences with no `SENT` delivery |
-| `/api/cron/autonomy` | `runScheduledTick()` (`lib/ai/loop-scheduler.ts`) runs one autonomy-loop tick (`runLoop()`: priorities, scaling, recovery sweep with possible automatic rollbacks) when `AutonomyLoopState.nextRunAt` is due (30 s tolerance), then stores the next run time (`max(adaptive interval, 5 min)`, so the effective minimum interval is 5 minutes) and the scaler state. Answers `skipped:"paused"` until a platform admin resumes the loop (it ships paused; see [Enabling the autonomy loop](#enabling-the-autonomy-loop)), `skipped:"disabled"` when `ENABLE_AI_AUTONOMY=false`, `skipped:"not_due"` between runs and `skipped:"locked"` while another tick holds the lease. `?force=1` runs a tick that is not due. [ADR 016](./adr/016-autonomy-loop-cron-scheduling.md) | `500` from the route; `lastRunAt` in the DevTools autonomy page stops advancing while the loop is resumed |
-| `/api/cron/retention` (daily, `0 3 * * *`) | `runRetentionPurge()` (`lib/retention/purge.ts`) deletes `AuditLog` rows older than 12 months, nulls `AuditLog.ipAddress` older than 90 days, and deletes `SENT`/`FAILED`/`SKIPPED` reminder occurrences (with their deliveries) scheduled more than 12 months ago, in id batches (`RETENTION_BATCH_SIZE` x `RETENTION_MAX_BATCHES` per step). Payments, invoices and receipts are never touched. Returns `skipped:"disabled"` until `RETENTION_ENABLED=true`, `skipped:"locked"` while another run holds the `CronLease`, and `500` for an invalid `RETENTION_*` configuration. Policy: [SECURITY.md](../SECURITY.md#retention-and-deletion) | `500` from the route; `truncated:true` in the response or audit details (more rows than one run's cap; the next run continues); no new `RETENTION_PURGE` audit row in a day |
+| `/api/cron/reminders` | Marks invoices past their due date `OVERDUE` (with notification and webhook), then creates the reminders that are due (`lib/reminders/schedule.ts`): 09:00 in the workspace's time zone. A unique `occurrenceKey` makes reruns idempotent. After downtime the last 7 days are caught up, with one reminder per invoice | `500` from the route; no new `InvoiceReminderOccurrence` rows |
+| `/api/cron/reminder-delivery` | `dispatchReminders()` (`lib/reminders/deliver.ts`) sends due reminders by email, WhatsApp or Slack, retries after 5 min, 15 min, 1 h and 6 h, and takes back what a crashed worker held for more than 10 minutes. [Runbook](./runbooks/reminder-delivery.md) | `500` from the route; failed reminders on `/app/reminders`, each with a notification |
+| `/api/cron/webhooks` (every minute) | `dispatchWebhooks()` (`lib/webhooks/dispatch.ts`) sends due webhook deliveries to customers for up to 45 seconds, taking turns between workspaces | `500` from the route; `WebhookDelivery` rows that stay `PENDING` past `nextAttemptAt` |
+| `/api/cron/recurring-invoices` | `runRecurringInvoices()` (`lib/recurring/run.ts`) creates the invoices that are due on or before today in each workspace's time zone, then emails those of schedules with automatic sending. A row lock and a unique key per occurrence make overlapping runs safe. After downtime it catches up every missed date, at most 12 per schedule and run | `500` from the route; `failed` or `sendFailed` above 0 in the response; "Needs attention" on `/app/invoices/recurring` |
+| `/api/cron/autonomy` | `runScheduledTick()` (`lib/ai/loop.ts`) measures finished changes, withdraws harmful ones, completes decided experiments and records the trust score. Everything it changes is recorded and can be reverted on `/app/admin/auto-actions`; it cannot reach customer data. Answers `skipped:"disabled"` unless `ENABLE_AI_AUTONOMY=true`, `skipped:"paused"` until a platform admin resumes it (see [Enabling the autonomy loop](#enabling-the-autonomy-loop)), `skipped:"not_due"` within five minutes of the last run and `skipped:"locked"` while another run holds the lease. `?force=1` runs it before it is due. [docs/ai/autonomy.md](./ai/autonomy.md) | `500` from the route; "Last run" on `/devtools/ai-autonomy` stops advancing while the loop is resumed |
+| `/api/cron/retention` (daily, `0 3 * * *`) | `runRetentionPurge()` (`lib/retention/purge.ts`) deletes `AuditLog` rows older than 12 months, nulls `AuditLog.ipAddress` older than 90 days, deletes `SENT`/`FAILED`/`SKIPPED` reminder occurrences (with their deliveries) scheduled more than 12 months ago, and deletes notifications and finished webhook deliveries older than 90 days, in id batches (`RETENTION_BATCH_SIZE` x `RETENTION_MAX_BATCHES` per step). Payments, invoices and receipts are never touched. Returns `skipped:"disabled"` until `RETENTION_ENABLED=true`, `skipped:"locked"` while another run holds the `CronLease`, and `500` for an invalid `RETENTION_*` configuration. Policy: [SECURITY.md](../SECURITY.md#retention-and-deletion) | `500` from the route; `truncated:true` in the response or audit details (more rows than one run's cap; the next run continues); no new `RETENTION_PURGE` audit row in a day |
 
 Vercel shows cron invocations and their status codes in the project's
 **Cron Jobs** page.
 
 ### Enabling the autonomy loop
 
-The loop can roll back AI-applied changes on its own, so it ships paused: the
-first deploy of `/api/cron/autonomy` creates the `AutonomyLoopState` row with
-`paused = true` and every tick answers `{"skipped":"paused"}`.
+The agents are off by default, and the loop starts paused as well: until both
+are changed the cron answers `{"skipped":"disabled"}` or `{"skipped":"paused"}`.
 
-1. Sign in as a platform admin (`ADMIN_USER_IDS`) and open
-   `/devtools/ai-autonomy`.
-2. Press **Resume**. This sets `paused = false` (and also runs one tick in the
-   serving instance).
-3. Within 5 minutes, check the cron response or the `lastRunAt` /
-   `nextRunAt` values (`GET /api/cron/autonomy` with the cron bearer answers
-   `{"ran":true,...}` or `{"skipped":"not_due",...}`).
+1. Set `ENABLE_AI_AUTONOMY=true` and the agents to run: `ENABLE_AI_LEARNING`
+   (needs PostHog) and `ENABLE_AI_OPTIMIZER`. Redeploy.
+2. Sign in as a platform admin (`ADMIN_USER_IDS`), open `/devtools/ai-autonomy`
+   and press **Resume**.
+3. Press **Run now**, or wait five minutes, and check "Last run" and its result.
 
-**Pause** on the same page stops production ticks. If nobody resumes the loop,
-it never runs in production.
+**Pause** on the same page stops the loop for every instance.
+
+A deployment that ran agents before 2026-12-24 without setting the switches must
+set them now: an unset switch used to mean on.
 
 ### Enabling the retention purge
 
@@ -426,8 +534,8 @@ For what each failure signal feeds into, see
 2. Run `curl -i -H "Authorization: Bearer $CRON_SECRET" "$PROD_URL/api/cron/uptime"`.
    It must not return `401`. The same request with the secret in the query
    string instead of the header must return `401`.
-3. Check `GET /api/health?db=1` returns `200` with `checks.db: "ok"` (the
-   bare `/api/health` does not touch the database).
+3. Check `GET /api/health/ready` returns `200` with `checks.db: "ok"`
+   (`/api/health/live` does not touch the database).
 4. Check the Sentry release for new errors.
 5. If the release touched payments or email, run the relevant rows of the
    provider contract matrices in

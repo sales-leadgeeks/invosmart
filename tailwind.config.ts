@@ -1,25 +1,40 @@
 import type { Config } from "tailwindcss";
 
+const channels = (name: string) => `rgb(var(--color-${name}) / <alpha-value>)`;
+
+/** Loaded by the @config line in app/globals.css. Tokens: docs/DESIGN.md. */
 const config: Config = {
-  content: [
-    "./app/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
-    "./context/**/*.{ts,tsx}",
-    "./lib/**/*.{ts,tsx}",
-    "./server/**/*.{ts,tsx}",
-    "./test/**/*.{ts,tsx}",
-  ],
   theme: {
     extend: {
       colors: {
-        primary: "rgb(var(--color-primary) / <alpha-value>)",
-        accent: "rgb(var(--color-accent) / <alpha-value>)",
-        bg: "rgb(var(--color-bg) / <alpha-value>)",
-        text: "rgb(var(--color-text) / <alpha-value>)",
+        // Brand
+        primary: channels("primary"),
+        "primary-fill": channels("primary-fill"),
+        "on-primary": channels("on-primary"),
+        "primary-ink": channels("primary-ink"),
+        // Neutrals
+        bg: channels("bg"),
+        surface: channels("surface"),
+        raised: channels("raised"),
+        text: channels("text"),
+        muted: channels("muted"),
+        line: channels("line"),
+        overlay: channels("overlay"),
+        // Status inks; use `/10` or `/15` for their backgrounds
+        success: channels("success"),
+        warning: channels("warning"),
+        danger: channels("danger"),
+        info: channels("info"),
+        // Chart marks only, never text
+        "series-1": channels("series-1"),
+        "series-2": channels("series-2"),
+      },
+      fontFamily: {
+        sans: ["var(--font-sans)", "Inter", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
     },
   },
-  plugins: [],
 };
 
 export default config;

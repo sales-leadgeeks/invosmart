@@ -4,18 +4,19 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { rateLimit } from '@/lib/rate-limit';
 import {
-  assertInvoiceShareSecretConfigured,
   buildInvoiceShareUrl,
   verifyInvoiceShareToken,
 } from '@/lib/invoice-delivery';
-import { isStripeConfigured } from '@/lib/payments/stripe';
+import { assertLinkSecretConfigured } from '@/lib/signed-links';
+import { logger } from '@/lib/logger';
 import { PAYMENT_PROVIDERS, isInvoicePayable } from '@/lib/payments/lifecycle';
+import { inOpenWorkspace } from '@/lib/workspaces';
 import {
   checkoutCurrencyError,
   createMidtransCheckout,
   createStripeCheckout,
   findOrCreatePaymentAttempt,
-  isMidtransCheckoutConfigured,
+  isCheckoutAvailable,
   secondsUntilNextShareWindow,
   shareCheckoutIdempotencyKey,
   shareCheckoutKeyPrefix,
@@ -31,10 +32,6 @@ import {
 
 const MAX_BODY_BYTES = 4 * 1024;
 const SOURCE = 'share_checkout';
-// Above the default 10/min: one click on the share page sends up to 4
-// requests (SharePayButton retries a `retry: true` answer 3 times), and
-// payers behind one NAT share an IP.
-const RATE_LIMIT_PER_MINUTE = 20;
 
 const bodySchema = z.object({
   invoiceId: z.string().min(1).max(200),
@@ -57,8 +54,7 @@ function withPaymentParam(url: string, payment: 'success' | 'cancelled'): string
 }
 
 export async function POST(request: NextRequest) {
-  // Per-instance, per-IP (first x-forwarded-for hop): a coarse first line only.
-  const limited = rateLimit(request, 'share-checkout', { maxRequests: RATE_LIMIT_PER_MINUTE });
+  const limited = await rateLimit(request, 'share-checkout');
   if (limited) return limited;
 
   const declaredLength = Number(request.headers.get('content-length') ?? '0');
@@ -89,20 +85,19 @@ export async function POST(request: NextRequest) {
   const { invoiceId, token, provider } = parsed.data;
 
   try {
-    assertInvoiceShareSecretConfigured();
+    assertLinkSecretConfigured();
   } catch {
     return json({ error: 'Payment links are not available' }, 503);
   }
   // Same answer for a bad, expired or foreign token and for a missing invoice.
   if (!token || !verifyInvoiceShareToken(token, invoiceId)) return notFound();
 
-  if (provider === PAYMENT_PROVIDERS.STRIPE ? !isStripeConfigured : !isMidtransCheckoutConfigured()) {
-    return json({ error: 'Payment provider is not configured' }, 503);
-  }
-
   try {
-    const invoice = await db.invoice.findUnique({ where: { id: invoiceId } });
+    const invoice = await db.invoice.findFirst({ where: { id: invoiceId, ...inOpenWorkspace } });
     if (!invoice) return notFound();
+    if (!isCheckoutAvailable(provider, invoice.organizationId)) {
+      return json({ error: 'Payment provider is not configured' }, 503);
+    }
 
     if (!isInvoicePayable(invoice.status)) {
       return json({ error: 'Invoice is not payable' }, 409);
@@ -162,7 +157,7 @@ export async function POST(request: NextRequest) {
     if (!attempt.providerToken) return json({ error: 'Checkout is being prepared', retry: true }, 409);
     return json({ provider: PAYMENT_PROVIDERS.MIDTRANS, token: attempt.providerToken, redirectUrl: attempt.checkoutUrl });
   } catch (error) {
-    console.error('Error starting share-link checkout:', error instanceof Error ? error.message : 'unknown error');
+    logger.error('Share-link checkout failed', { error });
     return json({ error: 'Failed to start checkout' }, 500);
   }
 }

@@ -35,7 +35,7 @@ const database = (overrides: Partial<WorkspaceDatabase> = {}) =>
       create: vi.fn(),
     },
     organization: {
-      create: vi.fn().mockResolvedValue({ id: "org-personal", name: "Ari's Workspace" }),
+      create: vi.fn().mockResolvedValue({ id: "org-personal", name: "Ari" }),
     },
     ...overrides,
   }) as WorkspaceDatabase;

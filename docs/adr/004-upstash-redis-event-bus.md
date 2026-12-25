@@ -1,7 +1,7 @@
 # 4. Upstash Redis Event Bus
 
 ## Status
-Accepted
+Superseded by [ADR 018](018-agents-opt-in-ledger-postgres.md)
 
 ## Context
 The Multi-Agent Protocol (MAP) requires a fast, reliable message broker for event streaming. Since our infrastructure relies heavily on Vercel's serverless environment, the chosen broker must integrate seamlessly with serverless architectures, supporting stateless connections and scaling out of the box.

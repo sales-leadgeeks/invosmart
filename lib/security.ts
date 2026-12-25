@@ -43,3 +43,10 @@ export const getClientIp = (request: NextRequest): string => {
 
   return "unknown";
 };
+
+/** What limits count as one address: an IPv6 customer gets a whole /64. */
+export const networkOf = (address: string): string => {
+  const ip = address.replace(/^::ffff:(?=\d+\.)/i, "");
+  if (!ip.includes(":")) return ip;
+  return [...ip.split("::")[0].split(":"), "0", "0", "0", "0"].slice(0, 4).join(":");
+};

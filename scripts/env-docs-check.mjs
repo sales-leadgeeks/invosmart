@@ -33,7 +33,7 @@ export const SCAN_ROOT_FILES = [
   "middleware.ts",
   "next.config.ts",
   "prisma.config.ts",
-  "sentry.client.config.ts",
+  "instrumentation-client.ts",
   "sentry.server.config.ts",
 ];
 
@@ -56,14 +56,14 @@ const PLATFORM_PREFIXES = ["GITHUB_", "RUNNER_", "npm_"];
 const SOURCE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?[jt]sx?)$/;
 const SKIP_DIRS = new Set(["node_modules", "__tests__", ".next"]);
-// Test-only helpers under scripts/: the e2e harness and the local seed probe.
+// Test-only helpers under scripts/: the e2e harness.
 // This script is excluded too: its comments mention `process.env.NAME`.
 const TEST_ONLY_SCRIPTS = [
   /^scripts\/e2e-/,
-  /^scripts\/check_seed_and_test_login\.ts$/,
   /^scripts\/env-docs-check\.mjs$/,
 ];
-const ENV_READ = /process\.env(?:\.([A-Za-z_][A-Za-z0-9_]*)|\[\s*["'`]([A-Za-z_][A-Za-z0-9_]*)["'`]\s*\])/g;
+// `env.NAME` too: many helpers take the environment as a parameter named env.
+const ENV_READ = /process\.env(?:\.([A-Za-z_][A-Za-z0-9_]*)|\[\s*["'`]([A-Za-z_][A-Za-z0-9_]*)["'`]\s*\])|(?<![\w.])env\.([A-Z][A-Z0-9_]*)\b/g;
 const ENV_LINE = /^\s*#?\s*([A-Z][A-Z0-9_]*)\s*=/;
 
 /** Recursively lists source files under `dir` (relative to `root`, POSIX separators). */
@@ -116,7 +116,7 @@ export function collectEnvReads(root) {
     const lines = readFileSync(join(root, rel), "utf8").split(/\r?\n/);
     lines.forEach((line, index) => {
       for (const match of line.matchAll(ENV_READ)) {
-        const name = match[1] ?? match[2];
+        const name = match[1] ?? match[2] ?? match[3];
         if (!reads.has(name)) reads.set(name, `${rel}:${index + 1}`);
       }
     });

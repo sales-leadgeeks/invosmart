@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
+  process.env.ONLINE_PAYMENT_WORKSPACE_IDS = 'org-1';
+  process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-test';
+  process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = 'SB-Mid-client-test';
   process.env.STRIPE_SECRET_KEY = 'sk_test_create_route_payload';
   return {
     db: {
       invoice: { findFirst: vi.fn() },
-      paymentAttempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+      paymentAttempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     },
     getServerSession: vi.fn(),
     createTransaction: vi.fn(),
@@ -17,8 +20,9 @@ vi.mock('@/lib/db', () => ({ db: mocks.db }));
 vi.mock('next-auth', () => ({ getServerSession: mocks.getServerSession }));
 vi.mock('@/server/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/workspaces', () => ({
-  resolveWorkspaceContextForRequest: vi.fn(async () => ({ organizationId: 'org-1' })),
-  canWriteWorkspace: vi.fn(() => true),
+  resolveWorkspaceContextForRequest: vi.fn(async () => ({ organizationId: 'org-1', role: 'MEMBER' })),
+  hasWorkspacePermission: vi.fn(() => true),
+  workspaceScope: () => ({ organizationId: 'org-1' }),
 }));
 vi.mock('@/lib/payments/midtrans', () => ({
   midtransSnap: { createTransaction: mocks.createTransaction },
@@ -44,6 +48,8 @@ const invoice = {
   subtotal: 1_250_000,
   tax: 125_000,
   total: 1_375_000,
+  paid: 0,
+  credited: 0,
 };
 
 function post(url: string) {
@@ -87,6 +93,25 @@ describe('create routes send correct line items', () => {
     expect(items[1].name).toBe(('Hosting '.repeat(10)).trim().slice(0, 50));
   });
 
+  it.each([
+    ['midtrans', midtransCreate],
+    ['stripe', stripeCreate],
+  ] as const)('%s: after a partial payment only the balance is charged, as one line', async (provider, create) => {
+    mocks.db.invoice.findFirst.mockResolvedValue({ ...invoice, paid: 375_000 });
+    expect((await create(post('/checkout'))).status).toBe(200);
+
+    expect(mocks.db.paymentAttempt.create.mock.calls[0][0].data.amount).toBe(1_000_000);
+    if (provider === 'midtrans') {
+      const payload = mocks.createTransaction.mock.calls[0][0];
+      expect(payload.transaction_details.gross_amount).toBe(1_000_000);
+      expect(payload.item_details).toEqual([{ id: 'invoice', price: 1_000_000, quantity: 1, name: 'Invoice INV-001' }]);
+    } else {
+      const { line_items: lines } = mocks.createSession.mock.calls[0][0];
+      expect(lines).toHaveLength(1);
+      expect(lines[0].price_data.unit_amount).toBe(100_000_000);
+    }
+  });
+
   it('Stripe: line_items use name/qty/price and sum to the invoice total', async () => {
     const response = await stripeCreate(post('/api/payments/stripe/create-session'));
     expect(response.status).toBe(200);
@@ -112,7 +137,7 @@ describe('create routes send correct line items', () => {
     const response = await midtransCreate(post('/api/payments/midtrans/create'));
 
     expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ error: 'Midtrans only supports IDR invoices' });
+    expect(await response.json()).toEqual({ error: 'Midtrans only supports IDR invoices', code: 'PAYMENT_CURRENCY_UNSUPPORTED' });
     expect(mocks.db.paymentAttempt.create).not.toHaveBeenCalled();
     expect(mocks.createTransaction).not.toHaveBeenCalled();
   });
@@ -131,7 +156,7 @@ describe('create routes send correct line items', () => {
     const response = await stripeCreate(post('/api/payments/stripe/create-session'));
 
     expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ error: 'Unsupported invoice currency: XYZ' });
+    expect(await response.json()).toEqual({ error: 'Unsupported invoice currency: XYZ', code: 'PAYMENT_CURRENCY_UNSUPPORTED' });
     expect(mocks.db.paymentAttempt.create).not.toHaveBeenCalled();
     expect(mocks.createSession).not.toHaveBeenCalled();
   });

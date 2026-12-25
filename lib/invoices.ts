@@ -1,76 +1,39 @@
-import { calculateTotals, type InvoiceItemInput } from "@/lib/invoice-utils";
-import {
-  InvoiceStatusEnum,
-  parseInvoiceStatus,
-  type InvoiceStatusValue,
-} from "@/lib/schemas";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
-export type { InvoiceItemInput } from "@/lib/invoice-utils";
+import type { Db } from "@/lib/db";
+import { recordOverdue } from "@/lib/invoices/events";
+import { parseInvoiceStatus } from "@/lib/schemas";
 
 export type InvoiceForStatus = { status: unknown; dueAt: Date | null };
 
-type InvoiceTimestampUpdate = {
-  issuedAt?: Date;
-  paidAt?: Date | null;
+/** Open statuses that become OVERDUE once the due date has passed. */
+const NOT_YET_OVERDUE = ["SENT", "UNPAID"] as const;
+
+const MAX_OVERDUE_BATCH = 1_000;
+
+export const isInvoiceOverdue = ({ status: value, dueAt }: InvoiceForStatus, now: Date = new Date()) => {
+  if (!dueAt) return false;
+  const status = parseInvoiceStatus(value);
+  if (status === "OVERDUE") return true;
+  return dueAt.getTime() < now.getTime() && (NOT_YET_OVERDUE as readonly string[]).includes(status);
 };
 
-export const calculateInvoiceTotals = (
-  items: InvoiceItemInput[],
-  taxRate = 0.1,
-) => {
-  return calculateTotals(items, taxRate);
-};
-
-export const getStatusSideEffects = (
-  previousStatus: InvoiceStatusValue,
-  nextStatus: InvoiceStatusValue,
-  now: Date = new Date(),
-) => {
-  const updates: InvoiceTimestampUpdate = {};
-
-  if (nextStatus === InvoiceStatusEnum.enum.SENT && previousStatus !== InvoiceStatusEnum.enum.SENT) {
-    updates.issuedAt = now;
-  }
-
-  if (nextStatus === InvoiceStatusEnum.enum.PAID) {
-    updates.paidAt = now;
-  } else if (previousStatus === InvoiceStatusEnum.enum.PAID) {
-    updates.paidAt = null;
-  }
-
-  return updates;
-};
-
-export const isInvoiceOverdue = (invoice: InvoiceForStatus, now: Date = new Date()) => {
-  if (!invoice.dueAt) {
-    return false;
-  }
-
-  const status = parseInvoiceStatus(invoice.status);
-
-  if (status === InvoiceStatusEnum.enum.PAID || status === InvoiceStatusEnum.enum.OVERDUE) {
-    return status === InvoiceStatusEnum.enum.OVERDUE;
-  }
-
-  return invoice.dueAt.getTime() < now.getTime() &&
-    (status === InvoiceStatusEnum.enum.SENT || status === InvoiceStatusEnum.enum.UNPAID);
-};
-
-export const markUserOverdueInvoices = async (
-  db: PrismaClient,
-  userId: string,
-  now: Date = new Date(),
-  organizationId?: string | null,
-) => {
-  return db.invoice.updateMany({
-    where: {
-      ...(organizationId ? { organizationId } : { userId }),
-      dueAt: { lt: now },
-      status: { in: [InvoiceStatusEnum.enum.SENT, InvoiceStatusEnum.enum.UNPAID] },
-    },
-    data: {
-      status: InvoiceStatusEnum.enum.OVERDUE,
-    },
+/**
+ * Moves the open invoices in `scope` that are past due to OVERDUE, each exactly
+ * once, with their history entry, notification and webhook. The cron job does
+ * this for everyone; pages do it for their workspace, so a list is right at once.
+ */
+export const markOverdueInvoices = async (db: Db, scope: Prisma.InvoiceWhereInput, now: Date = new Date()): Promise<number> => {
+  const where = { ...scope, dueAt: { lt: now }, status: { in: [...NOT_YET_OVERDUE] } };
+  // Nearly always there is nothing to do; then no transaction is opened.
+  const due = await db.invoice.findMany({ where, select: { id: true }, orderBy: { id: "asc" }, take: MAX_OVERDUE_BATCH });
+  if (due.length === 0) return 0;
+  return db.$transaction(async (tx) => {
+    // The status is part of the update itself, so of two runs at once only one changes a row.
+    const changed = await tx.invoice.updateManyAndReturn({ where: { id: { in: due.map(({ id }) => id) }, status: where.status }, data: { status: "OVERDUE" } });
+    for (const [organizationId, invoices] of Map.groupBy(changed, (invoice) => invoice.organizationId)) {
+      if (organizationId) await recordOverdue(tx, organizationId, invoices, now);
+    }
+    return changed.length;
   });
 };

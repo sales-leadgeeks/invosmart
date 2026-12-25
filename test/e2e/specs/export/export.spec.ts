@@ -1,21 +1,17 @@
 // F7 Export: EXP-01..06 (plan .plans/e2e-scenarios.md, "F7 Export").
 //
-// Read-only, black-box HTTP checks: lib/export-utils.ts and
-// app/api/invoices/export/ are never modified here (momus-gated).
-//
 // Verified against the code:
 // - GET /api/invoices/export?format=csv|xlsx[&status=<InvoiceStatus>|ALL]
 //   (default csv). Any other format -> 400, an unknown status -> 400, no
 //   session -> 401, no readable workspace -> 403. Rows are the active
-//   workspace's invoices (workspaceScope), newest first, no row limit.
-// - CSV: header "Invoice Number,Client Name,Status,Issued Date,Due Date,Total,Currency",
-//   CRLF line breaks, RFC 4180 quoting only for '"', ',', CR, LF
-//   (escapeCSVCell); text cells starting with = + - @ TAB CR get a leading
-//   single quote (CSV injection, EXP-05). Dates are the Asia/Jakarta
-//   calendar date of the stored instant (formatDateForExport, EXP-06).
-// - "xlsx": exportToXLSX returns SpreadsheetML 2003 XML text (namespace
-//   urn:schemas-microsoft-com:office:spreadsheet), served as
-//   application/vnd.ms-excel with an .xml file name (EXP-02).
+//   workspace's invoices, newest first, no row limit.
+// - CSV (lib/spreadsheet/csv.ts): byte order mark, translated header, CRLF
+//   line breaks, RFC 4180 quoting; text cells starting with = + - @ TAB CR get
+//   a leading single quote (CSV injection, EXP-05). Dates are the calendar date
+//   in the workspace's time zone, Asia/Jakarta by default (EXP-06).
+// - xlsx (lib/spreadsheet/xlsx.ts): an OOXML package; amounts and dates are
+//   numeric cells, text is never evaluated (EXP-02).
+import { excelDate, readXlsx } from "../../../helpers/xlsx";
 import { expect, test, type Api } from "../../fixtures";
 import type { InvoiceRecord } from "../../support/api-factories";
 import { jakartaDate } from "../../support/dates";
@@ -23,6 +19,9 @@ import { jakartaDate } from "../../support/dates";
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 const EXPORT = "/api/invoices/export";
 const HEADER = ["Invoice Number", "Client Name", "Status", "Issued Date", "Due Date", "Total", "Currency"];
+
+/** What the file calls a status; the browser and API default is English. */
+const statusLabel = (status: string) => status.charAt(0) + status.slice(1).toLowerCase();
 
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -70,7 +69,9 @@ type CsvRecord = Record<(typeof HEADER)[number], string>;
 async function exportCsv(api: Api, query = "") {
   const response = await api.get(`${EXPORT}?format=csv${query}`);
   expect(response.status()).toBe(200);
-  const text = await response.text();
+  const file = await response.text();
+  expect(file.startsWith("\ufeff"), "Excel needs the byte order mark").toBe(true);
+  const text = file.slice(1);
   const [header, ...rows] = parseCsv(text);
   expect(header).toEqual(HEADER);
   const records = rows.map((cells) => Object.fromEntries(HEADER.map((name, index) => [name, cells[index]])) as CsvRecord);
@@ -99,46 +100,46 @@ test.describe("export", () => {
         expect(byNumber(records, invoice)).toEqual({
           "Invoice Number": invoice.number,
           "Client Name": invoice.client,
-          Status: invoice.status,
+          Status: statusLabel(invoice.status),
           "Issued Date": jakartaDate(invoice.issuedAt),
           "Due Date": invoice.dueAt ? jakartaDate(invoice.dueAt) : "",
           Total: String(invoice.total),
           Currency: "IDR",
         });
       }
-      expect(records.map((record) => record.Status).sort()).toEqual(["DRAFT", "PAID", "SENT"]);
+      expect(records.map((record) => record.Status).sort()).toEqual(["Draft", "Paid", "Sent"]);
       const sum = records.reduce((acc, record) => acc + Number(record.Total), 0);
       expect(sum).toBe(draft.total + sent.total + paid.total);
     },
   );
 
   test(
-    "EXP-02 ?format=xlsx returns SpreadsheetML XML labelled as such (.xml, application/vnd.ms-excel, correct namespace)",
+    "EXP-02 ?format=xlsx returns a real .xlsx workbook with numeric amounts and dates",
     { annotation: covers(EXPORT) },
     async ({ newApiUser }) => {
       const { api, factory } = await newApiUser("exp02");
-      const invoice = await factory.createInvoice({ client: `EXP-02 <&> ${tag()}` });
+      const invoice = await factory.createInvoice({ client: `=EXP-02 <&> ${tag()}`, dueAt: new Date(Date.now() + 86_400_000) });
 
       const response = await api.get(`${EXPORT}?format=xlsx`);
       expect(response.status()).toBe(200);
       const headers = response.headers();
-      // Excel 2003 XML is not an OOXML zip, so it is not served as .xlsx.
-      expect(headers["content-type"]).toBe("application/vnd.ms-excel; charset=utf-8");
-      expect(headers["content-disposition"]).toMatch(/^attachment; filename="invoices-export-\d{4}-\d{2}-\d{2}\.xml"$/);
+      expect(headers["content-type"]).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      expect(headers["content-disposition"]).toMatch(/^attachment; filename="invoices-export-\d{4}-\d{2}-\d{2}\.xlsx"$/);
 
-      const body = await response.body();
-      expect(body.subarray(0, 2).toString("latin1")).not.toBe("PK");
-      const text = body.toString("utf8");
-      expect(text.startsWith("<?xml")).toBe(true);
-      expect(text).toContain('<?mso-application progid="Excel.Sheet"?>');
-      expect(text).toContain('<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"');
-      expect(text).toContain('xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"');
-      expect(text).not.toContain("microsoft-microsoft");
-      expect(text).toContain('<Worksheet ss:Name="Invoices">');
-      expect(text).toContain(`<Data ss:Type="String">${invoice.number}</Data>`);
-      // The client name is XML-escaped.
-      expect(text).toContain(invoice.client.replace("<&>", "&lt;&amp;&gt;"));
-      expect(text).toContain(`<Data ss:Type="Number">${invoice.total}</Data>`);
+      const [{ name, rows }] = readXlsx(await response.body());
+      expect(name).toBe("Invoices");
+      expect(rows[0].map(({ value }) => value)).toEqual(HEADER);
+      expect(rows).toHaveLength(2);
+      const [number, client, status, issuedOn, dueOn, total, currency] = rows[1];
+      expect(number).toMatchObject({ type: "text", value: invoice.number });
+      expect(client).toMatchObject({ type: "text", value: invoice.client });
+      expect(status.value).toBe(statusLabel(invoice.status));
+      expect([issuedOn, dueOn].map(({ type, value }) => [type, excelDate(Number(value))])).toEqual([
+        ["number", jakartaDate(invoice.issuedAt)],
+        ["number", jakartaDate(invoice.dueAt!)],
+      ]);
+      expect(total).toEqual({ type: "number", value: invoice.total, format: "#,##0" });
+      expect(currency.value).toBe("IDR");
     },
   );
 
@@ -153,7 +154,7 @@ test.describe("export", () => {
 
       const { records } = await exportCsv(api, "&status=PAID");
       expect(records.map((record) => record["Invoice Number"])).toEqual([paid.number]);
-      expect(records[0].Status).toBe("PAID");
+      expect(records[0].Status).toBe("Paid");
 
       const lower = await exportCsv(api, "&status=paid");
       expect(lower.records.map((record) => record["Invoice Number"])).toEqual([paid.number]);
@@ -180,8 +181,8 @@ test.describe("export", () => {
 
       // A's invoice number may coincide with B's (numbers are per workspace),
       // so A's side is checked by client name.
-      const xlsx = await (await b.api.get(`${EXPORT}?format=xlsx`)).text();
-      expect(xlsx).not.toContain(aInvoice.client);
+      const [{ rows }] = readXlsx(await (await b.api.get(`${EXPORT}?format=xlsx`)).body());
+      expect(rows.slice(1).map((row) => row[1].value)).toEqual([bInvoice.client]);
 
       // An organizationId hint for A's workspace is not an authorisation claim.
       const hinted = await b.api.get(`${EXPORT}?format=csv&organizationId=${encodeURIComponent(a.user.workspace.organizationId)}`);

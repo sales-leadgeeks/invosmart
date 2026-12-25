@@ -1,20 +1,28 @@
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 
-import { authOptions } from "@/server/auth";
-import { AIInvoiceGeneratorBoundary } from "./AIInvoiceGeneratorBoundary";
+import { Notice, PageHeader } from "@/components/ui/Card";
+import { isAiConfigured } from "@/lib/ai/invoice-draft";
+import { getI18n } from "@/lib/i18n/server";
+import { loadAppPage } from "@/lib/invoices/page-data";
 
-export default async function AIInvoicePage() {
-  const session = await getServerSession(authOptions);
+import { InvoiceComposer } from "./InvoiceComposer";
 
-  if (!session) {
-    redirect("/auth/login");
-  }
-
-  return (
-    <div className="space-y-8 pb-12">
-      <AIInvoiceGeneratorBoundary />
-    </div>
-  );
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("nav.aiGenerator") };
 }
 
+export default async function AiInvoicePage() {
+  const { t, settings, can } = await loadAppPage();
+  return (
+    <>
+      <PageHeader title={t("nav.aiGenerator")} description={t("ai.composerDescription")} />
+      {!can("write") ? (
+        <Notice tone="warning">{t("errors.WORKSPACE_ACCESS_DENIED")}</Notice>
+      ) : isAiConfigured() ? (
+        <InvoiceComposer defaults={settings} />
+      ) : (
+        <Notice tone="warning">{t("errors.AI_NOT_CONFIGURED")}</Notice>
+      )}
+    </>
+  );
+}

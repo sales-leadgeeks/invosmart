@@ -1,5 +1,7 @@
-import { withAuth } from "next-auth/middleware";
-import { NextResponse, type NextRequest } from "next/server";
+import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/request-id";
+import { buildContentSecurityPolicy, createNonce } from "@/lib/security/csp";
 import {
   CSRF_HEADER_NAME,
   CSRF_PROTECTED_METHODS,
@@ -13,6 +15,23 @@ import {
 
 type ResponseCookies = {
   set: (name: string, value: string, options?: Record<string, unknown>) => void;
+};
+
+const PUBLIC_API_DESCRIPTION = "/api/openapi.json";
+
+/**
+ * Lets the request through with an id that the app logs and the caller sees. A
+ * page also gets a Content-Security-Policy with a fresh nonce: Next reads it
+ * from the request header and puts it on its scripts.
+ */
+const passThrough = (req: NextRequest): NextResponse => {
+  const headers = new Headers(req.headers);
+  const added = new Headers({ [REQUEST_ID_HEADER]: resolveRequestId(headers.get(REQUEST_ID_HEADER)) });
+  if (!req.nextUrl.pathname.startsWith("/api/")) added.set("Content-Security-Policy", buildContentSecurityPolicy(createNonce()));
+  added.forEach((value, name) => headers.set(name, value));
+  const response = NextResponse.next({ request: { headers } });
+  added.forEach((value, name) => response.headers.set(name, value));
+  return response;
 };
 
 export function handleCsrfAndResponse(req: NextRequest): Response {
@@ -37,7 +56,7 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
   // so they bypass CSRF and do not receive a CSRF cookie.
   const isSignedWebhook = isCsrfExemptWebhook(pathname, method);
   if (isSignedWebhook) {
-    return NextResponse.next();
+    return passThrough(req);
   }
 
   // Enforce CSRF token validation on all mutating API routes (POST, PUT, DELETE, PATCH under /api/*)
@@ -59,7 +78,13 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
     }
   }
 
-  const response = NextResponse.next();
+  const response = passThrough(req);
+
+  // Client and invoice data: no copy in the browser's disk cache or a proxy.
+  // Answers to other methods are never cached anyway.
+  if (method === "GET" && pathname.startsWith("/api/") && pathname !== PUBLIC_API_DESCRIPTION) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
 
   // Ensure CSRF cookie is set on outgoing responses when missing
   const responseCookies = (response as unknown as { cookies: ResponseCookies }).cookies;
@@ -77,7 +102,7 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
   return response;
 }
 
-export default withAuth(
+const guardAppAndApi = withAuth(
   function middleware(req: NextRequest) {
     return handleCsrfAndResponse(req);
   },
@@ -86,7 +111,7 @@ export default withAuth(
       authorized: ({ req, token }) => {
         const pathname = req?.nextUrl?.pathname;
         if (pathname && pathname.startsWith("/app")) {
-          return !!token;
+          return !!token?.sub;
         }
         return true;
       },
@@ -94,6 +119,16 @@ export default withAuth(
   }
 );
 
+/** The account forms under /auth send the CSRF token too. */
+const NEEDS_SESSION_OR_CSRF = /^\/(app|api|auth)(\/|$)/;
+
+export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+  if (!NEEDS_SESSION_OR_CSRF.test(req.nextUrl.pathname)) return passThrough(req);
+  // withAuth answers nothing for NextAuth's own routes.
+  return (await guardAppAndApi(req as NextRequestWithAuth, event)) ?? passThrough(req);
+}
+
 export const config = {
-  matcher: ["/app/:path*", "/api/:path*"],
+  // Every page and route handler; static files and build assets are skipped.
+  matcher: ["/app/:path*", "/api/:path*", "/((?!_next/|.*\\.\\w+$).*)"],
 };

@@ -1,9 +1,11 @@
-import { InvoiceStatus, type PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextRequest } from "next/server";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearRateLimiters } from "@/lib/rate-limit";
+
+import { actAsMember } from "@/test/helpers/member";
 
 vi.mock("@/lib/db", async () => {
   const { PrismaClient } = await import("@prisma/client");
@@ -16,6 +18,7 @@ vi.mock("@/lib/hash", () => ({
   verify: vi.fn(),
 }));
 
+vi.mock("@/lib/after-response", () => ({ afterResponse: vi.fn() }));
 vi.mock("@/server/auth", () => ({ authOptions: {} }));
 
 const getServerSessionMock = vi.mocked(getServerSession);
@@ -27,6 +30,7 @@ describe("Smoke tests for critical routes", () => {
     ({ db } = (await import("@/lib/db")) as unknown as { db: PrismaClient });
   });
 
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     getServerSessionMock.mockReset();
     clearRateLimiters();
@@ -34,11 +38,11 @@ describe("Smoke tests for critical routes", () => {
     db.user.findUnique.mockReset();
     db.user.create.mockReset();
     db.invoice.findMany.mockReset();
-    db.invoice.aggregate.mockReset();
-    db.invoice.count.mockReset();
+    db.invoice.groupBy.mockReset();
   });
 
   it("registers a new user via /api/auth/register", async () => {
+    vi.stubEnv("REGISTRATION", "open");
     const { POST } = await import("@/app/api/auth/register/route");
 
     db.user.findUnique.mockResolvedValueOnce(null);
@@ -51,13 +55,13 @@ describe("Smoke tests for critical routes", () => {
     db.organization.create.mockResolvedValueOnce({ id: "org-1", name: "Tester's Workspace" } as never);
     db.membership.findFirst.mockResolvedValueOnce(null);
 
-  const request = new Request("http://localhost/api/auth/register", {
+    const request = new NextRequest("http://localhost/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: "Tester",
         email: "tester@example.com",
-        password: "rahasia123",
+        password: "rahasia1234",
       }),
     });
 
@@ -73,18 +77,14 @@ describe("Smoke tests for critical routes", () => {
       expires: new Date("2025-01-01T00:00:00.000Z").toISOString(),
     } as never);
 
-    db.invoice.findMany.mockResolvedValueOnce([
-      {
-        total: 500_000,
-        status: InvoiceStatus.PAID,
-        issuedAt: new Date("2024-09-01T00:00:00.000Z"),
-        client: "PT Sukses",
-        paidAt: new Date("2024-09-03T00:00:00.000Z"),
-      },
-    ]);
+    db.invoice.groupBy.mockResolvedValueOnce([{ currency: "IDR", _count: { _all: 1 } }] as never);
+    actAsMember(db);
+    // The database adds the amounts up (test/integration/db/insight.test.ts checks them).
+    db.$queryRaw.mockResolvedValue([] as never);
 
-  const response = await GET(new Request("http://localhost/api/insight/revenue") as unknown as NextRequest);
+    const response = await GET(new NextRequest("http://localhost/api/insight/revenue"), { params: Promise.resolve({}) });
     expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ currency: "IDR", revenue: [0, 0, 0, 0, 0, 0], topClient: null });
   });
 
   it("fetches invoices via /api/invoices with 200 OK", async () => {
@@ -95,12 +95,11 @@ describe("Smoke tests for critical routes", () => {
       expires: new Date("2025-01-01T00:00:00.000Z").toISOString(),
     } as never);
 
+    actAsMember(db);
     db.invoice.findMany.mockResolvedValueOnce([]);
-    db.invoice.aggregate.mockResolvedValueOnce({ _sum: { total: 0 } } as never);
-    db.invoice.count.mockResolvedValueOnce(0);
-    db.invoice.count.mockResolvedValueOnce(0);
+    db.invoice.groupBy.mockResolvedValue([]);
 
-  const response = await GET(new Request("http://localhost/api/invoices") as unknown as NextRequest);
+    const response = await GET(new NextRequest("http://localhost/api/invoices"), { params: Promise.resolve({}) });
     expect(response.status).toBe(200);
   });
 });

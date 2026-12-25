@@ -1,0 +1,24 @@
+{
+  "content": {
+    "recommendations": [
+      {
+        "route": "/help",
+        "suggestion": "Load the help search only when someone opens it.",
+        "impact": "The largest text appears sooner.",
+        "confidence": 0.82
+      },
+      {
+        "route": "/app/invoices/[id]",
+        "suggestion": "Render the payment history after the invoice itself.",
+        "impact": "The invoice is readable about a second earlier.",
+        "confidence": 0.74
+      },
+      {
+        "route": "/not-measured",
+        "suggestion": "This page is not in the data and must be ignored.",
+        "impact": "None.",
+        "confidence": 0.9
+      }
+    ]
+  }
+}

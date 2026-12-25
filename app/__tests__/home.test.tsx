@@ -1,62 +1,76 @@
-import { render, screen, within } from "@testing-library/react";
-import Home from "@/app/page";
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import axe from "axe-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("Home page", () => {
-  it("menampilkan hero dan CTA utama", () => {
-    render(<Home />);
+const request = vi.hoisted(() => ({ language: "en", signedIn: false }));
 
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /suite invoicing premium yang terasa seperti concierge pribadi/i,
-      }),
-    ).toBeInTheDocument();
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => new Headers({ "accept-language": request.language }),
+}));
+// React's cache() exists only in the server build, which these tests do not load.
+vi.mock("react", async (importOriginal) => ({ ...(await importOriginal<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
 
-    expect(
-      screen.getByRole("link", {
-        name: /mulai demo/i,
-      }),
-    ).toHaveAttribute("href", "#experience");
+vi.mock("@/lib/signed-in", () => ({ isSignedIn: async () => request.signedIn }));
 
-    expect(
-      screen.getByRole("link", {
-        name: /jelajahi produk/i,
-      }),
-    ).toHaveAttribute("href", "#features");
+import LandingPage from "@/app/(site)/page";
+
+describe("landing page", () => {
+  beforeEach(() => {
+    Object.assign(request, { language: "en", signedIn: false });
+    vi.stubEnv("REGISTRATION", "open");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["en", "Send the invoice. InvoSmart does the reminding."],
+    ["id", "Kirim invoicenya. InvoSmart yang mengingatkan."],
+  ])("speaks the visitor's language (%s)", async (language, title) => {
+    request.language = language;
+    render(await LandingPage());
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
   });
 
-  it("menampilkan daftar fitur premium", () => {
-    render(<Home />);
+  it("leads to registration and to the privacy policy", async () => {
+    render(await LandingPage());
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(new Set(links)).toEqual(new Set(["/auth/register", "/auth/login", "/privacy"]));
+  });
 
-    const featureSection = screen.getByRole("heading", {
-      level: 2,
-      name: /satu platform untuk membuat, mengirim, hingga menutup invoice/i,
-    }).closest("section");
+  it("leads to sign-in only when a new account needs an invitation", async () => {
+    vi.stubEnv("REGISTRATION", "");
+    render(await LandingPage());
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(new Set(links)).toEqual(new Set(["/auth/login", "/privacy"]));
+    expect(screen.queryByText("Start with your next invoice")).toBeNull();
+  });
 
-    expect(featureSection).toBeInTheDocument();
+  it("sends someone who is signed in back to the app", async () => {
+    request.signedIn = true;
+    render(await LandingPage());
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(new Set(links)).toEqual(new Set(["/app/dashboard", "/privacy"]));
+  });
 
-    const featureList = within(featureSection as HTMLElement).getAllByRole("heading", {
-      level: 3,
-    });
+  it("marks its invoice as an example and adds it up like a real one", async () => {
+    render(await LandingPage());
+    const invoice = screen.getByRole("region", { name: "Example of an invoice and its history" });
+    expect(invoice).toHaveTextContent("Example");
+    // 2.400.000 + 8 x 150.000 - 10%, plus 11% PPN
+    expect(invoice).toHaveTextContent("Rp 3.862.800");
+  });
 
-    expect(featureList).toHaveLength(6);
+  it("describes itself truthfully to search engines: no ratings, prices or awards", async () => {
+    const { container } = render(await LandingPage());
+    const data = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
+    expect(Object.keys(data).sort()).toEqual(
+      ["@context", "@type", "applicationCategory", "description", "inLanguage", "name", "operatingSystem", "url"].sort(),
+    );
+  });
 
-    const expectedFeatures = [
-      /ai invoice composer/i,
-      /live cashflow board/i,
-      /signature pdf export/i,
-      /smart reminder engine/i,
-      /payment-ready links/i,
-      /role-based workspace/i,
-    ];
-
-    expectedFeatures.forEach((feature) => {
-      expect(
-        within(featureSection as HTMLElement).getByRole("heading", {
-          level: 3,
-          name: feature,
-        }),
-      ).toBeInTheDocument();
-    });
+  it("has no detectable accessibility violations", async () => {
+    const { container } = render(<main>{await LandingPage()}</main>);
+    expect((await axe.run(container)).violations).toEqual([]);
   });
 });

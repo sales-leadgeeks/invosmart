@@ -6,30 +6,35 @@ Instruksi untuk developer dan agen AI (Claude Code, Codex, Cursor) yang bekerja 
 
 ## 1. Ringkasan Sistem Agen AI
 
-InvoSmart memiliki enam agen AI yang dikoordinasikan oleh Orchestrator ([lib/ai/orchestrator.ts](./lib/ai/orchestrator.ts)) melalui **Multi-Agent Protocol (MAP)** dengan skema Zod di [lib/ai/protocol.ts](./lib/ai/protocol.ts). Dokumentasi lengkap: [docs/ai/](./docs/ai/) (orkestrasi, loop otonom, optimizer, learning, governance, federation).
+InvoSmart memiliki enam agen AI untuk operator platform. Semuanya **nonaktif** kecuali sakelar `ENABLE_AI_*` diisi `true`. Peristiwanya mengikuti **Multi-Agent Protocol (MAP)** dengan skema Zod di [lib/ai/protocol.ts](./lib/ai/protocol.ts) dan disimpan di PostgreSQL oleh [lib/ai/orchestrator.ts](./lib/ai/orchestrator.ts). Dokumentasi lengkap: [docs/ai/](./docs/ai/).
+
+Aturan yang tidak boleh dilanggar ([docs/ai/governance.md](./docs/ai/governance.md), [ADR 018](./docs/adr/018-agents-opt-in-ledger-postgres.md)):
+
+- Agen hanya memakai database lewat [lib/ai/agent-db.ts](./lib/ai/agent-db.ts), yang menolak semua tabel di luar tabel agen. Invoice, pembayaran, klien, dan data pelanggan lain tidak dapat dibaca maupun ditulis.
+- Agen hanya mengubah sesuatu sendiri lewat [lib/ai/auto-actions.ts](./lib/ai/auto-actions.ts): tercatat, dapat dibatalkan, dan tidak terulang.
+- Tidak ada status di memori proses dan tidak ada angka tanpa data.
 
 | Agen | Peran | Berkas utama |
 |---|---|---|
-| Optimizer | Rekomendasi optimasi dari metrik PostHog/Sentry; varian konten (LinUCB) | `lib/ai/optimizer.ts`, `lib/ai/content-local-optimizer.ts` |
-| Learning | Evaluasi dampak rekomendasi, pembaruan bobot kepercayaan | `lib/ai/learning.ts` |
-| Governance | Membatasi auto-apply pada rute kritis, trust score, log penjelasan | `lib/ai/policy.ts`, `lib/ai/trustScore.ts` |
-| Insight | Analisis korelasi lintas metrik | `lib/ai/insightAgent.ts`, `lib/ai/globalInsight.ts` |
-| Recovery | Deteksi regresi (>10% trust, >15% error rate) dan rollback otomatis | `lib/ai/recoveryAgent.ts`, `lib/ai/rollback.ts` |
-| Federation | Telemetri anonim lintas tenant via protokol FDP yang ditandatangani | `lib/ai/federationAgent.ts`, `lib/federation/bus.ts` |
+| Optimizer | Menyarankan perbaikan halaman lambat dari metrik PostHog; menyelesaikan eksperimen yang pemenangnya jelas | `lib/ai/optimizer.ts`, `lib/ai/experiments.ts` |
+| Learning | Mengukur dampak rekomendasi yang sudah dikerjakan, sebelum dan sesudah | `lib/ai/learning.ts` |
+| Governance | Kebijakan rute yang dilindungi, skor kepercayaan, penjelasan | `lib/ai/policy.ts`, `lib/ai/trustScore.ts`, `lib/ai/explain.ts` |
+| Insight | Merangkum hasil pengukuran dengan kata-kata | `lib/ai/insightAgent.ts` |
+| Recovery | Menarik perubahan yang memperlambat halaman ≥5%; memperingatkan operator saat skor turun ≥10% | `lib/ai/recoveryAgent.ts` |
+| Federation | Membagikan skor kepercayaan dengan server InvoSmart lain, ditandatangani | `lib/federation/sync.ts`, `lib/federation/bus.ts` |
 
-Resolusi konflik prioritas (`agentPriority` di `lib/ai/protocol.ts`): **Governance (90) > Recovery (85) > Optimizer (75) > Learning (60) > Insight (45) > Federation (35)**.
+Urutan wewenang (`agentPriority` di `lib/ai/protocol.ts`): **Governance (90) > Recovery (85) > Optimizer (75) > Learning (60) > Insight (45) > Federation (35)**.
 
-Loop otonom (`runLoop()` di [lib/ai/loop.ts](./lib/ai/loop.ts)): telemetri → prioritas → scaling ([lib/ai/scaler.ts](./lib/ai/scaler.ts)) → recovery sweep → dispatch event. Detail: [docs/ai/autonomy.md](./docs/ai/autonomy.md).
+Loop otonom (`runScheduledTick()` di [lib/ai/loop.ts](./lib/ai/loop.ts), cron 5 menit, dimulai dijeda): ukur → tarik yang merugikan → selesaikan eksperimen → skor kepercayaan. Detail: [docs/ai/autonomy.md](./docs/ai/autonomy.md).
 
 ### Menambahkan Agen Baru
-1. Daftarkan tipe agen baru di `agentRoleSchema` enum pada berkas [lib/ai/protocol.ts](./lib/ai/protocol.ts).
-2. Tambahkan prioritas agen ke `agentPriority` record (1-100, sesuaikan dengan hierarki sistem).
-3. Tambahkan entry ke `AGENT_NAMES` map untuk UI labeling.
-4. Buat kelas/modul agen baru di direktori `lib/ai/` (contoh: `myAgent.ts`).
-5. Call `registerAgent()` pada module load untuk mendaftarkan ke Orchestrator registry.
-6. Implementasikan dispatch event melalui `dispatchEvent()` untuk komunikasi antar-agen.
-7. Buat file pengujian di bawah `lib/__tests__/` untuk memverifikasi fungsionalitas logika agen dan event dispatch.
-8. Perbarui [docs/ai/](./docs/ai/) dan tabel di atas.
+1. Tambahkan peran dan urutannya di `agentRoleSchema` dan `agentPriority`, dan skema peristiwanya di `agentEventSchema` ([lib/ai/protocol.ts](./lib/ai/protocol.ts)).
+2. Beri sakelar di [lib/ai/flags.ts](./lib/ai/flags.ts) dan `.env.example`; bawaannya nonaktif.
+3. Buat modulnya di `lib/ai/`. Baca dan tulis lewat `agentDb`; tabel baru hanya ditambahkan ke daftarnya jika tidak berisi data pelanggan.
+4. Setiap perubahan otomatis memakai `applyAutoAction()` dengan jenis target baru di `TARGETS` dan nilai baru di enum `AutoActionType`.
+5. Tampilkan di `/app/admin` (nama dan tugas di `operator.overview`), dalam kedua bahasa.
+6. Tambahkan test di `test/integration/db/agents.test.ts`: tercatat, dibatalkan, tidak terulang, dan tidak menyentuh tabel lain.
+7. Perbarui [docs/ai/](./docs/ai/) dan tabel di atas.
 
 ---
 
@@ -39,8 +44,10 @@ Jalankan gate yang sama dengan CI (`build-and-test` di `.github/workflows/releas
 ```bash
 npm run lint              # ESLint
 npm run typecheck         # tsc --noEmit (aplikasi)
+npm run typecheck:tests   # tsc untuk test/integration/db
 npm run typecheck:e2e     # tsc untuk test/e2e dan playwright.config.ts
 npm run test              # Unit tests (Vitest)
+npm run test:coverage     # Unit + integration tests dengan ambang cakupan (vitest.coverage.config.mts)
 npm run docs:env-check    # setiap process.env yang dibaca kode tercantum di .env.example
 npm run docs:route-check  # setiap prefiks app/api/<nama> tercantum di indeks rute (README.md, docs/README.md, docs/API.md)
 npm run docs:link-check   # setiap tautan relatif di berkas Markdown mengarah ke berkas yang ada
@@ -70,6 +77,7 @@ Arsitektur, variabel lingkungan, tier, dan cara menambah skenario: [docs/E2E_TES
 | Jika Anda… | Perbarui |
 |---|---|
 | Menambah atau mengganti nama variabel lingkungan | `.env.example` (dengan komentar; `npm run docs:env-check` akan gagal jika lupa) |
+| Menambah teks yang dilihat pengguna, atau kode error baru | `lib/i18n/locales/en.json` dan `id.json` (`lib/__tests__/i18n-coverage.test.ts` akan gagal jika lupa) |
 | Menambah grup rute API baru | Indeks API di `README.md` dan [docs/README.md](./docs/README.md); untuk `/api/v1` juga [docs/API.md](./docs/API.md) dan `lib/openapi.ts` (`npm run docs:route-check` akan gagal jika lupa) |
 | Menambah migrasi Prisma | Model data di [docs/DATABASE.md](./docs/DATABASE.md) |
 | Menambah penyedia eksternal atau webhook | [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) |

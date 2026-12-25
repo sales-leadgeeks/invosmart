@@ -1,7 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+
+import { useTranslation } from "@/lib/i18n";
 
 type ToastVariant = "default" | "success" | "error";
 
@@ -21,14 +23,15 @@ type ToastContextValue = {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const variantClassName: Record<ToastVariant, string> = {
-  default: "border-white/10 bg-white/10 text-text",
-  success: "border-emerald-400/40 bg-emerald-500/15 text-emerald-50",
-  error: "border-rose-400/40 bg-rose-500/15 text-rose-50",
+  default: "border-line",
+  success: "border-success/50",
+  error: "border-danger/60",
 };
 
-const AUTO_DISMISS_MS = 4000;
+const AUTO_DISMISS_MS = 6000;
 
 export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
+  const { t } = useTranslation();
   const [toasts, setToasts] = useState<ToastRecord[]>([]);
   const idRef = useRef(0);
   const timeouts = useRef<Map<number, number>>(new Map());
@@ -59,11 +62,8 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
       const record: ToastRecord = { id, ...toast };
       setToasts((current) => [...current, record]);
 
-      const timeout = window.setTimeout(() => {
-        dismiss(id);
-      }, AUTO_DISMISS_MS);
-
-      timeouts.current.set(id, timeout);
+      // A problem stays until it was read.
+      if (toast.variant !== "error") timeouts.current.set(id, window.setTimeout(() => dismiss(id), AUTO_DISMISS_MS));
 
       return id;
     },
@@ -80,42 +80,30 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
       {children}
       <div
         aria-live="polite"
-        aria-atomic="false"
-        className="pointer-events-none fixed top-5 right-5 z-50 flex w-full max-w-sm flex-col gap-3"
+        className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-96"
       >
-        <AnimatePresence initial={false}>
-          {toasts.map((toast) => (
-            <motion.div
-              key={toast.id}
-              layout
-              initial={{ opacity: 0, y: -12, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.96 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              role="status"
-              className={`pointer-events-auto rounded-2xl border px-4 py-3 shadow-[0_12px_30px_rgba(8,10,16,0.45)] backdrop-blur ${
-                variantClassName[toast.variant ?? "default"]
-              }`}
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            role={toast.variant === "error" ? "alert" : "status"}
+            className={`pointer-events-auto flex items-start justify-between gap-3 rounded-lg border bg-raised px-4 py-3 shadow-lg ${
+              variantClassName[toast.variant ?? "default"]
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-text">{toast.title}</p>
+              {toast.description ? <p className="mt-0.5 text-sm text-muted">{toast.description}</p> : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => dismiss(toast.id)}
+              aria-label={t("common.dismiss")}
+              className="-m-1 rounded-md p-1 text-muted hover:text-text"
             >
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold">{toast.title}</p>
-                  {toast.description ? (
-                    <p className="text-xs text-white/75">{toast.description}</p>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => dismiss(toast.id)}
-                  aria-label="Tutup notifikasi"
-                  className="rounded-lg px-2 py-1 text-xs font-medium uppercase tracking-wide text-current/60 transition hover:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-                >
-                  Tutup
-                </button>
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        ))}
       </div>
     </ToastContext.Provider>
   );
@@ -124,7 +112,7 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
 export const useToast = () => {
   const context = useContext(ToastContext);
   if (!context) {
-    throw new Error("useToast harus digunakan di dalam ToastProvider");
+    throw new Error("useToast must be used within a ToastProvider");
   }
   return context;
 };

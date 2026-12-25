@@ -4,22 +4,12 @@
 //
 // Verified against the code (details in specs/settings/settings.spec.ts and
 // specs/invoices/invoices.spec.ts):
-// - /app/settings/language "Bahasa Indonesia" + "Save Preference" PATCHes
-//   /api/user/locale; the panel then reads "Bahasa Tampilan". The sidebar's
-//   sign-out button is translated ("Log Out" / "Keluar").
-// - /app/settings/theme: ThemeProvider applies GET /api/user/theme when it
-//   resolves (overwriting earlier edits), so the spec seeds a stored color and
-//   waits for it on <html> before editing; "Simpan Tema" PUTs /api/user/theme.
-// - Detail page "Download PDF" fetches /api/invoices/<id>/pdf and saves
-//   `invoice-<number>.pdf`.
-// - /app/settings/branding (BrandingForm, not translated) PUTs
-//   /api/user/branding and echoes { logoUrl, primaryColor, fontFamily,
-//   brandingSyncWithTheme, useThemeForPdf }; the server page renders the stored
-//   values after a reload.
-import type { Download, Page } from "@playwright/test";
+// - Language and theme belong to the account, branding to the workspace.
+// - "Buka PDF" on the invoice page is a link to /api/invoices/<id>/pdf.
+import type { Page } from "@playwright/test";
 
 import { expect, test } from "../../fixtures";
-import { E2E_APP_URL } from "../../playwright.env";
+import { invoiceHeading } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -28,12 +18,6 @@ const isApi = (method: string, path: string) => (response: { url(): string; requ
 
 const htmlPrimaryVar = (page: Page) =>
   page.evaluate(() => document.documentElement.style.getPropertyValue("--color-primary").trim());
-
-async function readDownload(download: Download): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
-}
 
 test(
   "JRN-05 language id -> theme color -> PDF download -> branding saved, echoed and shown after a reload",
@@ -46,98 +30,69 @@ test(
       "/app/invoices/[id]",
       "/api/invoices/[id]/pdf",
       "/app/settings/branding",
-      "/api/user/branding",
+      "/api/workspaces/[id]",
     ),
   },
   async ({ isolatedUser }) => {
     test.slow();
-    const { page, api, factory } = isolatedUser;
-    const sidebar = page.getByRole("complementary");
+    const { page, api, factory, user } = isolatedUser;
+    const navigation = page.getByRole("navigation", { name: /^(Main navigation|Navigasi utama)$/ });
 
     // 1. Language: Indonesian.
     await page.goto("/app/settings/language");
-    await expect(page.getByRole("heading", { level: 2, name: "Interface Language" })).toBeVisible();
-    await expect(sidebar.getByRole("button", { name: "Log Out" })).toBeVisible();
-    await page.getByRole("button").filter({ hasText: "Bahasa Indonesia" }).first().click();
+    await expect(navigation.getByRole("link", { name: "Clients" })).toBeVisible();
+    await page.getByRole("radio", { name: "Bahasa Indonesia" }).check();
     const [locale] = await Promise.all([
       page.waitForResponse(isApi("PATCH", "/api/user/locale")),
-      page.getByRole("button", { name: "Save Preference" }).click(),
+      page.getByRole("button", { name: "Save language" }).click(),
     ]);
     expect(locale.status()).toBe(200);
     expect(await locale.json()).toMatchObject({ data: { locale: "id" } });
-    await expect(page.getByRole("heading", { level: 2, name: "Bahasa Tampilan" })).toBeVisible();
-    await expect(sidebar.getByRole("button", { name: "Keluar" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Bahasa" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Klien" })).toBeVisible();
 
     // 2. Theme color.
     const primary = "#0f766e";
     const primaryRgb = "15 118 110";
-    expect((await api.put("/api/user/theme", { data: { themePrimary: "#aa5500" } })).status()).toBe(200);
     await page.goto("/app/settings/theme");
-    await expect(page.getByRole("heading", { level: 1, name: /Tema personal/ })).toBeVisible();
-    await expect.poll(() => htmlPrimaryVar(page)).toBe("170 85 0");
-    await page.locator("#theme-primary").fill(primary);
+    await page.getByLabel("Kode warna").fill(primary);
     const [theme] = await Promise.all([
       page.waitForResponse(isApi("PUT", "/api/user/theme")),
-      page.getByRole("button", { name: "Simpan Tema" }).click(),
+      page.getByRole("button", { name: "Simpan tema" }).click(),
     ]);
     expect(theme.status()).toBe(200);
     expect(await theme.json()).toMatchObject({ data: { primary } });
-    await expect(page.getByText("Tema berhasil disimpan.")).toBeVisible();
+    await expect(page.getByText("Tema tersimpan")).toBeVisible();
     await expect.poll(() => htmlPrimaryVar(page)).toBe(primaryRgb);
 
     // 3. PDF download from the invoice page (the theme follows the user).
     const invoice = await factory.createInvoice({ status: "SENT" });
     await page.goto(`/app/invoices/${invoice.id}`);
-    await expect(page.getByRole("heading", { name: "Detail Invoice" })).toBeVisible();
+    await expect(invoiceHeading(page, invoice.number)).toBeVisible();
     await expect.poll(() => htmlPrimaryVar(page)).toBe(primaryRgb);
-    const pdfResponse = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/invoices/${invoice.id}/pdf`);
-    const downloadEvent = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download PDF" }).click();
-    const pdf = await pdfResponse;
+    await page.getByRole("button", { name: "Tindakan lain" }).click();
+    const pdf = await api.get((await page.getByRole("link", { name: "Buka PDF" }).getAttribute("href"))!);
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()["content-type"]).toContain("application/pdf");
-    const download = await downloadEvent;
-    expect(download.suggestedFilename()).toContain(invoice.number);
-    expect((await readDownload(download)).subarray(0, 4).toString("latin1")).toBe("%PDF");
+    expect(pdf.headers()["content-disposition"]).toContain(invoice.number);
+    expect((await pdf.body()).subarray(0, 4).toString("latin1")).toBe("%PDF");
 
-    // 4. Branding: PUT echoes the values, the page shows them after a reload.
-    const logoUrl = `${E2E_APP_URL}/e2e-jrn05-logo-${Date.now()}.png`;
-    const brandColor = "#7c2d12";
+    // 4. Branding, taking over the theme color.
     await page.goto("/app/settings/branding");
-    await expect(page.getByRole("heading", { level: 1, name: "Branding dokumen PDF" })).toBeVisible();
-    const logoInput = page.getByRole("textbox", { name: "Logo URL" });
-    const colorText = page.getByRole("textbox", { name: "#6366F1" });
-    const fontSelect = page.getByRole("combobox", { name: "Font utama PDF" });
-    const pdfSwitch = page.getByRole("switch", { name: "Gunakan warna tema pada PDF Invoice" });
-    const syncSwitch = page.getByRole("switch", { name: "Gunakan warna tema sebagai warna branding" });
-    await logoInput.fill(logoUrl);
-    await colorText.fill(brandColor);
-    await fontSelect.selectOption("serif");
-    await pdfSwitch.click();
-    await expect(pdfSwitch).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("heading", { level: 1, name: "Branding" })).toBeVisible();
+    await page.getByRole("button", { name: "Pakai warna tema saya" }).click();
+    await page.getByLabel("Font dokumen").selectOption("serif");
     const [branding] = await Promise.all([
-      page.waitForResponse(isApi("PUT", "/api/user/branding")),
-      page.getByRole("button", { name: "Simpan perubahan" }).click(),
+      page.waitForResponse(isApi("PATCH", `/api/workspaces/${user.workspace.organizationId}`)),
+      page.getByRole("button", { name: "Simpan branding" }).click(),
     ]);
-    expect(branding.status()).toBe(200);
-    expect((await branding.json()).data).toEqual({
-      logoUrl,
-      primaryColor: brandColor,
-      fontFamily: "serif",
-      brandingSyncWithTheme: false,
-      useThemeForPdf: true,
-    });
-
+    expect((await branding.json()).data).toMatchObject({ logoUrl: null, primaryColor: primary, fontFamily: "serif" });
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "Branding dokumen PDF" })).toBeVisible();
-    await expect(logoInput).toHaveValue(logoUrl);
-    await expect(colorText).toHaveValue(brandColor);
-    await expect(fontSelect).toHaveValue("serif");
-    await expect(pdfSwitch).toHaveAttribute("aria-checked", "true");
-    await expect(syncSwitch).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByLabel("Kode warna")).toHaveValue(primary);
+    await expect(page.getByLabel("Font dokumen")).toHaveValue("serif");
 
     // Language and theme still hold after the reload.
-    await expect(sidebar.getByRole("button", { name: "Keluar" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Klien" })).toBeVisible();
     await expect.poll(() => htmlPrimaryVar(page)).toBe(primaryRgb);
     expect(await (await api.get("/api/user/locale")).json()).toMatchObject({ data: { locale: "id" } });
 

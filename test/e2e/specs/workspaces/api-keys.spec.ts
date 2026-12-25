@@ -3,12 +3,10 @@
 //
 // Verified against the code:
 // - /app/settings/api renders ApiKeyManager for the active workspace
-//   (OWNER/ADMIN only): "Nama key" input, one checkbox per scope
-//   (invoices:read and clients:read pre-checked), "Buat API key". A 201 shows the
-//   raw token once ("Salin secret ini sekarang - tidak akan ditampilkan lagi.")
-//   and the list shows "<prefix>_..." with the scopes; "Revoke" is a
-//   window.confirm + DELETE.
-// - POST /api/workspaces/[id]/api-keys returns { data: <public record>, token }
+//   (OWNER/ADMIN only). The create dialog has a read and a write checkbox per
+//   resource (invoices and clients read pre-checked); the new token is shown
+//   once and the list shows "<prefix>_..." with the scopes.
+// - POST /api/workspaces/[id]/api-keys returns the public record with `token`
 //   once; GET returns public fields only (no token, no secretHash).
 //   Token = `${prefix}_${secret}` with prefix "inv_live_<hex>" (lib/api-keys.ts).
 // - DELETE /api/workspaces/[id]/api-keys/[keyId] revokes (soft delete).
@@ -43,38 +41,39 @@ test(
     const name = `E2E WS-08 key ${Date.now()}`;
 
     await page.goto("/app/settings/api");
-    await expect(page.getByRole("heading", { name: "Kelola API key" })).toBeVisible();
-    await page.getByLabel("Nama key").fill(name);
-    await expect(page.getByRole("checkbox", { name: /invoices:read/ })).toBeChecked();
-    await page.getByRole("checkbox", { name: /clients:read/ }).uncheck();
+    await page.getByRole("button", { name: "Create API key" }).click();
+    const dialog = page.getByRole("dialog", { name: "Create API key" });
+    await dialog.getByLabel("Name").fill(name);
+    await expect(dialog.getByRole("group", { name: "Invoices", exact: true }).getByRole("checkbox", { name: "Read" })).toBeChecked();
+    await dialog.getByRole("group", { name: "Clients" }).getByRole("checkbox", { name: "Read" }).uncheck();
     const created = page.waitForResponse(
       (r) => new URL(r.url()).pathname === `/api/workspaces/${org}/api-keys` && r.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "Buat API key" }).click();
+    await dialog.getByRole("button", { name: "Create API key" }).click();
     const response = await created;
     expect(response.status()).toBe(201);
-    const body = (await response.json()) as { token: string; data: { id: string; prefix: string; scopes: string[] } };
+    const body = (await response.json()) as { data: { id: string; prefix: string; scopes: string[]; token: string } };
+    const { token } = body.data;
     expect(body.data.scopes).toEqual(["invoices:read"]);
     expect(body.data.prefix).toMatch(/^inv_live_[0-9a-f]+$/);
-    expect(body.token.startsWith(`${body.data.prefix}_`)).toBe(true);
+    expect(token.startsWith(`${body.data.prefix}_`)).toBe(true);
 
     // Shown once in the UI, with the prefix in the list.
-    const secretNotice = page.getByText("Salin secret ini sekarang");
-    await expect(secretNotice).toBeVisible();
-    await expect(page.locator("code").filter({ hasText: body.token })).toBeVisible();
-    const row = page.getByRole("article").filter({ hasText: name });
+    const shown = page.getByRole("dialog", { name: "Copy the key now" });
+    await expect(shown.locator("code")).toHaveText(token);
+    await shown.getByRole("button", { name: "Close" }).last().click();
+    const row = page.getByRole("listitem").filter({ hasText: name });
     await expect(row).toContainText(`${body.data.prefix}_…`);
     await expect(row).toContainText("invoices:read");
 
     // After a reload only the prefix remains; the list API never returns the secret.
     await page.reload();
-    await expect(page.getByRole("article").filter({ hasText: name })).toContainText(`${body.data.prefix}_…`);
-    await expect(secretNotice).toHaveCount(0);
-    await expect(page.getByText(body.token)).toHaveCount(0);
+    await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText(`${body.data.prefix}_…`);
+    await expect(page.getByText(token)).toHaveCount(0);
     const listed = await api.get(`/api/workspaces/${org}/api-keys`);
     expect(listed.status()).toBe(200);
     const listedText = await listed.text();
-    expect(listedText).not.toContain(body.token);
+    expect(listedText).not.toContain(token);
     expect(listedText).not.toContain("secretHash");
     expect((JSON.parse(listedText) as { data: Array<{ id: string; prefix: string }> }).data.find((k) => k.id === body.data.id)?.prefix).toBe(
       body.data.prefix,
@@ -82,20 +81,19 @@ test(
 
     // The key works for its scope only, in its workspace.
     const anonymous = await _newRequestContext({ cookies: [], origins: [] });
-    const ok = await v1(anonymous, "/api/v1/invoices", body.token);
+    const ok = await v1(anonymous, "/api/v1/invoices", token);
     expect(ok.status()).toBe(200);
     expect(await ok.text()).toContain(invoice.id);
-    expect((await v1(anonymous, "/api/v1/clients", body.token)).status()).toBe(403);
+    expect((await v1(anonymous, "/api/v1/clients", token)).status()).toBe(403);
 
-    // Revoke through the API; the key stops working and the UI shows it revoked.
-    const revoked = await api.delete(`/api/workspaces/${org}/api-keys/${body.data.id}`);
-    expect(revoked.status()).toBe(200);
-    expect(((await revoked.json()) as { data: { revokedAt: string | null } }).data.revokedAt).not.toBeNull();
-    expect((await v1(anonymous, "/api/v1/invoices", body.token)).status()).toBe(401);
+    // Revoked in the UI, the key stops working at once.
+    await row.getByRole("button", { name: `Revoke ${name}` }).click();
+    await page.getByRole("alertdialog", { name: "Revoke this key?" }).getByRole("button", { name: "Revoke" }).click();
+    await expect(page.getByText("API key revoked")).toBeVisible();
+    expect((await v1(anonymous, "/api/v1/invoices", token)).status()).toBe(401);
 
-    await page.reload();
-    const revokedRow = page.getByRole("article").filter({ hasText: name });
-    await expect(revokedRow.getByText("Revoked")).toHaveCount(2);
-    await expect(revokedRow.getByRole("button", { name: "Revoke" })).toHaveCount(0);
+    const revokedRow = page.getByRole("listitem").filter({ hasText: name });
+    await expect(revokedRow.getByText("Revoked", { exact: true })).toBeVisible();
+    await expect(revokedRow.getByRole("button")).toHaveCount(0);
   },
 );

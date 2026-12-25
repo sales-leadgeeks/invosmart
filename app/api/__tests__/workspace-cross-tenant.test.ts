@@ -1,5 +1,5 @@
 import { getServerSession } from "next-auth";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/invoices/[id]/route";
@@ -62,9 +62,8 @@ describe("workspace isolation for invoice detail", () => {
     db.client.findMany.mockResolvedValue([]);
 
     const response = await GET_CLIENTS(
-      new Request("http://localhost/api/clients", {
-        headers: { "x-organization-id": "org-a" },
-      }) as unknown as NextRequest,
+      new NextRequest("http://localhost/api/clients", { headers: { "x-organization-id": "org-a" } }),
+      { params: Promise.resolve({}) },
     );
 
     expect(response.status).toBe(200);
@@ -88,6 +87,7 @@ describe("workspace isolation for invoice detail", () => {
         headers: { "content-type": "application/json", "x-organization-id": "org-a" },
         body: JSON.stringify({ name: "Blocked" }),
       }) as unknown as NextRequest,
+      { params: Promise.resolve({}) },
     );
 
     expect(response.status).toBe(403);

@@ -15,6 +15,8 @@ import { authOptions } from "@/server/auth";
 import { createUser, createUserWithWorkspace, db, request, signInAs, uid, waitFor } from "./harness/fixtures";
 
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
+// `after` needs a running Next server.
+vi.mock("@/lib/after-response", () => ({ afterResponse: vi.fn() }));
 
 type SignInEvent = NonNullable<NonNullable<typeof authOptions.events>["signIn"]>;
 type AuditListing = { logs: { id: string; tenantId: string | null }[] };

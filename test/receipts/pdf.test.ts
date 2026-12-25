@@ -1,43 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { generateReceiptPdf } from '@/lib/receipts/pdf';
-import zlib from 'zlib';
-
-function getPdfTextContent(buffer: Buffer): string {
-  const streams: string[] = [];
-  let pos = 0;
-  
-  while (true) {
-    const streamStart = buffer.indexOf('stream', pos);
-    if (streamStart === -1) break;
-    
-    const streamEnd = buffer.indexOf('endstream', streamStart);
-    if (streamEnd === -1) break;
-    
-    let dataStart = streamStart + 6;
-    if (buffer[dataStart] === 13) dataStart++;
-    if (buffer[dataStart] === 10) dataStart++;
-    
-    let dataEnd = streamEnd;
-    if (buffer[dataEnd - 1] === 10) dataEnd--;
-    if (buffer[dataEnd - 1] === 13) dataEnd--;
-    
-    const streamContent = buffer.subarray(dataStart, dataEnd);
-    try {
-      const decompressed = zlib.inflateSync(streamContent);
-      streams.push(decompressed.toString('utf8'));
-    } catch (e) {
-      try {
-        const decompressed = zlib.inflateRawSync(streamContent);
-        streams.push(decompressed.toString('utf8'));
-      } catch (err) {
-        // ignore
-      }
-    }
-    
-    pos = streamEnd + 9;
-  }
-  return streams.join('\n');
-}
+import { extractPdfText } from '../helpers/pdf-text';
 
 describe('receipts-pdf', () => {
   const mockReceipt = {
@@ -67,6 +30,7 @@ describe('receipts-pdf', () => {
         subtotal: 900000,
         tax: 100000,
         total: 1000000,
+        currency: 'IDR',
         status: 'PAID' as const,
         issuedAt: new Date('2025-01-01'),
         dueAt: new Date('2025-01-31'),
@@ -97,28 +61,40 @@ describe('receipts-pdf', () => {
 
   it('generates PDF buffer with minimum size', async () => {
     const buffer = await generateReceiptPdf(mockReceipt);
-    expect(buffer).toBeInstanceOf(Buffer);
+    expect(buffer).toBeInstanceOf(Uint8Array);
     expect(buffer.length).toBeGreaterThan(1000);
   });
 
   it('PDF contains receipt number marker', async () => {
     const buffer = await generateReceiptPdf(mockReceipt);
-    const content = getPdfTextContent(buffer);
-    const hexMarker = Buffer.from('RCP-202501-0001').toString('hex').toUpperCase();
-    expect(content).toContain(hexMarker);
+    expect(extractPdfText(buffer)).toContain('RCP-202501-0001');
   });
 
   it('PDF contains company name', async () => {
     const buffer = await generateReceiptPdf(mockReceipt);
-    const content = getPdfTextContent(buffer);
-    const hexMarker = Buffer.from('Test Company').toString('hex').toUpperCase();
-    expect(content).toContain(hexMarker);
+    expect(extractPdfText(buffer)).toContain('Test Company');
+  });
+
+  it('prints the invoice total and the payment in the invoice currency', async () => {
+    const usd = {
+      ...mockReceipt,
+      payment: {
+        ...mockReceipt.payment,
+        // Minor units: $1,250.50.
+        paidAmount: 125_050,
+        paidCurrency: 'USD',
+        invoice: { ...mockReceipt.payment.invoice, total: 125_050, currency: 'USD' },
+      },
+    };
+    const text = extractPdfText(await generateReceiptPdf(usd));
+    expect(text.match(/\$1,250\.50/g)).toHaveLength(2);
+    expect(text).not.toContain('Rp');
   });
 
   it('handles signature enabled flag', async () => {
     const withSig = { ...mockReceipt, signatureEnabled: true };
     const buffer = await generateReceiptPdf(withSig);
-    expect(buffer).toBeInstanceOf(Buffer);
+    expect(buffer).toBeInstanceOf(Uint8Array);
     expect(buffer.length).toBeGreaterThan(1000);
   });
 });

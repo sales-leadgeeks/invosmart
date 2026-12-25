@@ -11,24 +11,16 @@ export type ClientFormInput = {
   notes?: string;
 };
 
-/**
- * /app/clients/new and /app/clients/new?edit=<id>
- * (app/app/clients/new/ClientFormClient.tsx).
- *
- * The <label> elements are not associated with their inputs (no htmlFor, not
- * nested), so fields are addressed by their `name` attribute. On a non-OK
- * response the form shows `error.message || error` from the JSON body in a
- * plain div.
- */
+/** /app/clients/new and /app/clients/<id>/edit (components/clients/ClientForm.tsx). */
 export class ClientFormPage {
   readonly createHeading: Locator;
   readonly editHeading: Locator;
   readonly save: Locator;
 
   constructor(readonly page: Page) {
-    this.createHeading = page.getByRole("heading", { name: "Create New Client" });
-    this.editHeading = page.getByRole("heading", { name: "Edit Client" });
-    this.save = page.getByRole("button", { name: "Save Client" });
+    this.createHeading = page.getByRole("heading", { name: "New client" });
+    this.editHeading = page.getByRole("heading", { name: "Edit client" });
+    this.save = page.getByRole("button", { name: "Save client" });
   }
 
   field(name: keyof ClientFormInput): Locator {
@@ -42,7 +34,7 @@ export class ClientFormPage {
   }
 
   async gotoEdit(clientId: string): Promise<void> {
-    await this.page.goto(`/app/clients/new?edit=${encodeURIComponent(clientId)}`);
+    await this.page.goto(`/app/clients/${encodeURIComponent(clientId)}/edit`);
     await expect(this.editHeading).toBeVisible();
   }
 
@@ -54,7 +46,7 @@ export class ClientFormPage {
     }
   }
 
-  /** Click "Save Client" and return the POST/PUT /api/clients[/<id>] response. */
+  /** Click "Save client" and return the POST/PUT /api/clients[/<id>] response. */
   async submit() {
     const response = this.page.waitForResponse(
       (r) => /^\/api\/clients(\/[^/]+)?$/.test(new URL(r.url()).pathname) && ["POST", "PUT"].includes(r.request().method()),

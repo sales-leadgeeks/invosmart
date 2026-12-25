@@ -1,11 +1,8 @@
-import type { Invoice } from "@prisma/client";
 import { getServerSession } from "next-auth";
 
 import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
-import { db } from "@/lib/db";
-import { isInvoiceOverdue } from "@/lib/invoices";
-import { InvoiceStatusEnum } from "@/lib/schemas";
-import { captureServerEvent } from "@/lib/server-telemetry";
+import { db, type InvoiceRow } from "@/lib/db";
+import { isInvoiceOverdue, markOverdueInvoices } from "@/lib/invoices";
 import {
   canReadWorkspace,
   resolveWorkspaceContext,
@@ -23,16 +20,10 @@ import { authOptions } from "@/server/auth";
  * directly instead of self-fetching their own API.
  */
 
-/** Statuses `isInvoiceOverdue` treats as overdue once `dueAt` has passed. */
-const OVERDUE_ELIGIBLE_STATUSES = [
-  InvoiceStatusEnum.enum.SENT,
-  InvoiceStatusEnum.enum.UNPAID,
-] as const;
-
 export type GetInvoiceFailure = "unauthorized" | "forbidden" | "invalid_id" | "not_found";
 
 export type GetInvoiceResult =
-  | { ok: true; invoice: Invoice }
+  | { ok: true; invoice: InvoiceRow }
   | { ok: false; reason: GetInvoiceFailure };
 
 export type GetInvoiceInput = {
@@ -76,25 +67,8 @@ export const getInvoiceForCurrentUser = async ({
     return { ok: false, reason: "not_found" };
   }
 
-  const now = new Date();
-  if (invoice.status !== InvoiceStatusEnum.enum.OVERDUE && isInvoiceOverdue(invoice, now)) {
-    // Compare-and-set: only flip rows that are still overdue-eligible. A
-    // concurrent view (or a PUT that just marked it PAID) makes this match 0
-    // rows, so we never write duplicate audit events or overwrite PAID.
-    const { count } = await db.invoice.updateMany({
-      where: {
-        id,
-        ...scope,
-        status: { in: [...OVERDUE_ELIGIBLE_STATUSES] },
-        dueAt: { lt: now },
-      },
-      data: { status: InvoiceStatusEnum.enum.OVERDUE },
-    });
-
-    if (count === 1) {
-      void captureServerEvent("invoice_status_auto_overdue", {
-        invoiceId: id,
-      });
+  if (invoice.status !== "OVERDUE" && isInvoiceOverdue(invoice)) {
+    if ((await markOverdueInvoices(db, { id, ...scope })) === 1) {
       void logAuditEvent({
         tenantId: workspace.organizationId,
         userId: session.user.id,
@@ -104,21 +78,16 @@ export const getInvoiceForCurrentUser = async ({
         details: {
           number: invoice.number,
           previousStatus: invoice.status,
-          nextStatus: InvoiceStatusEnum.enum.OVERDUE,
-          dueAt: invoice.dueAt ? invoice.dueAt.toISOString() : null,
+          nextStatus: "OVERDUE",
+          dueAt: invoice.dueAt?.toISOString() ?? null,
           trigger: "lazy_get_evaluation",
         },
         ipAddress,
       });
     }
-
-    // Re-read so the caller sees the row's real current state, whichever
-    // writer won the race.
+    // Read again: another request or a payment may have changed it first.
     const current = await db.invoice.findFirst({ where: { id, ...scope } });
-    if (!current) {
-      return { ok: false, reason: "not_found" };
-    }
-    return { ok: true, invoice: current };
+    return current ? { ok: true, invoice: current } : { ok: false, reason: "not_found" };
   }
 
   return { ok: true, invoice };

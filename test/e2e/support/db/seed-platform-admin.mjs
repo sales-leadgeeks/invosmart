@@ -7,21 +7,17 @@
 // at run time. So serve.mjs runs this short-lived script after the schema is
 // applied and BEFORE it reports `ready`; playwright.env.ts sets
 // ADMIN_USER_IDS=E2E_PLATFORM_ADMIN_ID for the app, and setup/personas.setup.ts
-// only logs the persona in (registration answers 409 for it).
+// only logs the persona in.
 //
-// Writes exactly one row: "User" { id, email, name, password } with a bcrypt
+// Writes exactly one row: "User" { id, email, name, password, emailVerifiedAt } with a bcrypt
 // hash made the same way as lib/hash.ts (bcrypt, 10 rounds). Credentials
 // sign-in (server/auth.ts authorize) needs nothing else. The workspace is
 // created through the app API by personas.setup.ts.
 //
-// Plus one "OptimizationLog" row with the fixed id E2E_AI_RECOMMENDATION_ID
-// for AI-07 (specs/ai/ai.spec.ts): POST /api/ai/explain takes an existing
-// recommendation id, and no app route creates OptimizationLog rows
-// (lib/ai/optimizer.ts saveRecommendations has no HTTP caller). The row is
-// APPLIED with policyStatus ALLOWED and rollback false, so it is not listed by
-// GET /api/ai-optimizer/recommendations (PENDING only), not prefetched, and
-// leaves lib/ai/trustScore.ts's score unchanged (successRate stays 1,
-// rollback and violation rates stay 0).
+// Plus one recommendation that was done two days ago, for DEV-02
+// (specs/devtools/devtools.spec.ts): the learning agent measures a change only
+// after a day, and no test can wait that long. The PostHog stub says that /help
+// became slower.
 //
 // Test-only: refuses any DATABASE_URL that is not this run's loopback pglite
 // (guard.mjs), reads only the explicit env serve.mjs hands it, and fully
@@ -31,8 +27,7 @@ import bcrypt from "bcrypt";
 
 import { assertE2eDatabaseUrl } from "./guard.mjs";
 
-// Keep in sync with E2E_AI_RECOMMENDATION_ID in specs/ai/ai.spec.ts.
-const E2E_AI_RECOMMENDATION_ID = "e2e-ai07-recommendation";
+const RECOMMENDATION_ID = "e2e-recommendation";
 
 const required = (name) => {
   const value = process.env[name];
@@ -54,23 +49,20 @@ async function main() {
     // upsert: a rerun against the same in-memory database keeps one row.
     await client.user.upsert({
       where: { id },
-      create: { id, email, name, password: hashed },
-      update: { email, name, password: hashed },
+      create: { id, email, name, password: hashed, emailVerifiedAt: new Date() },
+      update: { email, name, password: hashed, emailVerifiedAt: new Date() },
     });
     const recommendation = {
-      route: "/app/insight",
-      change: "E2E seeded recommendation: lazy-load the insight charts.",
-      impact: "Reduce LCP on the insight page.",
+      route: "/help",
+      change: "Load the help search only when someone opens it.",
+      impact: "The largest text appears sooner.",
       confidence: 0.8,
       status: "APPLIED",
-      actor: "e2e-seed",
+      appliedAt: new Date(Date.now() - 2 * 86_400_000),
+      actor: id,
       policyStatus: "ALLOWED",
     };
-    await client.optimizationLog.upsert({
-      where: { id: E2E_AI_RECOMMENDATION_ID },
-      create: { id: E2E_AI_RECOMMENDATION_ID, ...recommendation },
-      update: recommendation,
-    });
+    await client.optimizationLog.upsert({ where: { id: RECOMMENDATION_ID }, create: { id: RECOMMENDATION_ID, ...recommendation }, update: {} });
     // PGlite runs ONE backend for every socket client, so session state
     // outlives this connection: Prisma's named prepared statements (s0, s1,
     // ...) would collide with the app's own and fail its first write.
@@ -78,7 +70,7 @@ async function main() {
   } finally {
     await client.$disconnect();
   }
-  console.log(`seeded platformAdmin user ${id} and recommendation ${E2E_AI_RECOMMENDATION_ID}`);
+  console.log(`seeded platformAdmin user ${id} and recommendation ${RECOMMENDATION_ID}`);
 }
 
 main().catch((error) => {

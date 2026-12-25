@@ -1,7 +1,7 @@
 # 3. Multi-Agent Protocol (MAP)
 
 ## Status
-Accepted
+Accepted. Amended by [ADR 018](018-agents-opt-in-ledger-postgres.md): events are a record in PostgreSQL that no agent acts on, so there is no conflict resolver.
 
 ## Context
 Our architecture includes 6 distinct AI agents that need to collaborate to accomplish complex tasks. They require deterministic communication, event persistence, and a robust way to resolve conflicts when multiple agents attempt to modify the same resource or state.

@@ -1,7 +1,7 @@
 # 16. Autonomy Loop Scheduled by Cron
 
 ## Status
-Accepted (2026-10-17). Supersedes the in-process scheduling part of [ADR 009](009-autonomous-loop-adaptive-scaling.md); the adaptive scaling decision itself stands.
+Accepted (2026-10-17). Supersedes the in-process scheduling part of [ADR 009](009-autonomous-loop-adaptive-scaling.md); the adaptive scaling decision itself stands. Amended by [ADR 018](018-agents-opt-in-ledger-postgres.md): the interval is the cron's five minutes, and the development-only timer is gone.
 
 ## Context
 [ADR 009](009-autonomous-loop-adaptive-scaling.md) introduced an autonomy loop (`runLoop()` in `lib/ai/loop.ts`) that rescheduled itself with a recursive `setTimeout`. That design assumed a long-lived server process. In production the app runs on Vercel serverless functions:

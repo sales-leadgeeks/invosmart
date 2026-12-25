@@ -3,6 +3,9 @@
 // (seed, backfill) as well as by the Next.js app via `lib/workspaces.ts`.
 import type { WorkspaceRole } from "@prisma/client";
 
+import type { Locale } from "./i18n/core";
+import { initialTaxRates } from "./tax-defaults";
+
 export type WorkspaceMembership = {
   id: string;
   organizationId: string;
@@ -88,6 +91,13 @@ export const contextFromMembership = (
   membership,
 });
 
+/** Settings every new workspace starts with; tax and document language follow the currency. */
+export const newWorkspaceSettings = (defaultCurrency: string) => ({
+  defaultCurrency,
+  documentLocale: defaultCurrency.toUpperCase() === "IDR" ? "id" : "en",
+  taxRates: { create: initialTaxRates(defaultCurrency).map((tax) => ({ ...tax, isDefault: true })) },
+});
+
 /**
  * Create the personal workspace (Organization + OWNER Membership) for a user
  * and make it their active workspace.
@@ -139,8 +149,9 @@ export const provisionPersonalWorkspace = async (
 
   const organization = await client.organization.create({
     data: {
-      name: `${name}'s Workspace`,
-      defaultCurrency: "IDR",
+      // Printed on documents as the sender, so only the name, in no language.
+      name,
+      ...newWorkspaceSettings("IDR"),
     },
   });
 
@@ -202,6 +213,9 @@ export type NewUserData = {
   name: string;
   email: string;
   password: string | null;
+  emailVerifiedAt?: Date;
+  /** Language they signed up in; the app uses it on their next device. */
+  locale?: Locale;
 };
 
 /**

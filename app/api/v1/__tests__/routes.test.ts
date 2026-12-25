@@ -26,13 +26,13 @@ const { authorizeApiRequestMock, redisRef } = vi.hoisted(() => ({
   redisRef: { current: null as unknown },
 }));
 
-vi.mock("@/lib/api-v1/redis", () => ({
-  getApiRedis: () => redisRef.current,
+vi.mock("@/lib/redis", () => ({
+  getRedis: () => redisRef.current,
 }));
 
 vi.mock("@/lib/api-v1/auth", () => ({
   authorizeApiRequest: authorizeApiRequestMock,
-  apiWorkspaceScope: (value: typeof identity) => ({ organizationId: value.workspaceId }),
+  hasApiScope: (value: typeof identity, scope: string) => (value.scopes as readonly string[]).includes(scope),
   resolveApiActorUserId: vi.fn(async () => "user-a"),
 }));
 
@@ -50,6 +50,35 @@ vi.mock("@/lib/audit/auditLogger", () => ({
   logAuditEvent: vi.fn(async () => undefined),
 }));
 
+const invoiceRow = (overrides: Record<string, unknown> = {}) => ({
+  id: "inv-a",
+  number: "INV-202608-001",
+  client: "Acme",
+  clientId: null,
+  items: [{ name: "Work", qty: 1, price: 1_050 }],
+  subtotal: 1_050,
+  discount: 0,
+  tax: 105,
+  total: 1_155,
+  taxInclusive: false,
+  taxes: [{ name: "Tax", rateBps: 1_000, base: 1_050, amount: 105 }],
+  status: "DRAFT",
+  issuedAt: new Date("2026-08-14T00:00:00.000Z"),
+  dueAt: null,
+  paidAt: null,
+  emailedAt: null,
+  notes: null,
+  currency: "USD",
+  userId: "user-a",
+  organizationId: "org-a",
+  createdAt: new Date("2026-08-14T00:00:00.000Z"),
+  updatedAt: new Date("2026-08-14T00:00:00.000Z"),
+  // Internal columns that v1 never returns.
+  discountType: null,
+  emailLog: [{ to: "secret@example.com" }],
+  ...overrides,
+});
+
 const request = (url: string, init?: RequestInit) =>
   new Request(`http://localhost${url}`, init) as unknown as NextRequest;
 
@@ -59,6 +88,8 @@ describe("versioned public API", () => {
     authorizeApiRequestMock.mockResolvedValue({ ok: true, context });
     clearIdempotencyStore();
     redisRef.current = null;
+    db.$queryRaw.mockResolvedValue([{ lastValue: 1 }]);
+    db.organization.findUnique.mockResolvedValue({ defaultCurrency: "IDR", timeZone: "Asia/Jakarta", taxInclusive: false, taxRates: [] } as never);
   });
 
   afterEach(() => {
@@ -81,22 +112,30 @@ describe("versioned public API", () => {
   });
 
   it("lists invoices using the verified workspace and returns a cursor envelope", async () => {
-    const invoice = {
-      id: "inv-a",
-      organizationId: "org-a",
-      createdAt: new Date("2026-08-14T00:00:00.000Z"),
-    };
-    db.invoice.findMany.mockResolvedValue([invoice] as never);
+    db.invoice.findMany.mockResolvedValue([invoiceRow()] as never);
 
     const response = await listInvoices(request("/api/v1/invoices?limit=1"));
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.data).toEqual([{ ...invoice, createdAt: invoice.createdAt.toISOString() }]);
+    // Amounts are major units, and internal columns stay out.
+    expect(body.data).toHaveLength(1);
+    expect(body.data[0]).toMatchObject({
+      id: "inv-a",
+      organizationId: "org-a",
+      createdAt: "2026-08-14T00:00:00.000Z",
+      currency: "USD",
+      items: [{ name: "Work", qty: 1, price: 10.5 }],
+      subtotal: 10.5,
+      tax: 1.05,
+      total: 11.55,
+      taxes: [{ name: "Tax", rate: 0.1, base: 10.5, amount: 1.05 }],
+    });
+    expect(body.data[0]).not.toHaveProperty("emailLog");
     expect(body.meta).toEqual({ nextCursor: null, hasMore: false, limit: 1 });
     expect(response.headers.get("x-request-id")).toBe("req-test");
     expect(db.invoice.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { organizationId: "org-a" },
+      where: { AND: expect.arrayContaining([{ organizationId: "org-a" }]) },
     }));
   });
 
@@ -133,9 +172,7 @@ describe("versioned public API", () => {
   });
 
   it("replays an idempotent invoice create without a second write", async () => {
-    db.invoice.count.mockResolvedValue(0);
-    const invoice = { id: "inv-new", organizationId: "org-a", number: "INV-202608-001" };
-    db.invoice.create.mockResolvedValue(invoice as never);
+    db.invoice.create.mockResolvedValue(invoiceRow({ id: "inv-new" }) as never);
 
     const init = {
       method: "POST",
@@ -156,15 +193,15 @@ describe("versioned public API", () => {
 
     expect(first.status).toBe(201);
     expect(second.status).toBe(201);
-    expect((await first.json()).data).toEqual(invoice);
-    expect((await second.json()).data).toEqual(invoice);
+    const { data } = await first.json();
+    expect(data).toMatchObject({ id: "inv-new", number: "INV-202608-001", total: 11.55 });
+    expect((await second.json()).data).toEqual(data);
     expect(db.invoice.create).toHaveBeenCalledTimes(1);
   });
 
   it("returns 409 IDEMPOTENCY_IN_PROGRESS while another instance holds the key", async () => {
     vi.useFakeTimers();
     redisRef.current = new FakeRedis();
-    db.invoice.count.mockResolvedValue(0);
     db.invoice.create.mockReturnValueOnce(new Promise(() => undefined) as never);
 
     const init = {
@@ -222,20 +259,31 @@ describe("versioned public API", () => {
     const client = {
       id: "client-a",
       organizationId: "org-a",
+      currency: "USD",
       createdAt: new Date("2026-08-14T00:00:00.000Z"),
       _count: { invoices: 2 },
     };
     db.client.findMany.mockResolvedValue([client] as never);
-    db.invoice.groupBy.mockResolvedValue([{ clientId: "client-a", _sum: { total: 500 } }] as never);
+    db.invoice.groupBy.mockResolvedValue([
+      { clientId: "client-a", currency: "USD", _sum: { paid: 1_050 } },
+      { clientId: "client-a", currency: "IDR", _sum: { paid: 500 } },
+    ] as never);
 
     const response = await listClients(request("/api/v1/clients"));
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.data[0]).toMatchObject({ invoiceCount: 2, revenue: 500 });
+    expect(body.data[0]).toMatchObject({
+      invoiceCount: 2,
+      revenue: 10.5,
+      revenueByCurrency: [
+        { currency: "IDR", amount: 500 },
+        { currency: "USD", amount: 10.5 },
+      ],
+    });
     expect(body.meta.nextCursor).toBeNull();
     expect(db.client.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { organizationId: "org-a" },
+      where: { AND: expect.arrayContaining([{ organizationId: "org-a" }]) },
     }));
   });
 });

@@ -1,12 +1,35 @@
+import { cookies, headers } from "next/headers";
 import { type NextAuthOptions, type Profile } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 
+import { refreshToken } from "@/lib/auth/session";
+import { mayRegisterWithProvenEmail } from "@/lib/auth/registration";
+import { signInWithPassword } from "@/lib/auth/sign-in";
 import { db } from "@/lib/db";
-import { verify } from "@/lib/hash";
-import { LoginSchema } from "@/lib/schemas";
 import { createUserWithPersonalWorkspace, isUniqueConstraintError } from "@/lib/workspaces";
-import { logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
+import { getClientIp, logAuditEvent, AuditAction, AuditEntity } from "@/lib/audit/auditLogger";
+import { LOCALE_COOKIE, type Locale } from "@/lib/i18n/core";
+import { chooseLocale } from "@/lib/i18n/negotiate";
+import { logger } from "@/lib/logger";
+
+/** next-auth does not hand its events the request; null outside of one. */
+const currentIpAddress = async (): Promise<string | null> => {
+  try {
+    return getClientIp({ headers: await headers() } as Request);
+  } catch {
+    return null;
+  }
+};
+
+/** The language of the page they came from; undefined outside of a request. */
+const currentLocale = async (): Promise<Locale | undefined> => {
+  try {
+    return chooseLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get("accept-language"));
+  } catch {
+    return undefined;
+  }
+};
 
 const providers: NextAuthOptions["providers"] = [
   Credentials({
@@ -14,62 +37,21 @@ const providers: NextAuthOptions["providers"] = [
     credentials: {
       email: { label: "Email", type: "email" },
       password: { label: "Password", type: "password" },
+      code: { label: "Code", type: "text" },
     },
-    async authorize(credentials) {
-      const parsed = LoginSchema.safeParse({
-        email: credentials?.email ?? "",
-        password: credentials?.password ?? "",
-      });
-
-      if (!parsed.success) {
-        void logAuditEvent({
-          action: AuditAction.AUTH_LOGIN_FAILURE,
-          entity: AuditEntity.AUTH,
-          details: { reason: "invalid_input", email: credentials?.email ?? null },
-        });
-        return null;
-      }
-
-      const { email, password } = parsed.data;
-
-      const user = await db.user.findUnique({
-        where: { email },
-      });
-
-      if (!user || !user.password) {
-        void logAuditEvent({
-          action: AuditAction.AUTH_LOGIN_FAILURE,
-          entity: AuditEntity.AUTH,
-          details: { reason: "user_not_found", email },
-        });
-        return null;
-      }
-
-      const valid = await verify(password, user.password);
-      if (!valid) {
-        void logAuditEvent({
-          userId: user.id,
-          action: AuditAction.AUTH_LOGIN_FAILURE,
-          entity: AuditEntity.AUTH,
-          details: { reason: "invalid_password", email },
-        });
-        return null;
-      }
-
-      return {
-        id: user.id,
-        email: user.email,
-        name: user.name ?? undefined,
-      };
-    },
+    // An error message ends up in next-auth's answer; signInWithPassword only throws codes.
+    authorize: async (credentials) => signInWithPassword(db, credentials, await currentIpAddress()),
   }),
 ];
 
-if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+/** The sign-in page offers Google only when this deployment has it. */
+export const isGoogleConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+if (isGoogleConfigured()) {
   providers.push(
     Google({
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     }),
   );
 }
@@ -84,17 +66,20 @@ export const GOOGLE_SIGNIN_ERRORS = {
   emailNotVerified: "GoogleEmailNotVerified",
   /** A password (credentials) account already owns this email. */
   passwordAccountExists: "GooglePasswordAccountExists",
+  /** New here, and nobody invited this address. */
+  registrationClosed: "RegistrationClosed",
   /** Any unexpected failure; details are logged server-side only. */
   failed: "OAuthCallback",
 } as const;
 
 const loginErrorRedirect = (code: string) => `/auth/login?error=${encodeURIComponent(code)}`;
 
-type GoogleDbUser = { id: string; email: string; name: string | null };
+type GoogleDbUser = { id: string; email: string; name: string | null; sessionVersion: number };
 
 type GoogleUserResult =
   | { status: "ok"; user: GoogleDbUser }
-  | { status: "password_account"; userId: string };
+  | { status: "password_account"; userId: string }
+  | { status: "registration_closed" };
 
 /**
  * Sign-in with Google has no adapter (JWT sessions), so the user row is
@@ -103,9 +88,9 @@ type GoogleUserResult =
  * name refreshed, so an existing user without a membership is not
  * auto-provisioned (enforce mode keeps failing closed for them).
  *
- * An existing user that has a password is never linked: registration does not
- * verify email ownership, so anyone could have pre-registered a victim's
- * address. Those users must keep signing in with their password.
+ * An existing user that has a password is never linked: anyone could have
+ * registered a victim's address, and Google sign-in would go around the
+ * account's own two-factor code. Those users keep signing in with their password.
  */
 const upsertGoogleUser = async (email: string, name: string): Promise<GoogleUserResult> => {
   const signInExisting = async (existing: {
@@ -115,19 +100,22 @@ const upsertGoogleUser = async (email: string, name: string): Promise<GoogleUser
     if (existing.password != null) {
       return { status: "password_account", userId: existing.id };
     }
-    return { status: "ok", user: await db.user.update({ where: { email }, data: { name } }) };
+    return { status: "ok", user: await db.user.update({ where: { email }, data: { name, emailVerifiedAt: new Date() } }) };
   };
 
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) {
     return signInExisting(existing);
   }
+  if (!(await mayRegisterWithProvenEmail(db, email))) return { status: "registration_closed" };
 
   try {
     const user = await createUserWithPersonalWorkspace<GoogleDbUser>({
       email,
       name,
       password: null,
+      emailVerifiedAt: new Date(),
+      locale: await currentLocale(),
     });
     return { status: "ok", user };
   } catch (error) {
@@ -153,7 +141,7 @@ const auditGoogleRefusal = (reason: string, userId?: string) => {
 };
 
 type GoogleSignInArgs = {
-  user: { id?: string; email?: string | null; name?: string | null };
+  user: { id?: string; email?: string | null; name?: string | null; sessionVersion?: number };
   account: { providerAccountId?: string } | null;
   /** Raw Google ID-token claims (`GoogleProfile`); `email_verified` is not on next-auth's base `Profile`. */
   profile?: Profile | null;
@@ -187,17 +175,22 @@ const handleGoogleSignIn = async ({
       auditGoogleRefusal("password_account_exists", result.userId);
       return loginErrorRedirect(GOOGLE_SIGNIN_ERRORS.passwordAccountExists);
     }
+    if (result.status === "registration_closed") {
+      auditGoogleRefusal("registration_closed");
+      return loginErrorRedirect(GOOGLE_SIGNIN_ERRORS.registrationClosed);
+    }
 
     user.id = result.user.id;
     user.email = result.user.email;
     user.name = result.user.name ?? user.name;
+    user.sessionVersion = result.user.sessionVersion;
     return true;
   } catch (error) {
     // Log only the error class/code, not the message: Prisma messages can
     // embed query arguments (email addresses).
     const code = (error as { code?: unknown } | null)?.code;
-    console.error("[auth] Google sign-in failed", {
-      name: error instanceof Error ? error.name : typeof error,
+    logger.error("Google sign-in failed", {
+      cause: error instanceof Error ? error.name : typeof error,
       code: typeof code === "string" ? code : undefined,
     });
     return loginErrorRedirect(GOOGLE_SIGNIN_ERRORS.failed);
@@ -210,6 +203,7 @@ const handleGoogleSignIn = async ({
  * and the write are best-effort like every audit entry.
  */
 const logSignInSuccess = async (userId: string | null, email: string | null, provider: string) => {
+  const ipAddress = await currentIpAddress();
   let tenantId: string | null = null;
   if (userId) {
     try {
@@ -234,6 +228,7 @@ const logSignInSuccess = async (userId: string | null, email: string | null, pro
     action: AuditAction.AUTH_LOGIN_SUCCESS,
     entity: AuditEntity.AUTH,
     details: { provider, email },
+    ipAddress,
   });
 };
 
@@ -269,35 +264,18 @@ export const authOptions: NextAuthOptions = {
 
       return true;
     },
+    // `user` is only there while signing in; every later read checks the token.
     async jwt({ token, user }) {
-      if (user?.id) {
-        token.sub = user.id;
-      }
-
-      if (user?.email) {
-        token.email = user.email;
-      }
-
-      if (user?.name) {
-        token.name = user.name;
-      }
-
-      return token;
+      if (!user) return refreshToken(token);
+      return { sub: user.id, email: user.email, name: user.name, sessionVersion: user.sessionVersion ?? 0 };
     },
     async session({ session, token }) {
-      if (session.user && token.sub) {
-        session.user.id = token.sub;
-      }
-
-      if (session.user && token.email) {
-        session.user.email = token.email as string;
-      }
-
-      if (session.user && token.name) {
-        session.user.name = token.name as string;
-      }
-
-      return session;
+      // An object without keys is how next-auth says "not signed in".
+      if (!token.active || !token.sub) return {} as typeof session;
+      return {
+        ...session,
+        user: { id: token.sub, email: token.email, name: token.name, emailVerified: token.emailVerified },
+      };
     },
     async redirect({ url, baseUrl }) {
       if (url.startsWith("/")) {

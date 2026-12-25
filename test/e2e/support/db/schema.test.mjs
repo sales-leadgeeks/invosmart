@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applySchema, applySchemaAsync, buildSchemaEnv, schemaArgs } from "./schema.mjs";
+import {
+  applySchema,
+  applySchemaAsync,
+  assertNoSchemaDrift,
+  buildSchemaEnv,
+  driftArgs,
+  schemaArgs,
+  schemaMode,
+} from "./schema.mjs";
 
 const url = "postgresql://postgres:postgres@127.0.0.1:54329/postgres";
 
@@ -34,6 +42,31 @@ test("migrate mode runs migrate deploy", () => {
   assert.deepEqual(schemaArgs("migrate"), ["--no-install", "prisma", "migrate", "deploy"]);
   assert.throws(() => schemaArgs("bogus"), /unknown E2E_SCHEMA_MODE/);
   assert.equal(buildSchemaEnv(url).DIRECT_URL, url);
+});
+
+test("migrate is the default mode and a blank value does not change it", () => {
+  assert.equal(schemaMode({}), "migrate");
+  assert.equal(schemaMode({ E2E_SCHEMA_MODE: "" }), "migrate");
+  assert.equal(schemaMode({ E2E_SCHEMA_MODE: "push" }), "push");
+});
+
+test("drift check passes on exit 0, reports the SQL on exit 2 and any other failure", async () => {
+  let args;
+  const result = (status, stdout = "") => async (_cmd, a) => {
+    args = a;
+    return { status, stdout, stderr: "" };
+  };
+  await assertNoSchemaDrift({ databaseUrl: url, port: 54329, run: result(0) });
+  assert.deepEqual(args, driftArgs(url));
+  await assert.rejects(
+    assertNoSchemaDrift({ databaseUrl: url, port: 54329, run: result(2, "ALTER TABLE x") }),
+    /does not produce schema\.prisma[\s\S]*ALTER TABLE x/,
+  );
+  await assert.rejects(assertNoSchemaDrift({ databaseUrl: url, port: 54329, run: result(1, "boom") }), /exit 1[\s\S]*boom/);
+  await assert.rejects(
+    assertNoSchemaDrift({ databaseUrl: "postgresql://u@db.example.com:54329/x", port: 54329, run: result(0) }),
+    /not loopback/,
+  );
 });
 
 test("guard runs before spawning and failures are surfaced", () => {

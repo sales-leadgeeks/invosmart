@@ -1,33 +1,16 @@
 // F13 Settings and profile: SET-01..SET-06 (plan .plans/e2e-scenarios.md, "F13 Settings and profile").
 //
 // Verified against the code:
-// - Locale (lib/i18n/context.tsx): I18nProvider (components/ClientProviders.tsx,
-//   no initialLocale) starts at "en", applies localStorage `invosmart.locale`,
-//   then GET /api/user/locale ({ data: { locale } }) and writes it back to
-//   localStorage. setLocale() writes localStorage and PATCHes /api/user/locale.
-//   /app/settings/language: h1 is hard-coded ("Pengaturan Bahasa (<name>)");
-//   the panel h2 is t("settings.language.subtitle") ("Interface Language" /
-//   "Bahasa Tampilan") and the save button t("settings.language.saveButton")
-//   ("Save Preference" / "Simpan Pengaturan").
-// - Theme (context/ThemeContext.tsx): "Simpan Tema" -> saveTheme() -> PUT
-//   /api/user/theme { themePrimary, themeAccent, themeMode }; the provider
-//   applies `--color-primary: "<r> <g> <b>"` on <html> and persists to
-//   localStorage `invosmart.theme`, then GET /api/user/theme overrides it.
-//   ThemeSettingsPanel.tsx:141 is syncBrandingWithTheme(): it sends
-//   PATCH /api/user/branding { primaryColor } after the theme PUT, and only
-//   when the user's brandingSyncWithTheme is true. So the theme itself is
-//   persisted by /api/user/theme; the branding call is a conditional side sync
-//   (PATCH, not POST). SET-02 enables the sync and asserts both.
-// - Branding (app/api/user/branding/route.ts) exports PUT and PATCH only (no
-//   GET -> 405) and answers { data: { logoUrl, primaryColor, fontFamily,
-//   brandingSyncWithTheme, useThemeForPdf } }. /app/settings/branding renders
-//   the stored values server-side into BrandingForm.
-// - /app/profile renders session name (h1 and "Nama" dd) and email ("Email"
-//   dd); it has no form or inputs and there is no profile update API, so it is
-//   not editable (SET-04 asserts that).
-// - /app/settings/performance: h1 "AI predictive optimization", panel h2
-//   "Predictive Prefetch" with a role=switch.
-// - /app/settings/api: link "Unduh OpenAPI JSON" -> /api/openapi.json (public,
+// - Locale (lib/i18n/context.tsx): the server renders the language of the
+//   `invosmart.locale` cookie; "Save language" writes the cookie and PATCHes
+//   /api/user/locale.
+// - Theme (context/ThemeContext.tsx): changes show at once (`--color-primary`
+//   on <html>, `invosmart.theme` cookie); "Save theme" PUTs /api/user/theme.
+//   GET /api/user/theme overrides the cookie when signed in.
+// - Branding belongs to the workspace: the form PATCHes /api/workspaces/[id]
+//   and documents of every member use it.
+// - /app/profile is the account page; its flows are in specs/auth/account.spec.ts.
+// - /app/settings/api: link "OpenAPI document" -> /api/openapi.json (public,
 //   OpenAPI 3.0.3 "InvoSmart API"); the page does not print the workspace name:
 //   ApiKeyManager is bound to resolveWorkspaceContext(userId) (the active
 //   workspace) and lists GET /api/workspaces/<activeId>/api-keys.
@@ -36,12 +19,9 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "../../fixtures";
-import { E2E_APP_URL } from "../../playwright.env";
+import { LOCALE_COOKIE } from "../../../../lib/i18n/core";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
-
-const LOCALE_STORAGE_KEY = "invosmart.locale";
-const THEME_STORAGE_KEY = "invosmart.theme";
 
 const isApi = (method: string, path: string) => (response: { url(): string; request(): { method(): string } }) =>
   response.request().method() === method && new URL(response.url()).pathname === path;
@@ -51,185 +31,129 @@ const htmlPrimaryVar = (page: Page) =>
 
 test.describe("settings and profile", () => {
   test(
-    "SET-01 switching the language to Indonesian persists via /api/user/locale and survives a reload without localStorage",
+    "SET-01 switching the language to Indonesian persists via /api/user/locale and survives a reload",
     { annotation: covers("/app/settings/language", "/api/user/locale") },
     async ({ isolatedUser }) => {
       const { page, api } = isolatedUser;
 
+      const localeCookie = async () => (await page.context().cookies()).find(({ name }) => name === LOCALE_COOKIE)?.value;
       const before = await api.get("/api/user/locale");
       expect(before.status()).toBe(200);
       expect(await before.json()).toMatchObject({ data: { locale: "en" } });
 
       await page.goto("/app/settings/language");
-      await expect(page.getByRole("heading", { level: 1, name: /Pengaturan Bahasa/ })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "Interface Language" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Language" })).toBeVisible();
 
-      await page.getByRole("button").filter({ hasText: "Bahasa Indonesia" }).first().click();
+      await page.getByRole("radio", { name: "Bahasa Indonesia" }).check();
       const [patched] = await Promise.all([
         page.waitForResponse(isApi("PATCH", "/api/user/locale")),
-        page.getByRole("button", { name: "Save Preference" }).click(),
+        page.getByRole("button", { name: "Save language" }).click(),
       ]);
       expect(patched.status()).toBe(200);
       expect(await patched.json()).toMatchObject({ data: { locale: "id" } });
-      await expect(page.getByRole("heading", { level: 2, name: "Bahasa Tampilan" })).toBeVisible();
-      expect(await page.evaluate((key) => window.localStorage.getItem(key), LOCALE_STORAGE_KEY)).toBe("id");
+      await expect(page.getByRole("heading", { level: 1, name: "Bahasa" })).toBeVisible();
+      await expect(page.getByText("Bahasa tersimpan")).toBeVisible();
+      expect(await localeCookie()).toBe("id");
 
       const after = await api.get("/api/user/locale");
       expect(after.status()).toBe(200);
       expect(await after.json()).toMatchObject({ data: { locale: "id" } });
 
-      // Drop the local copy: the translated labels must come from the account.
-      await page.evaluate((key) => window.localStorage.removeItem(key), LOCALE_STORAGE_KEY);
+      // The server renders the chosen language from the cookie, and signing in
+      // on another device takes it from the account.
       await page.reload();
-      await expect(page.getByRole("heading", { level: 2, name: "Bahasa Tampilan" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Simpan Pengaturan" })).toBeVisible();
-      await expect
-        .poll(() => page.evaluate((key) => window.localStorage.getItem(key), LOCALE_STORAGE_KEY))
-        .toBe("id");
+      await expect(page.locator("html")).toHaveAttribute("lang", "id");
+      await expect(page.getByRole("button", { name: "Simpan bahasa" })).toBeVisible();
+      await expect(page.getByRole("radio", { name: "Bahasa Indonesia" })).toBeChecked();
     },
   );
 
   test(
-    "SET-02 saving a primary color persists it via /api/user/theme, syncs branding, and sets --color-primary on <html>",
-    { annotation: covers("/app/settings/theme", "/api/user/theme", "/api/user/branding") },
+    "SET-02 the theme shows at once, is saved to the account and comes back without the cookie",
+    { annotation: covers("/app/settings/theme", "/api/user/theme") },
     async ({ isolatedUser }) => {
       const { page, api } = isolatedUser;
       const primary = "#12a4b6";
       const primaryRgb = "18 164 182";
 
-      // Turn on brandingSyncWithTheme so ThemeSettingsPanel.tsx:141 (PATCH /api/user/branding) fires.
-      const sync = await api.patch("/api/user/branding", { data: { syncWithTheme: true } });
-      expect(sync.status()).toBe(200);
-      expect(await sync.json()).toMatchObject({ data: { brandingSyncWithTheme: true } });
-
-      // ThemeProvider applies GET /api/user/theme whenever it resolves, overwriting
-      // any unsaved edit made before then. Start from a stored non-default color
-      // and wait until <html> shows it, so the fetch has landed before editing.
-      const seeded = await api.put("/api/user/theme", { data: { themePrimary: "#aa5500" } });
-      expect(seeded.status()).toBe(200);
-
       await page.goto("/app/settings/theme");
-      await expect(page.getByRole("heading", { level: 1, name: /Tema personal/ })).toBeVisible();
-      await expect.poll(() => htmlPrimaryVar(page)).toBe("170 85 0");
-      await expect(page.getByRole("heading", { level: 2, name: "Theme Settings" })).toBeVisible();
-
-      await page.locator("#theme-primary").fill(primary);
+      await expect(page.getByRole("heading", { level: 1, name: "Theme" })).toBeVisible();
+      await page.getByRole("radio", { name: "Light" }).check();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      await page.getByLabel("Color code").fill(primary);
       await expect.poll(() => htmlPrimaryVar(page)).toBe(primaryRgb);
 
-      const [themePut, brandingPatch] = await Promise.all([
+      const [saved] = await Promise.all([
         page.waitForResponse(isApi("PUT", "/api/user/theme")),
-        page.waitForResponse(isApi("PATCH", "/api/user/branding")),
-        page.getByRole("button", { name: "Simpan Tema" }).click(),
+        page.getByRole("button", { name: "Save theme" }).click(),
       ]);
-      expect(themePut.status()).toBe(200);
-      expect(await themePut.json()).toMatchObject({ data: { primary } });
-      expect(brandingPatch.status()).toBe(200);
-      expect(await brandingPatch.json()).toMatchObject({ data: { primaryColor: primary, brandingSyncWithTheme: true } });
-      await expect(page.getByText("Tema berhasil disimpan.")).toBeVisible();
+      expect(saved.status()).toBe(200);
+      await expect(page.getByText("Theme saved")).toBeVisible();
+      expect(await (await api.get("/api/user/theme")).json()).toEqual({ data: { primary, mode: "light" } });
 
-      const theme = await api.get("/api/user/theme");
-      expect(theme.status()).toBe(200);
-      expect(await theme.json()).toMatchObject({ data: { primary } });
-
-      // Branding has no GET handler (PUT/PATCH only).
-      expect((await api.get("/api/user/branding")).status()).toBe(405);
-
-      // Without the local copy the provider must take the color from the account.
-      await page.evaluate((key) => window.localStorage.removeItem(key), THEME_STORAGE_KEY);
+      await page.context().clearCookies({ name: "invosmart.theme" });
       await page.reload();
-      await expect(page.getByText(`Tema aktif: ${primary.toUpperCase()}`)).toBeVisible();
       await expect.poll(() => htmlPrimaryVar(page)).toBe(primaryRgb);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      await expect(page.getByLabel("Color code")).toHaveValue(primary);
     },
   );
 
   test(
-    "SET-03 saving branding echoes the values in the PUT /api/user/branding response and the form shows them after a reload",
-    { annotation: covers("/app/settings/branding", "/api/user/branding") },
+    "SET-03 branding is checked, previewed, saved to the workspace and shown after a reload",
+    { annotation: covers("/app/settings/branding", "/api/workspaces/[id]") },
     async ({ isolatedUser }) => {
-      const { page } = isolatedUser;
-      // Loopback URL: the guards block non-loopback hosts if anything ever renders it.
-      const logoUrl = `${E2E_APP_URL}/e2e-logo-${Date.now()}.png`;
-      const primaryColor = "#1e3a8a";
+      const { page, user } = isolatedUser;
+      const logoUrl = "https://logo.invosmart.test/logo.svg";
+      await page.route(logoUrl, (route) =>
+        route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="130" height="60"/>' }),
+      );
 
       await page.goto("/app/settings/branding");
-      await expect(page.getByRole("heading", { level: 1, name: "Branding dokumen PDF" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Branding" })).toBeVisible();
+      const logo = page.getByLabel("Logo address");
+      const color = page.getByLabel("Color code");
+      const font = page.getByLabel("Document font");
+      const save = page.getByRole("button", { name: "Save branding" });
 
-      // Role locators only: an earlier locator("form").getByPlaceholder() chain
-      // intermittently resolved the hex field twice (not reproducible in the DOM).
-      const logoInput = page.getByRole("textbox", { name: "Logo URL" });
-      const colorText = page.getByRole("textbox", { name: "#6366F1" });
-      const fontSelect = page.getByRole("combobox", { name: "Font utama PDF" });
-      const pdfSwitch = page.getByRole("switch", { name: "Gunakan warna tema pada PDF Invoice" });
-      const syncSwitch = page.getByRole("switch", { name: "Gunakan warna tema sebagai warna branding" });
+      await logo.fill("http://insecure.example/logo.png");
+      await color.fill("#12");
+      await save.click();
+      await expect(page.getByText("Enter a public address that starts with https://.")).toBeVisible();
+      await expect(page.getByText("Enter a color code such as #1e3a8a.")).toBeVisible();
 
-      await expect(syncSwitch).toHaveAttribute("aria-checked", "false");
-      await expect(pdfSwitch).toHaveAttribute("aria-checked", "false");
-      await logoInput.fill(logoUrl);
-      await colorText.fill(primaryColor);
-      await fontSelect.selectOption("serif");
-      await pdfSwitch.click();
-      await expect(pdfSwitch).toHaveAttribute("aria-checked", "true");
-
-      const [put] = await Promise.all([
-        page.waitForResponse(isApi("PUT", "/api/user/branding")),
-        page.getByRole("button", { name: "Simpan perubahan" }).click(),
-      ]);
-      expect(put.status()).toBe(200);
-      expect((await put.json()).data).toEqual({
-        logoUrl,
-        primaryColor,
-        fontFamily: "serif",
-        brandingSyncWithTheme: false,
-        useThemeForPdf: true,
-      });
-      await expect(page.getByText("Branding berhasil diperbarui.", { exact: false })).toBeVisible();
+      await logo.fill(logoUrl);
+      await color.fill("#1e3a8a");
+      await font.selectOption("serif");
+      await expect(page.getByRole("img", { name: "Logo address" })).toBeVisible();
+      const [patched] = await Promise.all([page.waitForResponse(isApi("PATCH", `/api/workspaces/${user.workspace.organizationId}`)), save.click()]);
+      expect((await patched.json()).data).toMatchObject({ logoUrl, primaryColor: "#1e3a8a", fontFamily: "serif" });
+      await expect(page.getByText("Branding saved")).toBeVisible();
 
       await page.reload();
-      await expect(page.getByRole("heading", { level: 1, name: "Branding dokumen PDF" })).toBeVisible();
-      await expect(logoInput).toHaveValue(logoUrl);
-      await expect(colorText).toHaveValue(primaryColor);
-      await expect(fontSelect).toHaveValue("serif");
-      await expect(pdfSwitch).toHaveAttribute("aria-checked", "true");
-      await expect(syncSwitch).toHaveAttribute("aria-checked", "false");
+      await expect(logo).toHaveValue(logoUrl);
+      await expect(color).toHaveValue("#1e3a8a");
+      await expect(font).toHaveValue("serif");
     },
   );
 
   test(
-    "SET-04 the profile page renders the session name and email and is read-only",
-    { annotation: covers("/app/profile") },
-    async ({ page, api }) => {
-      const session = await api.get("/api/auth/session");
-      expect(session.status()).toBe(200);
-      const { user } = (await session.json()) as { user: { name: string; email: string } };
-      expect(user.name).toBeTruthy();
-      expect(user.email).toBeTruthy();
-
+    "SET-04 the account page changes the name and shows it in the session",
+    { annotation: covers("/app/profile", "/api/account") },
+    async ({ isolatedUser }) => {
+      const { page, api, user } = isolatedUser;
       await page.goto("/app/profile");
-      await expect(page.getByRole("heading", { level: 1, name: user.name, exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "Detail akun" })).toBeVisible();
-      const details = page.locator("dl");
-      await expect(details.locator("div").filter({ hasText: "Nama" }).locator("dd")).toHaveText(user.name);
-      await expect(details.locator("div").filter({ hasText: "Email" }).locator("dd")).toHaveText(user.email);
-      // The profile page's own <main> (the innermost one; the app shell may wrap it).
-      const main = page.locator("main").filter({ has: page.getByRole("heading", { name: "Detail akun" }) }).last();
-      await expect(main.getByRole("link", { name: "Kembali ke dashboard" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Account" })).toBeVisible();
+      await expect(page.getByLabel("Name", { exact: true })).toHaveValue(user.name);
+      await expect(page.getByText(user.email).first()).toBeVisible();
 
-      // Not editable: no profile form or inputs on the page (and no profile update API).
-      await expect(main.locator("form")).toHaveCount(0);
-      await expect(main.locator("input, textarea, select")).toHaveCount(0);
-    },
-  );
-
-  test(
-    "SET-05 the performance settings page renders AI predictive optimization without page errors",
-    { annotation: covers("/app/settings/performance") },
-    async ({ page, guards }) => {
-      await page.goto("/app/settings/performance");
-      await expect(page.getByRole("heading", { level: 1, name: "AI predictive optimization" })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "Predictive Prefetch" })).toBeVisible();
-      await expect(page.getByRole("switch")).toBeVisible();
-      await expect(page.getByRole("button", { name: /Sinkronkan rekomendasi|Sinkronisasi/ })).toBeVisible();
-      expect(guards.pageErrors.map((error) => error.message), "pageerror events").toEqual([]);
+      const name = `${user.name} Baru`;
+      await page.getByLabel("Name", { exact: true }).fill(name);
+      const saved = page.waitForResponse(isApi("PATCH", "/api/account"));
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      expect((await saved).status()).toBe(200);
+      const { user: sessionUser } = (await (await api.get("/api/auth/session")).json()) as { user: { name: string } };
+      expect(sessionUser.name).toBe(name);
     },
   );
 
@@ -252,27 +176,17 @@ test.describe("settings and profile", () => {
       expect(document.info.title).toBe("InvoSmart API");
       expect(Object.keys(document.paths)).toContain("/invoices");
 
-      const listKeysOf = (organizationId: string) => isApi("GET", `/api/workspaces/${organizationId}/api-keys`);
-
-      const [secondList] = await Promise.all([
-        page.waitForResponse(listKeysOf(second.organizationId)),
-        page.goto("/app/settings/api"),
-      ]);
-      expect(secondList.status()).toBe(200);
-      await expect(page.getByRole("heading", { level: 1, name: "Dokumentasi API" })).toBeVisible();
-      await expect(page.getByRole("link", { name: /Unduh OpenAPI JSON/ })).toHaveAttribute("href", "/api/openapi.json");
-      await expect(page.getByRole("heading", { level: 2, name: "Kelola API key" })).toBeVisible();
-      await expect(page.getByText(secondKey.name as string, { exact: true })).toBeVisible();
-      await expect(page.getByText(personalKey.name as string, { exact: true })).toHaveCount(0);
+      await page.goto("/app/settings/api");
+      await expect(page.getByRole("heading", { level: 1, name: "API" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "OpenAPI document" })).toHaveAttribute("href", "/api/openapi.json");
+      await expect(page.getByRole("heading", { level: 2, name: "API keys" })).toBeVisible();
+      await expect(page.getByRole("listitem").filter({ hasText: secondKey.name as string })).toBeVisible();
+      await expect(page.getByText(personalKey.name as string)).toHaveCount(0);
 
       await factory.switchWorkspace(personal);
-      const [personalList] = await Promise.all([
-        page.waitForResponse(listKeysOf(personal)),
-        page.reload(),
-      ]);
-      expect(personalList.status()).toBe(200);
-      await expect(page.getByText(personalKey.name as string, { exact: true })).toBeVisible();
-      await expect(page.getByText(secondKey.name as string, { exact: true })).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByRole("listitem").filter({ hasText: personalKey.name as string })).toBeVisible();
+      await expect(page.getByText(secondKey.name as string)).toHaveCount(0);
     },
   );
 });

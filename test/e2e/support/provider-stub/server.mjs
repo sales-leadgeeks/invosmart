@@ -1,9 +1,12 @@
-// Provider stub for e2e runs: Stripe, Midtrans, Resend, OpenAI-compatible, PostHog.
+// Provider stub for e2e runs: Stripe, Midtrans, Resend, WhatsApp, OpenAI-compatible,
+// PostHog, and a receiver for the app's own webhooks.
 // Plain node:http, bound to 127.0.0.1 only. No real provider is ever contacted.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { answerQuery } from "./posthog.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = path.join(HERE, "fixtures");
@@ -50,14 +53,24 @@ const lastUserText = (body) => {
   return { text: "", hasImage: false };
 };
 
+/** Prompts that carry only data in the user message are told apart by their instructions. */
+const FIXTURE_BY_INSTRUCTION = [
+  ["You review how fast the pages", "optimizer"],
+  ["You explain a page speed suggestion", "explain"],
+  ["You summarise measured page speed", "insight-report"],
+  ["You write one alternative", "variant"],
+];
+
 const pickFixtureName = (body) => {
   const { text, hasImage } = lastUserText(body);
+  const instructions = String(body?.messages?.find((message) => message?.role === "system")?.content ?? "");
+  const known = FIXTURE_BY_INSTRUCTION.find(([start]) => instructions.startsWith(start));
+  if (known) return known[1];
   if (hasImage) return "receipt-scan";
   const t = text.toLowerCase();
   if (t.includes("malformed")) return "completion-malformed";
-  if (t.includes("palet warna")) return "theme-suggest";
-  if (t.includes("analis finansial")) return "insight";
-  if (t.includes("governance explainer")) return "explain";
+  if (t.includes("suggest a brand color")) return "theme-suggest";
+  if (t.includes("financial summary")) return "insight";
   return "invoice-draft";
 };
 
@@ -110,9 +123,12 @@ export function createStub({ port = 0 } = {}) {
     // Control plane
     if (pathname === "/__health" && method === "GET") return send(res, 200, "ok", "text/plain");
     if (pathname === "/__requests") {
-      if (method === "GET") return send(res, 200, requests);
+      // ?to=<address> narrows both to the emails sent to that address.
+      const to = url.searchParams.get("to");
+      const selected = (entry) => !to || entry.json?.to === to;
+      if (method === "GET") return send(res, 200, requests.filter(selected));
       if (method === "DELETE") {
-        requests = [];
+        requests = requests.filter((entry) => !selected(entry));
         return send(res, 200, { cleared: true });
       }
     }
@@ -124,10 +140,10 @@ export function createStub({ port = 0 } = {}) {
       if (method === "POST") {
         const body = tryJson(await readBody(req));
         if (!body || typeof body !== "object") return send(res, 400, { error: "invalid json" });
-        const { target = "/", status, fixture, count = 1 } = body;
-        if (status === undefined && !fixture) return send(res, 400, { error: "status or fixture required" });
+        const { target = "/", status, fixture, content, count = 1 } = body;
+        if (status === undefined && !fixture && content === undefined) return send(res, 400, { error: "status, fixture or content required" });
         if (fixture && !readFixture(fixture)) return send(res, 400, { error: `unknown fixture ${fixture}` });
-        rules.push({ target, status, fixture, remaining: Number(count) });
+        rules.push({ target, status, fixture, content, remaining: Number(count) });
         return send(res, 200, { queued: true, target, status, fixture, count: Number(count) });
       }
     }
@@ -194,14 +210,33 @@ export function createStub({ port = 0 } = {}) {
       return send(res, rule?.status ?? 200, { id: `email_e2e_${++seq}` });
     }
 
+    // WhatsApp Cloud API: POST /{version}/{phone number id}/messages
+    if (method === "POST" && /^\/whatsapp\/v[\d.]+\/\d+\/messages$/.test(pathname)) {
+      const to = String(json?.to ?? "");
+      if (json?.messaging_product !== "whatsapp" || json?.type !== "template" || !/^\d{8,15}$/.test(to)) {
+        return send(res, 400, { error: { message: "(#100) Invalid parameter", type: "OAuthException", code: 100 } });
+      }
+      return send(res, 200, { messaging_product: "whatsapp", contacts: [{ input: to, wa_id: to }], messages: [{ id: `wamid.e2e_${++seq}` }] });
+    }
+
+    // A customer's webhook receiver
+    if (method === "POST" && pathname.startsWith("/hooks/")) return send(res, rule?.status ?? 200, { received: true });
+
     if (method === "POST" && pathname === "/openai/v1/chat/completions") {
       const header = req.headers["x-e2e-fixture"];
       const name = (typeof header === "string" && header) || rule?.fixture || pickFixtureName(json);
+      // A rule can carry the answer itself, so a test can script a conversation.
+      if (rule?.content !== undefined) return send(res, 200, completion(rule.content));
       const fixture = readFixture(name);
       if (!fixture) return send(res, 400, { error: { message: `unknown fixture ${name}` } });
       return send(res, 200, completion(fixture.content));
     }
 
+    if (method === "POST" && /^\/posthog\/api\/projects\/[^/]+\/query\/$/.test(pathname)) {
+      if (!/^Bearer .+/.test(req.headers.authorization ?? "")) return send(res, 401, { type: "authentication_error" });
+      const answer = answerQuery(json);
+      return answer ? send(res, rule?.status ?? 200, answer) : send(res, 400, { type: "validation_error", detail: "unknown query" });
+    }
     if (method === "POST" && pathname.startsWith("/posthog/")) return send(res, 200, {});
 
     return send(res, 404, { error: "not found", path: pathname });

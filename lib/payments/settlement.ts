@@ -4,123 +4,94 @@
  * Each webhook route runs in its own transaction, so two providers (or two
  * attempts) settling the same invoice must be serialised on shared rows:
  *
- *  1. The PaymentAttempt row is locked (SELECT ... FOR UPDATE) at the start
- *     of the transaction. Two events for the SAME attempt (for example a
- *     Midtrans capture and settlement arriving together) queue here, and the
- *     second one decides its transition from the fresh, committed status.
- *  2. The first settlement of an attempt claims the invoice with a
- *     conditional update (`status <> 'PAID'`). Postgres serialises concurrent
- *     updates of one row; the loser re-evaluates the WHERE clause after the
- *     winner commits and affects 0 rows.
- *  3. When the claim fails, the invoice row is locked and the Payment rows are
- *     inspected: a Payment of this attempt is a replay, a Payment of another
- *     attempt makes this a duplicate, and no Payment at all means the invoice
- *     was marked paid manually.
+ *  1. The PaymentAttempt row is locked at the start of the transaction. Two
+ *     events for the SAME attempt (for example a Midtrans capture and
+ *     settlement arriving together) queue here, and the second one decides its
+ *     transition from the fresh, committed status.
+ *  2. The invoice row is locked before its status and Payment rows are read, so
+ *     what another settlement, a manual payment or a void committed is seen.
+ *  3. A Payment of this attempt is a replay. Money for an invoice that an
+ *     online payment already settled, that is void, or that now has another
+ *     currency, has to be refunded. Everything else is recorded, also when the invoice was
+ *     marked paid by hand: that needs a person to look at it.
  */
+import type { DbTx, PaymentRow } from '@/lib/db';
+import { publish } from '@/lib/events/publish';
+import { overpaid, refreshInvoiceBalance } from '@/lib/invoices/ledger';
 
-type RawQueryClient = {
-  $queryRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
-};
+import { lockInvoice } from './locks';
 
-type InvoiceClaimClient = {
-  invoice: {
-    updateMany(args: {
-      where: { id: string; status: { not: 'PAID' } };
-      data: { status: 'PAID'; paidAt: Date };
-    }): Promise<{ count: number }>;
-  };
-};
-
-export type PaymentLike = { id: string; attemptId: string | null; gatewayPaymentId: string | null };
-
-export type InvoicePaymentLike = PaymentLike & { paidAmount: number; refundedAmount: number };
-
-type PaymentLookupClient = {
-  payment: {
-    findFirst(args: { where: { attemptId: string } }): Promise<PaymentLike | null>;
-    findMany(args: { where: { invoiceId: string } }): Promise<InvoicePaymentLike[]>;
-  };
-};
-
-export type SettlementClient = RawQueryClient & InvoiceClaimClient & PaymentLookupClient;
-
-/** Row-lock a PaymentAttempt for the rest of the transaction. */
-export async function lockPaymentAttempt(tx: RawQueryClient, attemptId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM "PaymentAttempt" WHERE id = ${attemptId} FOR UPDATE`;
-}
-
-/** Row-lock an Invoice for the rest of the transaction. */
-export async function lockInvoice(tx: RawQueryClient, invoiceId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${invoiceId} FOR UPDATE`;
-}
-
-/** Returns true when this transaction is the one that moved the invoice to PAID. */
-export async function claimInvoiceForSettlement(
-  tx: InvoiceClaimClient,
-  invoiceId: string,
-  paidAt: Date,
-): Promise<boolean> {
-  const { count } = await tx.invoice.updateMany({
-    where: { id: invoiceId, status: { not: 'PAID' } },
-    data: { status: 'PAID', paidAt },
-  });
-  return count === 1;
-}
-
-export type SettlementOutcome<P extends PaymentLike> =
+export type SettlementOutcome =
   /** This attempt already owns the Payment (event replay). */
-  | { kind: 'replay'; payment: P }
-  /** A Payment was recorded. `manualReview` is true when the invoice was already PAID with no Payment row. */
-  | { kind: 'recorded'; payment: P; manualReview: boolean }
-  /** Another payment already settled the invoice: this charge must be refunded. */
-  | { kind: 'duplicate'; settledPaymentId: string }
+  | { kind: 'replay'; payment: PaymentRow }
+  /** A Payment was recorded. `manualReview` is true when the invoice was already marked PAID by hand. */
+  | { kind: 'recorded'; payment: PaymentRow; manualReview: boolean }
+  /** Nothing is owed on the invoice: this charge must be refunded. */
+  | { kind: 'duplicate'; reason: DuplicateSettlementMarker['reason']; settledPaymentId: string | null }
   /** The attempt is linked to a different provider payment. */
   | { kind: 'conflict' };
 
 /**
  * Decide what a settlement event means for the invoice. `createPayment` writes
  * the provider-specific Payment row and is only called when one is to be
- * recorded.
+ * recorded; the invoice's balance and status follow in the same transaction.
  */
-export async function settleInvoiceOnce<P extends PaymentLike>(
-  tx: SettlementClient,
+export async function settleInvoiceOnce(
+  tx: DbTx,
   input: {
     attemptId: string;
     invoiceId: string;
     gatewayPaymentId: string;
-    paidAt: Date;
-    createPayment: () => Promise<P>;
+    /** What the client was charged in. */
+    currency: string;
+    createPayment: () => Promise<PaymentRow>;
   },
-): Promise<SettlementOutcome<P>> {
-  const ownPayment = async (): Promise<SettlementOutcome<P> | null> => {
-    const own = await tx.payment.findFirst({ where: { attemptId: input.attemptId } });
-    if (!own) return null;
-    return own.gatewayPaymentId === input.gatewayPaymentId
-      ? { kind: 'replay', payment: own as P }
-      : { kind: 'conflict' };
+): Promise<SettlementOutcome> {
+  await lockInvoice(tx, input.invoiceId);
+
+  const own = await tx.payment.findFirst({ where: { attemptId: input.attemptId } });
+  if (own) return own.gatewayPaymentId === input.gatewayPaymentId ? { kind: 'replay', payment: own } : { kind: 'conflict' };
+
+  const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: input.invoiceId } });
+  const { status } = invoice;
+  // Someone has to decide about money that nothing was owed for.
+  const askForReview = async () => {
+    if (!invoice.organizationId) return;
+    await publish(tx, invoice.organizationId, [
+      {
+        id: `review_${input.attemptId}`,
+        notification: { type: 'paymentReview', href: `/app/invoices/${invoice.id}`, data: { number: invoice.number, client: invoice.client } },
+      },
+    ]);
   };
-
-  const early = await ownPayment();
-  if (early) return early;
-
-  if (await claimInvoiceForSettlement(tx, input.invoiceId, input.paidAt)) {
-    return { kind: 'recorded', payment: await input.createPayment(), manualReview: false };
+  if (status === 'VOID') {
+    await askForReview();
+    return { kind: 'duplicate', reason: 'invoice_void', settledPaymentId: null };
+  }
+  // The invoice was changed to another currency after this checkout started:
+  // the amounts cannot be compared, so nothing on it is settled by this money.
+  if (invoice.currency !== input.currency) {
+    await askForReview();
+    return { kind: 'duplicate', reason: 'currency_changed', settledPaymentId: null };
+  }
+  if (status === 'PAID') {
+    const payments = await tx.payment.findMany({ where: { invoiceId: input.invoiceId } });
+    // A payment recorded by hand, or one refunded in full, is no proof that the
+    // client paid twice.
+    const online = payments.find((payment) => payment.gatewayProvider && payment.refundedAmount < payment.paidAmount);
+    if (online) {
+      await askForReview();
+      return { kind: 'duplicate', reason: 'invoice_already_settled', settledPaymentId: online.id };
+    }
   }
 
-  // The invoice is already PAID. Lock it so that concurrent settlements of a
-  // manually paid invoice cannot both record a Payment, then look again.
-  await lockInvoice(tx, input.invoiceId);
-  const backstop = await ownPayment();
-  if (backstop) return backstop;
-
-  // A fully refunded Payment no longer settles the invoice: if the invoice was
-  // marked PAID again by hand afterwards, a new gateway payment is the only
-  // real money and takes the manual-review path below.
-  const payments = await tx.payment.findMany({ where: { invoiceId: input.invoiceId } });
-  const existing = payments.find((payment) => payment.refundedAmount < payment.paidAmount);
-  if (existing) return { kind: 'duplicate', settledPaymentId: existing.id };
-
-  return { kind: 'recorded', payment: await input.createPayment(), manualReview: true };
+  const payment = await input.createPayment();
+  const settled = await refreshInvoiceBalance(tx, input.invoiceId, {
+    event: { type: 'PAYMENT_RECORDED', amount: payment.paidAmount, method: payment.gatewayProvider },
+  });
+  // Paid by hand before, or more than was still owed.
+  if (status === 'PAID' || overpaid(settled) > 0) await askForReview();
+  return { kind: 'recorded', payment, manualReview: status === 'PAID' };
 }
 
 /**
@@ -133,7 +104,7 @@ export const DUPLICATE_SETTLEMENT_KEY = 'duplicateSettlement';
 export const REVIEW_REQUIRED_KEY = 'reviewRequired';
 
 export type DuplicateSettlementMarker = {
-  reason: 'invoice_already_settled';
+  reason: 'invoice_already_settled' | 'invoice_void' | 'currency_changed';
   refundRequired: boolean;
   settledPaymentId: string | null;
   providerEventId: string;

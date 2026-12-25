@@ -36,7 +36,12 @@ export const ACTIVE_PAYMENT_ATTEMPT_STATUSES: PaymentAttemptStatus[] = [
   PAYMENT_ATTEMPT_STATUS.AUTHORIZED,
 ];
 
-export const PAYMENT_ATTEMPT_TTL_MINUTES = 30;
+/**
+ * How long an attempt is used again. The provider is told the same time, so a
+ * page that can still be paid always belongs to an attempt that is still open.
+ * Midtrans gets a day, because a bank transfer is often made hours later.
+ */
+export const ATTEMPT_LIFETIME_MINUTES = { stripe: 30, midtrans: 24 * 60 } as const;
 
 /**
  * A payment attempt ID is generated before calling a provider. The resulting
@@ -59,7 +64,7 @@ export function createRetryIdempotencyKey(provider: string, invoiceId: string): 
   return `${createDefaultIdempotencyKey(provider, invoiceId)}:retry:${crypto.randomUUID()}`;
 }
 
-export function getAttemptExpiry(now = new Date(), ttlMinutes = PAYMENT_ATTEMPT_TTL_MINUTES): Date {
+export function getAttemptExpiry(now: Date, ttlMinutes: number): Date {
   return new Date(now.getTime() + ttlMinutes * 60_000);
 }
 
@@ -164,6 +169,30 @@ export function eventTypeForStatus(status: PaymentAttemptStatus): PaymentEventTy
   return status as PaymentEventType;
 }
 
+/** Midtrans sends local time without an offset: Western Indonesian Time, GMT+7. */
+export function parseMidtransTime(value: unknown): Date | null {
+  if (typeof value !== "string") return null;
+  const local = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})$/.exec(value.trim());
+  const date = new Date(local ? `${local[1]}T${local[2]}+07:00` : value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Everything refunded so far. `refunds` lists each refund, and Midtrans sends
+ * a refund again once the bank confirms it; the `refund_amount` beside the
+ * list is the running total, not the latest refund.
+ */
+export function midtransRefundedTotal(notification: Record<string, unknown>): number | null {
+  const { refunds, refund_amount: total } = notification;
+  if (Array.isArray(refunds) && refunds.length > 0) {
+    const byId = new Map(refunds.map((refund, index) => [refund?.refund_chargeback_id ?? `#${index}`, Number(refund?.refund_amount)]));
+    const sum = [...byId.values()].reduce((left, right) => left + right, 0);
+    if (Number.isFinite(sum)) return sum;
+  }
+  const amount = total === undefined || total === null ? NaN : Number(total);
+  return Number.isFinite(amount) ? amount : null;
+}
+
 /**
  * Midtrans' transaction_id identifies the payment, not an individual
  * notification. Include lifecycle fields so pending → settlement and each
@@ -211,9 +240,11 @@ export function decidePaymentTransition(
     PENDING: ["AUTHORIZED", "SETTLED", "EXPIRED", "CANCELLED", "FAILED"],
     AUTHORIZED: ["SETTLED", "EXPIRED", "CANCELLED", "FAILED"],
     SETTLED: ["REFUNDED"],
-    EXPIRED: [],
-    CANCELLED: [],
-    FAILED: [],
+    // The provider's page can outlive our attempt, and Snap lets the client try
+    // another method after a denial. Money that arrives is always recorded.
+    EXPIRED: ["AUTHORIZED", "SETTLED"],
+    CANCELLED: ["AUTHORIZED", "SETTLED"],
+    FAILED: ["AUTHORIZED", "SETTLED"],
     // A provider may send multiple partial-refund events. The status remains
     // REFUNDED while the ledger's cumulative refundedAmount increases.
     REFUNDED: [],
@@ -248,23 +279,14 @@ export function calculateRefundedAmount(input: {
   paidAmount: number;
   currentRefundedAmount: number;
   cumulativeRefundedAmount?: unknown;
-  incrementalRefundAmount?: unknown;
   fullRefund?: boolean;
 }): number {
   const paidAmount = Math.max(0, Math.round(input.paidAmount));
   const current = Math.max(0, Math.round(input.currentRefundedAmount));
   if (input.fullRefund) return paidAmount;
 
-  const cumulative = Number(input.cumulativeRefundedAmount);
-  if (Number.isFinite(cumulative)) {
-    return Math.min(paidAmount, Math.max(current, Math.round(cumulative)));
-  }
-
-  const incremental = Number(input.incrementalRefundAmount);
-  if (Number.isFinite(incremental)) {
-    return Math.min(paidAmount, current + Math.max(0, Math.round(incremental)));
-  }
-  return current;
+  const cumulative = Number(input.cumulativeRefundedAmount ?? NaN);
+  return Number.isFinite(cumulative) ? Math.min(paidAmount, Math.max(current, Math.round(cumulative))) : current;
 }
 
 export function isFullyRefunded(paidAmount: number, refundedAmount: number): boolean {

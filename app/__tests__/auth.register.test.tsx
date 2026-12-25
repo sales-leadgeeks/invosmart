@@ -1,116 +1,58 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import RegisterPage from "@/app/auth/register/page";
+
+import { RegisterForm } from "@/app/auth/register/RegisterForm";
 
 const push = vi.fn();
-const refresh = vi.fn();
-const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-const originalFetch = global.fetch;
-const getFetchMock = () => global.fetch as unknown as ReturnType<typeof vi.fn>;
+const fetchMock = vi.fn();
+const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push,
-    refresh,
-    replace,
-  }),
-  useSearchParams: () => ({
-    get: () => null,
-  }),
-}));
+const fill = (password = "a long enough password") => {
+  fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Budi" } });
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "budi@example.com" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+  fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+};
 
-describe("Halaman register", () => {
+describe("registration form", () => {
   beforeEach(() => {
     push.mockReset();
-    refresh.mockReset();
-    replace.mockReset();
-    global.fetch = vi.fn();
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("names each field that needs fixing before it calls the server", () => {
+    render(<RegisterForm callbackPath={null} invitation={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByText("Enter a name of at least 2 characters")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid email address")).toBeInTheDocument();
+    expect(screen.getByText("Use at least 10 characters")).toBeInTheDocument();
+    fill("🔒".repeat(19));
+    expect(screen.getByText("This password is too long")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  afterEach(() => {
-    global.fetch = originalFetch;
-  });
-
-  it("menampilkan form register dengan seluruh field", () => {
-    render(<RegisterPage />);
-
-    expect(screen.getByRole("heading", { name: /daftar akun baru/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/nama lengkap/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-  });
-
-  it("menampilkan error validasi ketika submit kosong", async () => {
-    render(<RegisterPage />);
-
-    fireEvent.submit(screen.getByRole("button", { name: /daftar/i }).closest("form") as HTMLFormElement);
-
-    expect(await screen.findByText(/periksa kembali data yang anda masukkan/i)).toBeInTheDocument();
-    expect(screen.getByText(/nama minimal 2 karakter/i)).toBeInTheDocument();
-    expect(screen.getByText(/email wajib diisi/i)).toBeInTheDocument();
-    expect(screen.getByText(/password minimal 6 karakter/i)).toBeInTheDocument();
-  });
-
-  it("mengalihkan ke halaman login setelah registrasi berhasil", async () => {
-    getFetchMock().mockResolvedValue(
-      new Response(JSON.stringify({ ok: true }), {
-        status: 201,
-        headers: { "Content-Type": "application/json" },
-      }),
+  it("goes to sign-in and keeps the page the person came for", async () => {
+    fetchMock.mockResolvedValue(answer(201, { ok: true }));
+    render(<RegisterForm callbackPath="/app/workspace-invitations/accept?token=t" invitation="t" />);
+    expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "new-password");
+    fill();
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/auth/login?registered=1&callbackUrl=%2Fapp%2Fworkspace-invitations%2Faccept%3Ftoken%3Dt"),
     );
-
-    render(<RegisterPage />);
-
-    fireEvent.change(screen.getByLabelText(/nama lengkap/i), {
-      target: { value: "Budi" },
-    });
-    fireEvent.change(screen.getByLabelText(/^email$/i), {
-      target: { value: "budi@example.com" },
-    });
-    fireEvent.change(screen.getByLabelText(/password/i), {
-      target: { value: "rahasia123" },
-    });
-
-    fireEvent.submit(screen.getByRole("button", { name: /daftar/i }).closest("form") as HTMLFormElement);
-
-    await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(
-        "/api/auth/register",
-        expect.objectContaining({
-          method: "POST",
-        }),
-      );
-    });
-
-    await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/auth/login?registered=1");
-      expect(refresh).toHaveBeenCalled();
-    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/register", expect.objectContaining({ method: "POST" }));
+    // The server checks it when a new account needs an invitation.
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ email: "budi@example.com", invitation: "t" });
   });
 
-  it("menampilkan pesan error ketika email sudah terdaftar", async () => {
-    getFetchMock().mockResolvedValue(
-      new Response(JSON.stringify({ error: "Email sudah terdaftar." }), {
-        status: 409,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
-
-    render(<RegisterPage />);
-
-    fireEvent.change(screen.getByLabelText(/nama lengkap/i), {
-      target: { value: "Budi" },
-    });
-    fireEvent.change(screen.getByLabelText(/^email$/i), {
-      target: { value: "budi@example.com" },
-    });
-    fireEvent.change(screen.getByLabelText(/password/i), {
-      target: { value: "rahasia123" },
-    });
-
-    fireEvent.submit(screen.getByRole("button", { name: /daftar/i }).closest("form") as HTMLFormElement);
-
-    expect(await screen.findByText(/email sudah terdaftar/i)).toBeInTheDocument();
+  it("shows why the server refused", async () => {
+    fetchMock.mockResolvedValue(answer(429, { error: "Too many requests", code: "RATE_LIMITED" }));
+    render(<RegisterForm callbackPath={null} invitation={null} />);
+    fill();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many requests. Wait a minute and try again.");
     expect(push).not.toHaveBeenCalled();
   });
 });

@@ -19,7 +19,7 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export type TestUser = { id: string; email: string; name: string | null };
 
 export async function createUser(email = `int+${uid()}@invosmart.test`): Promise<TestUser> {
-  return db.user.create({ data: { email, name: `Int ${email.split("@")[0]}` }, select: { id: true, email: true, name: true } });
+  return db.user.create({ data: { email, name: `Int ${email.split("@")[0]}`, emailVerifiedAt: new Date() }, select: { id: true, email: true, name: true } });
 }
 
 export async function createWorkspace(owner: TestUser, role: WorkspaceRole = "OWNER") {
@@ -40,12 +40,14 @@ export async function createInvoice(input: {
   organizationId: string | null;
   total?: number;
   currency?: string;
-  status?: "DRAFT" | "SENT" | "PAID" | "UNPAID" | "OVERDUE";
+  status?: "DRAFT" | "SENT" | "PAID" | "UNPAID" | "OVERDUE" | "VOID";
+  issuedAt?: Date;
   dueAt?: Date | null;
   clientId?: string | null;
   client?: string;
 }) {
   const total = input.total ?? 150_000;
+  const paid = input.status === "PAID";
   return db.invoice.create({
     data: {
       number: `INT-${uid()}`,
@@ -56,13 +58,23 @@ export async function createInvoice(input: {
       total,
       currency: input.currency ?? "IDR",
       status: input.status ?? "SENT",
-      issuedAt: new Date(),
+      issuedAt: input.issuedAt ?? new Date(),
       dueAt: input.dueAt ?? null,
       userId: input.userId,
       organizationId: input.organizationId,
       clientId: input.clientId ?? null,
+      // Like an invoice marked as paid: backed by a manual payment.
+      ...(paid ? { paid: total, paidAt: new Date(), payments: { create: { paidAmount: total, paidCurrency: input.currency ?? "IDR", paidAt: new Date(), method: "other" } } } : {}),
     },
   });
+}
+
+/** Adds a new user to a workspace, with that workspace active. */
+export async function createMember(organizationId: string, role: WorkspaceRole): Promise<TestUser> {
+  const user = await createUser();
+  await db.membership.create({ data: { organizationId, userId: user.id, role } });
+  await db.user.update({ where: { id: user.id }, data: { activeOrganizationId: organizationId } });
+  return user;
 }
 
 /** Makes every getServerSession call in the current file return `user`. */
@@ -72,6 +84,8 @@ export function signInAs(user: TestUser | null) {
     : null;
   vi.mocked(getServerSession).mockResolvedValue(session as never);
 }
+
+export const signOut = () => signInAs(null);
 
 export function request(
   path: string,

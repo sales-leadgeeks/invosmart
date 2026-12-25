@@ -62,11 +62,9 @@ jobs:
       - name: Install Playwright system dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      # Applies prisma/migrations (instead of `db push`) to a throwaway PGlite
-      # on E2E_DB_PORT+20. Known red until the migration-order repair lands;
-      # it must not block the nightly run.
-      - name: Migration replay check (non-blocking)
-        continue-on-error: true
+      # Applies prisma/migrations to a throwaway PGlite on E2E_DB_PORT+20 and
+      # fails on any difference from schema.prisma.
+      - name: Migration replay and drift check
         timeout-minutes: 5
         run: node test/e2e/support/db/serve.mjs --check
         env:

@@ -1,97 +1,36 @@
-# RUNBOOK — AI Content Auto-Optimization Engine
+# RUNBOOK — Agen AI
 
-Panduan operasi harian untuk tim growth & reliability. Fokus pada eksperimen konten, scheduler, dan
-audit log AI.
+Untuk administrator platform (`ADMIN_USER_IDS`). Cara kerja dan batasnya ada di [docs/ai/](../ai/governance.md).
 
-## Environment & Konfigurasi
+## Mengaktifkan
 
-| Variable | Default | Deskripsi |
-| --- | --- | --- |
-| `ENABLE_AI_OPTIMIZER_LOCAL` | `true` | Aktifkan endpoint eksperimen lokal |
-| `ENABLE_AI_OPTIMIZER_GLOBAL` | `true` | Aktifkan sinyal global & scheduler |
-| `ENABLE_AI_OPTIMIZER` | `true` | Flag fallback jika dua flag di atas tidak di-set |
-| `AI_SA_MAX_AUTOPUBLISH_PER_DAY` | `2` | Kuota autopublish per hari per organisasi |
+1. Isi sakelar di server ([`.env.example`](../../.env.example), bagian "AI agents") lalu deploy ulang.
+   - `ENABLE_AI_OPTIMIZER`: butuh `POSTHOG_API_KEY`, `POSTHOG_PROJECT_ID`, dan kunci Gemini atau OpenAI.
+   - `ENABLE_AI_LEARNING`: butuh PostHog.
+   - `ENABLE_AI_AUTONOMY`: menjalankan keduanya setiap lima menit.
+2. Buka `/app/admin`. Setiap agen menunjukkan **Aktif** atau apa yang masih kurang.
+3. Buka `/devtools/ai-autonomy` dan tekan **Lanjutkan**, lalu **Jalankan sekarang**.
 
-Pastikan Prisma schema terbaru: `npx prisma generate` setelah perubahan schema.
+## Pekerjaan rutin
 
-## Alur Operasional
+| Pekerjaan | Di mana |
+|---|---|
+| Mencari halaman lambat dan memutuskan saran | `/devtools/ai-tuning` |
+| Melihat dampak perubahan | `/devtools/ai-learning` |
+| Memeriksa apa yang diubah agen dan membatalkannya | `/app/admin/auto-actions` |
+| Menjeda semua tindakan otomatis | `/devtools/ai-autonomy`, **Jeda** |
+| Melihat kecepatan halaman dan API | `/devtools/perf` |
 
-1. **Mulai Eksperimen**
-   - UI: `/app/admin/experiments`
-   - API: `POST /api/opt/local/start`
-   - Input minimal: `contentId`, axis, baseline hook/caption/CTA atau schedule
+## Pemecahan masalah
 
-2. **Generate Varian**
-   - UI: tombol "Generate Variant" di halaman detail
-   - API: `POST /api/opt/local/variant`
-   - Opsional: set `tone` (`bold|curious|urgent`) & `targetMetric` (`ctr|conversions|dwell`)
+**Tidak ada rekomendasi baru.** Rute yang masih punya saran terbuka dilewati, dan model hanya menyarankan rute yang lambat (LCP di atas 2,5 detik atau INP di atas 200 ms). Periksa `/devtools/perf`: tanpa pengukuran di sana, tidak ada yang dapat disarankan.
 
-3. **Kumpulkan Metrik**
-   - UI: form "Catat Metrik Varian"
-   - API: `POST /api/opt/local/metrics`
-   - Pastikan impressions >= 50 sebelum memeriksa autop publish
+**"PostHog tidak menjawab."** Cari baris log `Performance data could not be read`. Status 401 atau 403 berarti kunci personal salah atau tidak punya cakupan "Query Read"; 404 berarti `POSTHOG_PROJECT_ID` atau wilayah di `POSTHOG_API_HOST` salah; 429 berarti batas kueri proyek terlampaui.
 
-4. **Analisis & Winner**
-   - Halaman detail menampilkan CTR, konversi, dwell, p-value
-   - API: `POST /api/opt/choose-winner`
-   - Status eksperimen otomatis menjadi `completed`
+**Perubahan tidak diukur.** Perlu sehari sejak ditandai selesai dan 50 pemuatan halaman sebelum dan sesudahnya. Hanya `NEXT_PUBLIC_RUM_SAMPLE_RATE` dari kunjungan yang diukur (bawaan 20%).
 
-5. **Scheduler**
-   - API: `POST /api/opt/schedule/recommend`
-   - Auto-apply (jika eligible): `POST /api/opt/schedule/apply`
-   - Quota & confidence dapat dilihat pada response `recommendation`
+**Eksperimen tidak diselesaikan otomatis.** Syaratnya ada di [experiments.md](../ai/experiments.md#kapan-sebuah-varian-menang). Batas harian dihitung per hari UTC, dan eksperimen yang tindakannya pernah dibatalkan tidak diselesaikan lagi oleh agen.
 
-6. **AUTO Log & Revert**
-   - UI: `/app/admin/auto-actions`
-   - API: `GET /api/opt/auto/logs`
-   - Revert: `POST /api/opt/auto/revert` dengan `actionId`
+**Tindakan tidak dapat dibatalkan (`AUTO_ACTION_CONFLICT`).** Datanya sudah diubah orang lain setelah tindakan itu. Ubah langsung di halaman eksperimen atau rekomendasi.
 
-## Troubleshooting
-
-### 1. Autopublish Ditolak
-- Periksa response `evaluation.reason` dari `applyScheduleRecommendation`
-- Pastikan quota harian belum habis (`AI_SA_MAX_AUTOPUBLISH_PER_DAY`)
-- Cek confidence & sample size (>= 50). Jika kurang, jalankan manual approval.
-
-### 2. Tidak Ada Rekomendasi Schedule
-- Pastikan ada eksperimen axis `SCHEDULE` dengan metrik > 0
-- Jalankan training global: `POST /api/opt/global/train`
-- Jika tetap kosong, fallback ke manual scheduling (UI menampilkan error 404)
-
-### 3. Variants Tidak Muncul di UI
-- API `GET /api/opt/variants/:id` untuk inspeksi data mentah
-- Pastikan `variant_metrics` memiliki entri (impressions > 0)
-- Jalankan ulang `npx prisma generate` bila deploy baru
-
-### 4. Revert Gagal
-- Pastikan `actionId` valid dan status bukan `reverted`
-- Cek DB `ai_auto_actions` secara manual jika perlu (`prisma studio`)
-
-## Monitoring & Alerting
-
-- Tambahkan integrasi PostHog/Sentry di masa depan untuk menghubungkan log autop actions dengan
-  event performa.
-- Untuk saat ini, pantau tabel `ai_auto_actions` dan `global_content_signals` menggunakan Prisma
-  Studio (`npm run db:studio`).
-
-## Command Ringan
-
-```bash
-# Regenerasi client Prisma setelah update schema
-npx prisma generate
-
-# Jalankan lint & test
-npm run lint
-npm test
-
-# Build production bundle (Next.js)
-npm run build
-```
-
-## Recovery Checklist
-
-1. Lakukan revert auto action jika ditemukan anomali.
-2. Set eksperimen ke `paused` via Prisma Studio bila ingin menghentikan varian sementara.
-3. Jika scheduler salah rekomendasi, hapus record di `global_content_signals` dan jalankan training
-   ulang (`POST /api/opt/global/train`).
-4. Laporkan perubahan signifikan melalui dashboard AUTO agar tim growth aware.
+**Loop tidak berjalan.** Panggil `GET /api/cron/autonomy` dengan `Authorization: Bearer $CRON_SECRET`; arti jawabannya ada di [autonomy.md](../ai/autonomy.md#status-dan-tumpang-tindih). Putaran yang mati di tengah jalan menahan putaran berikutnya paling lama empat menit.

@@ -3,15 +3,15 @@
 // Verified against app/api/openapi.json/route.ts and lib/openapi.ts: GET
 // /api/openapi.json is unauthenticated (force-static) and returns the
 // OpenAPI 3.0 document with servers[0].url "/api/v1" and path keys relative
-// to it ("/invoices", "/invoices/{id}", "/clients", "/clients/{id}"). The ten
-// v1 operations of docs/API.md are the (method, path) pairs.
+// to it ("/invoices", "/invoices/{id}", "/clients", "/clients/{id}").
 import { expect, test } from "../../fixtures";
 import { uniqueForwardedFor } from "../../support/auth";
 import { covers } from "./v1";
 
 const HTTP_METHODS = new Set(["get", "post", "put", "patch", "delete", "head", "options", "trace"]);
 
-// docs/API.md "Version 1 resources".
+// The operations of the first release, which integrations rely on. The whole
+// document is compared with the routes in test/integration/db/api-v1-resources.test.ts.
 const V1_OPERATIONS = [
   "GET /api/v1/invoices",
   "POST /api/v1/invoices",
@@ -34,7 +34,7 @@ type OpenApiDocument = {
 };
 
 test(
-  "API-08 /api/openapi.json is a valid OpenAPI 3 document listing exactly the ten v1 operations",
+  "API-08 /api/openapi.json is a valid OpenAPI 3 document with every operation of the first release",
   { annotation: covers("/api/openapi.json") },
   async ({ playwright }, testInfo) => {
     const request = await playwright.request.newContext({
@@ -58,7 +58,7 @@ test(
           .filter((method) => HTTP_METHODS.has(method))
           .map((method) => `${method.toUpperCase()} ${document.servers[0].url}${path}`),
       );
-      expect(operations.sort()).toEqual([...V1_OPERATIONS].sort());
+      expect(operations).toEqual(expect.arrayContaining(V1_OPERATIONS));
       for (const [path, item] of Object.entries(document.paths)) {
         for (const [method, operation] of Object.entries(item)) {
           if (!HTTP_METHODS.has(method)) continue;

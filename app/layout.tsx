@@ -1,74 +1,66 @@
-import type { Metadata } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
-import "./globals.css";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { cookies } from "next/headers";
+import type { CSSProperties, ReactNode } from "react";
 
-import Footer from "@/components/layout/Footer";
-import { Banner } from "@/components/layout/Banner";
-import ClientRoot from "@/components/ClientRoot";
-import { APP_VERSION } from "@/lib/release";
-
+import ClientProviders from "@/components/ClientProviders";
 import { PWARegister } from "@/components/PWARegister";
+import { appUrl } from "@/lib/app-url";
+import { getI18n, getLocale } from "@/lib/i18n/server";
+import { linkPreview } from "@/lib/site-metadata";
+import { parseTheme, THEME_COOKIE, themeVariables } from "@/lib/theme/colors";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+import "./globals.css";
+import { baseViewport, themeColor } from "./viewport";
+
+const sans = localFont({
+  src: "./fonts/plus-jakarta-sans-latin.woff2",
+  weight: "200 800",
+  variable: "--font-sans",
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const mono = localFont({
+  src: "./fonts/geist-mono-latin.woff2",
+  weight: "100 900",
+  variable: "--font-mono",
+  display: "swap",
+  preload: false,
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "InvoSmart – Smart AI Invoice & Insight Platform",
-    template: "%s | InvoSmart",
-  },
-  description:
-    "Kelola invoice, tema, dan insight finansial secara otomatis dengan kecerdasan buatan.",
-  openGraph: {
-    title: "InvoSmart – Smart AI Invoice & Insight Platform",
-    description:
-      "Kelola invoice, tema, dan insight finansial secara otomatis dengan kecerdasan buatan.",
-    url: "https://invosmart.example.com",
-    siteName: "InvoSmart",
-    locale: "id_ID",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "InvoSmart – Smart AI Invoice & Insight Platform",
-    description:
-      "Kelola invoice, tema, dan insight finansial secara otomatis dengan kecerdasan buatan.",
-  },
-  manifest: "/manifest.json",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-  },
-  icons: {
-    icon: "/favicon.svg",
-    apple: "/favicon.svg",
-  },
-};
+const readTheme = async () => parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await getI18n();
+  const title = t("meta.title");
+  const description = t("meta.description");
+  return {
+    metadataBase: new URL(appUrl("/")),
+    title: { default: title, template: "%s | InvoSmart" },
+    description,
+    applicationName: "InvoSmart",
+    // Private unless a page says otherwise (lib/site-metadata.ts), so a new
+    // page can never be indexed by accident.
+    robots: { index: false, follow: false },
+    ...linkPreview({ title, description, locale }),
+    appleWebApp: { capable: true, title: "InvoSmart", statusBarStyle: "default" },
+  };
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  return { ...baseViewport, themeColor: themeColor[(await readTheme()).mode] };
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const [locale, theme] = await Promise.all([getLocale(), readTheme()]);
   return (
-    <html lang="id" suppressHydrationWarning>
-      <body className={`${plusJakarta.variable} ${geistMono.variable} antialiased`}>
-        <PWARegister />
-        <ClientRoot>
-          <div className="relative flex min-h-screen flex-col bg-bg text-text transition-colors duration-200">
-            <Banner text={`🎉 InvoSmart ${APP_VERSION} is live! Thanks for supporting our launch.`} />
-            <div className="flex-1 pb-24">{children}</div>
-            <Footer version={APP_VERSION} />
-          </div>
-        </ClientRoot>
+    // The theme provider updates these attributes in the browser.
+    <html lang={locale} data-theme={theme.mode} style={themeVariables(theme) as CSSProperties} suppressHydrationWarning>
+      <body className={`${sans.variable} ${mono.variable} antialiased`}>
+        <ClientProviders locale={locale} theme={theme}>
+          {children}
+          <PWARegister />
+        </ClientProviders>
       </body>
     </html>
   );

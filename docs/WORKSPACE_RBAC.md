@@ -12,10 +12,12 @@ The initial roles are:
 
 | Role | Capabilities |
 | --- | --- |
-| `OWNER` | All business operations, workspace configuration (reminder rules, notification endpoints, API keys), and member administration. Ownership transfer is not implemented (see [Ownership rules](#ownership-rules)). |
+| `OWNER` | All business operations, workspace configuration (reminder rules, notification endpoints, API keys), and member administration. Can hand the workspace over (see [Ownership rules](#ownership-rules)). |
 | `ADMIN` | Workspace configuration, invitations (not as `ADMIN`), member management below owner, and all business operations |
 | `MEMBER` | Create and manage invoices, clients, templates, delivery, payments, exports, and analytics |
 | `VIEWER` | Read-only invoices, clients, templates, analytics, PDFs, and exports |
+
+Who may sign up is described in [SECURITY.md](../SECURITY.md#who-may-create-an-account): by default only people invited to a workspace that a platform administrator owns.
 
 Signup provisions that workspace. Credentials registration (`/api/auth/register`) and first-time Google sign-in create the `User`, the personal `Organization`, the `OWNER` `Membership` and `User.activeOrganizationId` in a single transaction, in both `compat` and `enforce` modes (`createUserWithPersonalWorkspace` in `lib/workspace-provisioning.ts`); if the workspace cannot be created the user is not created either. Provisioning is idempotent and race-safe: it takes a `FOR NO KEY UPDATE` row lock on the user and a user who already has any membership is never given a second personal workspace. Only new signups are provisioned automatically; an existing user with no membership is still denied (`403`) under `enforce` until they are backfilled (see [Backfilling stranded users](#backfilling-stranded-users)). Under `compat`, such a user is still provisioned lazily on their first workspace-bound request.
 
@@ -30,45 +32,67 @@ In code each role maps to permissions (`lib/workspaces.ts:52-61`): `OWNER` and `
 | Resource | Action | OWNER | ADMIN | MEMBER | VIEWER | Enforced in |
 |---|---|:-:|:-:|:-:|:-:|---|
 | Invoices | view, list, PDF, export | ✅ | ✅ | ✅ | ✅ | `lib/invoices/get-invoice.ts:62`, `app/api/invoices/route.ts` (GET), `app/api/invoices/[id]/pdf/route.ts`, `app/api/invoices/export/route.ts` (`canReadWorkspace`) |
-| Invoices | create, edit, delete, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/route.ts` (POST), `app/api/invoices/[id]/route.ts` (PUT/DELETE), `app/api/invoices/[id]/send-email/route.ts` (`canWriteWorkspace`) |
+| Invoices | create, import, edit, issue, delete drafts, void, duplicate, bulk actions, send email | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/**` (`workspaceRoute` with `write`) |
+| Invoices | record or remove a manual payment, create a credit note | ✅ | ✅ | ✅ | ❌ | `app/api/invoices/[id]/payments`, `[id]/credit-notes` (`write`) |
+| Quotes | view, list, PDF | ✅ | ✅ | ✅ | ✅ | `app/api/quotes/**` (`read`) |
+| Quotes | create, edit, send, record an answer, convert, delete | ✅ | ✅ | ✅ | ❌ | same routes (`write`) |
+| Client portal | copy or replace the link | ✅ | ✅ | ✅ | ❌ | `app/api/clients/[id]/portal/route.ts` (`write`) |
+| Client statement | download | ✅ | ✅ | ✅ | ✅ | `app/api/clients/[id]/statement/route.ts` (`read`) |
+| Recurring invoices | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/recurring/**` (`read`) |
+| Recurring invoices | create, edit, pause, delete | ✅ | ✅ | ✅ | ❌ | same routes (`write`) |
 | Clients | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/clients/route.ts`, `app/api/clients/[id]/route.ts` (GET, `canReadWorkspace`) |
-| Clients | create, edit, delete | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE, `canWriteWorkspace`) |
+| Clients | create, import, edit, delete | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE, `canWriteWorkspace`) |
 | Invoice templates | view, list | ✅ | ✅ | ✅ | ✅ | `app/api/invoices/templates/route.ts`, `templates/[id]/route.ts` (GET) |
 | Invoice templates | create, edit, delete, instantiate | ✅ | ✅ | ✅ | ❌ | same files (POST/PUT/DELETE), `templates/[id]/instantiate/route.ts` |
+| Expenses | view, list, export | ✅ | ✅ | ✅ | ✅ | `app/app/expenses/page.tsx`, `app/api/expenses/export/route.ts` (`read`) |
+| Expenses and their categories | create, edit, archive, delete | ✅ | ✅ | ✅ | ❌ | `app/api/expenses/*` (`write`) |
 | Payments | view attempts and payments | ✅ | ✅ | ✅ | ✅ | `app/api/payments/route.ts:27`, `app/api/payments/[attemptId]/route.ts:23` |
 | Payments | start checkout (Stripe/Midtrans) | ✅ | ✅ | ✅ | ❌ | `app/api/payments/stripe/create-session/route.ts:51`, `app/api/payments/midtrans/create/route.ts:48` |
-| Receipts | view PDF and audit trail, AI scan | ✅ | ✅ | ✅ | ✅ | `app/api/receipts/[id]/pdf`, `[id]/audit`, `ai-scan` (`canReadWorkspace`) |
+| Receipts | view PDF and audit trail | ✅ | ✅ | ✅ | ✅ | `app/api/receipts/[id]/pdf`, `[id]/audit` (`read`) |
+| Receipts | AI scan | ✅ | ✅ | ✅ | ❌ | `app/api/receipts/ai-scan` (`write`) |
 | Receipts | create | ✅ | ✅ | ✅ | ❌ | `app/api/receipts/create/route.ts:34` |
 | Reminder rules | view | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/reminder-rules/route.ts` GET (membership only, no permission check) |
 | Reminder rules | create, edit, delete | ✅ | ✅ | ❌ | ❌ | `reminder-rules/route.ts:20`, `reminder-rules/[ruleId]/route.ts:20` (`manage_workspace`) |
+| Reminders | view deliveries | ✅ | ✅ | ✅ | ✅ | `app/api/reminders/route.ts` (`read`) |
+| Reminders | send failed ones again | ✅ | ✅ | ✅ | ❌ | `app/api/reminders/**/retry` (`write`) |
+| Webhooks | view, create, edit, rotate secret, test, view log, delete | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/webhooks/**` (`manage_workspace`) |
+| Notifications | read and mark one's own, choose categories | ✅ | ✅ | ✅ | ✅ | `app/api/notifications/**` (own rows only) |
+| Assistant | ask, read and clear one's own conversation | ✅ | ✅ | ✅ | ✅ | `app/api/assistant/route.ts` (`read`) |
+| Assistant | confirm a proposed change | ✅ | ✅ | ✅ | ❌ | `app/api/assistant/actions/[id]/route.ts` (`write`) |
 | Workspace | create a new workspace (caller becomes `OWNER`) | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/route.ts` POST (any signed-in user; no membership needed) |
 | Workspace | switch active workspace | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/switch/route.ts` (membership re-checked) |
-| Workspace | rename, delete | — | — | — | — | no endpoint (out of scope) |
-| Members | list | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/members/route.ts:17` (`read`) |
-| Members | change role, remove | ✅ | ✅ ¹ | ❌ | ❌ | `app/api/workspaces/[id]/members/[membershipId]/route.ts:19` (`manage_members`) |
-| Invitations | list, create | ✅ | ✅ ² | ❌ | ❌ | `app/api/workspaces/[id]/invitations/route.ts:28` (`manage_members`) |
-| Invitations | accept | n/a | n/a | n/a | n/a | `app/api/workspace-invitations/[token]/accept/route.ts:25`: any signed-in user whose session email matches the invitation |
-| Invitations | revoke | — | — | — | — | no endpoint (`revokedAt` exists in the schema) |
-| API keys | list, view, create, edit, revoke | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/api-keys/route.ts:54`, `api-keys/[keyId]/route.ts:55` (`manage_workspace`) |
-| Slack / notification settings | view, create, edit, delete | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/notifications/route.ts:21`, `notifications/[endpointId]/route.ts:18,32` (`manage_workspace`) |
+| Workspace | view settings and tax rates | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/route.ts`, `[id]/tax-rates/route.ts` (GET, `read`) |
+| Workspace | rename, change currency, time zone, language, business details, taxes | ✅ | ✅ | ❌ | ❌ | same routes and `[id]/tax-rates/[rateId]/route.ts` (`manage_workspace`) |
+| Workspace | export all records | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/export/route.ts` (`manage_workspace`) |
+| Workspace | hand over, close | ✅ | ❌ | ❌ | ❌ | `app/api/workspaces/[id]/owner/route.ts` PUT, `[id]/route.ts` DELETE (`own_workspace`, and the password again) |
+| Members | list | ✅ | ✅ | ✅ | ✅ | `app/api/workspaces/[id]/members/route.ts` (`read`) |
+| Members | change role, remove | ✅ | ✅ ¹ | ❌ | ❌ | `app/api/workspaces/[id]/members/[membershipId]/route.ts` (`manage_members`) |
+| Invitations | list, create | ✅ | ✅ ² | ❌ | ❌ | `app/api/workspaces/[id]/invitations/route.ts` (`manage_members`) |
+| Invitations | accept | n/a | n/a | n/a | n/a | `app/api/workspace-invitations/[token]/accept/route.ts`: any signed-in user whose account has the invited address |
+| Invitations | withdraw | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/invitations/[invitationId]/route.ts` (`manage_members`) |
+| API keys | list, view, create, revoke | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/api-keys/route.ts`, `api-keys/[keyId]/route.ts` (`manage_workspace`) |
+| Slack / notification settings | view, create, edit, delete | ✅ | ✅ | ❌ | ❌ | `app/api/workspaces/[id]/notifications/route.ts`, `notifications/[endpointId]/route.ts` (`manage_workspace`) |
 | Audit log | Read workspace audit log (own workspace only) | ✅ | ✅ | ❌ | ❌ | `app/api/admin/audit-logs/route.ts:16` (`canManageWorkspace`, i.e. `manage_workspace`; denied → `403`; query scoped to the workspace at `:39-41`) |
-| Analytics, AI insight, optimizer views | view | ✅ | ✅ | ✅ | ✅ | `app/api/insight/revenue`, `app/api/ai/invoice-insight`, `app/api/opt/experiments`, `opt/auto/logs` (`canReadWorkspace`) |
-| Optimizer actions | start, record metrics, choose winner, apply schedule, revert | ✅ | ✅ | ✅ | ❌ | `app/api/opt/*` POST routes (`canWriteWorkspace`) |
+| Reports, AI insight | view, export reports | ✅ | ✅ | ✅ | ✅ | `app/app/reports/page.tsx`, `app/api/reports/[report]/export`, `app/api/insight/revenue`, `app/api/ai/invoice-insight` (`read`) |
 
 ¹ Owner memberships cannot be changed or removed by anyone, and `OWNER` cannot be assigned (see "Ownership rules").
 ² An `ADMIN` can invite `MEMBER` or `VIEWER` only.
 
+Sending an invoice by email and enabling an email reminder rule also need the person's own address to be confirmed, whatever the role (`lib/auth/confirmed-email.ts`, [SECURITY.md](../SECURITY.md#confirmed-addresses)).
+
 ## Ownership rules
 
-These are enforced in `app/api/workspaces/[id]/members/[membershipId]/route.ts` and `app/api/workspaces/[id]/invitations/route.ts`:
+These are enforced in `lib/team/members.ts`:
 
-- **`OWNER` cannot be granted.** The role schemas for invitations (`invitations/route.ts:16`) and role changes (`members/[membershipId]/route.ts:11`) accept only `ADMIN`, `MEMBER` and `VIEWER`. You become an owner only by creating a workspace or through signup provisioning.
-- **Owner memberships are immutable through the API.** A role change on an `OWNER` membership returns `403` for any caller, including another owner (`members/[membershipId]/route.ts:34`). Removing an `OWNER` returns `409` (`:53`). Since owners can be neither demoted nor removed, a workspace can never lose its last owner. Ownership transfer is not implemented.
-- **An `ADMIN` cannot grant `ADMIN`.** It cannot invite an `ADMIN` (`invitations/route.ts:66`) or promote a member to `ADMIN` (`members/[membershipId]/route.ts:34`). An `ADMIN` can demote or remove another `ADMIN`.
+- **A workspace has one owner, who chooses the next.** Handing over makes another member `OWNER` and the previous owner `ADMIN` in one transaction (`lib/workspace-closing.ts`). An account cannot be deleted while it owns a workspace that others use.
+- **`OWNER` cannot be granted.** Invitations and role changes accept only `ADMIN`, `MEMBER` and `VIEWER`. You become an owner by creating a workspace, through signup, or when the owner hands it over.
+- **The owner cannot be demoted or removed**, not by themselves either. Accepting an invitation never changes the role of someone who already is a member.
+- **Only the owner appoints admins.** An `ADMIN` can demote or remove another `ADMIN`.
+- **What someone set up ends with their right to manage the workspace** (`lib/team/delegated-access.ts`): API keys and open invitations are revoked and webhooks are turned off, with a notice to the managers, when that person is removed, loses `manage_workspace`, or deletes the account. An API key also checks the membership of its creator on every request. Recurring invoices pass to the owner when their creator leaves.
 
 ## Platform administrators
 
-Platform admin is decided by `isPlatformAdmin(session)` in `lib/devtools/access.ts`: `session.user.id` (the NextAuth JWT `sub`, i.e. `"User"."id"`) must appear in `ADMIN_USER_IDS` (comma-separated). Pages and layouts use `requirePlatformAdminPage()` and server actions use `assertPlatformAdminAction()` from `lib/devtools/require-platform-admin.ts`; API routes call `isPlatformAdmin` directly. Only `next dev` (`NODE_ENV=development`) bypasses the allowlist.
+Platform admin is decided by `isPlatformAdmin(session)` in `lib/devtools/access.ts`: `session.user.id` (the NextAuth JWT `sub`, i.e. `"User"."id"`) must appear in `ADMIN_USER_IDS` (comma-separated). Everything under `/app/admin` and `/devtools` starts with `loadOperatorPage()` (`lib/devtools/operator-page.ts`, which calls `requirePlatformAdminPage()`); every route under `/api/devtools`, `/api/opt`, `/api/admin/feature-flags`, `/api/admin/uptime`, `/api/ai/explain` and sharing a federation report uses `platformAdminRoute` (`lib/api/platform-route.ts`): HTTPS, session, rate limit, allowlist. A workspace role gives no access to any of them; `test/integration/db/operator-routes.test.ts` checks each route. Only `next dev` (`NODE_ENV=development`) bypasses the allowlist.
 
 Email is not an identity: credentials registration does not verify email ownership, so `ADMIN_EMAILS` / `NEXT_PUBLIC_ADMIN_EMAILS` are deprecated, ignored, and produce a startup warning when set.
 
@@ -89,6 +113,8 @@ Incident review for the exposure window (the time `ADMIN_EMAILS` was set and hon
 
 ## Authorization contract
 
+New routes use `workspaceRoute` (`lib/api/workspace-route.ts`): HTTPS, rate limit, session, membership from the database and permission, in that order. The handler gets a `scope` for its queries and an `actor` for the services in `lib/`, which check the scope again before they lock or change a row. A workspace named in the path that the caller does not belong to answers `404`.
+
 Route handlers must resolve the active workspace from the authenticated user and re-read membership from PostgreSQL. `organizationId` supplied by a browser is a selector at most; it is never an authorization grant. A missing membership returns `403`, and resources outside the active workspace return `404` to avoid leaking identifiers.
 
 Mutating operations use the central permission matrix (see [Resource × action matrix](#resource--action-matrix)). Owner memberships cannot be demoted or removed by anyone, and administrators cannot grant `ADMIN` (see [Ownership rules](#ownership-rules)). Audit entries include the workspace identifier and acting user.
@@ -100,7 +126,7 @@ Mutating operations use the central permission matrix (see [Resource × action m
 - `/api/workspaces/[id]/invitations` issues redacted invitation records and returns the raw one-time token only to the trusted creator; `/api/workspace-invitations/[token]/accept` claims it atomically.
 - `/api/workspaces/[id]/notifications` stores encrypted Slack endpoint configuration without returning webhook credentials.
 - `/api/workspaces/[id]/reminder-rules` (GET, POST) and `/reminder-rules/[ruleId]` (PATCH, DELETE) manage reminder policies, while `/api/cron/reminders` materializes unique due occurrences every five minutes.
-- `/api/workspaces/[id]/api-keys` (GET, POST) and `/api-keys/[keyId]` (GET, PATCH, DELETE) manage customer API credentials. The raw secret is returned once, at creation. See [API.md](./API.md).
+- `/api/workspaces/[id]/api-keys` (GET, POST) and `/api-keys/[keyId]` (GET, DELETE) manage customer API credentials. The raw secret is returned once, at creation. See [API.md](./API.md).
 - `/api/workspaces/[id]/notifications/[endpointId]` (PATCH, DELETE) updates or removes a notification endpoint.
 - `/api/admin/audit-logs` (GET) returns the active workspace's audit entries, filtered by `action`, `entity`, `userId` and date range. Despite the `/admin/` path it is workspace-scoped, not platform-admin. A `tenantId` other than the active workspace returns `403`.
 - `/api/cron/reminder-delivery` (GET, POST; `CRON_SECRET` bearer) dispatches due reminder deliveries.
@@ -150,7 +176,7 @@ Do NOT re-run the personal-workspace block of `prisma/migrations/20260813120000_
 
 ## Required test cases
 
-- Registration and first Google sign-in create the user, personal organization, `OWNER` membership, and `activeOrganizationId` atomically in both auth modes; a duplicate email returns `409` and creates no workspace.
+- Registration and first Google sign-in create the user, personal organization, `OWNER` membership, and `activeOrganizationId` atomically in both auth modes; a duplicate email gets the same answer, creates nothing, and tells the owner of the address by email.
 - Personal-workspace backfill (`npm run db:backfill-workspaces`) selects only users without a membership, is a no-op on a second run, and writes nothing in dry-run mode.
 - Concurrent provisioning for the same user yields exactly one personal workspace.
 - A user can read and mutate resources in a workspace where they are a member, but cannot access another workspace by changing a URL or request body.

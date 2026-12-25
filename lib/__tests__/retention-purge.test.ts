@@ -20,6 +20,8 @@ const config = (overrides: Partial<RetentionConfig> = {}): RetentionConfig => ({
   auditLogDays: 365,
   ipDays: 90,
   reminderDays: 365,
+  notificationDays: 90,
+  closedWorkspaceDays: 3_650,
   batchSize: 2,
   maxBatches: 3,
   ...overrides,
@@ -50,7 +52,8 @@ const fakeDb = (pages: { audit?: Row[][]; ip?: Row[][]; reminder?: Row[][] } = {
     findMany: vi.fn(async () => reminderPages.shift() ?? []),
     deleteMany: vi.fn(async (args: { where: { id: { in: string[] } } }) => ({ count: args.where.id.in.length })),
   };
-  const models: Record<string, unknown> = { auditLog, invoiceReminderOccurrence };
+  const empty = () => ({ count: vi.fn().mockResolvedValue(0), findMany: vi.fn(async () => []), deleteMany: vi.fn() });
+  const models: Record<string, unknown> = { auditLog, invoiceReminderOccurrence, notification: empty(), webhookDelivery: empty(), assistantMessage: empty() };
   const db = new Proxy(models, {
     get(target, prop: string) {
       touched.add(prop);
@@ -72,6 +75,8 @@ describe("readRetentionConfig", () => {
       auditLogDays: 365,
       ipDays: 90,
       reminderDays: 365,
+      notificationDays: 90,
+      closedWorkspaceDays: 3_650,
       batchSize: 1000,
       maxBatches: 20,
     });
@@ -84,10 +89,12 @@ describe("readRetentionConfig", () => {
         RETENTION_AUDIT_LOG_DAYS: "400",
         RETENTION_IP_DAYS: "30",
         RETENTION_REMINDER_DAYS: "180",
+        RETENTION_NOTIFICATION_DAYS: "30",
+        RETENTION_CLOSED_WORKSPACE_DAYS: "4000",
         RETENTION_BATCH_SIZE: "50",
         RETENTION_MAX_BATCHES: "5",
       }),
-    ).toEqual({ auditLogDays: 400, ipDays: 30, reminderDays: 180, batchSize: 50, maxBatches: 5 });
+    ).toEqual({ auditLogDays: 400, ipDays: 30, reminderDays: 180, notificationDays: 30, closedWorkspaceDays: 4_000, batchSize: 50, maxBatches: 5 });
   });
 
   it.each([
@@ -116,6 +123,9 @@ describe("runRetentionPurge", () => {
       dryRun: true,
       auditLogsDeleted: 7,
       ipAddressesCleared: 7,
+      notificationsDeleted: 0,
+      webhookDeliveriesDeleted: 0,
+      assistantMessagesDeleted: 0,
       reminderOccurrencesDeleted: 3,
       batches: 0,
       truncated: false,
@@ -146,6 +156,9 @@ describe("runRetentionPurge", () => {
       dryRun: false,
       auditLogsDeleted: 3,
       ipAddressesCleared: 1,
+      notificationsDeleted: 0,
+      webhookDeliveriesDeleted: 0,
+      assistantMessagesDeleted: 0,
       reminderOccurrencesDeleted: 1,
       batches: 4,
       truncated: false,
@@ -224,6 +237,9 @@ describe("runRetentionPurge", () => {
       dryRun: false,
       auditLogsDeleted: 3,
       ipAddressesCleared: 1,
+      notificationsDeleted: 0,
+      webhookDeliveriesDeleted: 0,
+      assistantMessagesDeleted: 0,
       reminderOccurrencesDeleted: 2,
       batches: 4,
       truncated: false,
@@ -243,13 +259,13 @@ describe("runRetentionPurge", () => {
     expect(error.partial).toMatchObject({ auditLogsDeleted: 1, ipAddressesCleared: 0, reminderOccurrencesDeleted: 0 });
   });
 
-  it("touches only AuditLog and InvoiceReminderOccurrence", async () => {
+  it("touches only logs, reminders, notifications and conversations", async () => {
     const { db, touched } = fakeDb({ audit: [rows("a", 1)], ip: [rows("ip", 1)], reminder: [rows("r", 1)] });
 
     await runRetentionPurge({ now: NOW, dryRun: false, config: config(), db });
     await runRetentionPurge({ now: NOW, dryRun: true, config: config(), db });
 
-    expect([...touched].sort()).toEqual(["auditLog", "invoiceReminderOccurrence"]);
+    expect([...touched].sort()).toEqual(["assistantMessage", "auditLog", "invoiceReminderOccurrence", "notification", "webhookDelivery"]);
   });
 
   it("never references a payment, invoice or receipt model in its source", () => {

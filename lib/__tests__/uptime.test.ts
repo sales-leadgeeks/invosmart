@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { getServerSession } from "next-auth";
 
 type UptimeCheckMock = {
   create: ReturnType<typeof vi.fn>;
@@ -22,30 +21,22 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("next-auth", () => ({
-  getServerSession: vi.fn(),
-}));
+vi.mock("@/lib/monitoring/operator-alerts", () => ({ sendOperatorAlert: vi.fn().mockResolvedValue(undefined) }));
 
-vi.mock("@/lib/ai/webhooks", () => ({
-  dispatchWebhookAlert: vi.fn().mockResolvedValue({ discord: { ok: true } }),
-}));
-
-import { dispatchWebhookAlert } from "@/lib/ai/webhooks";
+import { sendOperatorAlert } from "@/lib/monitoring/operator-alerts";
 import {
   DEFAULT_ENDPOINTS,
   checkEndpoint,
-  getUptime24hStats,
+  getUptime24h,
   getUptimeHistory,
   resolveTargetUrl,
   runUptimeChecks,
 } from "@/lib/monitoring/uptime";
 
 import { GET as getHealth } from "@/app/api/health/route";
-import { GET as getAdminUptime, POST as postAdminUptime } from "@/app/api/admin/uptime/route";
-import { GET as getCronUptime, POST as postCronUptime } from "@/app/api/cron/uptime/route";
+import { GET as getCronUptime } from "@/app/api/cron/uptime/route";
 
-const getServerSessionMock = vi.mocked(getServerSession);
-const dispatchWebhookAlertMock = vi.mocked(dispatchWebhookAlert);
+const sendAlertMock = vi.mocked(sendOperatorAlert);
 
 describe("Milestone M6: Uptime Monitoring", () => {
   const originalEnv = process.env;
@@ -150,7 +141,7 @@ describe("Milestone M6: Uptime Monitoring", () => {
             error: null,
           }),
         });
-        expect(dispatchWebhookAlertMock).not.toHaveBeenCalled();
+        expect(sendAlertMock).not.toHaveBeenCalled();
       });
 
       it("records status DOWN and dispatches webhook alert when endpoint returns HTTP 500", async () => {
@@ -186,14 +177,11 @@ describe("Milestone M6: Uptime Monitoring", () => {
           }),
         });
 
-        expect(dispatchWebhookAlertMock).toHaveBeenCalledWith(
-          expect.objectContaining({
-            actionType: "UPTIME_ALERT",
-            status: "triggered",
-            confidence: 1.0,
-            reason: expect.stringContaining("Endpoint http://localhost:3000/api/failing returned status 500"),
-          })
-        );
+        expect(sendAlertMock).toHaveBeenCalledWith("An address is down", {
+          address: "http://localhost:3000/api/failing",
+          status: 500,
+          error: "HTTP status 500",
+        });
       });
 
       it("records status DOWN and dispatches webhook alert when fetch throws network error", async () => {
@@ -216,13 +204,11 @@ describe("Milestone M6: Uptime Monitoring", () => {
         expect(result.status).toBe("DOWN");
         expect(result.statusCode).toBe(0);
         expect(result.error).toBe("Connection refused");
-        expect(dispatchWebhookAlertMock).toHaveBeenCalledWith(
-          expect.objectContaining({
-            actionType: "UPTIME_ALERT",
-            status: "triggered",
-            reason: expect.stringContaining("Connection refused"),
-          })
-        );
+        expect(sendAlertMock).toHaveBeenCalledWith("An address is down", {
+          address: "http://localhost:3000/api/down",
+          status: null,
+          error: "Connection refused",
+        });
       });
     });
 
@@ -270,18 +256,6 @@ describe("Milestone M6: Uptime Monitoring", () => {
           "https://status.example.com/ping",
         ]);
       });
-
-      it("executes uptime checks for specified list of endpoints", async () => {
-        const mockFetch = vi.fn().mockResolvedValue({ status: 200, ok: true });
-        vi.stubGlobal("fetch", mockFetch);
-        uptimeCheckMock.create.mockResolvedValue({ id: "check_cust", status: "UP" });
-
-        const customUrls = ["http://localhost:3000/api/health"];
-        const results = await runUptimeChecks(customUrls);
-
-        expect(results.length).toBe(1);
-        expect(results[0].url).toBe("http://localhost:3000/api/health");
-      });
     });
 
     describe("getUptimeHistory", () => {
@@ -301,188 +275,62 @@ describe("Milestone M6: Uptime Monitoring", () => {
       });
     });
 
-    describe("getUptime24hStats", () => {
-      it("aggregates 24h metrics per endpoint correctly", async () => {
-        const now = new Date();
-        const mockChecks = [
-          { id: "1", url: "http://localhost:3000/api/health", name: "Health API", statusCode: 200, latencyMs: 10, status: "UP", createdAt: now },
-          { id: "2", url: "http://localhost:3000/api/health", name: "Health API", statusCode: 200, latencyMs: 30, status: "UP", createdAt: new Date(now.getTime() - 1000) },
-          { id: "3", url: "http://localhost:3000/api/health", name: "Health API", statusCode: 500, latencyMs: 50, status: "DOWN", createdAt: new Date(now.getTime() - 2000) },
-        ];
+    describe("getUptime24h", () => {
+      const url = "http://localhost:3000/api/health";
 
-        uptimeCheckMock.findMany.mockResolvedValue(mockChecks);
+      it("summarises the checks of each address", async () => {
+        const checkedAt = new Date();
+        const check = (latencyMs: number, status: string, age: number) => ({
+          url,
+          statusCode: status === "UP" ? 200 : 500,
+          latencyMs,
+          status,
+          createdAt: new Date(checkedAt.getTime() - age),
+        });
+        uptimeCheckMock.findMany.mockResolvedValue([check(10, "UP", 0), check(30, "UP", 1000), check(50, "DOWN", 2000)]);
 
-        const stats = await getUptime24hStats();
-        const healthStat = stats.find((s) => s.url === "http://localhost:3000/api/health");
+        const result = (await getUptime24h()).find((entry) => entry.url === url);
 
-        expect(healthStat).toBeDefined();
-        expect(healthStat?.currentStatus).toBe("UP");
-        expect(healthStat?.latestStatusCode).toBe(200);
-        expect(healthStat?.totalChecks).toBe(3);
-        expect(healthStat?.uptimePercentage).toBe(66.7);
-        expect(healthStat?.avgLatencyMs).toBe(30); // (10 + 30 + 50) / 3 = 30
+        expect(result).toEqual({
+          url,
+          latest: { status: "UP", statusCode: 200, latencyMs: 10, checkedAt },
+          uptime: 2 / 3,
+          averageLatencyMs: 30,
+          checks: 3,
+        });
+      });
+
+      it("claims nothing about an address that was not checked", async () => {
+        process.env.UPTIME_MONITORED_ENDPOINTS = "https://example.com/health";
+        uptimeCheckMock.findMany.mockResolvedValue([]);
+        expect(await getUptime24h()).toEqual([
+          { url: "https://example.com/health", latest: null, uptime: null, averageLatencyMs: null, checks: 0 },
+        ]);
       });
     });
   });
 
-  describe("Admin Uptime API Routes (/api/admin/uptime)", () => {
-    beforeEach(() => {
-      vi.stubEnv("ADMIN_USER_IDS", "admin_1");
+  describe("/api/cron/uptime", () => {
+    const run = (headers?: Record<string, string>) => getCronUptime(new NextRequest("http://localhost:3000/api/cron/uptime?endpoints=http://169.254.169.254/", { headers }));
+
+    it("checks the configured addresses, whatever the request says, and warns about the ones that are down", async () => {
+      const mockFetch = vi.fn().mockResolvedValue({ status: 500, ok: false });
+      vi.stubGlobal("fetch", mockFetch);
+      uptimeCheckMock.create.mockResolvedValue({ id: "check", status: "DOWN" });
+
+      const response = await run();
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ success: true, checked: 1, down: 1 });
+      expect(mockFetch).toHaveBeenCalledExactlyOnceWith(resolveTargetUrl(DEFAULT_ENDPOINTS[0]), expect.anything());
+      expect(sendAlertMock).toHaveBeenCalledTimes(1);
     });
 
-    afterEach(() => {
-      vi.unstubAllEnvs();
-    });
-
-    describe("GET /api/admin/uptime", () => {
-      it("returns 401 Unauthorized when session is missing", async () => {
-        getServerSessionMock.mockResolvedValue(null);
-
-        const req = new NextRequest("http://localhost:3000/api/admin/uptime");
-        const res = await getAdminUptime(req);
-        const body = await res.json();
-
-        expect(res.status).toBe(401);
-        expect(body).toEqual({ error: "Unauthorized" });
-      });
-
-      it("returns history and stats when user is authenticated", async () => {
-        getServerSessionMock.mockResolvedValue({
-          user: { id: "admin_1", email: "admin@invosmart.id" },
-        });
-
-        uptimeCheckMock.findMany.mockResolvedValue([]);
-
-        const req = new NextRequest("http://localhost:3000/api/admin/uptime");
-        const res = await getAdminUptime(req);
-        const body = await res.json();
-
-        expect(res.status).toBe(200);
-        expect(body).toHaveProperty("history");
-        expect(body).toHaveProperty("stats");
-      });
-    });
-
-    describe("POST /api/admin/uptime", () => {
-      it("returns 401 Unauthorized when session is missing", async () => {
-        getServerSessionMock.mockResolvedValue(null);
-
-        const req = new NextRequest("http://localhost:3000/api/admin/uptime", {
-          method: "POST",
-          body: JSON.stringify({}),
-        });
-        const res = await postAdminUptime(req);
-        const body = await res.json();
-
-        expect(res.status).toBe(401);
-        expect(body).toEqual({ error: "Unauthorized" });
-      });
-
-      it("triggers check and returns updated results and stats when authenticated", async () => {
-        getServerSessionMock.mockResolvedValue({
-          user: { id: "admin_1", email: "admin@invosmart.id" },
-        });
-
-        const mockFetch = vi.fn().mockResolvedValue({ status: 200, ok: true });
-        vi.stubGlobal("fetch", mockFetch);
-        uptimeCheckMock.create.mockResolvedValue({ id: "check_post", status: "UP" });
-        uptimeCheckMock.findMany.mockResolvedValue([]);
-
-        const req = new NextRequest("http://localhost:3000/api/admin/uptime", {
-          method: "POST",
-          body: JSON.stringify({ endpoints: ["http://localhost:3000/api/health"] }),
-        });
-        const res = await postAdminUptime(req);
-        const body = await res.json();
-
-        expect(res.status).toBe(200);
-        expect(body).toHaveProperty("message", "Uptime check executed successfully");
-        expect(body).toHaveProperty("results");
-        expect(body).toHaveProperty("history");
-        expect(body).toHaveProperty("stats");
-      });
-    });
-  });
-
-  describe("Uptime Cron API Route (/api/cron/uptime)", () => {
-    describe("GET /api/cron/uptime", () => {
-      it("invokes runUptimeChecks and returns 200 with summary and results", async () => {
-        const mockFetch = vi.fn().mockResolvedValue({ status: 200, ok: true });
-        vi.stubGlobal("fetch", mockFetch);
-        uptimeCheckMock.create.mockResolvedValue({ id: "cron_check_1", status: "UP" });
-
-        const req = new NextRequest("http://localhost:3000/api/cron/uptime");
-        const res = await getCronUptime(req);
-        const body = await res.json();
-
-        expect(res.status).toBe(200);
-        expect(body).toHaveProperty("success", true);
-        expect(body).toHaveProperty("timestamp");
-        expect(body).toHaveProperty("summary");
-        expect(body.summary).toHaveProperty("total");
-        expect(body.summary).toHaveProperty("up");
-        expect(body.summary).toHaveProperty("down");
-        expect(body).toHaveProperty("results");
-        expect(Array.isArray(body.results)).toBe(true);
-      });
-
-      it("triggers webhook alert on failure and returns down summary count", async () => {
-        const mockFetch = vi.fn().mockResolvedValue({ status: 500, ok: false });
-        vi.stubGlobal("fetch", mockFetch);
-        uptimeCheckMock.create.mockResolvedValue({ id: "cron_check_fail", status: "DOWN" });
-
-        const req = new NextRequest("http://localhost:3000/api/cron/uptime?endpoints=http://localhost:3000/api/health");
-        const res = await getCronUptime(req);
-        const body = await res.json();
-
-        expect(res.status).toBe(200);
-        expect(body.success).toBe(true);
-        expect(body.summary.down).toBeGreaterThan(0);
-        expect(dispatchWebhookAlertMock).toHaveBeenCalledWith(
-          expect.objectContaining({
-            actionType: "UPTIME_ALERT",
-            status: "triggered",
-          })
-        );
-      });
-
-      it("enforces CRON_SECRET authorization when process.env.CRON_SECRET is set", async () => {
-        process.env.CRON_SECRET = "supersecretcronkey";
-
-        const reqUnauthorized = new NextRequest("http://localhost:3000/api/cron/uptime");
-        const resUnauthorized = await getCronUptime(reqUnauthorized);
-        expect(resUnauthorized.status).toBe(401);
-
-        const reqAuthorized = new NextRequest("http://localhost:3000/api/cron/uptime", {
-          headers: { authorization: "Bearer supersecretcronkey" },
-        });
-        const mockFetch = vi.fn().mockResolvedValue({ status: 200, ok: true });
-        vi.stubGlobal("fetch", mockFetch);
-        uptimeCheckMock.create.mockResolvedValue({ id: "cron_check_sec", status: "UP" });
-
-        const resAuthorized = await getCronUptime(reqAuthorized);
-        expect(resAuthorized.status).toBe(200);
-      });
-    });
-
-    describe("POST /api/cron/uptime", () => {
-      it("accepts endpoints array in body and executes checks", async () => {
-        const mockFetch = vi.fn().mockResolvedValue({ status: 200, ok: true });
-        vi.stubGlobal("fetch", mockFetch);
-        uptimeCheckMock.create.mockResolvedValue({ id: "cron_post_1", status: "UP" });
-
-        const req = new NextRequest("http://localhost:3000/api/cron/uptime", {
-          method: "POST",
-          body: JSON.stringify({ endpoints: ["http://localhost:3000/api/health"] }),
-        });
-        const res = await postCronUptime(req);
-        const body = await res.json();
-
-        expect(res.status).toBe(200);
-        expect(body.success).toBe(true);
-        expect(body.results.length).toBe(1);
-        expect(body.results[0].url).toBe("http://localhost:3000/api/health");
-      });
+    it("needs the cron secret", async () => {
+      process.env.CRON_SECRET = "supersecretcronkey";
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ status: 200, ok: true }));
+      uptimeCheckMock.create.mockResolvedValue({ id: "check", status: "UP" });
+      expect((await run()).status).toBe(401);
+      expect((await run({ authorization: "Bearer supersecretcronkey" })).status).toBe(200);
     });
   });
 });
