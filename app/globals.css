@@ -332,12 +332,6 @@
   }
 }
 
-/* Far below the first screen: not laid out or painted before it is near, so the first paint is sooner. */
-.later {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 60rem;
-}
-
 /* Two things that share one place: the second replaces the first, and nothing around them moves. */
 .swap {
   display: grid;
