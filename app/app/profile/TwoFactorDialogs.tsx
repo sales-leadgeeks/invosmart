@@ -1,10 +1,9 @@
 "use client";
 
-import { Download } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, FileLink } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
@@ -83,14 +82,9 @@ export function RecoveryCodesDialog({ codes, onClose }: { codes: string[]; onClo
         <Button variant="secondary" size="sm" onClick={() => void copy()}>
           {t("account.twoFactor.copyCodes")}
         </Button>
-        <a
-          href={`data:text/plain;charset=utf-8,${encodeURIComponent(`InvoSmart\n\n${text}\n`)}`}
-          download="invosmart-recovery-codes.txt"
-          className="inline-flex min-h-8 items-center gap-1.5 border border-line bg-surface px-3 text-sm font-medium hover:bg-overlay/10"
-        >
-          <Download className="size-4" aria-hidden />
+        <FileLink href={`data:text/plain;charset=utf-8,${encodeURIComponent(`InvoSmart\n\n${text}\n`)}`} download="invosmart-recovery-codes.txt" size="sm">
           {t("account.twoFactor.downloadCodes")}
-        </a>
+        </FileLink>
       </div>
     </Dialog>
   );

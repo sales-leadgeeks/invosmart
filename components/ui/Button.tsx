@@ -32,7 +32,7 @@ const buttonClasses = (variant: ButtonVariant, size: ButtonSize, className?: str
 type SharedProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Only for a button without a visible word; the word already says it. */
+  /** The color a button stands for. No pictures: the word already says it. */
   icon?: ReactNode;
 };
 
@@ -76,9 +76,11 @@ export function ButtonLink({
   );
 }
 
-/** A generated file, opened in a new tab. A plain link: prefetching would create the file for nothing. */
-export const FileLink = ({ href, children, variant = "secondary", size = "md" }: { href: string; children: ReactNode } & Omit<SharedProps, "icon">) => (
-  <a href={href} target="_blank" rel="noreferrer" className={buttonClasses(variant, size)}>
+type FileLinkProps = { href: string; children: ReactNode; /** Saves it under this name instead of opening it. */ download?: string } & Omit<SharedProps, "icon">;
+
+/** A generated file or a page for others, opened in a new tab. A plain link: prefetching would create the file for nothing. */
+export const FileLink = ({ href, children, download, variant = "secondary", size = "md" }: FileLinkProps) => (
+  <a href={href} {...(download ? { download } : { target: "_blank", rel: "noreferrer" })} className={buttonClasses(variant, size)}>
     {children}
   </a>
 );

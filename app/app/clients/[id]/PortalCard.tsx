@@ -1,9 +1,8 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, FileLink } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
@@ -39,13 +38,12 @@ export function PortalCard({ clientId, initialUrl }: { clientId: string; initial
       <SectionBody className="flex flex-col gap-3">
         <p className="text-sm text-muted">{t("portal.description")}</p>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => void copy(url)}>
+          <Button size="sm" variant="secondary" onClick={() => void copy(url)}>
             {t("share.copyLink")}
           </Button>
-          <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center gap-1.5 border border-line px-3 text-sm font-medium hover:bg-overlay/10">
-            <ExternalLink className="size-4" aria-hidden />
+          <FileLink href={url} size="sm">
             {t("portal.open")}
-          </a>
+          </FileLink>
           <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
             {t("portal.reset")}
           </Button>

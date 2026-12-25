@@ -82,7 +82,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
                     <Tr key={quote.id} data-row={quote.id}>
                       <Td className="whitespace-nowrap font-medium">
                         <Link href={`${BASE_PATH}/${quote.id}`}>
-                          <Travel name={`document:${quote.id}`} className="ink-link inline-block">
+                          <Travel oneWay name={`document:${quote.id}`} className="ink-link inline-block">
                             {quote.number}
                           </Travel>
                         </Link>

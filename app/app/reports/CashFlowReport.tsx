@@ -15,7 +15,7 @@ export async function CashFlowReport({ db, scope, today, t, format }: ReportCont
     <>
       <ReportIntro>{t("reports.cashFlow.description")}</ReportIntro>
       {total([overdue, ...weeks, later, withoutDueDate]) === 0 ? (
-        <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
+        <EmptyState className="mt-6" title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
       ) : (
         <>
           <Figures

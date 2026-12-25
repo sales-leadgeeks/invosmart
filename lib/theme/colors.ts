@@ -82,6 +82,14 @@ const ensureContrast = (color: Rgb, backgrounds: Rgb[], step: Step, ratio: numbe
   return candidate;
 };
 
+/** The least ink, from `share` up, that has `ratio` contrast with every paper it is printed on. */
+const thinInk = (ink: Rgb, papers: Rgb[], share: number, ratio: number): number => {
+  for (let percent = Math.round(share * 100); percent < 100; percent += 1) {
+    if (papers.every((paper) => contrastRatio(mix(paper, ink, percent / 100), paper) >= ratio)) return percent / 100;
+  }
+  return 1;
+};
+
 /** CSS variables as space-separated channels, for `rgb(var(--x) / alpha)`. */
 export const themeVariables = ({ primary, mode }: ThemeShape): Record<string, string> => {
   const channels = (rgb: Rgb) => rgb.join(" ");
@@ -99,6 +107,9 @@ export const themeVariables = ({ primary, mode }: ThemeShape): Record<string, st
     "--color-primary-fill": channels(fill),
     "--color-on-primary": channels(onFill),
     "--color-primary-ink": channels(ink),
+    // The edge of a control needs 3:1 to be found, and an example inside it 4.5:1 to be read.
+    "--share-edge": String(thinInk(ink, papers, 0.65, 3.1)),
+    "--share-example": String(thinInk(ink, papers, 0.75, 4.6)),
   };
 };
 

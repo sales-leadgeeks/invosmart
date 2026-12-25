@@ -22,6 +22,8 @@ type SharedDocumentProps = {
   document: StoredDocument & { discount: number; total: number; notes: string | null };
   settlement?: { paid: number; credited: number; balance: number };
   howToPay?: string | null;
+  /** The recipient can still pay it here, or answer it. */
+  answer: boolean;
   /** "Paid", next to the amount. */
   stamp?: ReactNode;
   /** Payment, answer, downloads. */
@@ -47,7 +49,7 @@ export const Letterhead = ({ issuer }: { issuer: Issuer }) => (
 );
 
 /** An invoice or quote as its recipient reads it: the original, and below the perforation what they do with it. */
-export function SharedDocument({ t, issuer, title, number, recipientLabel, badge, recipient, facts, document, settlement, howToPay, stamp, children }: SharedDocumentProps) {
+export function SharedDocument({ t, issuer, title, number, recipientLabel, badge, recipient, facts, document, settlement, howToPay, answer, stamp, children }: SharedDocumentProps) {
   const open = settlement ? settlement.balance : document.total;
   return (
     <SharedPage t={t}>
@@ -95,8 +97,9 @@ export function SharedDocument({ t, issuer, title, number, recipientLabel, badge
       />
       {document.notes ? <p className="mt-8 max-w-[68ch] whitespace-pre-line">{document.notes}</p> : null}
 
-      <div aria-hidden className="perforated-x relative left-1/2 mb-8 mt-12 w-screen -translate-x-1/2" />
-      <div className="grid items-start gap-x-12 gap-y-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      {/* The part to tear off and send back. A paid invoice has none. */}
+      {howToPay || answer ? <div aria-hidden className="perforated-x relative left-1/2 mt-12 w-screen -translate-x-1/2" /> : null}
+      <div className="mt-8 grid items-start gap-x-12 gap-y-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {howToPay ? (
           <section>
             <h2 className="type-label">{t("pdf.howToPay")}</h2>

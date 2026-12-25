@@ -5,7 +5,6 @@ import { useState, type ComponentProps } from "react";
 
 import { DocumentForm } from "@/components/documents/DocumentForm";
 import { Button } from "@/components/ui/Button";
-import { CopiesBehind } from "@/components/motion/HeldPaper";
 import { TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
@@ -46,14 +45,12 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
   };
 
   return (
-    <>
-    {issued ? null : <CopiesBehind />}
     <DocumentForm
       initial={initial}
       workspaceTaxes={workspaceTaxes}
       cancelHref={existing ? `/app/invoices/${existing.id}` : "/app/invoices"}
       validate={validate}
-      onSave={async (payload, status) => {
+      onSave={async (payload, status, sheet) => {
         const body = {
           ...payload,
           issuedAt: toInstant(dates.issuedOn, format.timeZone).toISOString(),
@@ -68,7 +65,7 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
         trackEvent(existing ? "invoice_edited" : "invoice_created", { status, itemCount: body.items.length });
         notify({ title: t(existing ? "invoices.form.updated" : "invoices.form.created"), variant: "success" });
         // The invoice leaves: the original is torn off, and the page underneath is the copy.
-        if (status === "SENT" && !issued) tearOff();
+        if (status === "SENT" && !issued) tearOff(sheet);
         router.push(`/app/invoices/${invoice.id}`);
         router.refresh();
       }}
@@ -123,6 +120,7 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
           </Button>
         ) : (
           <>
+            {/* First, because Enter in a field presses the first one, and issuing cannot be undone. */}
             <Button type="submit" value="DRAFT" variant="secondary" loading={busy === "DRAFT"}>
               {t("invoices.form.saveDraft")}
             </Button>
@@ -133,6 +131,5 @@ export function InvoiceEditor({ initial, workspaceTaxes, existing }: InvoiceEdit
         )
       }
     />
-    </>
   );
 }

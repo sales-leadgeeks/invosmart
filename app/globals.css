@@ -12,6 +12,8 @@
   --color-primary-fill: 27 69 174;
   --color-on-primary: 255 255 255;
   --color-primary-ink: 27 69 174;
+  --share-edge: 0.65;
+  --share-example: 0.83;
   --color-text: 20 24 43;
   --color-success: 11 95 63;
   --color-warning: 125 67 0;
@@ -34,6 +36,7 @@
   --color-primary-fill: 168 189 242;
   --color-on-primary: 20 28 54;
   --color-primary-ink: 168 189 242;
+  --share-example: 0.75;
   --color-text: 241 243 251;
   --color-success: 127 220 174;
   --color-warning: 243 195 107;
@@ -192,17 +195,6 @@
   background: radial-gradient(circle, rgb(var(--color-primary-ink) / 0.5) 1.5px, transparent 1.6px) left center / 10px 3px repeat-x;
 }
 
-/* The pink and yellow copies that lie under an original. */
-@utility copies-behind {
-  background: linear-gradient(
-    to right,
-    rgb(var(--color-primary-ink) / 0.34) 1px,
-    rgb(var(--paper-copy)) 1px 50%,
-    rgb(var(--color-primary-ink) / 0.34) 50% calc(50% + 1px),
-    rgb(var(--paper-books)) calc(50% + 1px)
-  );
-}
-
 /* One ink prints two series: solid, and hatched. */
 @utility hatched {
   background: linear-gradient(-45deg, rgb(var(--color-primary-ink)) 12.5%, transparent 12.5% 50%, rgb(var(--color-primary-ink)) 50% 62.5%, transparent 62.5%) 0 0 / 7px 7px;
@@ -215,7 +207,7 @@
   --color-surface: var(--color-slip);
   background: rgb(var(--color-slip));
   color: rgb(var(--color-text));
-  border: 1px solid rgb(var(--color-primary-ink) / 0.65);
+  border: 1px solid rgb(var(--color-primary-ink) / var(--share-edge));
 }
 
 /* Slips open from where they were asked for, and close faster than they came. */
@@ -276,7 +268,8 @@ dialog.opens[data-leaving]::backdrop {
 .torn-sheet {
   position: fixed;
   bottom: 0;
-  z-index: 45;
+  /* Below the bars of a phone: they stay, like the stub. */
+  z-index: 20;
   overflow: hidden;
   background: rgb(var(--paper-original));
   box-shadow: -1px 0 0 rgb(var(--color-primary-ink) / 0.34), 0 24px 60px -20px rgb(var(--color-shadow) / 0.45);
@@ -289,7 +282,7 @@ dialog.opens[data-leaving]::backdrop {
 @keyframes stamp {
   from {
     opacity: 0;
-    transform: rotate(-7deg) scale(1.25);
+    scale: 1.25;
   }
 }
 

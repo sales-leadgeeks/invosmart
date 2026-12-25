@@ -101,3 +101,7 @@ export const daysBetween = (from: CalendarDate, to: CalendarDate): number => {
   const [start, end] = [requireDate(from), requireDate(to)].map(({ year, month, day }) => Date.UTC(year, month - 1, day));
   return Math.round((end - start) / 86_400_000);
 };
+
+/** How many days ago something was due. At least one, because it only counts once the day is over. */
+export const daysLate = (dueAt: Date, now: Date, timeZone: string): number =>
+  Math.max(1, daysBetween(toCalendarDate(dueAt, timeZone), toCalendarDate(now, timeZone)));

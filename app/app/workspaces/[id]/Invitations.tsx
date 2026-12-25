@@ -4,6 +4,7 @@ import type { WorkspaceRole } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { SelectField, TextField } from "@/components/ui/Field";
@@ -123,22 +124,24 @@ export function Invitations({ workspaceId, roles, invitations, admitsNewPeople }
           ))}
         </SelectField>
       </FormDialog>
-      {created ? (
-        <Dialog
-          open
-          onClose={() => setCreated(null)}
-          title={t("team.linkTitle")}
-          description={t("team.linkDescription", { email: created.email })}
-          footer={<Button onClick={() => setCreated(null)}>{t("common.close")}</Button>}
-        >
-          <div className="flex flex-col gap-3">
-            <code className="block break-all border border-line bg-bg p-3 text-sm">{created.link}</code>
-            <Button variant="secondary" onClick={() => void copy(created.link)}>
-              {t("team.copyLink")}
-            </Button>
-          </div>
-        </Dialog>
-      ) : null}
+      <Leaves>
+        {created ? (
+          <Dialog
+            open
+            onClose={() => setCreated(null)}
+            title={t("team.linkTitle")}
+            description={t("team.linkDescription", { email: created.email })}
+            footer={<Button onClick={() => setCreated(null)}>{t("common.close")}</Button>}
+          >
+            <div className="flex flex-col gap-3">
+              <code className="block break-all border border-line bg-bg p-3 text-sm">{created.link}</code>
+              <Button variant="secondary" onClick={() => void copy(created.link)}>
+                {t("team.copyLink")}
+              </Button>
+            </div>
+          </Dialog>
+        ) : null}
+      </Leaves>
     </Section>
   );
 }

@@ -124,7 +124,7 @@ export default async function ClientPortalPage({ params, searchParams }: { param
                     <Td className="whitespace-nowrap tabular-nums max-sm:hidden">{format.date(invoice.issuedAt)}</Td>
                     <Td className="whitespace-nowrap tabular-nums max-sm:hidden">{format.date(invoice.dueAt)}</Td>
                     <Td>
-                      <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} />
+                      <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} forClient />
                     </Td>
                     <Td numeric className="whitespace-nowrap font-medium">
                       {formatMoney(balanceDue(invoice), invoice.currency)}

@@ -4,6 +4,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/Field";
@@ -144,9 +145,11 @@ export function RuleManager({ workspaceId, rules, canManage, available }: RuleMa
           ))}
         </ul>
       )}
-      {open?.kind === "add" || open?.kind === "edit" ? (
-        <RuleDialog path={path} available={available} rule={open.kind === "edit" ? open.rule : undefined} onClose={close} />
-      ) : null}
+      <Leaves>
+        {open?.kind === "add" || open?.kind === "edit" ? (
+          <RuleDialog path={path} available={available} rule={open.kind === "edit" ? open.rule : undefined} onClose={close} />
+        ) : null}
+      </Leaves>
       <ConfirmActionDialog
         open={open?.kind === "delete"}
         title={t("reminders.deleteTitle")}

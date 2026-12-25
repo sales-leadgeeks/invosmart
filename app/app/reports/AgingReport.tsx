@@ -17,7 +17,7 @@ export async function AgingReport({ db, scope, today, t, format }: ReportContext
     <>
       <ReportIntro>{t("reports.aging.description", { date: format.calendarDate(today) })}</ReportIntro>
       {clients.length === 0 ? (
-        <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
+        <EmptyState className="mt-6" title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
       ) : (
         <>
           <Figures

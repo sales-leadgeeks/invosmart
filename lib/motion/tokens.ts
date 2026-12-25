@@ -31,6 +31,9 @@ export const EASING = {
   spring,
 } as const;
 
+/** The spring where the browser knows it (Safari from 17.2). An animation with an easing it does not know throws. */
+export const springOrSettle = (): string => (typeof CSS !== "undefined" && CSS.supports?.("transition-timing-function", spring) ? spring : EASING.settle);
+
 /** False when the reader asked for less motion, and where nothing can move (tests, old browsers). */
 export const mayMove = (): boolean =>
   typeof window !== "undefined" &&

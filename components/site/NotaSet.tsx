@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 import { calculateInvoice, formatRate, type LineInput } from "@/lib/invoices/calculate";
 import { formatMoney } from "@/lib/money";
-import { leaveAsOriginal } from "@/lib/motion/tear";
+import { INTERRUPTIONS, leaveAsOriginal } from "@/lib/motion/tear";
 import { mayMove } from "@/lib/motion/tokens";
 import { PPN_DEFAULT } from "@/lib/tax-defaults";
 
@@ -55,10 +55,15 @@ export function NotaSet() {
     const sheet = original.current;
     pressed.current = true;
     if (!sheet || !mayMove()) return setSent(true);
+    // It cannot be used any more, and nobody has to wait for it.
+    sheet.inert = true;
     const movement = leaveAsOriginal(sheet);
-    const done = () => setSent(true);
-    // A second press does not have to wait for the first.
-    window.addEventListener("pointerdown", () => movement.finish(), { once: true, capture: true });
+    const finish = () => movement.finish();
+    for (const type of INTERRUPTIONS) window.addEventListener(type, finish, true);
+    const done = () => {
+      for (const type of INTERRUPTIONS) window.removeEventListener(type, finish, true);
+      setSent(true);
+    };
     movement.finished.then(done, done);
   };
 
@@ -130,14 +135,17 @@ export function NotaSet() {
     </>
   );
 
-  const sheet = "border border-edge px-5 pt-5 sm:px-6";
+  // The words stand on one line with the rest of the page, whatever the window is.
+  const edges = "px-5 sm:px-8 lg:pl-12 lg:pr-[max(3rem,calc(50vw-38rem))]";
+  const sheet = cn(edges, "col-start-1 row-start-1 grid grid-rows-[1fr_auto] pt-7 lg:pt-14");
+  const name = "type-label border-t border-line py-2.5";
   return (
     <section aria-label={t("landing.example.label")} className="grid grid-cols-[minmax(0,1fr)]">
-      {/* The copies are longer, so what is printed at the end of each can be read below the one on top. */}
-      <div className="col-start-1 row-start-1 grid content-end border border-edge bg-[rgb(var(--paper-books))]">
-        <p className="type-label px-5 py-2.5 sm:px-6">{t("landing.copies.books.name")}</p>
+      {/* Each copy is longer than the sheet on top of it, so its name can be read below. */}
+      <div className={cn(edges, "col-start-1 row-start-1 grid content-end bg-[rgb(var(--paper-books))]")}>
+        <p className="type-label py-2.5">{t("landing.copies.books.name")}</p>
       </div>
-      <div className={cn(sheet, "col-start-1 row-start-1 mb-10 grid grid-rows-[1fr_auto] bg-[rgb(var(--paper-copy))]")}>
+      <div className={cn(sheet, "mb-10 border-b border-edge bg-[rgb(var(--paper-copy))]")}>
         <div inert={!sent}>
           {content(false)}
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-3">
@@ -150,17 +158,17 @@ export function NotaSet() {
             </Button>
           </div>
         </div>
-        <p className="type-label border-t border-line py-2.5">{t("landing.copies.you.name")}</p>
+        <p className={name}>{t("landing.copies.you.name")}</p>
       </div>
       {sent ? null : (
-        <div ref={original} className={cn(sheet, "relative z-10 col-start-1 row-start-1 mb-20 grid origin-bottom-left grid-rows-[1fr_auto] bg-[rgb(var(--paper-original))]")}>
+        <div ref={original} className={cn(sheet, "relative z-10 mb-20 origin-bottom-left border-b border-edge bg-[rgb(var(--paper-original))]")}>
           <div>
             {content(true)}
             <div className="flex min-h-14 flex-wrap items-center justify-end gap-3 py-3">
               <Button ref={button} onClick={send}>{t("landing.example.send")}</Button>
             </div>
           </div>
-          <p className="type-label border-t border-line py-2.5">{t("landing.copies.client.name")}</p>
+          <p className={name}>{t("landing.copies.client.name")}</p>
         </div>
       )}
     </section>

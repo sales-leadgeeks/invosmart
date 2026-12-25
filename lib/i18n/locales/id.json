@@ -93,6 +93,7 @@
     }
   },
   "invoices": {
+    "dueBy": "jatuh tempo {date}",
     "status": {
       "draft": "Draf",
       "sent": "Terkirim",
@@ -112,7 +113,7 @@
       "sendEmail": "Kirim lewat email",
       "markSent": "Tandai terkirim",
       "markSentDescription": "Pakai ini bila Anda mengirim invoice sendiri. Tidak ada email yang dikirim.",
-      "statusUpdated": "Status diperbarui",
+      "statusUpdated": "Ditandai terkirim",
       "downloadPdf": "Buka PDF",
       "saveTemplate": "Simpan sebagai template",
       "saveTemplateDescription": "Pakai lagi klien, item, dan pajak ini untuk invoice baru.",
@@ -579,6 +580,8 @@
     "howToPay": "Cara membayar"
   },
   "share": {
+    "toPay": "Belum dibayar",
+    "toAnswer": "Menunggu jawaban Anda",
     "title": "Invoice",
     "payment": "Pembayaran",
     "payNow": "Bayar sekarang",

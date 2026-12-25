@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 /** A control that stands alone, for example in a table row or a toolbar. */
 export const controlClass = cn(
   "min-h-10 w-full rounded-sm border border-edge bg-surface px-3 py-2 text-sm text-text transition-colors duration-feedback",
-  "placeholder:text-muted/75 hover:border-primary-ink",
+  "placeholder:text-example hover:border-primary-ink",
   "focus-visible:border-primary-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-ink",
   "aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-overlay/8 disabled:text-muted",
 );
@@ -20,7 +20,7 @@ export const cellClass = cn(
 );
 export const cellControlClass = cn(
   "min-h-8 w-full bg-transparent px-3 pb-1.5 pt-0 text-sm font-medium text-text outline-none",
-  "placeholder:font-normal placeholder:text-muted/75 disabled:cursor-not-allowed disabled:text-muted",
+  "placeholder:font-normal placeholder:text-example disabled:cursor-not-allowed disabled:text-muted",
 );
 
 type FieldProps = {

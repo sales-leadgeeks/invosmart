@@ -46,7 +46,7 @@ export default async function UptimePage() {
             <tbody>
               {addresses.map(({ url, latest, uptime, averageLatencyMs, checks }) => (
                 <Tr key={url}>
-                  <Td className="break-all font-mono text-xs">{url}</Td>
+                  <Td className="min-w-48 break-all font-mono text-xs">{url}</Td>
                   <Td>
                     <StateBadge status={latest?.status} t={t} />
                   </Td>

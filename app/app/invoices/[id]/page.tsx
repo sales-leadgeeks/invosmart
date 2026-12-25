@@ -11,6 +11,7 @@ import { AutoRefresh } from "@/components/payments/AutoRefresh";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Notice, Section, SectionHeader } from "@/components/ui/Section";
 import { getClientIp } from "@/lib/audit/auditLogger";
+import { daysLate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { readLineItems } from "@/lib/invoices/documents";
@@ -37,7 +38,7 @@ type PageProps = {
 };
 
 export default async function InvoiceDetailPage({ params, searchParams }: PageProps) {
-  const { t, format, can, scope } = await loadAppPage();
+  const { t, format, can, scope, settings } = await loadAppPage();
   const { id } = await params;
   // The same function the API route uses, so authorization and the lazy
   // OVERDUE transition cannot drift between the two.
@@ -70,7 +71,6 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
   const facts: Array<[string, string]> = [
     [t("invoices.issueDate"), format.date(invoice.issuedAt)],
     [t("invoices.dueDate"), format.date(invoice.dueAt)],
-    ...(invoice.paidAt ? [[t("invoices.paidDate"), format.date(invoice.paidAt)] as [string, string]] : []),
     ...(invoice.voidedAt ? [[t("invoices.timeline.VOIDED"), format.date(invoice.voidedAt)] as [string, string]] : []),
     ...(invoice.emailedAt ? [[t("invoices.lastSent"), format.dateTime(invoice.emailedAt)] as [string, string]] : []),
   ];
@@ -198,6 +198,12 @@ export default async function InvoiceDetailPage({ params, searchParams }: PagePr
                   <dd className="font-medium">{value}</dd>
                 </div>
               ))}
+              {invoice.status === "OVERDUE" && invoice.dueAt ? (
+                <div>
+                  <dt className="type-label">{t("invoices.status.overdue")}</dt>
+                  <dd className="font-medium text-danger">{t("dashboard.daysLate", { days: daysLate(invoice.dueAt, new Date(), settings.timeZone) })}</dd>
+                </div>
+              ) : null}
             </dl>
           </Section>
           <InvoiceTimeline entries={timeline} currency={invoice.currency} t={t} format={format} />

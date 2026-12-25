@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { ShareBar } from "@/components/charts/ShareBar";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { revenueReport } from "@/lib/reports/revenue";
@@ -32,7 +31,7 @@ export async function RevenueReport(context: ReportContext) {
             <thead>
               <tr>
                 <Th>{t("reports.client")}</Th>
-                <Th className="max-md:hidden">{t("reports.share")}</Th>
+                <Th numeric className="max-md:hidden">{t("reports.share")}</Th>
                 <Th numeric>{t("reports.revenue.received")}</Th>
                 <Th numeric>{t("reports.revenue.invoiced")}</Th>
                 <Th numeric>{t("reports.revenue.invoices")}</Th>
@@ -53,11 +52,8 @@ export async function RevenueReport(context: ReportContext) {
                         row.client
                       )}
                     </Td>
-                    <Td className="w-48 max-md:hidden">
-                      <span className="flex items-center gap-2">
-                        <ShareBar share={share} />
-                        <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted">{format.percent(Math.round(share * 100) / 100)}</span>
-                      </span>
+                    <Td numeric className="max-md:hidden">
+                      {format.percent(Math.round(share * 100) / 100)}
                     </Td>
                     <Td numeric className="whitespace-nowrap font-medium">
                       {amount(row.received)}

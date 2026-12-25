@@ -15,6 +15,8 @@ import { formatMoney } from "@/lib/money";
 import { loadInsight } from "@/lib/reports/insight";
 import { getReportCurrencies } from "@/lib/reports/request";
 
+import { Figures } from "../reports/parts";
+
 import { InsightSummary } from "./InsightSummary";
 
 const TOP_CLIENTS = 6;
@@ -44,19 +46,14 @@ export default async function InsightPage({ searchParams }: { searchParams: Prom
             <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency })} />
           ) : (
             <>
-              <dl className="grid grid-cols-2 gap-x-8 gap-y-5 pb-10 pt-6 lg:grid-cols-4">
-                {[
-                  [t("insight.received"), insight.received],
-                  [t("insight.expenses"), insight.expenses],
-                  [t("insight.outstanding"), insight.outstanding],
-                  [t("insight.overdue"), insight.overdue],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="type-label">{label}</dt>
-                    <dd className="mt-0.5 text-xl font-bold tabular-nums font-narrow sm:text-2xl">{amount(Number(value))}</dd>
-                  </div>
-                ))}
-              </dl>
+              <Figures
+                figures={[
+                  { label: t("insight.received"), value: amount(insight.received) },
+                  { label: t("insight.expenses"), value: amount(insight.expenses) },
+                  { label: t("insight.outstanding"), value: amount(insight.outstanding) },
+                  { label: t("insight.overdue"), value: amount(insight.overdue) },
+                ]}
+              />
               <SectionBody>
                 <ColumnChart
                   title={t("insight.byMonth")}

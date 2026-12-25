@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Leaves, useLeaving } from "@/components/motion/Leaves";
 import { Travel } from "@/components/motion/Travel";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -180,7 +181,8 @@ const MobileTabs = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 /** Full menu on phones and tablets: a native modal dialog, so focus stays inside. */
 const MobileMenu = ({ onClose }: { onClose: () => void }) => {
   const { t } = useTranslation();
-  const ref = useModalDialog();
+  const leaving = useLeaving();
+  const ref = useModalDialog(!leaving);
   return (
     <dialog
       ref={ref}
@@ -190,6 +192,7 @@ const MobileMenu = ({ onClose }: { onClose: () => void }) => {
         if (event.target === event.currentTarget) onClose();
       }}
       data-from="side"
+      data-leaving={leaving || undefined}
       className="slip opens m-0 h-dvh max-h-none w-72 max-w-[85vw] p-0 lg:hidden"
     >
       <div className="flex min-h-full flex-col gap-3 px-5 py-3">
@@ -242,7 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="flex shrink-0 items-center gap-1 lg:-mr-2">
           {can("write") ? (
-            <ButtonLink href="/app/invoices/new" className="max-sm:w-10 max-sm:px-0 lg:flex-1">
+            <ButtonLink href="/app/invoices/new" variant="secondary" className="max-sm:w-10 max-sm:px-0! lg:flex-1 lg:px-3!">
               <Plus className="size-4 sm:hidden" aria-hidden />
               <span className="max-sm:sr-only">{t("nav.newInvoice")}</span>
             </ButtonLink>
@@ -262,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
       <MobileTabs onOpenMenu={() => setMenuOpen(true)} />
-      {menuOpen ? <MobileMenu onClose={() => setMenuOpen(false)} /> : null}
+      <Leaves>{menuOpen ? <MobileMenu onClose={() => setMenuOpen(false)} /> : null}</Leaves>
     </div>
   );
 }

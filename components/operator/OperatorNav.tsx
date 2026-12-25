@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
 
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { useTranslation, type MessageKey } from "@/lib/i18n";
@@ -24,15 +23,9 @@ export function OperatorNav() {
   const { t } = useTranslation();
   const pathname = usePathname();
   const isCurrent = (href: string) => pathname === href || (href !== "/app/admin" && pathname.startsWith(`${href}/`));
-  const root = useRef<HTMLDivElement>(null);
-
-  // On a phone the current page can be outside the visible part of the row.
-  useEffect(() => {
-    root.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [pathname]);
 
   return (
-    <div ref={root} className="mb-8">
+    <div className="mb-8">
       <StatusTabs label={t("operator.navigation")} tabs={PAGES.map(({ href, label }) => ({ key: href, href, label: t(label), current: isCurrent(href) }))} />
     </div>
   );

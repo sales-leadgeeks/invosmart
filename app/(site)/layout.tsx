@@ -31,7 +31,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
               {t("footer.login")}
             </ButtonLink>
             {isRegistrationOpen() ? (
-              <ButtonLink href="/auth/register" size="sm">
+              <ButtonLink href="/auth/register" size="sm" variant="secondary">
                 {t("footer.register")}
               </ButtonLink>
             ) : null}

@@ -78,7 +78,7 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
       title={t("pdf.invoice")}
       number={invoice.number}
       recipientLabel={t("pdf.billTo")}
-      badge={<StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} />}
+      badge={<StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} forClient />}
       recipient={invoice.client}
       facts={[
         [t("invoices.issueDate"), format.date(invoice.issuedAt)],
@@ -87,6 +87,7 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
       document={invoice}
       settlement={{ paid: invoice.paid, credited: invoice.credited, balance: balanceDue(invoice) }}
       howToPay={howToPay(invoice)}
+      answer={defaultProvider !== null}
       stamp={<PaidStamp paidAt={invoice.status === "PAID" ? (invoice.paidAt ?? invoice.updatedAt).toISOString() : null} />}
     >
       {notice ? (

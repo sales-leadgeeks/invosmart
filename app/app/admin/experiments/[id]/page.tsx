@@ -1,4 +1,3 @@
-import { Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -74,10 +73,7 @@ export default async function ExperimentPage({ params }: PageProps) {
                   <span className="flex flex-wrap items-center gap-2 font-medium">
                     {variantName(key, t)}
                     {variantId === winnerVariantId ? (
-                      <Badge tone="success">
-                        <Trophy className="size-3" aria-hidden />
-                        {t("operator.experiments.winner")}
-                      </Badge>
+                      <Badge tone="success">{t("operator.experiments.winner")}</Badge>
                     ) : null}
                   </span>
                   <span className="block whitespace-pre-line">{contentText(content, t)}</span>

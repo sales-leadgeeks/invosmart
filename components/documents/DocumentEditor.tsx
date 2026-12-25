@@ -40,8 +40,8 @@ export function DocumentEditor({ draft, errors, taxes, onChange, children }: Doc
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
+      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+          <div>
             <ClientCombobox
               value={draft.client}
               clientId={draft.clientId}

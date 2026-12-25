@@ -44,6 +44,7 @@ export const SectionTitle = ({ title, description }: { title: string; descriptio
 
 export const NothingInPeriod = ({ t, format, scope, request: { period } }: ReportContext) => (
   <EmptyState
+    className="mt-6"
     title={t("reports.empty")}
     description={t("reports.emptyPeriod", { currency: scope.currency, from: format.calendarDate(period.from), to: format.calendarDate(period.to) })}
   />

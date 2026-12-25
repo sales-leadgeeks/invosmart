@@ -145,11 +145,14 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
               ) : null}
               <Td className="whitespace-nowrap font-medium max-sm:pl-0">
                 <Link href={`/app/invoices/${row.id}`}>
-                  <Travel name={`document:${row.id}`} className="ink-link inline-block">
+                  <Travel oneWay name={`document:${row.id}`} className="ink-link inline-block">
                     {row.number}
                   </Travel>
                 </Link>
                 <span className="block max-w-32 truncate text-xs font-normal text-muted sm:hidden">{row.client}</span>
+                {row.balance > 0 && row.dueAt && !["DRAFT", "VOID"].includes(row.status) ? (
+                  <span className="block text-xs font-normal text-muted md:hidden">{t("invoices.dueBy", { date: format.date(row.dueAt) })}</span>
+                ) : null}
               </Td>
               <Td className="min-w-36 max-sm:hidden">{row.client}</Td>
               <Td className="whitespace-nowrap tabular-nums max-xl:hidden">{format.date(row.issuedAt)}</Td>

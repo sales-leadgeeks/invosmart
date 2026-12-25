@@ -48,23 +48,24 @@ export async function ProfitReport(context: ReportContext) {
             <thead>
               <tr>
                 <Th>{t("reports.profit.month")}</Th>
+                {/* First, because a phone has no room for all three. */}
+                <Th numeric>{t("reports.profit.profit")}</Th>
                 <Th numeric>{incomeLabel}</Th>
                 <Th numeric>{t("reports.profit.expenses")}</Th>
-                <Th numeric>{t("reports.profit.profit")}</Th>
               </tr>
             </thead>
             <tbody>
               {months.map((row) => (
                 <Tr key={row.month}>
                   <Td className="whitespace-nowrap">{format.calendarMonth(row.month)}</Td>
+                  <Td numeric className={cn("whitespace-nowrap font-bold", row.profit < 0 && "text-danger")}>
+                    {amount(row.profit)}
+                  </Td>
                   <Td numeric className="whitespace-nowrap">
                     {amount(row.income)}
                   </Td>
                   <Td numeric className="whitespace-nowrap">
                     {amount(row.expenses)}
-                  </Td>
-                  <Td numeric className={cn("whitespace-nowrap font-medium", row.profit < 0 && "text-danger")}>
-                    {amount(row.profit)}
                   </Td>
                 </Tr>
               ))}
@@ -72,7 +73,7 @@ export async function ProfitReport(context: ReportContext) {
             <tfoot>
               <Tr className={totalRowClass}>
                 <Th scope="row">{t("reports.total")}</Th>
-                {[totals.income, totals.expenses, totals.profit].map((value, index) => (
+                {[totals.profit, totals.income, totals.expenses].map((value, index) => (
                   <Td key={index} numeric className="whitespace-nowrap">
                     {amount(value)}
                   </Td>

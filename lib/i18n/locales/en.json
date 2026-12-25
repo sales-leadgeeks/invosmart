@@ -93,6 +93,7 @@
     }
   },
   "invoices": {
+    "dueBy": "due {date}",
     "status": {
       "draft": "Draft",
       "sent": "Sent",
@@ -112,7 +113,7 @@
       "sendEmail": "Send by email",
       "markSent": "Mark as sent",
       "markSentDescription": "Use this when you delivered the invoice yourself. No email is sent.",
-      "statusUpdated": "Status updated",
+      "statusUpdated": "Marked as sent",
       "downloadPdf": "Open PDF",
       "saveTemplate": "Save as template",
       "saveTemplateDescription": "Reuse this client, items and taxes for new invoices.",
@@ -579,6 +580,8 @@
     "howToPay": "How to pay"
   },
   "share": {
+    "toPay": "To be paid",
+    "toAnswer": "Awaiting your answer",
     "title": "Invoice",
     "payment": "Payment",
     "payNow": "Pay now",

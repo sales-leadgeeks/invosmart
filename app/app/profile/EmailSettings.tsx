@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { PasswordField } from "@/components/auth/PasswordField";
 import { useConfirmationLink } from "@/components/auth/useConfirmationLink";
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
@@ -45,7 +46,9 @@ export function EmailSettings({ email, verified, hasPassword, emailConfigured }:
           </div>
         ) : null}
       </SectionBody>
-      {changing ? <ChangeEmailDialog onClose={() => setChanging(false)} /> : null}
+      <Leaves>
+        {changing ? <ChangeEmailDialog onClose={() => setChanging(false)} /> : null}
+      </Leaves>
     </Section>
   );
 }

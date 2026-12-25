@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
@@ -110,40 +111,46 @@ export function WebhookManager({ workspaceId, endpoints }: WebhookManagerProps) 
         </div>
       )}
 
-      {open?.kind === "create" || open?.kind === "edit" ? (
-        <EndpointDialog
-          endpoint={open.kind === "edit" ? open.endpoint : undefined}
-          onClose={close}
-          onSave={async (body) => {
-            if (open.kind === "edit") {
-              await apiRequest(`${base}/${open.endpoint.id}`, { method: "PUT", body });
-              close();
-            } else {
-              const { secret } = await apiRequest<{ secret: string }>(base, { method: "POST", body });
-              setOpen({ kind: "secret", secret });
-            }
-            notify({ title: t("webhooks.saved"), variant: "success" });
-            router.refresh();
-          }}
-        />
-      ) : null}
-      {open?.kind === "log" ? <DeliveryLog path={`${base}/${open.endpoint.id}/deliveries`} canRetry={open.endpoint.enabled} onClose={() => { close(); router.refresh(); }} /> : null}
-      {open?.kind === "secret" ? (
-        <Dialog
-          open
-          onClose={close}
-          title={t("webhooks.secretTitle")}
-          description={t("webhooks.secretDescription")}
-          footer={<Button onClick={close}>{t("common.close")}</Button>}
-        >
-          <div className="flex flex-col gap-3">
-            <code className="block break-all border border-line bg-bg p-3 text-sm">{open.secret}</code>
-            <Button variant="secondary" onClick={() => void copy(open.secret)}>
-              {t("common.copy")}
-            </Button>
-          </div>
-        </Dialog>
-      ) : null}
+      <Leaves>
+        {open?.kind === "create" || open?.kind === "edit" ? (
+          <EndpointDialog
+            endpoint={open.kind === "edit" ? open.endpoint : undefined}
+            onClose={close}
+            onSave={async (body) => {
+              if (open.kind === "edit") {
+                await apiRequest(`${base}/${open.endpoint.id}`, { method: "PUT", body });
+                close();
+              } else {
+                const { secret } = await apiRequest<{ secret: string }>(base, { method: "POST", body });
+                setOpen({ kind: "secret", secret });
+              }
+              notify({ title: t("webhooks.saved"), variant: "success" });
+              router.refresh();
+            }}
+          />
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {open?.kind === "log" ? <DeliveryLog path={`${base}/${open.endpoint.id}/deliveries`} canRetry={open.endpoint.enabled} onClose={() => { close(); router.refresh(); }} /> : null}
+      </Leaves>
+      <Leaves>
+        {open?.kind === "secret" ? (
+          <Dialog
+            open
+            onClose={close}
+            title={t("webhooks.secretTitle")}
+            description={t("webhooks.secretDescription")}
+            footer={<Button onClick={close}>{t("common.close")}</Button>}
+          >
+            <div className="flex flex-col gap-3">
+              <code className="block break-all border border-line bg-bg p-3 text-sm">{open.secret}</code>
+              <Button variant="secondary" onClick={() => void copy(open.secret)}>
+                {t("common.copy")}
+              </Button>
+            </div>
+          </Dialog>
+        ) : null}
+      </Leaves>
       <ConfirmActionDialog
         open={open?.kind === "rotate"}
         title={t("webhooks.rotateTitle")}

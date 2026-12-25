@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, MoreHorizontal, XCircle } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -10,6 +10,7 @@ import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { TextAreaField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
+import { useKeptFocus } from "@/components/ui/useKeptFocus";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -38,6 +39,7 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
   const { notify } = useToast();
   const router = useRouter();
   const copy = useCopy();
+  useKeptFocus(quote.state);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
@@ -111,12 +113,11 @@ export function QuoteActions({ quote, canWrite }: QuoteActionsProps) {
             </li>
             {isOpen
               ? ([
-                  ["accept", CheckCircle2, "quotes.markAccepted"],
-                  ["decline", XCircle, "quotes.markDeclined"],
-                ] as const).map(([key, Icon, label]) => (
+                  ["accept", "quotes.markAccepted"],
+                  ["decline", "quotes.markDeclined"],
+                ] as const).map(([key, label]) => (
                   <li key={key}>
                     <button type="button" className={menuItemClass} onClick={() => { closeMenu(); setDialog(key); }}>
-                      <Icon className="size-4" aria-hidden />
                       {t(label)}
                     </button>
                   </li>

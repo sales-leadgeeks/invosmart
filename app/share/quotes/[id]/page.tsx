@@ -43,13 +43,14 @@ export default async function SharedQuotePage({ params, searchParams }: { params
       title={t("pdf.quote")}
       number={quote.number}
       recipientLabel={t("pdf.quoteFor")}
-      badge={<QuoteStateBadge state={state} />}
+      badge={<QuoteStateBadge state={state} forClient />}
       recipient={quote.client}
       facts={[
         [t("quotes.issuedOn"), date(quote.issuedOn)],
         [t("quotes.validUntil"), quote.validUntil ? date(quote.validUntil) : "–"],
       ]}
       document={quote}
+      answer={state === "SENT"}
     >
         {state === "SENT" ? <QuoteAnswer quoteId={quote.id} token={token} revision={quote.revision} /> : null}
         {state === "EXPIRED" ? <Notice tone="warning">{t("share.quoteExpired", { issuer: issuer.name })}</Notice> : null}

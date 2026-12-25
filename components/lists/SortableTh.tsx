@@ -28,7 +28,7 @@ export const SortableTh = ({ sort, query, basePath, params, numeric, className, 
         className={cn("group inline-flex min-h-6 items-center gap-1 hover:text-text", active && "font-bold text-text", numeric && "flex-row-reverse")}
       >
         {children}
-        <Icon className={cn("size-3.5 shrink-0", !active && "opacity-45 group-hover:opacity-100")} aria-hidden />
+        <Icon className={cn("size-3.5 shrink-0", !active && "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100")} aria-hidden />
       </Link>
     </Th>
   );

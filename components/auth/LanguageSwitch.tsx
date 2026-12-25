@@ -7,7 +7,7 @@ export function LanguageSwitch() {
   const { locale, setLocale, t } = useTranslation();
   const other = locale === "id" ? "en" : "id";
   return (
-    <Button variant="ghost" size="sm" lang={other} onClick={() => void setLocale(other)}>
+    <Button variant="ghost" size="sm" className="px-0!" lang={other} onClick={() => void setLocale(other)}>
       {t("auth.switchLanguage")}
     </Button>
   );

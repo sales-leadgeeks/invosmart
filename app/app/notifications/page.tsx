@@ -29,7 +29,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           {notifications.length === 0 ? (
             <EmptyState title={t("notifications.empty")} description={t("notifications.emptyDescription")} />
           ) : (
-            <ul className="divide-y divide-line p-1.5">
+            <ul className="divide-y divide-line">
               {notifications.map((notification) => (
                 <li key={notification.id}>
                   <NotificationItem notification={notification} />

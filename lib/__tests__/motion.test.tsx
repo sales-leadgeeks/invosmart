@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HeldPaper } from "@/components/motion/HeldPaper";
 import { MovingRows } from "@/components/motion/MovingRows";
 import { Travel } from "@/components/motion/Travel";
-import { SHEET_ID, showCopy, tearOff } from "@/lib/motion/tear";
-import { DURATION } from "@/lib/motion/tokens";
+import { photograph, SHEET_ID, showCopy, tearOff } from "@/lib/motion/tear";
+import { DURATION, EASING } from "@/lib/motion/tokens";
 import { usePresence } from "@/lib/motion/usePresence";
 
 const animate = vi.fn();
@@ -75,6 +75,14 @@ describe("tearOff", () => {
     expect(animate).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a form as it was written, when its picture was taken before it was sent", () => {
+    const form = sheet();
+    const picture = photograph();
+    form.querySelector("p")!.textContent = "Saving";
+    tearOff(picture);
+    expect(torn()).toHaveTextContent("INV-1");
+  });
+
   it("does nothing for someone who wants less motion", () => {
     allowMotion(false);
     sheet();
@@ -83,12 +91,11 @@ describe("tearOff", () => {
   });
 
   it("is let go by the page that turned from an original into a copy", () => {
-    const { rerender, container } = render(<HeldPaper paper="original" />);
-    expect(container.querySelector(".copies-behind")).not.toBeNull();
+    const { rerender } = render(<HeldPaper paper="original" />);
     sheet();
     tearOff();
+    expect(animate).not.toHaveBeenCalled();
     rerender(<HeldPaper paper="copy" />);
-    expect(container.querySelector(".copies-behind")).toBeNull();
     expect(animate).toHaveBeenCalledTimes(1);
   });
 });
@@ -109,6 +116,14 @@ describe("Travel", () => {
     rerender(<Travel key="other" name="invoice:2" />);
     expect(animate).toHaveBeenCalledTimes(1);
   });
+
+  it("does not travel back into a list, where a table would cut it off", () => {
+    const place = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(box(50, 40));
+    const { rerender } = render(<Travel key="page" name="invoice:3" />);
+    place.mockReturnValueOnce(box(50, 40)).mockReturnValue(box(10, 300));
+    rerender(<Travel key="list" name="invoice:3" oneWay />);
+    expect(animate).not.toHaveBeenCalled();
+  });
 });
 
 describe("MovingRows", () => {
@@ -124,19 +139,40 @@ describe("MovingRows", () => {
     </table>
   );
 
-  it("moves the rows that changed places, and nothing else", () => {
-    // Every row is 40 pixels high.
+  let height = 40;
+  beforeEach(() => {
+    height = 40;
     vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
-      return this.tagName === "TR" ? [...this.parentElement!.children].indexOf(this) * 40 : 0;
+      return this.tagName === "TR" ? [...this.parentElement!.children].indexOf(this) * height : 0;
     });
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
       return box(0, (this as HTMLElement).offsetTop);
     });
+  });
+
+  it("moves the rows that changed places, and nothing else", () => {
     const { rerender } = render(<Rows order={["a", "b", "c"]} />);
     expect(animate).not.toHaveBeenCalled();
     rerender(<Rows order={["c", "b", "a", "d"]} />);
     expect(animate.mock.calls.map(([[from]]) => from.transform)).toEqual(["translateY(80px)", "translateY(-80px)"]);
     expect(screen.getAllByRole("row").map((row) => row.textContent)).toEqual(["c", "b", "a", "d"]);
+  });
+
+  it("leaves a list alone that is mostly new, or only laid out again", () => {
+    const { rerender } = render(<Rows order={["a", "b", "c"]} />);
+    height = 60;
+    rerender(<Rows order={["a", "b", "c"]} />);
+    rerender(<Rows order={["x", "y", "a"]} />);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("asks for a spring only where the browser has one; elsewhere the animation would throw", () => {
+    const { rerender } = render(<Rows order={["a", "b"]} />);
+    rerender(<Rows order={["b", "a"]} />);
+    expect(animate.mock.calls[0][1].easing).toBe(EASING.settle);
+    vi.stubGlobal("CSS", { supports: () => true });
+    rerender(<Rows order={["a", "b"]} />);
+    expect(animate.mock.calls.at(-1)![1].easing).toBe(EASING.spring);
   });
 });
 

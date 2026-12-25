@@ -4,7 +4,7 @@ import { DURATION, EASING } from "./lib/motion/tokens";
 
 const channels = (name: string) => `rgb(var(--color-${name}) / <alpha-value>)`;
 /** The ink, thinner: rules and the edges of controls look the same on every paper. */
-const thinInk = (share: number) => `rgb(var(--color-primary-ink) / calc(<alpha-value> * ${share}))`;
+const thinInk = (share: number | string) => `rgb(var(--color-primary-ink) / calc(<alpha-value> * ${share}))`;
 
 /** Loaded by the @config line in app/globals.css. Tokens: docs/DESIGN.md. */
 const config: Config = {
@@ -16,7 +16,8 @@ const config: Config = {
         muted: channels("primary-ink"),
         "primary-ink": channels("primary-ink"),
         line: thinInk(0.34),
-        edge: thinInk(0.65),
+        edge: thinInk("var(--share-edge)"),
+        example: thinInk("var(--share-example)"),
         overlay: channels("primary-ink"),
         // The one main action
         primary: channels("primary"),

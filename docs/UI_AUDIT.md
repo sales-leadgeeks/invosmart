@@ -45,7 +45,7 @@ Speed on a slow phone (390 × 844, empty cache, CPU 4× slower, 1.6 Mbit/s, 150 
 | 9 | Sparkles for AI | `InvoiceComposer`, `AssistantChat`, `InsightSummary`, `ThemeSettingsPanel`, `AddVariant` | Decoration that promises magic; the page says that every draft must be checked | Delete |
 | 10 | Arrow behind a link | `app/app/dashboard/page.tsx`, `app/app/insight/page.tsx` | A link does not need to point | Delete |
 | 11 | Headline and picture side by side, two buttons, dotted timeline, 2 × 2 and 3 × 3 text grids | `app/(site)/page.tsx` | The order of any product page. Swap the logo and it sells something else | Replace: the page is the set of copies |
-| 12 | Lone centered card on an empty page | `components/auth/AuthSheet.tsx`, `app/auth/layout.tsx`, `app/receipts/[id]/verify/page.tsx` | The first screen a client or colleague sees could belong to anyone | Replace: a form on the sheet, aligned like the app |
+| 12 | Lone centered card on an empty page | `components/auth/AuthCard.tsx`, `app/auth/layout.tsx`, `app/receipts/[id]/verify/page.tsx` | The first screen a client or colleague sees could belong to anyone | Replace: a form on the sheet, aligned like the app |
 | 13 | Centered icon, title and text when a list is empty | `components/ui/Card.tsx` (`EmptyState`), 34 files | Floats in the middle and says nothing about what will be there | Replace: left aligned, where the first row will be |
 | 14 | Facts joined with middle dots | 7 files, among them `InvoiceTimeline`, `DocumentLines` | Reads as one string; on a phone it breaks anywhere | Replace where it joins unlike things; keep in one-line phone rows |
 | 15 | Large soft shadows | `Dialog`, `Popover`, `ExampleInvoice` (`shadow-2xl`) | Depth without meaning | Replace: only slips that lie on the sheet have a shadow |
@@ -57,3 +57,50 @@ Speed on a slow phone (390 × 844, empty cache, CPU 4× slower, 1.6 Mbit/s, 150 
 | 21 | Glow, glass, gradient, emoji, tracked capitals, words such as "Unlock" or "Seamless" | none found | The last rebuild removed them ([ADR 019](./adr/019-plain-design-system.md)) | Nothing to do |
 | 22 | Copy | `lib/i18n/locales/*.json` | Plain and specific already | Keep; change only what the new layout says differently |
 | 23 | Native controls, dialogs and focus | `components/ui/*` | Not generic, and accessible | Keep the behavior |
+
+## Outcome
+
+Every finding is resolved. Counted in the code after the rebuild:
+
+| # | What is there now |
+|---|---|
+| 1 | Four papers and one ink (`lib/theme/colors.ts`). `#6366f1` is only left to recognize accounts that never saved a theme |
+| 2, 3 | No `Card`. `Section` is a rule and a title. The only radius is 2 px, on controls; two circles are left, the initial of the person and the count of notifications |
+| 4 | `StatCard` is deleted. The dashboard starts with "Who owes you", one amount, and a bar of what is late |
+| 5 | `StatusBadge` and `QuoteStateBadge`: a box that fills with the share that was settled, and the word |
+| 6, 7, 9, 10, 17 | Files that use icons: 74 before, 18 now. What is left are buttons without a word, the bar of the phone, sort order and search |
+| 8 | `AppShell`: a stub with the menu, a perforation, the sheet. No top bar on a desktop |
+| 11 | The landing page is one nota as wide as the window, then a band for each copy. The example can be filled in and sent |
+| 12, 13 | Forms and empty lists start at the left edge of the sheet, like everything else |
+| 14 | `Facts` puts them side by side. Lists of the same thing use commas |
+| 15 | `shadow-slip` on dialogs, menus, messages and the sheet that is being torn off; nothing else |
+| 16 | `ColumnChart` and `LineChart`: solid and hatched, solid and dashed, in the ink |
+| 18 | Archivo in two cuts, normal and narrow |
+| 19 | `lib/motion`; every movement and its job is listed in DESIGN.md |
+| 20, 21, 23 | Kept as they were |
+| 22 | Kept, except the dashboard and the titles of the landing page |
+
+## Second critique
+
+A reviewer who had not seen the work compared the screenshots, the frames of every movement and the code with DESIGN.md. What it found, and what was done:
+
+| Found | Done |
+|---|---|
+| "Drafts: 1" was larger than the overdue money; four equal figures on AI insights | Overdue is the second largest figure of the dashboard; insights has one large figure |
+| Two or three filled buttons on a page | "New invoice" in the stub is an outline |
+| The mark meant "settled", but also "unread" and "happened" | Only for what is settled or accepted |
+| The landing page was still a headline with a picture beside it | See 11 |
+| Actions of forms changed sides | One order, on the left |
+| Errors appeared behind the dialog that caused them, out of reach | `context/ToastContext.tsx` shows them inside it |
+| The current report was outside the tab row on a phone; Profit was cut off | The row scrolls to it; Profit and Total are the first columns |
+| Search and filters showed no loading | The loading line |
+| Clients read "Sent" on their own invoice | "To be paid", "Awaiting your answer" |
+| Colors other than the default: examples in fields 3.5:1, edges of controls 2.6:1 | The ink is as strong as it has to be, checked for 125 colors in both modes |
+| The date of a payment was hidden from screen readers | The stamp is text |
+| Focus rings cut off in tables; focus lost after "Mark as sent" | Room for the ring; the focus goes to the content |
+| `linear()` in `element.animate` throws in Safari before 17.2, which would have replaced the list with the error page | Only where the browser knows it |
+| Movement: the tear covered the bars of a phone, rows crossed when a list was mostly new, dialogs lost their words while closing or vanished, the stamp turned twice as far | Fixed, with tests in `lib/__tests__/motion.test.tsx` and `app/__tests__/dialog-leaves.test.tsx` |
+
+The weakest decoration of each main page is gone: the second table on the landing page, the colored bands beside the sign-in form, the hatching for what is not due, sort arrows on columns that are not sorted, the edges of copies in the editor, the perforation on a paid invoice, and bars next to the same percentage in a report. On the page of a paid invoice the stamp stays and "Paid on" went: it is now the one place with the date.
+
+Not changed: the first order of a list, newest first, is not marked on a column, because it is the order of entry and no column shows it.

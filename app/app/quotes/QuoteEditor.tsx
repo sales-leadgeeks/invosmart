@@ -5,7 +5,6 @@ import { useState, type ComponentProps } from "react";
 
 import { DocumentForm } from "@/components/documents/DocumentForm";
 import { Button } from "@/components/ui/Button";
-import { CopiesBehind } from "@/components/motion/HeldPaper";
 import { TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
@@ -29,8 +28,6 @@ export function QuoteEditor({ id, initial, workspaceTaxes, issuedOn, validUntil,
   const [error, setError] = useState<string>();
 
   return (
-    <>
-    {sent ? null : <CopiesBehind />}
     <DocumentForm
       initial={initial}
       workspaceTaxes={workspaceTaxes}
@@ -83,6 +80,5 @@ export function QuoteEditor({ id, initial, workspaceTaxes, issuedOn, validUntil,
         </Button>
       )}
     />
-    </>
   );
 }

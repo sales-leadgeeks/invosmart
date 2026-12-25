@@ -4,6 +4,7 @@ import type { ApiKey } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
@@ -98,26 +99,30 @@ export function ApiKeyManager({ workspaceId, keys }: { workspaceId: string; keys
         </SectionBody>
       )}
 
-      {open?.kind === "create" ? (
-        <ApiKeyDialog
-          onClose={close}
-          onSave={async (body) => {
-            const { token } = await apiRequest<{ token: string }>(base, { method: "POST", body });
-            setOpen({ kind: "token", token });
-            router.refresh();
-          }}
-        />
-      ) : null}
-      {open?.kind === "token" ? (
-        <Dialog open onClose={close} title={t("api.tokenTitle")} description={t("api.tokenDescription")} footer={<Button onClick={close}>{t("common.close")}</Button>}>
-          <div className="flex flex-col gap-3">
-            <code className="block break-all border border-line bg-bg p-3 text-sm">{open.token}</code>
-            <Button variant="secondary" onClick={() => void copy(open.token)}>
-              {t("common.copy")}
-            </Button>
-          </div>
-        </Dialog>
-      ) : null}
+      <Leaves>
+        {open?.kind === "create" ? (
+          <ApiKeyDialog
+            onClose={close}
+            onSave={async (body) => {
+              const { token } = await apiRequest<{ token: string }>(base, { method: "POST", body });
+              setOpen({ kind: "token", token });
+              router.refresh();
+            }}
+          />
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {open?.kind === "token" ? (
+          <Dialog open onClose={close} title={t("api.tokenTitle")} description={t("api.tokenDescription")} footer={<Button onClick={close}>{t("common.close")}</Button>}>
+            <div className="flex flex-col gap-3">
+              <code className="block break-all border border-line bg-bg p-3 text-sm">{open.token}</code>
+              <Button variant="secondary" onClick={() => void copy(open.token)}>
+                {t("common.copy")}
+              </Button>
+            </div>
+          </Dialog>
+        ) : null}
+      </Leaves>
       <ConfirmActionDialog
         open={open?.kind === "revoke"}
         title={t("api.revokeTitle")}

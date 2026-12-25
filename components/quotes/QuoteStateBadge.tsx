@@ -14,12 +14,12 @@ const INKS: Record<QuoteState, string> = {
 };
 
 /** The state of a quote: its word, and a box that is full once the client accepted. */
-export function QuoteStateBadge({ state, className }: { state: QuoteState; className?: string }) {
+export function QuoteStateBadge({ state, forClient = false, className }: { state: QuoteState; /** "Sent" says nothing to the one who got it. */ forClient?: boolean; className?: string }) {
   const { t } = useTranslation();
   return (
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-semibold", INKS[state], className)}>
       <Mark kind={state === "DRAFT" ? "draft" : state === "DECLINED" ? "void" : "open"} share={state === "ACCEPTED" ? 1 : 0} />
-      {t(`quotes.states.${state}`)}
+      {forClient && state === "SENT" ? t("share.toAnswer") : t(`quotes.states.${state}`)}
     </span>
   );
 }

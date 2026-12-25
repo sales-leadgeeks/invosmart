@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 
+import { LoadingLine } from "@/components/layout/NavigationProgress";
 import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { useTranslation } from "@/lib/i18n";
@@ -37,6 +38,7 @@ export function ReportFilters({ currencies, currency, period, profit }: ReportFi
   if (!period && currencies.length < 2) return null;
   return (
     <div aria-busy={pending} className="flex flex-wrap items-start gap-2 pt-4">
+      {pending ? <LoadingLine /> : null}
       {period ? (
         <>
           <SelectField

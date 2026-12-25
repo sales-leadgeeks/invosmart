@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n";
 /**
  * The stamp on an invoice that is fully paid, with its date. It lands once, when
  * the payment arrives while the page is open; on a page that opens paid it is
- * simply there. The state is also written next to the number.
+ * simply there. It is the place that says when it was paid.
  */
 export function PaidStamp({ paidAt, className }: { /** Null until it is paid. */ paidAt: string | null; className?: string }) {
   const { t, format } = useTranslation();
@@ -16,7 +16,6 @@ export function PaidStamp({ paidAt, className }: { /** Null until it is paid. */
   if (paidAt === null) return null;
   return (
     <div
-      aria-hidden
       className={cn(
         "pointer-events-none inline-flex -rotate-[7deg] flex-col items-center border-[3px] border-double border-success px-4 pb-1.5 pt-1 text-success",
         !openedPaid && "stamp-lands",

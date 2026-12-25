@@ -22,7 +22,14 @@ describe("theme colors", () => {
         const variables = themeVariables({ primary: color, mode });
         const pair = (left: string, right: [number, number, number]) => contrastRatio(rgb(variables[left]), right);
         expect(pair("--color-primary-fill", rgb(variables["--color-on-primary"])), `${color} fill`).toBeGreaterThanOrEqual(4.5);
-        for (const [name, paper] of Object.entries(PAPERS[mode])) expect(pair("--color-primary-ink", fromHex(paper)), `${color} ink on ${name} ${mode}`).toBeGreaterThanOrEqual(4.5);
+        for (const [name, hex] of Object.entries(PAPERS[mode])) {
+          const paper = fromHex(hex);
+          expect(pair("--color-primary-ink", paper), `${color} ink on ${name} ${mode}`).toBeGreaterThanOrEqual(4.5);
+          for (const [share, ratio] of [["--share-edge", 3], ["--share-example", 4.5]] as const) {
+            const thin = rgb(variables["--color-primary-ink"]).map((ink, index) => paper[index] + (ink - paper[index]) * Number(variables[share])) as [number, number, number];
+            expect(contrastRatio(thin, paper), `${color} ${share} on ${name} ${mode}`).toBeGreaterThanOrEqual(ratio);
+          }
+        }
       }
     }
   });

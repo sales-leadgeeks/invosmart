@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import type { Identity } from "@/components/auth/ConfirmIdentityField";
 import { IdentityDialog } from "@/components/auth/IdentityDialog";
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/Field";
 import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
@@ -45,45 +46,49 @@ export function OwnerSettings({ workspace, identity, members, recordYears }: Own
           {t("dataControls.closeAction")}
         </Button>
       </SectionBody>
-      {open === "transfer" ? (
-        <IdentityDialog
-          identity={identity}
-          title={t("dataControls.transfer")}
-          description={t("dataControls.transferDescription")}
-          submitLabel={t("dataControls.transfer")}
-          onClose={close}
-          onConfirm={async (confirm) => {
-            await apiRequest(`${path}/owner`, { method: "PUT", body: { membershipId, confirm } });
-            notify({ title: t("dataControls.transferred"), variant: "success" });
-            close();
-            router.refresh();
-          }}
-        >
-          <SelectField label={t("dataControls.newOwner")} value={membershipId} onChange={(event) => setMembershipId(event.target.value)}>
-            {members.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </SelectField>
-        </IdentityDialog>
-      ) : null}
-      {open === "close" ? (
-        <IdentityDialog
-          identity={identity}
-          title={t("dataControls.closeConfirm", { name: workspace.name })}
-          description={t("dataControls.closeConfirmDescription")}
-          submitLabel={t("dataControls.closeAction")}
-          onClose={close}
-          onConfirm={async (confirm) => {
-            await apiRequest(path, { method: "DELETE", body: { confirm } });
-            notify({ title: t("dataControls.closed"), variant: "success" });
-            // The active workspace is another one now, so nothing on screen is valid any more.
-            router.replace("/app/dashboard");
-            router.refresh();
-          }}
-        />
-      ) : null}
+      <Leaves>
+        {open === "transfer" ? (
+          <IdentityDialog
+            identity={identity}
+            title={t("dataControls.transfer")}
+            description={t("dataControls.transferDescription")}
+            submitLabel={t("dataControls.transfer")}
+            onClose={close}
+            onConfirm={async (confirm) => {
+              await apiRequest(`${path}/owner`, { method: "PUT", body: { membershipId, confirm } });
+              notify({ title: t("dataControls.transferred"), variant: "success" });
+              close();
+              router.refresh();
+            }}
+          >
+            <SelectField label={t("dataControls.newOwner")} value={membershipId} onChange={(event) => setMembershipId(event.target.value)}>
+              {members.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </SelectField>
+          </IdentityDialog>
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {open === "close" ? (
+          <IdentityDialog
+            identity={identity}
+            title={t("dataControls.closeConfirm", { name: workspace.name })}
+            description={t("dataControls.closeConfirmDescription")}
+            submitLabel={t("dataControls.closeAction")}
+            onClose={close}
+            onConfirm={async (confirm) => {
+              await apiRequest(path, { method: "DELETE", body: { confirm } });
+              notify({ title: t("dataControls.closed"), variant: "success" });
+              // The active workspace is another one now, so nothing on screen is valid any more.
+              router.replace("/app/dashboard");
+              router.refresh();
+            }}
+          />
+        ) : null}
+      </Leaves>
     </Section>
   );
 }

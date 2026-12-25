@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { SendEmailDialog } from "@/components/invoices/SendEmailDialog";
+import { Leaves } from "@/components/motion/Leaves";
 import { CheckoutDialog, type PaymentProvider } from "@/components/payments/CheckoutDialog";
 import { SnapScript } from "@/components/payments/snap";
 import { Button, ButtonLink, FileLink } from "@/components/ui/Button";
@@ -12,6 +13,7 @@ import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
 import { TextField } from "@/components/ui/Field";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
+import { useKeptFocus } from "@/components/ui/useKeptFocus";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -57,6 +59,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  useKeptFocus(invoice.status);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [busy, setBusy] = useState(false);
   const [templateName, setTemplateName] = useState(invoice.client);
@@ -192,13 +195,19 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
         onConfirm={() => void issue()}
       />
       {/* Mounted per use, so the suggested amount is the current balance. */}
-      {dialog === "payment" ? (
-        <RecordPaymentDialog open onClose={close} invoiceId={invoice.id} currency={invoice.currency} max={invoice.balance} />
-      ) : null}
-      {dialog === "credit" ? (
-        <CreditNoteDialog open onClose={close} invoiceId={invoice.id} currency={invoice.currency} max={invoice.creditable} />
-      ) : null}
-      {dialog === "void" ? <VoidDialog open onClose={close} invoiceId={invoice.id} number={invoice.number} /> : null}
+      <Leaves>
+        {dialog === "payment" ? (
+          <RecordPaymentDialog open onClose={close} invoiceId={invoice.id} currency={invoice.currency} max={invoice.balance} />
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {dialog === "credit" ? (
+          <CreditNoteDialog open onClose={close} invoiceId={invoice.id} currency={invoice.currency} max={invoice.creditable} />
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {dialog === "void" ? <VoidDialog open onClose={close} invoiceId={invoice.id} number={invoice.number} /> : null}
+      </Leaves>
       <ConfirmActionDialog
         open={dialog === "delete"}
         title={t("invoices.actions.deleteTitle", { number: invoice.number })}

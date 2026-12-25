@@ -6,12 +6,16 @@ export const SHEET_ID = "sheet";
 /** The page underneath usually needs less than a second. After this the sheet leaves anyway. */
 const GIVE_UP_MS = 5_000;
 
+/** What the person does next is more important than the movement. */
+export const INTERRUPTIONS = ["pointerdown", "keydown", "wheel"] as const;
+
 let held: { play: () => void } | null = null;
 
 const INPUTS = "input, select, textarea";
 
 /** A picture of the sheet as it looks now. It is not part of the page: nobody can reach it. */
-const photograph = (sheet: HTMLElement): HTMLElement => {
+export const photograph = (sheet: HTMLElement | null = document.getElementById(SHEET_ID)): HTMLElement | null => {
+  if (!sheet || !mayMove()) return null;
   const { left, top, width } = sheet.getBoundingClientRect();
   const visibleTop = Math.max(top, 0);
   const copy = sheet.cloneNode(true) as HTMLElement;
@@ -54,18 +58,18 @@ export const leaveAsOriginal = (sheet: HTMLElement): Animation =>
  * The signature of the interface: the original leaves, the copy stays. Call it
  * when the server has confirmed, before the page changes. The picture covers the
  * page until `showCopy` is called from the page underneath. Any click or key
- * ends it, and it never catches one itself.
+ * ends it, and it never catches one itself. A form takes the picture before it
+ * is sent, because then it still looks as it was written.
  */
-export const tearOff = (sheet: HTMLElement | null = document.getElementById(SHEET_ID)): void => {
-  if (!sheet || !mayMove()) return;
+export const tearOff = (frame: HTMLElement | null = photograph()): void => {
+  if (!frame) return;
   held?.play();
-  const frame = photograph(sheet);
   document.body.append(frame);
 
   const end = () => {
     held = held?.play === play ? null : held;
     window.clearTimeout(timer);
-    for (const type of ["pointerdown", "keydown", "wheel"]) window.removeEventListener(type, end, true);
+    for (const type of INTERRUPTIONS) window.removeEventListener(type, end, true);
     frame.remove();
   };
   const play = () => {
@@ -75,7 +79,7 @@ export const tearOff = (sheet: HTMLElement | null = document.getElementById(SHEE
     animation.finished.then(end, end);
   };
   const timer = window.setTimeout(play, GIVE_UP_MS);
-  for (const type of ["pointerdown", "keydown", "wheel"]) window.addEventListener(type, end, { capture: true, passive: true });
+  for (const type of INTERRUPTIONS) window.addEventListener(type, end, { capture: true, passive: true });
   held = { play };
 };
 

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PasswordField } from "@/components/auth/PasswordField";
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { Badge, Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
@@ -77,18 +78,24 @@ export function TwoFactorSettings({ enabledAt, codesLeft, available }: TwoFactor
           <Notice tone="neutral">{t("account.twoFactor.notConfigured")}</Notice>
         )}
       </SectionBody>
-      {step?.kind === "password" ? <PasswordDialog action={step.action} onClose={close} onConfirm={confirmed[step.action]} /> : null}
-      {step?.kind === "scan" ? (
-        <ScanDialog
-          setup={step.setup}
-          onClose={close}
-          onEnabled={(codes) => {
-            setStep({ kind: "codes", codes });
-            router.refresh();
-          }}
-        />
-      ) : null}
-      {step?.kind === "codes" ? <RecoveryCodesDialog codes={step.codes} onClose={close} /> : null}
+      <Leaves>
+        {step?.kind === "password" ? <PasswordDialog action={step.action} onClose={close} onConfirm={confirmed[step.action]} /> : null}
+      </Leaves>
+      <Leaves>
+        {step?.kind === "scan" ? (
+          <ScanDialog
+            setup={step.setup}
+            onClose={close}
+            onEnabled={(codes) => {
+              setStep({ kind: "codes", codes });
+              router.refresh();
+            }}
+          />
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {step?.kind === "codes" ? <RecoveryCodesDialog codes={step.codes} onClose={close} /> : null}
+      </Leaves>
     </Section>
   );
 }

@@ -7,6 +7,9 @@ import { useTranslation } from "@/lib/i18n";
 
 const GIVE_UP_MS = 15_000;
 
+/** The line itself, also for a list that is being searched or filtered. */
+export const LoadingLine = () => <div aria-hidden className="loading-line pointer-events-none fixed inset-x-0 top-0 z-50" />;
+
 /**
  * A line of ink at the top from the click on a link until the next page is there. A
  * loading.tsx would do this too, but then every link on the screen makes the
@@ -37,11 +40,11 @@ export function NavigationProgress() {
   }, [loading]);
 
   return (
-    <div role="status" className="fixed inset-x-0 top-0 z-50">
+    <div role="status" className="fixed">
       {loading ? (
         <>
           <span className="sr-only">{t("common.loading")}</span>
-          <div className="loading-line" />
+          <LoadingLine />
         </>
       ) : null}
     </div>

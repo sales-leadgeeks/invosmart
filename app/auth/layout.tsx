@@ -13,10 +13,6 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <>
-      {/* The set of copies that opens behind this sheet. */}
-      <span aria-hidden className="copies-behind fixed inset-y-0 right-0 w-2 sm:w-4 lg:w-[22vw]" />
-      <SheetPage tools={<LanguageSwitch />}>{children}</SheetPage>
-    </>
+    <SheetPage tools={<LanguageSwitch />}>{children}</SheetPage>
   );
 }

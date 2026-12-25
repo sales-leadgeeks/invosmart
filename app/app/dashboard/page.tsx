@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Figure, MoneyTotals } from "@/components/ui/MoneyTotals";
 import { EmptyState, Section, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
-import { toCalendarDate, toInstant } from "@/lib/dates";
+import { daysLate, toCalendarDate, toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { markOverdueInvoices } from "@/lib/invoices";
@@ -41,8 +41,6 @@ export default async function DashboardPage() {
     setup ? db.client.findFirst({ where: scope, select: { id: true } }) : null,
   ]);
   const currency = settings.defaultCurrency;
-  const today = toCalendarDate(now, settings.timeZone);
-  const daysLate = (dueAt: Date) => Math.max(1, Math.round((Date.parse(today) - Date.parse(toCalendarDate(dueAt, settings.timeZone))) / 86_400_000));
   const amountIn = (totals: MoneyTotal[]) => totals.find((total) => total.currency === currency)?.amount ?? 0;
   const [open, late] = [amountIn(outstanding), amountIn(overdue)];
   const create = can("write") ? <ButtonLink href="/app/invoices/new">{t("nav.newInvoice")}</ButtonLink> : null;
@@ -64,7 +62,6 @@ export default async function DashboardPage() {
           {open > 0 ? (
             <dd aria-hidden className="mt-5 flex h-4 border border-primary-ink">
               <span className="bg-danger" style={{ width: `${(late / open) * 100}%` }} />
-              <span className="hatched flex-1 shadow-none!" />
             </dd>
           ) : null}
           <dd className="mt-2">
@@ -75,7 +72,7 @@ export default async function DashboardPage() {
                     {t("dashboard.overdue")}
                   </Link>
                 </dt>
-                <dd className="text-lg font-semibold">
+                <dd className="text-2xl font-bold font-narrow">
                   <MoneyTotals totals={overdue} emptyCurrency={currency} />
                 </dd>
               </div>
@@ -98,7 +95,7 @@ export default async function DashboardPage() {
                 {t("dashboard.receivedThisMonth")}
               </Link>
             </dt>
-            <dd className="mt-0.5 text-2xl font-bold font-narrow">
+            <dd className="text-lg font-semibold">
               <MoneyTotals totals={received} emptyCurrency={currency} />
             </dd>
           </div>
@@ -108,7 +105,7 @@ export default async function DashboardPage() {
                 {t("dashboard.drafts")}
               </Link>
             </dt>
-            <dd className="mt-0.5 text-2xl font-bold tabular-nums font-narrow">{format.number(counts.DRAFT)}</dd>
+            <dd className="text-lg font-semibold tabular-nums">{format.number(counts.DRAFT)}</dd>
           </div>
         </dl>
       </div>
@@ -138,7 +135,7 @@ export default async function DashboardPage() {
                   {invoice.client}
                 </Link>
                 <span className="tabular-nums max-sm:order-3">{invoice.number}</span>
-                <span className="whitespace-nowrap text-right font-semibold tabular-nums text-danger max-sm:order-4">{t("dashboard.daysLate", { days: invoice.dueAt ? daysLate(invoice.dueAt) : 0 })}</span>
+                <span className="whitespace-nowrap text-right font-semibold tabular-nums text-danger max-sm:order-4">{t("dashboard.daysLate", { days: invoice.dueAt ? daysLate(invoice.dueAt, now, settings.timeZone) : 0 })}</span>
                 <span className="whitespace-nowrap text-right text-lg font-bold tabular-nums font-narrow max-sm:order-2">{formatMoney(balanceDue(invoice), invoice.currency)}</span>
               </li>
             ))}
@@ -175,7 +172,7 @@ export default async function DashboardPage() {
                 <Tr key={invoice.id}>
                   <Td className="whitespace-nowrap font-medium tabular-nums">
                     <Link href={`/app/invoices/${invoice.id}`}>
-                      <Travel name={`document:${invoice.id}`} className="ink-link inline-block">
+                      <Travel oneWay name={`document:${invoice.id}`} className="ink-link inline-block">
                         {invoice.number}
                       </Travel>
                     </Link>

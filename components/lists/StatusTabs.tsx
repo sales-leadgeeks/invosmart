@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Travel } from "@/components/motion/Travel";
 import { cn } from "@/lib/cn";
 
+import { InView } from "./InView";
+
 export type StatusTab = { key: string; label: string; count?: number; href: string; current: boolean };
 
 /**
@@ -23,7 +25,12 @@ export const StatusTabs = ({ label, tabs }: { label: string; tabs: StatusTab[] }
       >
         {text}
         {count === undefined ? null : <span className="type-label tabular-nums">{count}</span>}
-        {current ? <Travel name={`tab:${label}`} fit="bar" className="absolute inset-x-0 bottom-0 h-[3px] bg-primary-ink" /> : null}
+        {current ? (
+          <>
+            <InView />
+            <Travel name={`tab:${label}`} fit="bar" className="absolute inset-x-0 bottom-0 h-[3px] bg-primary-ink" />
+          </>
+        ) : null}
       </Link>
     ))}
   </nav>

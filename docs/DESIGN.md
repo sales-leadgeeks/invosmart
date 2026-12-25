@@ -31,8 +31,8 @@ One sheet fills the window. There are no cards. `components/layout/paper.ts` dec
 | `books` | For bookkeeping | Reports, insights, expenses | `#fbeeb4` | `#2e2810` |
 | `office` | Not your workspace: the whole installation | Platform administration, developer tools | `#d9ead9` | `#142b1f` |
 
-- An issued invoice or quote is a `copy`; its draft is an `original`. Where an original is being written, the pink and yellow edges of its copies show on the right.
-- **The stub** is the menu. It stays bound when a sheet is torn off, and a perforation separates it from the sheet. A perforation is used only where something comes off: beside the stub, above the payment part of a shared invoice, and around the sheet on the landing page.
+- An issued invoice or quote is a `copy`; its draft is an `original`.
+- **The stub** is the menu. It stays bound when a sheet is torn off, and a perforation separates it from the sheet. A perforation is used only where something comes off: beside the stub, above the part of a shared document that is paid or answered, and beside the sheet on the landing page.
 - **Slips** (menus, dialogs, messages) are white in light mode, whatever the paper, because they lie on top.
 
 ## Ink
@@ -42,7 +42,7 @@ One sheet fills the window. There are no cards. `components/layout/paper.ts` dec
 | `text` | Written: values, names, headings | `#14182b` | `#f1f3fb` |
 | `primary-ink` (also `muted`) | Printed: labels, hints, rules, the current page | `#1b45ae` | `#a8bdf2` |
 | `primary-fill`, `on-primary` | The one main action of a view | `#1b45ae`, white | the ink, `#141c36` |
-| `line` | Rules: the ink at 34%. Edges of controls: 65% | | |
+| `line`, `edge`, `example` | The ink, thinner: rules at 34 %; edges of controls from 65 % and examples in empty fields from 75 %, more where a chosen color needs it for 3:1 and 4.5:1 | | |
 | `success`, `warning`, `danger` | A state, always with its word | `#0b5f3f` `#7d4300` `#a81528` | `#7fdcae` `#f3c36b` `#ffa3a8` |
 
 What is printed on the form is blue, what somebody wrote is near black. That difference replaces gray secondary text. The ink is the color a person picks on the theme page; `lib/theme/colors.ts` makes it darker or lighter until it is readable on every paper.
@@ -104,34 +104,35 @@ Dashboard, `copy`. One statement, then who to call.
 
 List: title and actions, state tabs, search, ruled rows. No frame.
 
-One invoice: `copy` once issued, `original` with edges while it is a draft.
+One invoice: `copy` once issued, `original` while it is a draft.
 
 ```
-┆  INV-202610-002                       [Take payment] Send … ┆
-┆  Nusantara Digital        ▢ Overdue, 52 days                ┆
-┆  ┌──────────────────┬─────┬───────────┬───────────┐ Issued  ┆
-┆  │ Description      │ Qty │ Price     │ Amount    │ Due     ┆
-┆  ├──────────────────┼─────┼───────────┼───────────┤ Sent    ┆
-┆  │ Desain logo      │ 1   │ 3.500.000 │ 3.500.000 │ ━━━━━━  ┆
-┆  └──────────────────┴─────┴───────────┼───────────┤ History ┆
-┆                                 Total │ 3.885.000 │         ┆
+┆  INV-202610-002  ▢ Overdue            [Take payment] Send … ┆
+┆  Nusantara Digital                                          ┆
+┆  Rp 3.885.000                                     ━━━━━━━━━ ┆
+┆  ┌──────────────────┬─────┬───────────┬──────────┐ Details  ┆
+┆  │ Description      │ Qty │ Price     │ Amount   │ 52 days  ┆
+┆  ├──────────────────┼─────┼───────────┼──────────┤ late     ┆
+┆  │ Desain logo      │ 1   │ 3.500.000 │3.500.000 │ ━━━━━━━━━ ┆
+┆  └──────────────────┴─────┴───────────┴──────────┘ History  ┆
+┆                                 Total  3.885.000            ┆
 ```
 
 Form, `original`: each field is a cell of a printed form, with its label inside the box.
 
 ```
-┆ ┌ Client ───────────────────┐┌ Currency ─┐┌ Issue date ┐ ┆ pink
-┆ │ Kopi Tiga                 ││ IDR      ▾││ 25/12/2026 │ ┆ yellow
-┆ └───────────────────────────┘└───────────┘└────────────┘ ┆
+┆ ┌ Client ─────────────┐┌ Currency ┐┌ Issue date ┐┌ Due date ┐
+┆ │ Kopi Tiga           ││ IDR     ▾││ 25/12/2026 ││          │
+┆ └─────────────────────┘└──────────┘└────────────┘└──────────┘
 ```
 
 Shared invoice, `original`: the document, a perforation, then the part to pay.
 
-Landing: the set itself, filled in by the visitor, then one band per copy: white for the client, pink for you, yellow for the books.
+Landing: one nota as wide as the window. The headline is on the stub, and behind the perforation is a sheet that the visitor fills in and sends, with its two copies below. Then one band per copy: white for the client, pink for you, yellow for the books.
 
 ## The signature: tearing off the original
 
-When a draft is issued, the white sheet tears along the perforation and leaves. The pink copy with the same words is already underneath, so nothing on the page moves but the paper. It happens once per invoice or quote, takes 860 ms, and any click or key ends it at once. On the landing page the visitor can do it with an example.
+When a draft is issued, the white sheet tears along the perforation and leaves. The pink copy is already underneath; on the page of a draft it has the same words in the same place, so nothing moves but the paper. It happens once per invoice or quote, takes 860 ms, and any click or key ends it at once. On the landing page the visitor can do it with an example.
 
 Everything else stays quiet.
 
@@ -154,13 +155,13 @@ Every movement has one of five jobs: feedback, showing what changed, keeping the
 | What moves | Leads, follows, stays | Job | How |
 |---|---|---|---|
 | Tear | The sheet leads. The state follows when it is gone. Stub and words stay | Signature | A copy of the sheet, Web Animations API |
-| Invoice number, list to page | The number | Keeps the place | Position measured before and after, transform |
-| Sorted or filtered rows | Rows that stay move to their new place; new ones are simply there | What changed | The same, per row |
+| Invoice number, from a list to its page | The number | Keeps the place | Position measured before and after, transform. Not on the way back, where the table would cut it off |
+| Sorted or filtered rows | Rows that stay move to their new place; new ones are simply there. When most are new nothing moves, because there is nothing to follow | What changed | The same, per row |
 | State mark | The fill rises to the share that was paid | What changed | CSS transition |
 | "Paid" stamp | Lands once, when the payment arrives while the page is open | Directs attention once | CSS animation |
 | Current tab | The rule slides to the new tab | Keeps the place | Position measured |
 | Dialog, menu, message | Rises 8 px, or grows from its button | Where it came from | `@starting-style` |
-| Page loading | A line of ink is drawn at the top | Feedback | CSS animation |
+| Page, search or filter loading | A line of ink is drawn at the top | Feedback | CSS animation |
 | Paper of the next page | The color changes | What changed | CSS transition of the background |
 
 - **No entrance animations.** Content is there when the page is.
@@ -174,7 +175,7 @@ Every movement has one of five jobs: feedback, showing what changed, keeping the
 
 | Component | Notes |
 |---|---|
-| `Button`, `ButtonLink`, `FileLink` | `primary` once per view, `secondary`, `ghost`, `danger`. Words, no icon; a button with only an icon needs an `aria-label` |
+| `Button`, `ButtonLink`, `FileLink` | `primary` once per view, `secondary`, `ghost`, `danger`. The landing page has a second one, on the example that can be sent. Words, no icon; a button with only an icon needs an `aria-label` |
 | `Facts` | Small facts about one thing, side by side instead of joined with dots |
 | `Section`, `SectionHeader`, `SectionBody`, `PageHeader` | A rule, an `h2`, content. Not a box |
 | `TextField`, `SelectField`, `TextAreaField`, `CheckboxField` | A cell with its label inside; hint and error below it, linked to the control |
@@ -182,16 +183,18 @@ Every movement has one of five jobs: feedback, showing what changed, keeping the
 | `Table`, `Th`, `Td`, `Tr`, `SortableTh` | `label` names the scroll area; `grid` adds vertical rules for documents |
 | `StatusBadge`, `Badge` | A mark and a word; a word in a thin frame |
 | `Notice` | About the page or form. `danger` is announced as an alert |
+| `Leaves` | Around a dialog that is only on the page while it is open, so that it closes like the others |
 | `EmptyState` | Where the first row will be: what will be here, and the action that fills it |
 | `Dialog`, `FormDialog`, `ConfirmActionDialog`, `Popover` | Slips. Native `<dialog>`: focus stays inside and returns, Escape closes |
 | `Figure`, `MoneyTotals` | The amount of a page; one line per currency, because currencies are never added |
 
-Messages (`useToast`) confirm something that finished and go away by themselves; one about a problem stays until it is closed. Errors people have to act on are a `Notice` next to the form.
+Messages (`useToast`) confirm something that finished and go away by themselves; one about a problem stays until it is closed, and is shown inside the dialog that caused it, because the page behind a dialog is out of reach. Errors people have to act on are a `Notice` next to the form.
 
 ## States
 
 - **Loading**: a line of ink from the click on a link until the next page is there; `loading` marks the button that was pressed. There is no `loading.tsx`: with one, every link on the screen makes the server start that page in advance, and a missing document answers 200. Inside a page, what has not arrived yet is an empty cell (`Skeleton`). It does not pulse.
 - **Empty**: every list has two, "nothing yet" with the first action and "nothing matches" for a search.
+- **Actions of a form** start at the left edge of their column, main action first, cancel last. The invoice editor starts with "Save draft": Enter in a field presses the first button, and issuing cannot be undone.
 - **Error**: `app/app/error.tsx` and `app/error.tsx` offer a retry and a way out and show a reference, never the error itself.
 - **Not found**: `app/app/not-found.tsx`, `app/not-found.tsx`, and `app/share/not-found.tsx` for links that expired.
 - **Not set up**: when an integration is missing the page says so and the control is not shown.

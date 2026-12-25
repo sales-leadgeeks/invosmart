@@ -15,7 +15,7 @@ type TableProps = ComponentProps<"table"> & {
  * are absolute.
  */
 export const Table = ({ className, label, grid = false, ...rest }: TableProps) => (
-  <div role="region" aria-label={label} tabIndex={0} className="relative overflow-x-auto">
+  <div role="region" aria-label={label} tabIndex={0} className="relative -mx-1 overflow-x-auto overflow-y-hidden px-1 py-0.5">
     <table
       {...rest}
       className={cn(

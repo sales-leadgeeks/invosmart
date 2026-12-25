@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ExampleHistory, ExampleTax } from "@/components/site/fragments";
+import { ExampleHistory } from "@/components/site/fragments";
 import { NotaSet } from "@/components/site/NotaSet";
 import { ButtonLink } from "@/components/ui/Button";
 import { appUrl } from "@/lib/app-url";
@@ -45,8 +45,9 @@ export default async function LandingPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-      <section className={`${container} grid items-start gap-x-16 gap-y-12 pb-20 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:pb-28 lg:pt-14`}>
-        <div className="lg:pt-6">
+      {/* One nota as wide as the window: what stays on the stub, holes, and the sheet that leaves. */}
+      <section className="relative grid border-t border-edge lg:min-h-[38rem] lg:grid-cols-2">
+        <div className="px-5 pb-14 pt-10 sm:px-8 lg:py-16 lg:pl-[max(3rem,calc(50vw-38rem))] lg:pr-12">
           <h1 className="type-display max-w-[13ch]">{t("landing.title")}</h1>
           <p className="mt-7 max-w-[48ch] text-lg leading-relaxed">{t("landing.lead")}</p>
           <div className="mt-8">
@@ -55,7 +56,11 @@ export default async function LandingPage() {
             </ButtonLink>
           </div>
         </div>
-        <NotaSet />
+        <div className="relative grid">
+          <span aria-hidden className="perforated-x absolute inset-x-0 -top-[1.5px] z-20 lg:hidden" />
+          <span aria-hidden className="perforated-y absolute inset-y-0 -left-[1.5px] z-20 max-lg:hidden" />
+          <NotaSet />
+        </div>
       </section>
 
       {COPIES.map(({ name, paper, facts }) => (
@@ -66,7 +71,6 @@ export default async function LandingPage() {
                 {t(`landing.copies.${name}.title`)}
               </h2>
               {name === "you" ? <ExampleHistory t={t} /> : null}
-              {name === "books" ? <ExampleTax t={t} /> : null}
             </div>
             <dl className="border-t-2 border-primary-ink">
               {facts.map((fact) => (

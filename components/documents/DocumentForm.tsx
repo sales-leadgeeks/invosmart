@@ -10,6 +10,7 @@ import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { describeError } from "@/lib/api/client";
 import { createDraft, parseDraft, taxOptions, type DocumentPayload, type DraftErrors } from "@/lib/documents/draft";
 import { useTranslation } from "@/lib/i18n";
+import { photograph } from "@/lib/motion/tear";
 import type { TaxRef } from "@/lib/invoices/calculate";
 
 type DocumentFormProps = {
@@ -25,8 +26,8 @@ type DocumentFormProps = {
   actions: (busy: string | null) => ReactNode;
   /** Checks the extra fields and shows their errors; false stops the save. */
   validate?: () => boolean;
-  /** Saves and navigates. A rejection is shown above the buttons. */
-  onSave: (payload: DocumentPayload, action: string) => Promise<void>;
+  /** Saves and navigates. A rejection is shown above the buttons. `sheet` is a picture of the form before it was sent. */
+  onSave: (payload: DocumentPayload, action: string, sheet: ReturnType<typeof photograph>) => Promise<void>;
 };
 
 const noErrors: DraftErrors = { lines: {} };
@@ -55,9 +56,10 @@ export function DocumentForm({ initial, workspaceTaxes, cancelHref, before, fiel
       return;
     }
     setFormError(null);
+    const sheet = photograph();
     setBusy(action);
     try {
-      await onSave(parsed.payload, action);
+      await onSave(parsed.payload, action, sheet);
       setDirty(false);
     } catch (failure) {
       setFormError(describeError(failure, t));
@@ -81,11 +83,14 @@ export function DocumentForm({ initial, workspaceTaxes, cancelHref, before, fiel
           {fields?.(touch)}
         </DocumentEditor>
         {formError ? <Notice tone="danger">{formError}</Notice> : null}
-        <div className="flex flex-wrap justify-end gap-2">
-          <ButtonLink href={cancelHref} variant="ghost">
-            {t("common.cancel")}
-          </ButtonLink>
-          {actions(busy)}
+        {/* Below the total it is about, on the left edge of that column like the actions of every form. */}
+        <div className="grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="flex flex-wrap gap-2 lg:col-start-2">
+            {actions(busy)}
+            <ButtonLink href={cancelHref} variant="ghost">
+              {t("common.cancel")}
+            </ButtonLink>
+          </div>
         </div>
       </fieldset>
       {unsavedDialog}
