@@ -22,12 +22,12 @@ Assumptions made, because the brief was blank:
 
 ## Paper
 
-One sheet fills the window. There are no cards. `components/layout/paper.ts` decides which copy a page is.
+One sheet fills the window. There are no cards. The dashboard is the exception: it is not a sheet at all, see [the living surface](#the-dashboard-a-living-surface). `components/layout/paper.ts` decides which copy a page is.
 
 | Paper | Means | Pages | Light | Dark (the carbon sheet) |
 |---|---|---|---|---|
 | `original` | What you write, and what others receive | Editors, imports, settings, account, sign-in, landing, shared pages, drafts | `#ffffff` | `#141c36` |
-| `copy` | Your copy of what happened | Dashboard, invoices, quotes, schedules, templates, clients, receipts, reminders | `#fbdfe4` | `#331b2b` |
+| `copy` | Your copy of what happened | Invoices, quotes, schedules, templates, clients, receipts, reminders | `#fbdfe4` | `#331b2b` |
 | `books` | For bookkeeping | Reports, insights, expenses | `#fbeeb4` | `#2e2810` |
 | `office` | Not your workspace: the whole installation. Neutral, so the interface keeps three main colors: ink, pink, yellow | Platform administration, developer tools | `#eceef3` | `#1d212d` |
 
@@ -136,9 +136,10 @@ What the product is about is on the desk of the person who uses it: a nota, a pe
 
 | Where | What |
 |---|---|
-| `objects.tsx` | The eight things: landing page, empty lists, sign-in |
+| `objects.tsx` | The eight things: landing page, empty lists, sign-in. |
 | `vignettes.tsx` | One small drawing per feature, for the cards of the landing page and for empty lists |
 | `icons.tsx` | The icons of the menu: lines in the ink with one part in color |
+| `GlossyNota.tsx` | The one object with volume: a nota pad with its copies and a coin, for the dashboard. Its colors are the hues of the living surface |
 | `move.ts` | `move("rotate(14deg)")` gives a part its one small move. It happens while the `moves` around it is hovered or focused, or once when a card comes into view on a touch screen (`PlayInView`) |
 
 A drawing never says something that the words next to it do not say, so it is hidden from screen readers. No figures, claims or names in it.
@@ -149,9 +150,44 @@ On the landing page the eight things lie around the headline. While the page is 
 
 In the app the same idea is the tear: when a draft is issued, the white sheet leaves along the perforation and the pink copy stays. On the page of a draft it has the same words in the same place, so nothing moves but the paper. Any click or key ends it.
 
+## The dashboard: a living surface
+
+"Your money, almost in your hands: this much is on its way, and this one invoice needs a push." People see this page first and most often, so it is the one that is rich: colored light, glass and gloss in place of flat paper ([ADR 023](./adr/023-living-surface-dashboard.md)).
+
+`app/living-surface.css` has the materials and stays word for word as it is; only its variables change. `app/living-surface.theme.css` adds what the product needs: text colors inside a material, quiet pills, the dark theme. `app/app/dashboard/dashboard.css` says where things lie.
+
+| Part | Material |
+|---|---|
+| The page, with the frame around it | `.ls-ground`: light in the corners, a faint grid |
+| What you are owed: the one colored card, clearly the largest | `.ls-color` |
+| How much of it is late, nested inside | `.ls-glass` with two `.ls-tube`s; the late one is red |
+| What to do next: overdue invoices, else the setup, else a new invoice | `.ls-night`, the only one; the active tile `.is-lit`, progress in a `.ls-dial`, the main button `.ls-btn` |
+| Recent invoices, a collection | `.ls-card .ls-stack`, the table calm in a `.ls-well` |
+| Received, drafts | `.ls-well` with `.ls-icon` tiles |
+| Workspace, "New invoice", "View all", the menu entry of the page | `.ls-card` pills |
+| One word of the headline | `.ls-ink` in Instrument Serif italic (SIL OFL 1.1, `app/fonts/LICENSE-instrument-serif.txt`, 15 kB, only on this page) |
+
+- **Three neighbouring hues** around the ink a person picked on the theme page: blue, green, red or violet (`surfaceSet` in `lib/theme/colors.ts`). Dark text can be read on each of them.
+- **Dark**: near-black with the same lights, raised cards become night glass, the colored card stays.
+- **Text is measured on the pixels behind it**, not on a token, because behind it is a gradient. At least 4.5:1.
+- Neighbouring cards never have the same material. Tables and forms stay calm. No `backdrop-filter`.
+
+| Moment | What moves |
+|---|---|
+| The dashboard opens, once per session | The cards land in the order they are read, 60 ms apart, 420 ms each |
+| Then | The amount counts up while the tubes fill, 800 ms |
+| Then | A band of light crosses the colored card, 1.3 s |
+| Last | The nota floats in and settles |
+| A setup step was finished since | Its check is drawn, and the light glides from it to the next step |
+| Somebody points, focuses or presses | The light in the colored card follows the pointer, the lit tile glides to the invoice they mean, the sheets of the stack fan out, the button sinks and sends out a ring |
+
+It takes three seconds, the title and the menu never move, and nothing blocks a click. What needs no script is in CSS, so it starts with the first frame, also without JavaScript. The session cookie `invosmart.dashboard` tells the server that it has played, and which setup steps were done then. If the page was painted more than 400 ms before the script could start, its figures have been read and are not counted again. With less motion every surface stays and nothing moves.
+
+`app/app/dashboard/Scene.tsx` directs; the functions are in `src/motion/living-ui.js`, a plain module on the Web Animations API without dependencies: `countUp`, `fill`, `glide`, `ring`. Each returns a promise, goes to its last state at once with less motion, and can be called twice. Travelling and counting use `cubic-bezier(.65, 0, .35, 1)`, arriving `cubic-bezier(.22, 1, .36, 1)`.
+
 ## Motion
 
-Every movement explains a change, confirms an action or guides attention. The tokens are in `lib/motion/tokens.ts`; `tailwind.config.ts` turns them into `duration-*` and `ease-*`, and scripts read the same file. No component has numbers of its own.
+Every movement explains a change, confirms an action or guides attention. The tokens are in `lib/motion/tokens.ts`; `tailwind.config.ts` turns them into `duration-*` and `ease-*`, and scripts read the same file. Components have no numbers of their own; the scene of the dashboard has the ones of the motion kit, see below.
 
 | Token | Value | For |
 |---|---|---|
@@ -181,7 +217,7 @@ Every movement explains a change, confirms an action or guides attention. The to
 | Dialog, menu | Where it came from | `@starting-style` |
 | Page, search or filter loading | Feedback | CSS animation |
 
-- **No entrance animations.** Content is there when the page is.
+- **No entrance animations.** Content is there when the page is. Only the dashboard has a scene, once per session.
 - **View Transitions are not used.** The installed React (18.3) has no `<ViewTransition>`, and the browser's own would freeze the page from the click until the server has answered. Measuring positions after the new page is there never blocks.
 - **Interruptible**: moving things do not catch clicks, and a second change starts from where the first one is.
 - **Reduced motion**: nothing moves. Menus, dialogs, messages and what replaces something still fade in, in place; Lottie shows its last frame, which is a complete picture. The words say the same.
@@ -189,7 +225,7 @@ Every movement explains a change, confirms an action or guides attention. The to
 
 ### Lottie
 
-`node scripts/generate-lottie.mjs` writes the two files in `components/motion/lottie`: plain shape layers, under 15 kB, no expressions, images, texts or effects (`lib/__tests__/lottie.test.ts` checks it and that they are up to date). Each fill carries the name of its token as a class, so a dark theme can color it. `components/motion/Lottie.tsx` loads `lottie-web` (its light SVG player, 46 kB) and one file when it is shown, never before; the box has its size from the start.
+`node scripts/generate-lottie.mjs` writes the three files in `components/motion/lottie`: shape layers, under 15 kB, no expressions, images, texts or effects (`lib/__tests__/lottie.test.ts` checks it and that they are up to date). Each fill carries the name of its token as a class, so a dark theme can color it; a gradient carries the names of its hues, which the player replaces with those of the page. `components/motion/Lottie.tsx` loads `lottie-web` (its light SVG player, 46 kB) and one file when it is shown, never before; the box has its size from the start.
 
 ## Components (`components/ui`)
 
@@ -208,6 +244,7 @@ Every movement explains a change, confirms an action or guides attention. The to
 | `Steps`, `StepMark` | Something that takes several steps: numbers that become drawn green checks |
 | `Toast` | Through `useToast` |
 | `Dialog`, `FormDialog`, `ConfirmActionDialog`, `Popover` | Slips. Native `<dialog>`: focus stays inside and returns, Escape closes |
+| `GlossLink`, `Tube` | The main button and a share, on a living surface |
 | `Figure`, `MoneyTotals` | The amount of a page; one line per currency, because currencies are never added |
 
 Messages (`useToast`) confirm something that finished. They take one line, open to show more, and go away after six seconds, which a thin line shows; pointing at one pauses it and a click keeps it. What cannot be undone is asked in a dialog first; one about a problem stays until it is closed, and is shown inside the dialog that caused it, because the page behind a dialog is out of reach. Errors people have to act on are a `Notice` next to the form.
@@ -220,7 +257,7 @@ Messages (`useToast`) confirm something that finished. They take one line, open 
 - **Error**: `app/app/error.tsx` and `app/error.tsx` offer a retry and a way out and show a reference, never the error itself.
 - **Not found**: `app/app/not-found.tsx`, `app/not-found.tsx`, and `app/share/not-found.tsx` for links that expired.
 - **Not set up**: when an integration is missing the page says so and the control is not shown.
-- **New workspace**: the dashboard shows a setup checklist that follows the data and can be hidden.
+- **New workspace**: the dashboard shows a setup checklist that follows the data and can be hidden. Its next step is lit and has the main button.
 
 ## Charts (`components/charts`)
 

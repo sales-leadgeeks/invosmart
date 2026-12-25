@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { contrastRatio, DEFAULT_THEME, normalizeHex, PAPERS, parseTheme, serializeTheme, themeVariables, type ThemeMode } from "@/lib/theme/colors";
+import { contrastRatio, DEFAULT_THEME, normalizeHex, PAPERS, parseTheme, serializeTheme, surfaceSet, themeVariables, type ThemeMode } from "@/lib/theme/colors";
 
 const rgb = (channels: string) => channels.split(" ").map(Number) as [number, number, number];
 const fromHex = (hex: string) => [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16)) as [number, number, number];
@@ -43,6 +43,23 @@ describe("theme colors", () => {
         for (const [name, paper] of Object.entries(PAPERS[mode])) expect(contrastRatio(token(`color-${ink}`, mode), fromHex(paper)), `${ink} on ${name} ${mode}`).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  it("gives every ink a set of three hues that dark text can be read on", () => {
+    const surface = readFileSync("app/living-surface.css", "utf8");
+    // The stylesheet has the set of our own ink.
+    for (const [name, value] of Object.entries(surfaceSet(DEFAULT_THEME.primary))) expect(surface).toContain(`--${name}: ${value};`);
+    const sets = new Set<string>();
+    for (let hue = 0; hue < 360; hue += 15) {
+      const channel = (n: number) => Math.round((0.5 - 0.4 * Math.max(-1, Math.min(((n + hue / 30) % 12) - 3, 9 - ((n + hue / 30) % 12), 1))) * 255);
+      const primary = `#${[channel(0), channel(8), channel(4)].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+      const { c1, c2, c3, ink } = surfaceSet(primary);
+      sets.add(c2);
+      for (const color of [c1, c2, c3]) expect(contrastRatio(fromHex(ink), fromHex(color)), `${ink} on ${color}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(sets.size).toBe(4);
+    expect(surfaceSet("#808080")).toEqual(surfaceSet(DEFAULT_THEME.primary));
+    expect(themeVariables({ primary: "#10b981", mode: "dark" })).toMatchObject({ "--c2": "#4fd6a0", "--glow": "79 214 160", "--on": "#0b2a2a", "--ink": "#f3f4ff" });
   });
 
   it("round-trips the cookie and falls back on anything unreadable", () => {

@@ -28,3 +28,6 @@ vi.mock("react", async (importOriginal) => ({ ...(await importOriginal<typeof im
 
 // jsdom has no layout, so there is nothing to scroll.
 Element.prototype.scrollIntoView = () => undefined;
+
+// The compiler of Next.js replaces calls of this with a font. Without it the module has nothing to call.
+vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "", style: { fontFamily: "" } }) }));

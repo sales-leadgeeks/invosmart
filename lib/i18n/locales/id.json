@@ -642,6 +642,7 @@
   },
   "dashboard": {
     "title": "Siapa yang belum bayar",
+    "titleAccent": "belum bayar",
     "receivedThisMonth": "Diterima bulan ini",
     "outstanding": "Belum dibayar",
     "overdue": "Lewat jatuh tempo",
@@ -651,7 +652,8 @@
     "recentInvoices": "Invoice terbaru",
     "viewAll": "Lihat semua",
     "needsAttention": "Invoice lewat jatuh tempo",
-    "nothingOverdue": "Tidak ada yang lewat jatuh tempo."
+    "nothingOverdue": "Tidak ada yang lewat jatuh tempo.",
+    "openInvoice": "Buka invoice"
   },
   "clients": {
     "description": "Siapa yang Anda tagih, dan berapa yang sudah dibayar.",
@@ -1995,6 +1997,7 @@
     "title": "Siapkan workspace Anda",
     "progress": "Selesai: {count} dari {total}",
     "skip": "Sembunyikan daftar ini",
+    "start": "Mulai",
     "done": "(selesai)",
     "steps": {
       "business": "Isi data usaha Anda",

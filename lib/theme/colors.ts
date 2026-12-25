@@ -90,8 +90,33 @@ const thinInk = (ink: Rgb, papers: Rgb[], share: number, ratio: number): number 
   return 1;
 };
 
+/** Three neighbouring hues around a brand color, bright enough for dark text (app/living-surface.css). */
+type SurfaceSet = { c1: string; c2: string; c3: string; ink: string; tint: string };
+
+const SURFACE_SETS = {
+  blue: { c1: "#6fe0ff", c2: "#5b9bff", c3: "#a99bff", ink: "#0d1636", tint: "24 44 120" },
+  green: { c1: "#d8f26a", c2: "#4fd6a0", c3: "#5cc3f0", ink: "#0b2a2a", tint: "10 70 80" },
+  red: { c1: "#ffb057", c2: "#ff6b7d", c3: "#9d8bff", ink: "#1a1230", tint: "74 48 120" },
+  violet: { c1: "#7fc0ff", c2: "#a98bff", c3: "#ff9fd8", ink: "#170f36", tint: "56 30 120" },
+} as const satisfies Record<string, SurfaceSet>;
+
+/** The set whose middle color is nearest to the ink somebody picked. A gray has no hue, so it gets ours. */
+export const surfaceSet = (primary: string): SurfaceSet => {
+  const [r, g, b] = toRgb(primary);
+  const [max, chroma] = [Math.max(r, g, b), Math.max(r, g, b) - Math.min(r, g, b)];
+  if (chroma < 24) return SURFACE_SETS.blue;
+  const hue = (60 * (max === r ? (g - b) / chroma : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4) + 360) % 360;
+  return hue < 62 || hue >= 325 ? SURFACE_SETS.red : hue < 185 ? SURFACE_SETS.green : hue < 245 ? SURFACE_SETS.blue : SURFACE_SETS.violet;
+};
+
+const surfaceVariables = ({ primary, mode }: ThemeShape): Record<string, string> => {
+  const { c1, c2, c3, ink, tint } = surfaceSet(primary);
+  return { "--c1": c1, "--c2": c2, "--c3": c3, "--glow": toRgb(c2).join(" "), "--tint": tint, "--on": ink, "--ink": mode === "dark" ? "#f3f4ff" : ink };
+};
+
 /** CSS variables as space-separated channels, for `rgb(var(--x) / alpha)`. */
-export const themeVariables = ({ primary, mode }: ThemeShape): Record<string, string> => {
+export const themeVariables = (theme: ThemeShape): Record<string, string> => {
+  const { primary, mode } = theme;
   const channels = (rgb: Rgb) => rgb.join(" ");
   const primaryRgb = toRgb(primary);
   const papers = Object.values(PAPERS[mode]).map(toRgb);
@@ -103,6 +128,7 @@ export const themeVariables = ({ primary, mode }: ThemeShape): Record<string, st
   const onPrimary = contrastRatio(primaryRgb, BLACK) >= 4.5 ? BLACK : WHITE;
   const [fill, onFill] = mode === "dark" ? [ink, toRgb(PAPERS.dark.original)] : [onPrimary === WHITE ? ensureContrast(primaryRgb, [WHITE], darken, 4.6) : primaryRgb, onPrimary];
   return {
+    ...surfaceVariables(theme),
     "--color-primary": channels(primaryRgb),
     "--color-primary-fill": channels(fill),
     "--color-on-primary": channels(onFill),

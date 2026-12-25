@@ -254,6 +254,7 @@
   }
 
   .moves:focus-visible .mv,
+  .moves:has(:focus-visible) .mv,
   .moves[data-play] .mv {
     transform: var(--m);
   }
@@ -308,12 +309,6 @@
   @starting-style {
     stroke-dashoffset: 1;
   }
-}
-
-/* Far below the first screen: not laid out or painted before it is near, so the first paint is sooner. */
-.later {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 60rem;
 }
 
 /* Two things that share one place: the second replaces the first, and nothing around them moves. */
@@ -417,6 +412,12 @@ dialog.opens[data-leaving]::backdrop {
 }
 .lottie .art-ink {
   fill: var(--art-ink);
+}
+.lottie .art-on {
+  fill: var(--on);
+}
+.lottie .art-on-line {
+  stroke: var(--on);
 }
 .lottie .art-deep {
   fill: var(--art-deep);

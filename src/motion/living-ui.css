@@ -1,0 +1,15 @@
+/* What living-ui.js needs from the page. */
+
+/* The wave of ring(). It is not there when nothing is pressed. */
+:where(.living-ring) {
+  position: relative;
+}
+.living-ring::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--living-ring, currentColor);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}

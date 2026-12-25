@@ -9,8 +9,22 @@ import { mayMove } from "@/lib/motion/tokens";
 /** Written by scripts/generate-lottie.mjs. Each is a file of its own, loaded when it is shown. */
 const ANIMATIONS = {
   "sleeping-nota": { load: () => import("./lottie/sleeping-nota.json"), width: 240, height: 190 },
+  "sleeping-envelope": { load: () => import("./lottie/sleeping-envelope.json"), width: 240, height: 190 },
   "paid-stamp": { load: () => import("./lottie/paid-stamp.json"), width: 160, height: 176 },
 } as const;
+
+/** A gradient has the names of its hues, "c1 c2": they become those of the page (app/living-surface.css), which follow the ink a person picked. */
+const inHuesOf = (page: Element, animationData: object): object => {
+  const style = getComputedStyle(page);
+  return JSON.parse(JSON.stringify(animationData), (_key, part: { ty?: unknown; nm?: unknown; g?: { k: { k: number[] } } } | null) => {
+    if (part?.ty !== "gf" || !part.g || typeof part.nm !== "string") return part;
+    part.nm.split(" ").forEach((name, index) => {
+      const hex = /^#([0-9a-f]{6})$/i.exec(style.getPropertyValue(`--${name}`).trim())?.[1];
+      if (hex) [0, 2, 4].forEach((at, channel) => (part.g!.k.k[index * 4 + 1 + channel] = Number.parseInt(hex.slice(at, at + 2), 16) / 255));
+    });
+    return part;
+  }) as object;
+};
 
 type LottieProps = {
   name: keyof typeof ANIMATIONS;
@@ -36,8 +50,8 @@ export function Lottie({ name, className }: LottieProps) {
           renderer: "svg",
           loop: false,
           autoplay: moves,
-          // The player writes into its data, and a module is shared.
-          animationData: structuredClone(animationData),
+          // Also a copy: the player writes into its data, and a module is shared.
+          animationData: inHuesOf(box.current, animationData),
         });
         if (!moves) animation.addEventListener("DOMLoaded", () => animation?.goToAndStop(animation.totalFrames - 1, true));
       })
