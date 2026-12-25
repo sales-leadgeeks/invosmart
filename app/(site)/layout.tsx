@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
 import { ButtonLink } from "@/components/ui/Button";
+import { isRegistrationOpen } from "@/lib/auth/registration";
 import { getI18n } from "@/lib/i18n/server";
 import { isSignedIn } from "@/lib/signed-in";
 
@@ -26,12 +27,14 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         ) : (
           <div className="flex items-center gap-1">
             <LanguageSwitch className="mr-2 hidden sm:flex" />
-            <ButtonLink href="/auth/login" size="sm" variant="ghost">
+            <ButtonLink href="/auth/login" size="sm" variant={isRegistrationOpen() ? "ghost" : "primary"}>
               {t("footer.login")}
             </ButtonLink>
-            <ButtonLink href="/auth/register" size="sm">
-              {t("footer.register")}
-            </ButtonLink>
+            {isRegistrationOpen() ? (
+              <ButtonLink href="/auth/register" size="sm">
+                {t("footer.register")}
+              </ButtonLink>
+            ) : null}
           </div>
         )}
       </header>

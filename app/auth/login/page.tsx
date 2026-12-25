@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { callbackPath } from "@/lib/auth/callback-url";
+import { invitationTokenIn, mayRegisterWithLink } from "@/lib/auth/registration";
+import { db } from "@/lib/db";
 import { isEmailConfigured } from "@/lib/email/send";
 import { getI18n } from "@/lib/i18n/server";
 import { publicPageMetadata } from "@/lib/site-metadata";
@@ -25,12 +27,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const read = (name: string) => (typeof params[name] === "string" ? params[name] : undefined);
   const { t } = await getI18n();
   const target = callbackPath(read("callbackUrl"));
+  const canRegister = await mayRegisterWithLink(db, invitationTokenIn(target));
   const reason = read("notice");
   const registered = read("registered") === "1" ? t(isEmailConfigured() ? "auth.signIn.registeredEmail" : "auth.signIn.registered") : null;
   return (
     <LoginForm
       callbackPath={target}
-      registerHref={read("callbackUrl") ? `/auth/register?callbackUrl=${encodeURIComponent(target)}` : "/auth/register"}
+      registerHref={!canRegister ? null : read("callbackUrl") ? `/auth/register?callbackUrl=${encodeURIComponent(target)}` : "/auth/register"}
       error={read("error")}
       notice={isNotice(reason) ? t(NOTICES[reason]) : registered}
       googleEnabled={isGoogleConfigured()}

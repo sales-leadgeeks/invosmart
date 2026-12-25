@@ -11,7 +11,9 @@ import { apiRequest } from "@/lib/api/client";
 import { emailError, nameError, newPasswordError } from "@/lib/auth/validation";
 import { useTranslation } from "@/lib/i18n";
 
-export function RegisterForm({ callbackPath }: { callbackPath: string | null }) {
+type RegisterFormProps = { callbackPath: string | null; /** Token of the invitation the person came with. */ invitation: string | null };
+
+export function RegisterForm({ callbackPath, invitation }: RegisterFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const signInHref = (params: Record<string, string>) => {
@@ -35,7 +37,7 @@ export function RegisterForm({ callbackPath }: { callbackPath: string | null }) 
         submitLabel={t("auth.register.submit")}
         validate={({ name, email, password }) => ({ name: nameError(name, t), email: emailError(email, t), password: newPasswordError(password, t) })}
         onSubmit={async (values) => {
-          await apiRequest("/api/auth/register", { method: "POST", body: values });
+          await apiRequest("/api/auth/register", { method: "POST", body: { ...values, ...(invitation ? { invitation } : {}) } });
           router.push(signInHref({ registered: "1" }));
         }}
       >

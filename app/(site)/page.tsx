@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ExampleInvoice } from "@/components/site/ExampleInvoice";
 import { ButtonLink } from "@/components/ui/Button";
 import { appUrl } from "@/lib/app-url";
+import { isRegistrationOpen } from "@/lib/auth/registration";
 import { LOCALES } from "@/lib/i18n/core";
 import { getI18n } from "@/lib/i18n/server";
 import { isSignedIn } from "@/lib/signed-in";
@@ -25,7 +26,9 @@ export default async function LandingPage() {
   const [{ t }, signedIn] = await Promise.all([getI18n(), isSignedIn()]);
   const start = signedIn
     ? { href: "/app/dashboard", label: t("footer.openApp") }
-    : { href: "/auth/register", label: t("footer.register") };
+    : isRegistrationOpen()
+      ? { href: "/auth/register", label: t("footer.register") }
+      : { href: "/auth/login", label: t("footer.login") };
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
@@ -47,7 +50,7 @@ export default async function LandingPage() {
             <ButtonLink href={start.href} className="min-h-12 px-6 text-base">
               {start.label}
             </ButtonLink>
-            {signedIn ? null : (
+            {signedIn || !isRegistrationOpen() ? null : (
               <ButtonLink href="/auth/login" variant="secondary" className="min-h-12 px-6 text-base">
                 {t("footer.login")}
               </ButtonLink>
@@ -117,7 +120,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {signedIn ? null : (
+      {signedIn || !isRegistrationOpen() ? null : (
         <section className="border-t border-line bg-surface">
           <div className={`${container} flex flex-wrap items-end justify-between gap-8 py-20`}>
             <div>

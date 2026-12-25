@@ -157,7 +157,8 @@ export const e2eAppEnv = (): Record<string, string> => ({
   MIDTRANS_SERVER_KEY: E2E_SECRETS.MIDTRANS_SERVER_KEY,
   MIDTRANS_CLIENT_KEY: E2E_SECRETS.MIDTRANS_CLIENT_KEY,
   NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: E2E_SECRETS.MIDTRANS_CLIENT_KEY,
-  // Every test makes its own workspace.
+  // Every test makes its own accounts and workspaces.
+  REGISTRATION: "open",
   ONLINE_PAYMENT_WORKSPACE_IDS: "*",
   RESEND_API_KEY: E2E_SECRETS.RESEND_API_KEY,
   RESEND_FROM_EMAIL: "InvoSmart E2E <billing@invosmart.test>",

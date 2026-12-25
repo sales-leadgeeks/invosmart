@@ -9,6 +9,7 @@ import type { RegisterInput } from "@/lib/schemas";
 import { createUserWithPersonalWorkspace, isUniqueConstraintError, type WorkspaceDatabase } from "@/lib/workspaces";
 
 import { requireEmailConfigured, sendAccountLink, sendAccountNotice } from "./account-mail";
+import { mayRegisterWithLink } from "./registration";
 import { findToken, linkExpiredError, spendToken } from "./tokens";
 
 /** Who is asking, for the audit log and the language of the emails. */
@@ -50,7 +51,11 @@ export const confirmIdentity = async (db: Db, userId: string, confirm: string) =
  * who uses the app.
  */
 export const registerAccount = async (db: Db, input: RegisterInput, request: AccountRequest): Promise<void> => {
-  const { name, email } = input;
+  const { name, email, invitation } = input;
+  // Before the address is looked up, so a refusal says nothing about it.
+  if (!(await mayRegisterWithLink(db, invitation ?? null, email))) {
+    throw new DomainError("REGISTRATION_BY_INVITATION", "A new account needs an invitation for this address", 403);
+  }
   const password = await hash(input.password);
   // Greets the owner by the name on the account, never by the one just typed in.
   const tellOwner = (ownerName: string | null) =>

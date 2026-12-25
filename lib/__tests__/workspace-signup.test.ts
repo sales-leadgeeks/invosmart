@@ -59,6 +59,7 @@ const registerRequest = () =>
   });
 
 const resetAll = () => {
+  vi.stubEnv("REGISTRATION", "open");
   for (const group of [root, tx]) {
     for (const key of ["user", "organization", "membership"] as const) {
       for (const fn of Object.values(group[key])) {

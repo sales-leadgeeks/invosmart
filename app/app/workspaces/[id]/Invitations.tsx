@@ -18,10 +18,16 @@ import { useTranslation } from "@/lib/i18n";
 
 type InvitedRole = Exclude<WorkspaceRole, "OWNER">;
 type Invitation = { id: string; email: string; role: WorkspaceRole; expiresAt: Date };
-type InvitationsProps = { workspaceId: string; roles: readonly InvitedRole[]; invitations: Invitation[] };
+type InvitationsProps = {
+  workspaceId: string;
+  roles: readonly InvitedRole[];
+  invitations: Invitation[];
+  /** False when only people who already have an account can join (lib/auth/registration.ts). */
+  admitsNewPeople: boolean;
+};
 
 /** Invitations nobody has accepted yet. Accepted ones are members. */
-export function Invitations({ workspaceId, roles, invitations }: InvitationsProps) {
+export function Invitations({ workspaceId, roles, invitations, admitsNewPeople }: InvitationsProps) {
   const { t, format } = useTranslation();
   const { notify } = useToast();
   const copy = useCopy();
@@ -77,6 +83,7 @@ export function Invitations({ workspaceId, roles, invitations }: InvitationsProp
           </Button>
         }
       />
+      {admitsNewPeople ? null : <CardBody className="border-b border-line text-sm text-muted">{t("team.existingAccountsOnly")}</CardBody>}
       {invitations.length === 0 ? (
         <CardBody className="text-sm text-muted">{t("team.noInvitations")}</CardBody>
       ) : (

@@ -56,13 +56,33 @@ Configuration: `server/auth.ts` (NextAuth). Account rules: `lib/auth/`.
 - Sign-ins, failures and account changes are written to the audit log (see
   [Audit logging](#audit-logging)). `/app/profile` shows the last sign-ins.
 
+### Who may create an account
+
+Registration takes an invitation unless `REGISTRATION=open`
+(`lib/auth/registration.ts`):
+
+- **With a password**: the link of an open invitation, and the address it is for.
+  The address alone is not enough, because it is only typed in. A refusal comes
+  before the address is looked up, so it is the same for one that has an account.
+- **With Google**: an open invitation for that address, which Google confirms.
+  Without one the sign-in is refused and no account is created. People who have
+  an account sign in as before.
+- **Only invitations to a workspace that a platform administrator owns count**
+  (`ADMIN_USER_IDS`). Everyone owns a workspace and can invite to it, so
+  otherwise each invited person could let in anybody. The members of the
+  administrator's workspace with the role `ADMIN` can invite new people too.
+  Other workspaces can only invite people who already have an account, and their
+  members page says so.
+- **The first account** of an empty database needs no invitation. Create it
+  right after the first deploy, before the address is known to others.
+
 ### Confirmed addresses
 
 Registering emails a link that confirms the address. An account with an
 unconfirmed address can use the whole app except for **emailing clients**:
 sending an invoice by email and enabling an email reminder rule answer `403`
-`EMAIL_NOT_VERIFIED` (`lib/auth/confirmed-email.ts`). Otherwise anyone could
-register and send mail through the deployment. The app shows a banner until the
+`EMAIL_NOT_VERIFIED` (`lib/auth/confirmed-email.ts`). Otherwise, with open
+registration, anyone could send mail through the deployment. The app shows a banner until the
 address is confirmed. Accounts that existed before this rule confirm once;
 Google accounts count as confirmed.
 
@@ -150,7 +170,7 @@ their SHA-256 hash, the purpose, the address and the expiry.
 
 Nothing tells a visitor whether an address has an account:
 
-- Registration answers `201` for a new and for a taken address, after the same
+- Registration, when it is allowed, answers `201` for a new and for a taken address, after the same
   minimum time. The owner of a taken address gets an email; the account does not
   change.
 - Sign-in answers the same for an unknown address, a wrong password and a

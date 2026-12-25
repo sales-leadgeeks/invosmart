@@ -19,6 +19,7 @@ import { formatMoney } from "@/lib/money";
 import { createQuote, markQuoteSent } from "@/lib/quotes/service";
 import { quotePath } from "@/lib/quotes/share";
 import { clearRateLimiters } from "@/lib/rate-limit";
+import { createInvitation } from "@/lib/team/members";
 import { createReceipt } from "@/lib/receipts/service";
 
 import { createMember, createUserWithWorkspace, db, resetStub, signInAs, stubRequests, uid } from "../db/harness/fixtures";
@@ -393,6 +394,40 @@ describe("PAGE-INT-07 the account and the workspace", () => {
     fill(t("dataControls.password"), PASSWORD);
     await press(t("dataControls.transfer"));
     await waitFor(async () => expect([await roleOf(user.id), await roleOf(next.id)]).toEqual(["ADMIN", "OWNER"]));
+  });
+});
+
+describe("PAGE-INT-10 joining a server that takes new accounts by invitation", () => {
+  it("shows the form to an invited person only, and tells managers whom they can invite", async () => {
+    vi.stubEnv("REGISTRATION", "");
+    const { user, organizationId } = await workspace();
+    vi.stubEnv("ADMIN_USER_IDS", user.id);
+    await visit(`/app/workspaces/${organizationId}`);
+    expect(screen.queryByText(t("team.existingAccountsOnly"))).toBeNull();
+    const { token } = await createInvitation(db, { organizationId, userId: user.id }, { email: `new+${uid()}@invosmart.test`, role: "MEMBER" });
+
+    await workspace();
+    const own = await db.membership.findFirstOrThrow({ orderBy: { createdAt: "desc" } });
+    await visit(`/app/workspaces/${own.organizationId}`);
+    await sees(t("team.existingAccountsOnly"));
+
+    signInAs(null);
+    const form = () => screen.queryByRole("button", { name: t("auth.register.submit") });
+    const link = () => screen.queryByRole("link", { name: t("auth.signIn.register") });
+    const callbackUrl = (value: string) => encodeURIComponent(`/app/workspace-invitations/accept?token=${value}`);
+    await visit("/auth/register");
+    expect(form()).toBeNull();
+    await sees(t("auth.register.closed"));
+    await visit(`/auth/register?callbackUrl=${callbackUrl("unknown")}`);
+    expect(form()).toBeNull();
+    await sees(t("auth.register.closedLink"));
+    await visit(`/auth/register?callbackUrl=${callbackUrl(token)}`);
+    expect(form()).not.toBeNull();
+
+    await visit("/auth/login");
+    expect(link()).toBeNull();
+    await visit(`/auth/login?callbackUrl=${callbackUrl(token)}`);
+    expect(link()?.getAttribute("href")).toBe(`/auth/register?callbackUrl=${callbackUrl(token)}`);
   });
 });
 

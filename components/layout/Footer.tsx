@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { isRegistrationOpen } from "@/lib/auth/registration";
 import { companyInfo } from "@/lib/company";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -27,7 +28,7 @@ export async function Footer({ signedIn }: { signedIn: boolean }) {
             ) : (
               <>
                 <li><Link href="/auth/login" className={linkClass}>{t("footer.login")}</Link></li>
-                <li><Link href="/auth/register" className={linkClass}>{t("footer.register")}</Link></li>
+                {isRegistrationOpen() ? <li><Link href="/auth/register" className={linkClass}>{t("footer.register")}</Link></li> : null}
               </>
             )}
           </ul>

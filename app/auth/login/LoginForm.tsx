@@ -23,6 +23,7 @@ const ERRORS: Record<string, MessageKey> = {
   TwoFactorInvalid: "auth.signInErrors.TwoFactorInvalid",
   GoogleEmailNotVerified: "auth.signInErrors.GoogleEmailNotVerified",
   GooglePasswordAccountExists: "auth.signInErrors.GooglePasswordAccountExists",
+  RegistrationClosed: "auth.signInErrors.RegistrationClosed",
   AccessDenied: "auth.signInErrors.AccessDenied",
   OAuthCallback: "auth.signInErrors.OAuthCallback",
 };
@@ -31,7 +32,8 @@ const errorKey = (code: string | null | undefined): MessageKey => ERRORS[code ??
 
 type LoginFormProps = {
   callbackPath: string;
-  registerHref: string;
+  /** Null when a new account needs an invitation. */
+  registerHref: string | null;
   /** Error code next-auth put in the address. */
   error?: string;
   notice: string | null;
@@ -65,12 +67,16 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
     <AuthCard
       title={t("auth.signIn.title")}
       footer={
-        <>
-          {t("auth.signIn.noAccount")}{" "}
-          <Link href={registerHref} className={authLinkClass}>
-            {t("auth.signIn.register")}
-          </Link>
-        </>
+        registerHref ? (
+          <>
+            {t("auth.signIn.noAccount")}{" "}
+            <Link href={registerHref} className={authLinkClass}>
+              {t("auth.signIn.register")}
+            </Link>
+          </>
+        ) : (
+          t("auth.signIn.byInvitation")
+        )
       }
     >
       {notice && !error ? <Notice tone="success">{notice}</Notice> : null}

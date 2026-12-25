@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/Card";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
+import { admitsNewPeople } from "@/lib/auth/registration";
 import { getPageSession, getPageWorkspace } from "@/lib/page-session";
 import { hasWorkspacePermission, resolveWorkspaceContext } from "@/lib/workspaces";
 
@@ -24,7 +25,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
 
   const { role } = workspace.membership;
   const canManage = hasWorkspacePermission(role, "manage_members");
-  const [{ t }, organization, members, invitations] = await Promise.all([
+  const [{ t }, organization, members, invitations, newPeople] = await Promise.all([
     getI18n(),
     db.organization.findUniqueOrThrow({ where: { id }, select: { name: true } }),
     db.membership.findMany({
@@ -39,6 +40,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
           orderBy: { createdAt: "desc" },
         })
       : [],
+    canManage ? admitsNewPeople(db, id) : false,
   ]);
   const roles = role === "OWNER" ? (["ADMIN", "MEMBER", "VIEWER"] as const) : (["MEMBER", "VIEWER"] as const);
 
@@ -58,7 +60,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
       />
       <div className="flex max-w-4xl flex-col gap-5">
         <MemberList workspaceId={id} roles={roles} canManage={canManage} userId={userId} members={members} />
-        {canManage ? <Invitations workspaceId={id} roles={roles} invitations={invitations} /> : null}
+        {canManage ? <Invitations workspaceId={id} roles={roles} invitations={invitations} admitsNewPeople={newPeople} /> : null}
       </div>
     </>
   );

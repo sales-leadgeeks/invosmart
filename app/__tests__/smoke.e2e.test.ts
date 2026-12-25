@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextRequest } from "next/server";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearRateLimiters } from "@/lib/rate-limit";
 
@@ -30,6 +30,7 @@ describe("Smoke tests for critical routes", () => {
     ({ db } = (await import("@/lib/db")) as unknown as { db: PrismaClient });
   });
 
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     getServerSessionMock.mockReset();
     clearRateLimiters();
@@ -41,6 +42,7 @@ describe("Smoke tests for critical routes", () => {
   });
 
   it("registers a new user via /api/auth/register", async () => {
+    vi.stubEnv("REGISTRATION", "open");
     const { POST } = await import("@/app/api/auth/register/route");
 
     db.user.findUnique.mockResolvedValueOnce(null);

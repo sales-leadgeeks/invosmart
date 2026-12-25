@@ -26,6 +26,7 @@ import nextConfig from "@/next.config";
 beforeEach(() => {
   request.language = "en";
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://invosmart.test");
+  vi.stubEnv("REGISTRATION", "open");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -46,6 +47,12 @@ describe("search engines", () => {
       expect(metadata.robots).toEqual({ index: true, follow: true });
       expect(metadata.alternates).toEqual({ canonical: path });
     }
+  });
+
+  it("do not find registration when a new account needs an invitation", async () => {
+    vi.stubEnv("REGISTRATION", "");
+    expect((await register()).robots).toBeUndefined();
+    expect(sitemap().map(({ url }) => new URL(url).pathname)).toEqual(["/", "/auth/login", "/privacy", "/terms"]);
   });
 
   it("find the public pages in the sitemap and nothing private", () => {

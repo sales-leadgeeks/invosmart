@@ -14,11 +14,11 @@ const APP_PORT = 1234;
 // One connection, because PGlite has only one.
 const DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${DB_PORT}/postgres?connection_limit=1&pool_timeout=60`;
 
-/** Secrets that only this machine needs; everything else in .env.example stays as it is. */
+/** Secrets that only this machine needs, and open registration to try the app with; the rest of .env.example stays as it is. */
 export const localEnv = (example, secret = () => randomBytes(32).toString("base64")) =>
   ["NEXTAUTH_SECRET", "CRON_SECRET", "WORKSPACE_NOTIFICATION_ENCRYPTION_KEY"].reduce(
     (text, name) => text.replace(new RegExp(`^${name}=.*$`, "m"), `${name}=${secret()}`),
-    example,
+    example.replace(/^REGISTRATION=.*$/m, "REGISTRATION=open"),
   );
 
 const children = new Set();

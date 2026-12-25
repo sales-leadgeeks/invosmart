@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const delegates = () => ({ user: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() } });
@@ -54,6 +54,8 @@ const expectNoWrites = () => {
 };
 
 describe("Google signIn callback", () => {
+  beforeEach(() => void vi.stubEnv("REGISTRATION", "open"));
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     for (const group of [root, tx]) {
       for (const fn of Object.values(group.user)) fn.mockReset();

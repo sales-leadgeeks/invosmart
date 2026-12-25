@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import axe from "axe-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const request = vi.hoisted(() => ({ language: "en", signedIn: false }));
 
@@ -19,7 +19,9 @@ import LandingPage from "@/app/(site)/page";
 describe("landing page", () => {
   beforeEach(() => {
     Object.assign(request, { language: "en", signedIn: false });
+    vi.stubEnv("REGISTRATION", "open");
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it.each([
     ["en", "Send the invoice. InvoSmart does the reminding."],
@@ -34,6 +36,14 @@ describe("landing page", () => {
     render(await LandingPage());
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(new Set(links)).toEqual(new Set(["/auth/register", "/auth/login", "/privacy"]));
+  });
+
+  it("leads to sign-in only when a new account needs an invitation", async () => {
+    vi.stubEnv("REGISTRATION", "");
+    render(await LandingPage());
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(new Set(links)).toEqual(new Set(["/auth/login", "/privacy"]));
+    expect(screen.queryByText("Start with your next invoice")).toBeNull();
   });
 
   it("sends someone who is signed in back to the app", async () => {

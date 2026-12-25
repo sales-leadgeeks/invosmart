@@ -226,7 +226,8 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
   - Refuses an email that already has a password account.
   - Marks the address as confirmed. The account has no password; its address,
     password and two-step verification are managed at Google.
-  - Creates a user and personal workspace on first sign-in.
+  - Creates a user and personal workspace on first sign-in, if that person [may
+    create an account](../SECURITY.md#who-may-create-an-account).
 - **Not configured**: the provider is not registered and the sign-in page does
   not offer it.
 

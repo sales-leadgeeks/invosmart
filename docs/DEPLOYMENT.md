@@ -28,11 +28,12 @@ address, for example `https://app.example.com`.
 | PostgreSQL 16 or newer | A managed provider, in the same region as the Vercel functions (for Indonesia: Singapore). Turn on daily backups and restore one ([runbook](runbooks/backup-restore.md)) | `DATABASE_URL`: the pooled address. GitHub secret `PRODUCTION_DATABASE_URL`: the direct one | `curl $URL/api/health/ready` answers `200` with `"db":"ok"` |
 | Vercel project | vercel.com, on a plan that allows cron jobs every minute (not Hobby) | GitHub environment `production`: see [Production prerequisites](#production-prerequisites) | The `deploy` job passes **Check deployment secrets** |
 | Domain | Your registrar, then Vercel → Domains | `NEXTAUTH_URL=$URL` | `$URL` opens over HTTPS |
-| Session secret | `openssl rand -base64 32` | `NEXTAUTH_SECRET` | Register and sign in |
+| Session secret | `openssl rand -base64 32` | `NEXTAUTH_SECRET` | Open `$URL/auth/register` right after the first deploy and create your account. Only the first account needs no invitation |
 | Cron secret | `openssl rand -base64 32` | `CRON_SECRET` | `curl -H "Authorization: Bearer $CRON_SECRET" $URL/api/cron/reminders` answers `200`, without the header `401` |
 | Workspace isolation | — | `WORKSPACE_AUTH_MODE=enforce`. A database with users from before workspaces needs the [backfill](WORKSPACE_RBAC.md#migration-sequence) first | Sign in; the workspace opens |
 | Encryption key | `openssl rand -base64 32`. Keep a copy outside Vercel: without it, stored secrets are lost | `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY` | **Account** offers two-step verification |
-| Platform administrator | Sign in, open `$URL/api/auth/session`, copy `user.id` | `ADMIN_USER_IDS` | The menu shows the administration pages |
+| Platform administrator | Sign in, open `$URL/api/auth/session`, copy `user.id` | `ADMIN_USER_IDS` | The menu shows the administration pages. From now on, whoever you invite to your workspace can create an account |
+| Who can register | Leave empty: only people you, or the `ADMIN`s of your workspace, invite there. `open` lets anyone in ([details](../SECURITY.md#who-may-create-an-account)) | `REGISTRATION` | In a private window, `$URL/auth/register` says that accounts are by invitation |
 | Company details | — | `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `COMPANY_CONTACT_EMAIL` | `$URL/privacy` shows no highlighted placeholder for them |
 
 ### 2. Email, payments and shared limits
@@ -42,7 +43,7 @@ rate limits between instances.
 
 | What | Where to get it | Where to put it | Check |
 |---|---|---|---|
-| Resend | resend.com: verify your sending domain (SPF, DKIM), then create an API key | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Register a new account: the confirmation arrives |
+| Resend | resend.com: verify your sending domain (SPF, DKIM), then create an API key | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Invite a second address of yours and register with it: the confirmation arrives |
 | Resend webhook | Resend → Webhooks: `$URL/api/webhooks/resend`, all email events | `RESEND_WEBHOOK_SECRET` | Send an invoice; it changes to delivered |
 | Upstash Redis | upstash.com, or Vercel → Storage | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | The logs have no warning about process memory |
 | Who takes online payments | Sign in, open `$URL/api/workspaces`, copy the `organizationId` of your business | `ONLINE_PAYMENT_WORKSPACE_IDS` | The logs have no warning that no workspace can take online payments |
@@ -53,9 +54,9 @@ rate limits between instances.
 
 > **Online payments are for your own business.** There is one Midtrans and one
 > Stripe account for the whole deployment, so the money of every online payment
-> arrives there. Anyone can register, so only the workspaces in
-> `ONLINE_PAYMENT_WORKSPACE_IDS` take online payments; others record payments by
-> hand. Listing the workspace of another business means collecting money for it,
+> arrives there. Everyone with an account has a workspace of their own, so only
+> those in `ONLINE_PAYMENT_WORKSPACE_IDS` take online payments; others record
+> payments by hand. Listing the workspace of another business means collecting money for it,
 > which needs a payout process and may need a licence.
 
 ### 3. Optional
@@ -90,8 +91,9 @@ rate limits between instances.
    ([runbook](runbooks/release-certification.md)).
 3. Merge to `main`. The workflow releases, migrates and deploys.
 4. Go through [After every production deploy](#after-every-production-deploy).
-5. As a new customer, on a phone: register, create an invoice, send it to
-   yourself, pay it with a small real amount, refund it.
+5. On a phone: create an invoice, send it to yourself, pay it as your client
+   would with a small real amount, refund it. Then invite a second address of
+   yours, register with it and join.
 
 ## Environments
 

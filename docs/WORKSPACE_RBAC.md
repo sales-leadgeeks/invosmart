@@ -17,6 +17,8 @@ The initial roles are:
 | `MEMBER` | Create and manage invoices, clients, templates, delivery, payments, exports, and analytics |
 | `VIEWER` | Read-only invoices, clients, templates, analytics, PDFs, and exports |
 
+Who may sign up is described in [SECURITY.md](../SECURITY.md#who-may-create-an-account): by default only people invited to a workspace that a platform administrator owns.
+
 Signup provisions that workspace. Credentials registration (`/api/auth/register`) and first-time Google sign-in create the `User`, the personal `Organization`, the `OWNER` `Membership` and `User.activeOrganizationId` in a single transaction, in both `compat` and `enforce` modes (`createUserWithPersonalWorkspace` in `lib/workspace-provisioning.ts`); if the workspace cannot be created the user is not created either. Provisioning is idempotent and race-safe: it takes a `FOR NO KEY UPDATE` row lock on the user and a user who already has any membership is never given a second personal workspace. Only new signups are provisioned automatically; an existing user with no membership is still denied (`403`) under `enforce` until they are backfilled (see [Backfilling stranded users](#backfilling-stranded-users)). Under `compat`, such a user is still provisioned lazily on their first workspace-bound request.
 
 The platform administrator allowlist used by DevTools is separate from workspace administration; see [Platform administrators](#platform-administrators). Workspace `OWNER`/`ADMIN` never grants access to global resources (DevTools, global feature flags, uptime, cross-tenant audit logs).

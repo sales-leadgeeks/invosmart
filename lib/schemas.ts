@@ -36,7 +36,13 @@ export const PersonNameSchema = z
 /** Typed again before something that cannot be undone (confirmIdentity in lib/auth/account.ts). */
 export const ConfirmSchema = z.string().min(1).max(1_000);
 
-export const RegisterSchema = z.object({ name: PersonNameSchema, email: EmailSchema, password: NewPasswordSchema });
+export const RegisterSchema = z.object({
+  name: PersonNameSchema,
+  email: EmailSchema,
+  password: NewPasswordSchema,
+  /** The token in the link of an invitation (lib/auth/registration.ts). */
+  invitation: z.string().min(1).max(200).optional(),
+});
 
 export type RegisterInput = z.output<typeof RegisterSchema>;
 

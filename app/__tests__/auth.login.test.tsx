@@ -26,6 +26,13 @@ describe("sign-in form", () => {
     signInMock.mockReset();
   });
 
+  it("offers no registration when a new account needs an invitation, and says why Google was refused", () => {
+    show({ registerHref: null, error: "RegistrationClosed" });
+    expect(screen.queryByRole("link", { name: "Create an account" })).toBeNull();
+    expect(screen.getByText("New accounts need an invitation.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("there is none for this Google address");
+  });
+
   it("works with password managers and offers Google only when it is configured", () => {
     const { unmount } = show({ notice: "Thanks for signing up." });
     expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "username");

@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 
 import { refreshToken } from "@/lib/auth/session";
+import { mayRegisterWithProvenEmail } from "@/lib/auth/registration";
 import { signInWithPassword } from "@/lib/auth/sign-in";
 import { db } from "@/lib/db";
 import { createUserWithPersonalWorkspace, isUniqueConstraintError } from "@/lib/workspaces";
@@ -65,6 +66,8 @@ export const GOOGLE_SIGNIN_ERRORS = {
   emailNotVerified: "GoogleEmailNotVerified",
   /** A password (credentials) account already owns this email. */
   passwordAccountExists: "GooglePasswordAccountExists",
+  /** New here, and nobody invited this address. */
+  registrationClosed: "RegistrationClosed",
   /** Any unexpected failure; details are logged server-side only. */
   failed: "OAuthCallback",
 } as const;
@@ -75,7 +78,8 @@ type GoogleDbUser = { id: string; email: string; name: string | null; sessionVer
 
 type GoogleUserResult =
   | { status: "ok"; user: GoogleDbUser }
-  | { status: "password_account"; userId: string };
+  | { status: "password_account"; userId: string }
+  | { status: "registration_closed" };
 
 /**
  * Sign-in with Google has no adapter (JWT sessions), so the user row is
@@ -103,6 +107,7 @@ const upsertGoogleUser = async (email: string, name: string): Promise<GoogleUser
   if (existing) {
     return signInExisting(existing);
   }
+  if (!(await mayRegisterWithProvenEmail(db, email))) return { status: "registration_closed" };
 
   try {
     const user = await createUserWithPersonalWorkspace<GoogleDbUser>({
@@ -169,6 +174,10 @@ const handleGoogleSignIn = async ({
     if (result.status === "password_account") {
       auditGoogleRefusal("password_account_exists", result.userId);
       return loginErrorRedirect(GOOGLE_SIGNIN_ERRORS.passwordAccountExists);
+    }
+    if (result.status === "registration_closed") {
+      auditGoogleRefusal("registration_closed");
+      return loginErrorRedirect(GOOGLE_SIGNIN_ERRORS.registrationClosed);
     }
 
     user.id = result.user.id;
