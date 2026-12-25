@@ -1,7 +1,7 @@
 # 20. The Interface Is a Nota Book
 
 ## Status
-Accepted (2026-12-25). Supersedes [019](019-plain-design-system.md). Extended by [021](021-drawings-and-lottie.md) and [023](023-living-surface-dashboard.md).
+Accepted (2026-12-25). Supersedes [019](019-plain-design-system.md). Extended by [021](021-drawings-and-lottie.md). Its papers, flat sheets and perforation are replaced by [024](024-living-surface-everywhere.md).
 
 ## Context
 ADR 019 removed the decoration and left a correct but interchangeable interface: indigo on near-black, equal cards, pills and icons ([UI_AUDIT.md](../UI_AUDIT.md)). It could have been any product, and it did not help with the question people have about an invoice: did it leave, and what do I still hold?

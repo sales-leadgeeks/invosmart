@@ -1,7 +1,7 @@
 # 23. The Dashboard Is a Living Surface
 
 ## Status
-Accepted (2026-12-25). Supersedes [022](022-dashboard-cards-and-guide.md). For the dashboard only, it replaces the flat papers of [020](020-nota-book-design.md).
+Accepted (2026-12-25). Supersedes [022](022-dashboard-cards-and-guide.md). For the dashboard only, it replaces the flat papers of [020](020-nota-book-design.md). Extended to every page by [024](024-living-surface-everywhere.md).
 
 ## Context
 The dashboard had white cards, thin borders and plain colors, with animation on top of them. It moved, but it still looked flat in a still picture.
