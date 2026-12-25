@@ -36,7 +36,8 @@ beforeAll(async () => {
     invoice: (await db.invoice.findFirstOrThrow({ where: { organizationId, status: "PAID", payments: { some: { receipts: { some: {} } } } }, select: { id: true } })).id,
     draft: (await db.invoice.findFirstOrThrow({ where: { organizationId, status: "DRAFT" }, select: { id: true } })).id,
     client: (await db.client.findFirstOrThrow(scope)).id,
-    quote: (await db.quote.findFirstOrThrow(scope)).id,
+    // An accepted one cannot be edited, and without a status the database may return any of them.
+    quote: (await db.quote.findFirstOrThrow({ where: { organizationId, status: "DRAFT" }, select: { id: true } })).id,
     recurring: (await db.recurringInvoice.findFirstOrThrow(scope)).id,
     template: (await db.invoiceTemplate.findFirstOrThrow(scope)).id,
     expense: (await db.expense.findFirstOrThrow(scope)).id,
