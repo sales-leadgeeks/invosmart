@@ -82,7 +82,7 @@ export function NotificationBell() {
       <Popover
         label={unread > 0 ? t("notifications.bellUnread", { count: unread }) : t("notifications.title")}
         triggerClassName="moves relative"
-        panelClassName="w-88 max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto"
+        panelClassName="w-88 lg:left-0 lg:right-auto max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto"
         trigger={
           <>
             <RemindersIcon />
