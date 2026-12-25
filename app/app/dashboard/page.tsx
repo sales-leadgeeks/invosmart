@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Calendar, Coins, Envelope } from "@/components/art/objects";
+import { Calendar, Coins, Envelope, NotaPad } from "@/components/art/objects";
 import { Travel } from "@/components/motion/Travel";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Lottie } from "@/components/motion/Lottie";
@@ -110,8 +110,8 @@ export default async function DashboardPage() {
             <dd className="text-lg font-semibold tabular-nums">{format.number(counts.DRAFT)}</dd>
           </div>
         </dl>
-        {/* The same in one picture: something is late, something is on its way, or everything has arrived. */}
-        <div className="moves self-start max-xl:hidden">{late > 0 ? <Calendar /> : open > 0 ? <Envelope /> : <Coins />}</div>
+        {/* The same in one picture: something is late, something is on its way, everything has arrived, or nothing was sent yet. */}
+        <div className="moves self-start max-xl:hidden">{late > 0 ? <Calendar /> : open > 0 ? <Envelope /> : counts.ALL > counts.DRAFT ? <Coins /> : <NotaPad />}</div>
       </div>
 
       {setup ? (
