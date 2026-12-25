@@ -33,7 +33,7 @@ export function PasswordField({ label, purpose, ...rest }: PasswordFieldProps) {
         type="button"
         onClick={() => setVisible(!visible)}
         aria-label={t(visible ? "auth.hidePassword" : "auth.showPassword")}
-        className="absolute right-1 top-7 flex size-9 items-center justify-center rounded-md text-muted hover:text-text"
+        className="absolute right-1.5 top-1.5 flex size-10 items-center justify-center rounded-sm text-muted hover:bg-overlay/10"
       >
         <Icon className="size-4" aria-hidden />
       </button>

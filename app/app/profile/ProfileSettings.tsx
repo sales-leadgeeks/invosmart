@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 
 import { AccountForm } from "@/components/auth/AccountForm";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Field";
+import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest } from "@/lib/api/client";
 import { nameError } from "@/lib/auth/validation";
@@ -15,9 +15,9 @@ export function ProfileSettings({ name }: { name: string }) {
   const { notify } = useToast();
   const router = useRouter();
   return (
-    <Card>
-      <CardHeader title={t("account.profile")} />
-      <CardBody>
+    <Section>
+      <SectionHeader title={t("account.profile")} />
+      <SectionBody>
         <AccountForm
           fields={["name"]}
           submitLabel={t("common.save")}
@@ -33,7 +33,7 @@ export function ProfileSettings({ name }: { name: string }) {
             <TextField label={t("account.name")} hint={t("account.nameHint")} name="name" defaultValue={name} autoComplete="name" maxLength={100} error={errors.name} />
           )}
         </AccountForm>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

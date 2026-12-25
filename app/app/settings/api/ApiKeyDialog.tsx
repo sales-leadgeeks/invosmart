@@ -35,8 +35,8 @@ export function ApiKeyDialog({ onClose, onSave }: { onClose: () => void; onSave:
     >
       <TextField label={t("api.name")} hint={t("api.nameHint")} required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
       <fieldset>
-        <legend className="text-sm font-medium">{t("api.scopes")}</legend>
-        <p className="mb-2 text-xs text-muted">{t("api.scopesHint")}</p>
+        <legend className="text-sm font-semibold">{t("api.scopes")}</legend>
+        <p className="mb-2 type-label">{t("api.scopesHint")}</p>
         <ul className="divide-y divide-line">
           {API_RESOURCES.map((resource) => (
             <li key={resource} role="group" aria-label={t(`api.resources.${resource}`)} className="grid grid-cols-2 items-center gap-2 py-2 sm:grid-cols-[1fr_7rem_7rem]">

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { DocumentLines } from "@/components/documents/DocumentLines";
-import { TotalsList } from "@/components/documents/TotalsList";
+import { DocumentBody } from "@/components/documents/DocumentBody";
+import { HeldPaper } from "@/components/motion/HeldPaper";
+import { Travel } from "@/components/motion/Travel";
 import { QuoteStateBadge } from "@/components/quotes/QuoteStateBadge";
-import { Card, CardBody, CardHeader, Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, Section, SectionHeader } from "@/components/ui/Section";
 import { toCalendarDate, toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -38,14 +39,26 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
 
   return (
     <>
-      <PageHeader
-        title={
-          <span className="flex flex-wrap items-center gap-3">
-            {quote.number}
-            <QuoteStateBadge state={state} />
-          </span>
-        }
-        actions={
+      <HeldPaper paper={state === "DRAFT" ? "original" : "copy"} />
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
+        <div className="min-w-0">
+          <h1 className="type-title flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Travel name={`document:${quote.id}`} className="inline-block">
+              {quote.number}
+            </Travel>
+            <QuoteStateBadge state={state} className="text-lg" />
+          </h1>
+          <p className="mt-1.5 text-lg font-semibold">
+            {quote.clientId ? (
+              <Link href={`/app/clients/${quote.clientId}`} className="ink-link">
+                {quote.client}
+              </Link>
+            ) : (
+              quote.client
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <QuoteActions
             canWrite={can("write")}
             quote={{
@@ -57,12 +70,12 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
               link: can("write") && quote.status !== "DRAFT" ? quoteLink(quote.id) : null,
             }}
           />
-        }
-      />
+        </div>
+      </header>
       {quote.decidedAt ? (
         <Notice
           tone={quote.status === "ACCEPTED" ? "success" : "warning"}
-          className="mb-5"
+          className="mb-8"
           title={t(quote.status === "ACCEPTED" ? "quotes.acceptedOn" : "quotes.declinedOn", { date: format.dateTime(quote.decidedAt) })}
         >
           {quote.decidedBy ? t("quotes.answeredBy", { name: quote.decidedBy }) : t("quotes.answerRecorded")}
@@ -70,71 +83,46 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
         </Notice>
       ) : null}
       {state === "EXPIRED" ? (
-        <Notice tone="warning" className="mb-5">
+        <Notice tone="warning" className="mb-8">
           {t("quotes.expiredNotice")}
         </Notice>
       ) : null}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Card>
-            <CardHeader title={t("documents.items")} />
-            <DocumentLines items={readLineItems(quote.items)} currency={quote.currency} />
-            <CardBody className="flex justify-end border-t border-line">
-              <TotalsList
-                className="w-full max-w-xs"
-                document={{
-                  currency: quote.currency,
-                  subtotal: quote.subtotal,
-                  discount: quote.discount,
-                  total: quote.total,
-                  taxes: readTaxLines(quote),
-                  taxInclusive: quote.taxInclusive,
-                }}
-              />
-            </CardBody>
-          </Card>
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="flex min-w-0 flex-col gap-10">
+          <DocumentBody
+            label={t("invoices.total")}
+            amount={quote.total}
+            items={readLineItems(quote.items)}
+            totals={{ currency: quote.currency, subtotal: quote.subtotal, discount: quote.discount, total: quote.total, taxes: readTaxLines(quote), taxInclusive: quote.taxInclusive }}
+          />
           {quote.notes ? (
-            <Card>
-              <CardHeader title={t("documents.notes")} />
-              <CardBody className="whitespace-pre-line text-sm">{quote.notes}</CardBody>
-            </Card>
+            <Section>
+              <SectionHeader title={t("documents.notes")} />
+              <p className="max-w-[68ch] whitespace-pre-line">{quote.notes}</p>
+            </Section>
           ) : null}
         </div>
-        <Card>
-          <CardHeader title={t("invoices.details")} />
-          <CardBody>
-            <dl className="flex flex-col gap-3 text-sm">
-              <div>
-                <dt className="text-muted">{t("documents.client")}</dt>
-                <dd className="font-medium">
-                  {quote.clientId ? (
-                    <Link href={`/app/clients/${quote.clientId}`} className="text-primary-ink underline-offset-2 hover:underline">
-                      {quote.client}
-                    </Link>
-                  ) : (
-                    quote.client
-                  )}
-                </dd>
-              </div>
+        <Section>
+          <SectionHeader title={t("invoices.details")} />
+            <dl className="grid gap-3 max-xl:grid-cols-2">
               {facts.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-muted">{label}</dt>
+                  <dt className="type-label">{label}</dt>
                   <dd className="break-words font-medium">{value}</dd>
                 </div>
               ))}
               {quote.invoice ? (
                 <div>
-                  <dt className="text-muted">{t("quotes.invoice")}</dt>
+                  <dt className="type-label">{t("quotes.invoice")}</dt>
                   <dd className="font-medium">
-                    <Link href={`/app/invoices/${quote.invoice.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                    <Link href={`/app/invoices/${quote.invoice.id}`} className="ink-link">
                       {quote.invoice.number}
                     </Link>
                   </dd>
                 </div>
               ) : null}
             </dl>
-          </CardBody>
-        </Card>
+        </Section>
       </div>
     </>
   );

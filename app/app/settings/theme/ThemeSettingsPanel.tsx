@@ -1,12 +1,11 @@
 "use client";
 
-import { Moon, Sparkles, Sun } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, Notice } from "@/components/ui/Card";
 import { ColorField } from "@/components/ui/ColorField";
 import { RadioCards } from "@/components/ui/RadioCards";
+import { Notice, Section, SectionBody } from "@/components/ui/Section";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useTheme } from "@/context/ThemeContext";
 import { useToast } from "@/context/ToastContext";
@@ -15,13 +14,10 @@ import { useTranslation } from "@/lib/i18n";
 import { DEFAULT_THEME, isHexColor } from "@/lib/theme/colors";
 import type { ColorSuggestion } from "@/lib/theme/suggest";
 
-const MODES = [
-  { value: "dark", icon: Moon },
-  { value: "light", icon: Sun },
-] as const;
+const MODES = ["light", "dark"] as const;
 
 const PRESETS = [
-  { name: "indigo", primary: DEFAULT_THEME.primary },
+  { name: "nota", primary: DEFAULT_THEME.primary },
   { name: "ocean", primary: "#0ea5e9" },
   { name: "emerald", primary: "#10b981" },
   { name: "violet", primary: "#8b5cf6" },
@@ -72,26 +68,18 @@ export function ThemeSettingsPanel({ aiAvailable }: { aiAvailable: boolean }) {
   if (isLoading) return <Skeleton className="h-96 max-w-3xl" />;
 
   return (
-    <Card className="max-w-3xl">
-      <CardBody>
+    <Section className="max-w-3xl">
+      <SectionBody>
         <form onSubmit={submit} className="flex flex-col gap-6">
           <RadioCards
             legend={t("theme.mode")}
             name="mode"
             value={mode}
             onChange={(next) => updateTheme({ mode: next })}
-            options={MODES.map(({ value, icon: Icon }) => ({
-              value,
-              label: (
-                <>
-                  <Icon className="size-4 text-muted" aria-hidden />
-                  {t(`theme.modes.${value}`)}
-                </>
-              ),
-            }))}
+            options={MODES.map((value) => ({ value, label: t(`theme.modes.${value}`) }))}
           />
           <div role="group" aria-labelledby="theme-presets">
-            <p id="theme-presets" className="mb-2 text-sm font-medium">
+            <p id="theme-presets" className="type-label mb-1.5">
               {t("theme.presets")}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -101,8 +89,8 @@ export function ThemeSettingsPanel({ aiAvailable }: { aiAvailable: boolean }) {
                   variant="secondary"
                   aria-pressed={primary === preset.primary}
                   onClick={() => showColor(preset.primary)}
-                  className="aria-pressed:border-primary-ink"
-                  icon={<span aria-hidden className="size-4 rounded-full" style={{ backgroundColor: preset.primary }} />}
+                  className="aria-pressed:border-primary-ink aria-pressed:shadow-[inset_0_0_0_1px_rgb(var(--color-primary-ink))]"
+                  icon={<span aria-hidden className="size-4" style={{ backgroundColor: preset.primary }} />}
                 >
                   {t(`theme.colors.${preset.name}`)}
                 </Button>
@@ -119,7 +107,7 @@ export function ThemeSettingsPanel({ aiAvailable }: { aiAvailable: boolean }) {
           />
           {aiAvailable ? (
             <div className="flex flex-col items-start gap-3">
-              <Button variant="secondary" icon={<Sparkles className="size-4" aria-hidden />} loading={busy === "suggest"} onClick={() => void suggest()}>
+              <Button variant="secondary" loading={busy === "suggest"} onClick={() => void suggest()}>
                 {t("theme.suggest")}
               </Button>
               {suggestion ? <Notice title={suggestion.label}>{suggestion.description}</Notice> : null}
@@ -133,7 +121,7 @@ export function ThemeSettingsPanel({ aiAvailable }: { aiAvailable: boolean }) {
             <p className="text-sm text-muted">{t("theme.saveHint")}</p>
           </div>
         </form>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

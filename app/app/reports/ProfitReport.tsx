@@ -6,7 +6,7 @@ import { categoryName } from "@/lib/expenses/categories";
 import { formatMoney } from "@/lib/money";
 import { profitReport } from "@/lib/reports/profit";
 
-import { NothingInPeriod, ReportIntro, SectionTitle, Tiles, totalRowClass, type ReportContext } from "./parts";
+import { NothingInPeriod, ReportIntro, SectionTitle, Figures, totalRowClass, type ReportContext } from "./parts";
 
 export async function ProfitReport(context: ReportContext) {
   const { db, scope, request, t, format } = context;
@@ -24,14 +24,14 @@ export async function ProfitReport(context: ReportContext) {
         <NothingInPeriod {...context} />
       ) : (
         <>
-          <Tiles
-            tiles={[
+          <Figures
+            figures={[
               { label: incomeLabel, value: amount(totals.income) },
               { label: t("reports.profit.expenses"), value: amount(totals.expenses) },
               { label: t("reports.profit.profit"), value: amount(totals.profit) },
             ]}
           />
-          <div className="border-t border-line px-4 py-4 sm:px-5">
+          <div className="mb-6">
             <ColumnChart
               title={t("reports.profit.chart")}
               series={[incomeLabel, t("reports.profit.expenses")]}
@@ -44,27 +44,28 @@ export async function ProfitReport(context: ReportContext) {
               }))}
             />
           </div>
-          <Table label={t("reports.names.profit")} className="border-t border-line">
+          <Table label={t("reports.names.profit")}>
             <thead>
               <tr>
                 <Th>{t("reports.profit.month")}</Th>
+                {/* First, because a phone has no room for all three. */}
+                <Th numeric>{t("reports.profit.profit")}</Th>
                 <Th numeric>{incomeLabel}</Th>
                 <Th numeric>{t("reports.profit.expenses")}</Th>
-                <Th numeric>{t("reports.profit.profit")}</Th>
               </tr>
             </thead>
             <tbody>
               {months.map((row) => (
                 <Tr key={row.month}>
                   <Td className="whitespace-nowrap">{format.calendarMonth(row.month)}</Td>
+                  <Td numeric className={cn("whitespace-nowrap font-bold", row.profit < 0 && "text-danger")}>
+                    {amount(row.profit)}
+                  </Td>
                   <Td numeric className="whitespace-nowrap">
                     {amount(row.income)}
                   </Td>
                   <Td numeric className="whitespace-nowrap">
                     {amount(row.expenses)}
-                  </Td>
-                  <Td numeric className={cn("whitespace-nowrap font-medium", row.profit < 0 && "text-danger")}>
-                    {amount(row.profit)}
                   </Td>
                 </Tr>
               ))}
@@ -72,7 +73,7 @@ export async function ProfitReport(context: ReportContext) {
             <tfoot>
               <Tr className={totalRowClass}>
                 <Th scope="row">{t("reports.total")}</Th>
-                {[totals.income, totals.expenses, totals.profit].map((value, index) => (
+                {[totals.profit, totals.income, totals.expenses].map((value, index) => (
                   <Td key={index} numeric className="whitespace-nowrap">
                     {amount(value)}
                   </Td>
@@ -82,7 +83,7 @@ export async function ProfitReport(context: ReportContext) {
           </Table>
           <SectionTitle title={t("reports.profit.byCategory")} description={categories.length === 0 ? t("reports.profit.noExpenses") : undefined} />
           {categories.length > 0 ? (
-            <ul className="flex flex-col gap-3 px-4 pb-5 sm:px-5">
+            <ul className="flex flex-col gap-3 pb-5">
               {categories.map((row) => {
                 const name = categoryName(row.category, t);
                 return (

@@ -16,48 +16,42 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(resolve(root, path));
 const dataUri = (type, content) => `data:${type};base64,${Buffer.from(content).toString("base64")}`;
 
+// Fills the whole square, and stays inside the circle that some systems cut out of it.
 const icon = read("app/icon.svg").toString();
-// The system cuts these into its own shape, so they fill the whole square.
-const fullBleedIcon = icon.replace(/ rx="\d+"/, "");
-const sans = dataUri("font/woff2", read("app/fonts/plus-jakarta-sans-latin.woff2"));
+const sans = dataUri("font/woff2", read("app/fonts/archivo-latin.woff2"));
+const narrow = dataUri("font/woff2", read("app/fonts/archivo-narrow-latin.woff2"));
 
 const ICONS = [
   ["public/icons/icon-192.png", 192, icon],
   ["public/icons/icon-512.png", 512, icon],
-  ["public/icons/icon-maskable-192.png", 192, fullBleedIcon],
-  ["public/icons/icon-maskable-512.png", 512, fullBleedIcon],
-  ["app/apple-icon.png", 180, fullBleedIcon],
+  ["public/icons/icon-maskable-192.png", 192, icon],
+  ["public/icons/icon-maskable-512.png", 512, icon],
+  ["app/apple-icon.png", 180, icon],
 ];
 
 const linkPreview = (locale) => {
   const { landing, invoices } = JSON.parse(read(`lib/i18n/locales/${locale}.json`));
   const { example } = landing;
-  const event = (name, date, paid) =>
+  const line = (name, date, paid) =>
     `<li${paid ? ' class="paid"' : ""}><i></i><span>${invoices.timeline[name]}</span><time>${date}</time></li>`;
   return `<!doctype html><html lang="${locale}"><style>
-    @font-face { font-family: Jakarta; src: url(${sans}); font-weight: 200 800; }
+    @font-face { font-family: Archivo; src: url(${sans}); font-weight: 400 700; }
+    @font-face { font-family: "Archivo Narrow Cut"; src: url(${narrow}); font-weight: 700; }
     * { box-sizing: border-box; margin: 0; }
-    body { width: 1200px; height: 630px; padding: 64px; background: #0e1016; color: #f3f4f6;
-      font: 500 24px/1.4 Jakarta; letter-spacing: -0.01em; display: grid; grid-template-columns: 1fr 400px; gap: 56px; align-items: center; }
-    .name { display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 650; }
-    .name img { width: 52px; }
-    h1 { margin-top: 56px; font-size: 68px; line-height: 1.04; letter-spacing: -0.035em; font-weight: 650; text-wrap: balance; }
-    .card { background: #181b22; border: 1px solid #343a47; border-radius: 20px; }
-    .card > * { padding: 28px; }
-    .card > * + * { border-top: 1px solid #343a47; }
-    .muted, time { color: #a4abb8; }
-    .total { font-size: 40px; font-weight: 650; letter-spacing: -0.02em; }
-    ul { list-style: none; padding: 28px; display: grid; gap: 18px; }
-    li { display: flex; align-items: center; gap: 16px; }
-    li i { width: 11px; height: 11px; border-radius: 50%; background: #a4abb8; }
-    li time { margin-left: auto; }
-    .paid { color: #4ade80; } .paid i { background: #4ade80; }
+    body { width: 1200px; height: 630px; padding: 64px 150px 0 64px; background: linear-gradient(to right, #fff 1070px, #1b45ae 1070px 1071px, #fbdfe4 1071px 1135px, #1b45ae 1135px 1136px, #fbeeb4 1136px);
+      color: #14182b; font: 500 24px/1.4 Archivo; }
+    .name { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; }
+    .name img { width: 48px; }
+    h1 { margin-top: 44px; font: 700 84px/1 "Archivo Narrow Cut"; letter-spacing: -0.025em; text-wrap: balance; }
+    ul { display: flex; gap: 40px; margin-top: 52px; padding: 18px 0 0; border-top: 3px solid #1b45ae; list-style: none; font-variant-numeric: tabular-nums; }
+    li { display: flex; align-items: center; gap: 12px; }
+    li i { width: 18px; height: 18px; border: 2.5px solid #1b45ae; }
+    time { color: #1b45ae; }
+    li:last-child { margin-left: auto; }
+    .paid, .paid time { color: #0b5f3f; } .paid i { border-color: #0b5f3f; background: #0b5f3f; }
   </style><body>
-    <div><div class="name"><img src="${dataUri("image/svg+xml", icon)}">InvoSmart</div><h1>${landing.title}</h1></div>
-    <div class="card">
-      <div><div class="muted">${example.issuer} · ${example.badge}</div><div class="total">Rp 3.862.800</div></div>
-      <ul>${event("EMAILED", example.sentOn)}${event("REMINDED", example.remindedOn)}${event("PAID", example.paidOn, true)}</ul>
-    </div>
+    <div class="name"><img src="${dataUri("image/svg+xml", icon)}">InvoSmart</div><h1>${landing.title}</h1>
+    <ul>${line("EMAILED", example.sentOn)}${line("REMINDED", example.remindedOn)}${line("PAID", example.paidOn, true)}<li><time>${example.badge}</time></li></ul>
   </body></html>`;
 };
 

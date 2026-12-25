@@ -6,8 +6,9 @@ import { useState } from "react";
 
 import type { Identity } from "@/components/auth/ConfirmIdentityField";
 import { IdentityDialog } from "@/components/auth/IdentityDialog";
+import { Leaves } from "@/components/motion/Leaves";
 import { Button, FileLink } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { apiRequest } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
@@ -21,12 +22,12 @@ export function DataSettings({ identity, shared, alone, recordYears }: DataSetti
   const names = (workspaces: Workspace[]) => workspaces.map(({ name }) => name).join(", ");
 
   return (
-    <Card>
-      <CardHeader title={t("dataControls.dataTitle")} description={t("dataControls.accountExport")} />
-      <CardBody>
+    <Section>
+      <SectionHeader title={t("dataControls.dataTitle")} description={t("dataControls.accountExport")} />
+      <SectionBody>
         <FileLink href="/api/account/export">{t("dataControls.accountExportAction")}</FileLink>
-      </CardBody>
-      <CardBody className="flex flex-col items-start gap-3 border-t border-line text-sm">
+      </SectionBody>
+      <SectionBody className="flex flex-col items-start gap-3 border-t border-line text-sm">
         <h3 className="text-base font-medium">{t("dataControls.deleteTitle")}</h3>
         <p className="text-muted">{t("dataControls.deleteDescription")}</p>
         {shared.length > 0 ? (
@@ -44,20 +45,22 @@ export function DataSettings({ identity, shared, alone, recordYears }: DataSetti
             </Button>
           </>
         )}
-      </CardBody>
-      {deleting ? (
-        <IdentityDialog
-          identity={identity}
-          title={t("dataControls.deleteConfirm")}
-          description={t("dataControls.closeConfirmDescription")}
-          submitLabel={t("dataControls.deleteAction")}
-          onClose={() => setDeleting(false)}
-          onConfirm={async (confirm) => {
-            await apiRequest("/api/account", { method: "DELETE", body: { confirm } });
-            await signOut({ callbackUrl: "/auth/login?notice=account-deleted" });
-          }}
-        />
-      ) : null}
-    </Card>
+      </SectionBody>
+      <Leaves>
+        {deleting ? (
+          <IdentityDialog
+            identity={identity}
+            title={t("dataControls.deleteConfirm")}
+            description={t("dataControls.closeConfirmDescription")}
+            submitLabel={t("dataControls.deleteAction")}
+            onClose={() => setDeleting(false)}
+            onConfirm={async (confirm) => {
+              await apiRequest("/api/account", { method: "DELETE", body: { confirm } });
+              await signOut({ callbackUrl: "/auth/login?notice=account-deleted" });
+            }}
+          />
+        ) : null}
+      </Leaves>
+    </Section>
   );
 }

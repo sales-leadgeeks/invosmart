@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { useTranslation } from "@/lib/i18n";
 
 /**
@@ -13,7 +13,7 @@ import { useTranslation } from "@/lib/i18n";
  */
 export const useUnsavedChanges = (dirty: boolean): ReactNode => {
   const { t } = useTranslation();
-  const router = useRouter();
+  const openPage = useOpenPage();
   const [target, setTarget] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export const useUnsavedChanges = (dirty: boolean): ReactNode => {
       confirmTone="destructive"
       onClose={() => setTarget(null)}
       onConfirm={() => {
-        if (target) router.push(target);
+        if (target) openPage(target);
         setTarget(null);
       }}
     />

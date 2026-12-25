@@ -1,13 +1,13 @@
-import { Plus, Upload, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { MovingRows } from "@/components/motion/MovingRows";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { listClients, parseClientListQuery } from "@/lib/clients/service";
 import { db } from "@/lib/db";
@@ -28,10 +28,10 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const empty = pagination.total === 0 && !query.q;
   const create = can("write") ? (
     <>
-      <ButtonLink href="/app/clients/import" variant="secondary" icon={<Upload className="size-4" aria-hidden />}>
+      <ButtonLink href="/app/clients/import" variant="secondary">
         {t("imports.action")}
       </ButtonLink>
-      <ButtonLink href="/app/clients/new" icon={<Plus className="size-4" aria-hidden />}>
+      <ButtonLink href="/app/clients/new">
         {t("clients.new")}
       </ButtonLink>
     </>
@@ -41,9 +41,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title={t("nav.clients")} description={t("clients.description")} actions={empty ? null : create} />
-      <Card>
+      <div>
         {empty ? (
-          <EmptyState icon={<UsersRound aria-hidden />} title={t("clients.empty")} description={t("clients.emptyDescription")} action={create} />
+          <EmptyState title={t("clients.empty")} description={t("clients.emptyDescription")} action={create} />
         ) : (
           <>
             <ListToolbar searchLabel={t("clients.search")} />
@@ -56,7 +56,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                     <SortableTh sort="name" {...sortable}>
                       {t("common.name")}
                     </SortableTh>
-                    <SortableTh sort="company" className="max-md:hidden" {...sortable}>
+                    <SortableTh sort="company" className="max-xl:hidden" {...sortable}>
                       {t("clients.form.company")}
                     </SortableTh>
                     <Th className="max-sm:hidden">{t("common.email")}</Th>
@@ -64,29 +64,29 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                     <Th numeric>{t("clients.received")}</Th>
                   </tr>
                 </thead>
-                <tbody>
+                <MovingRows>
                   {clients.map((client) => (
-                    <Tr key={client.id}>
-                      <Td className="min-w-40 font-medium">
-                        <Link href={`/app/clients/${client.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                    <Tr key={client.id} data-row={client.id}>
+                      <Td className="min-w-32 font-medium">
+                        <Link href={`/app/clients/${client.id}`} className="ink-link">
                           {client.name}
                         </Link>
                       </Td>
-                      <Td className="max-md:hidden">{client.company ?? "–"}</Td>
-                      <Td className="text-muted max-sm:hidden">{client.email ?? "–"}</Td>
+                      <Td className="max-xl:hidden">{client.company ?? "–"}</Td>
+                      <Td className="max-sm:hidden">{client.email ?? "–"}</Td>
                       <Td numeric>{format.number(client.invoiceCount)}</Td>
                       <Td numeric className="whitespace-nowrap">
                         <MoneyTotals totals={client.revenue} emptyCurrency={client.currency} />
                       </Td>
                     </Tr>
                   ))}
-                </tbody>
+                </MovingRows>
               </Table>
             )}
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Card>
+      </div>
     </>
   );
 }

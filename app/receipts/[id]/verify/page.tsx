@@ -1,11 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 
-import { BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SheetPage } from "@/components/layout/SheetPage";
 import { sharedPageLimit } from "@/components/share/PageLimit";
-import { Card, CardBody, Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { documentRelations, documentTimeZone, issuerOf } from "@/lib/invoices/issuer";
@@ -26,16 +26,15 @@ const matches = (expected: string, given: string): boolean => {
 
 export default async function ReceiptVerifyPage({ params, searchParams }: PageProps) {
   const [{ id }, { token }] = await Promise.all([params, searchParams]);
-  const shell = "mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4 py-10";
   if (typeof token !== "string" || !token) {
     const { t } = await getI18n();
     return (
-      <main className={shell}>
+      <SheetPage>
         <h1 className="sr-only">{t("receipts.verifyTitle")}</h1>
         <Notice tone="danger" title={t("receipts.tokenMissing")}>
           {t("receipts.tokenMissingDescription")}
         </Notice>
-      </main>
+      </SheetPage>
     );
   }
 
@@ -66,28 +65,21 @@ export default async function ReceiptVerifyPage({ params, searchParams }: PagePr
   ];
 
   return (
-    <main className={shell}>
-      <Card>
-        <CardBody className="flex flex-col items-center gap-2 border-b border-line py-8 text-center">
-          <BadgeCheck className="size-12 text-success" aria-hidden />
-          <h1 className="text-2xl">{t("receipts.verified")}</h1>
-          <p className="text-sm text-muted">{t("receipts.verifiedDescription", { issuer: issuerOf(invoice).name })}</p>
-          <p className="mt-2 text-3xl font-semibold tabular-nums">{formatMoney(payment.paidAmount, payment.paidCurrency)}</p>
-          {payment.refundedAmount > 0 ? (
-            <p className="text-sm text-warning">{t("payments.refunded", { amount: formatMoney(payment.refundedAmount, payment.paidCurrency) })}</p>
-          ) : null}
-        </CardBody>
-        <CardBody>
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            {facts.map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-muted">{label}</dt>
-                <dd className="break-words font-medium">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </CardBody>
-      </Card>
-    </main>
+    <SheetPage>
+      <h1 className="type-title">{t("receipts.verified")}</h1>
+      <p className="mt-3 text-muted">{t("receipts.verifiedDescription", { issuer: issuerOf(invoice).name })}</p>
+      <p className="type-figure mt-8 text-success">{formatMoney(payment.paidAmount, payment.paidCurrency)}</p>
+      {payment.refundedAmount > 0 ? (
+        <p className="mt-2 font-semibold text-warning">{t("payments.refunded", { amount: formatMoney(payment.refundedAmount, payment.paidCurrency) })}</p>
+      ) : null}
+      <dl className="mt-8 border-t-2 border-primary-ink">
+        {facts.map(([label, value]) => (
+          <div key={label} className="grid grid-cols-[9rem_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-2.5">
+            <dt className="type-label">{label}</dt>
+            <dd className="break-words font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </SheetPage>
   );
 }

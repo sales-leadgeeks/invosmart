@@ -1,15 +1,15 @@
 "use client";
 
-import { SendHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, EmptyState, Notice } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { TextAreaField } from "@/components/ui/Field";
+import { EmptyState, Notice } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import type { ActionView, MessageView } from "@/lib/assistant/chat";
+import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 
 import { ProposalCard } from "./ProposalCard";
@@ -72,12 +72,11 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
   return (
     <div className="flex flex-col gap-4">
       {empty ? (
-        <Card>
           <EmptyState
-            icon={<Sparkles aria-hidden />}
+            className="border-b-0! border-t-2 border-t-primary-ink"
             title={t("assistant.empty")}
             action={
-              <ul className="flex flex-wrap justify-center gap-2">
+              <ul className="flex flex-wrap gap-2">
                 {SUGGESTIONS.filter((key) => canWrite || key !== "draft").map((key) => (
                   <li key={key}>
                     <Button size="sm" variant="secondary" onClick={() => void ask(t(`assistant.suggestions.${key}`))}>
@@ -88,9 +87,8 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
               </ul>
             }
           />
-        </Card>
       ) : null}
-      <ol aria-live="polite" className="flex flex-col gap-4">
+      <ol aria-live="polite" className="max-w-3xl">
         {messages.map((message) => (
           <Message key={message.id} role={message.role} content={message.content}>
             {message.action ? <ProposalCard action={message.action} onChange={update} /> : null}
@@ -99,13 +97,13 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
         {pending === null ? null : (
           <>
             <Message role="user" content={pending} />
-            <li className="animate-pulse text-sm text-muted motion-reduce:animate-none">{t("assistant.thinking")}…</li>
+            <li className="pb-6 text-muted">{t("assistant.thinking")}…</li>
           </>
         )}
       </ol>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <div ref={end} className="scroll-mb-24" />
-      <form onSubmit={submit} className="flex flex-col gap-3">
+      <form onSubmit={submit} className="flex max-w-3xl flex-col gap-3">
         <TextAreaField
           label={t("assistant.label")}
           placeholder={t("assistant.placeholder")}
@@ -122,11 +120,11 @@ export function AssistantChat({ initial, canWrite }: { initial: MessageView[]; c
           }}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="submit" loading={pending !== null} disabled={!text.trim()} icon={<SendHorizontal className="size-4" aria-hidden />}>
+          <Button type="submit" loading={pending !== null} disabled={!text.trim()}>
             {t("assistant.send")}
           </Button>
           {messages.length > 0 ? (
-            <Button variant="ghost" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setClearing(true)}>
+            <Button variant="ghost" onClick={() => setClearing(true)}>
               {t("assistant.clear")}
             </Button>
           ) : null}
@@ -150,10 +148,11 @@ function Message({ role, content, children }: { role: MessageView["role"]; conte
   const { t } = useTranslation();
   const own = role === "user";
   return (
-    <li className={own ? "flex justify-end" : "flex flex-col gap-3"}>
-      <div className={own ? "max-w-[85%] rounded-lg bg-primary/15 px-4 py-2.5" : "max-w-full"}>
+    // A question starts a new entry under a rule; its answer follows, like notes on one sheet.
+    <li className={own ? "border-t border-line pb-2 pt-5" : "flex flex-col gap-4 pb-6"}>
+      <div>
         <span className="sr-only">{t(own ? "assistant.you" : "assistant.assistant")}: </span>
-        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{content}</p>
+        <p className={cn("max-w-[68ch] whitespace-pre-wrap break-words", own && "text-lg font-bold")}>{content}</p>
       </div>
       {children}
     </li>

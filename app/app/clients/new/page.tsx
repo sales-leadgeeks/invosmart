@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { ClientForm } from "@/components/clients/ClientForm";
-import { Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader } from "@/components/ui/Section";
 import { getI18n } from "@/lib/i18n/server";
 import { loadAppPage } from "@/lib/invoices/page-data";
 

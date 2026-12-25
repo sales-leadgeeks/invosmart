@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { CheckboxField } from "@/components/ui/Field";
+import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -33,9 +33,9 @@ export function NotificationPreferences({ initialMuted }: { initialMuted: Notifi
   };
 
   return (
-    <Card>
-      <CardHeader title={t("notifications.preferences")} />
-      <CardBody>
+    <Section>
+      <SectionHeader title={t("notifications.preferences")} />
+      <SectionBody>
         <fieldset disabled={busy} className="flex flex-col gap-4">
           <legend className="sr-only">{t("notifications.preferences")}</legend>
           {NOTIFICATION_CATEGORIES.map((category) => (
@@ -48,7 +48,7 @@ export function NotificationPreferences({ initialMuted }: { initialMuted: Notifi
             />
           ))}
         </fieldset>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

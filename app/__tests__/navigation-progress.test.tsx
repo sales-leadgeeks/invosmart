@@ -4,8 +4,10 @@ import { usePathname } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
+import { useOpenPage } from "@/hooks/useOpenPage";
 
-vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/app/invoices"), useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/app/invoices"), useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push }) }));
+const push = vi.fn();
 
 /** `followed` is what next/link does: it stops the browser and navigates itself. */
 const Page = ({ href, followed = true }: { href: string; followed?: boolean }) => (
@@ -38,6 +40,17 @@ describe("NavigationProgress", () => {
     vi.mocked(usePathname).mockReturnValue("/app/clients");
     rerender(<Page href="/app/clients" />);
     expect(loading()).toBe(false);
+  });
+
+  it("shows too when code opens the page", () => {
+    const Saved = () => {
+      const openPage = useOpenPage();
+      return <button onClick={() => openPage("/app/invoices/1")}>Save</button>;
+    };
+    render(<><NavigationProgress /><Saved /></>);
+    fireEvent.click(screen.getByText("Save"));
+    expect(push).toHaveBeenCalledWith("/app/invoices/1");
+    expect(loading()).toBe(true);
   });
 
   it("gives up on a page that never comes", () => {

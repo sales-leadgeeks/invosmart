@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { MovingRows } from "@/components/motion/MovingRows";
+import { Travel } from "@/components/motion/Travel";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
@@ -23,6 +25,7 @@ export type InvoiceListRow = {
   status: InvoiceStatusValue;
   total: number;
   paid: number;
+  credited: number;
   balance: number;
   currency: string;
 };
@@ -87,12 +90,13 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
     }
   };
 
-  const checkboxClass = "size-4 accent-primary-fill align-middle";
+  const checkboxClass = "size-4 accent-primary-ink align-middle";
   return (
     <>
       {canWrite && chosen.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-raised px-4 py-2 sm:px-5">
-          <p className="mr-auto text-sm font-medium" role="status">
+        // A slip at the bottom of the window. In the page it would push the rows away from under the pointer.
+        <div className="slip opens fixed inset-x-5 bottom-[4.25rem] z-20 flex flex-wrap items-center gap-2 px-4 py-2 shadow-slip sm:inset-x-8 lg:bottom-5 lg:left-[17rem] lg:right-auto lg:w-[min(100vw-19.5rem,73.75rem)]">
+          <p className="mr-auto font-semibold" role="status">
             {t("invoices.bulk.selected", { count: chosen.length })}
           </p>
           {(["markSent", "markPaid", "delete"] as const).map((value) => (
@@ -110,7 +114,7 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
           <tr>
             {canWrite ? (
               // Phones have no room for it; there, invoices are changed one by one.
-              <th scope="col" className="w-10 border-b border-line pl-5 max-sm:hidden">
+              <th scope="col" className="w-9 border-b border-edge text-left max-sm:hidden">
                 <input
                   type="checkbox"
                   className={checkboxClass}
@@ -126,11 +130,11 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
             {header}
           </tr>
         </thead>
-        <tbody>
+        <MovingRows>
           {rows.map((row) => (
-            <Tr key={row.id}>
+            <Tr key={row.id} data-row={row.id}>
               {canWrite ? (
-                <td className="w-10 pl-5 max-sm:hidden">
+                <td className="w-9 max-sm:hidden">
                   <input
                     type="checkbox"
                     className={checkboxClass}
@@ -140,27 +144,32 @@ export function InvoiceTable({ rows, header, canWrite }: InvoiceTableProps) {
                   />
                 </td>
               ) : null}
-              <Td className="whitespace-nowrap font-medium max-sm:pl-4">
-                <Link href={`/app/invoices/${row.id}`} className="text-primary-ink underline-offset-2 hover:underline">
-                  {row.number}
+              <Td className="whitespace-nowrap font-medium max-sm:pl-0">
+                <Link href={`/app/invoices/${row.id}`}>
+                  <Travel oneWay name={`document:${row.id}`} className="ink-link inline-block">
+                    {row.number}
+                  </Travel>
                 </Link>
                 <span className="block max-w-32 truncate text-xs font-normal text-muted sm:hidden">{row.client}</span>
+                {row.balance > 0 && row.dueAt && !["DRAFT", "VOID"].includes(row.status) ? (
+                  <span className="block text-xs font-normal text-muted md:hidden">{t("invoices.dueBy", { date: format.date(row.dueAt) })}</span>
+                ) : null}
               </Td>
               <Td className="min-w-36 max-sm:hidden">{row.client}</Td>
-              <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(row.issuedAt)}</Td>
-              <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(row.dueAt)}</Td>
+              <Td className="whitespace-nowrap tabular-nums max-xl:hidden">{format.date(row.issuedAt)}</Td>
+              <Td className="whitespace-nowrap tabular-nums max-md:hidden">{format.date(row.dueAt)}</Td>
               <Td>
-                <StatusBadge status={row.status} partiallyPaid={row.paid > 0} />
+                <StatusBadge status={row.status} total={row.total} paid={row.paid} credited={row.credited} />
               </Td>
               <Td numeric className="whitespace-nowrap font-medium">
                 {formatMoney(row.total, row.currency)}
-                {row.paid > 0 && row.balance > 0 ? (
+                {row.paid + row.credited > 0 && row.balance > 0 ? (
                   <span className="block text-xs font-normal text-muted">{t("invoices.dueAmount", { amount: formatMoney(row.balance, row.currency) })}</span>
                 ) : null}
               </Td>
             </Tr>
           ))}
-        </tbody>
+        </MovingRows>
       </Table>
       <ConfirmActionDialog
         open={action !== null}

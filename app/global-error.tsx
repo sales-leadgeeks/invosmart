@@ -38,8 +38,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   return (
     <html lang={locale} data-theme={mode}>
       <body>
-        <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
-          <h1 className="text-3xl">{t("crash.title")}</h1>
+        <main className="flex max-w-lg flex-col gap-4 px-5 py-16 sm:px-10">
+          <h1 className="type-title">{t("crash.title")}</h1>
           <p className="text-muted">{t("crash.body")}</p>
           {error.digest ? <p className="text-sm text-muted">{t("crash.reference", { digest: error.digest })}</p> : null}
           <div className="mt-2 flex flex-wrap gap-3">

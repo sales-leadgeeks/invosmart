@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Pagination } from "@/components/lists/Pagination";
 import { StatusTabs } from "@/components/lists/StatusTabs";
 import { probabilityText } from "@/components/operator/text";
-import { Badge, Card, EmptyState, PageHeader, type Tone } from "@/components/ui/Card";
+import { Badge, EmptyState, PageHeader, Section, type Tone } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { listAutoActions, type AutoActionRow } from "@/lib/ai/auto-actions";
 import { agentRoleSchema } from "@/lib/ai/protocol";
@@ -36,14 +36,14 @@ const Target = ({ action: { target, experimentId }, t }: { action: AiAutoAction;
   const id = target?.startsWith("recommendation:") ? target.slice("recommendation:".length) : null;
   if (id) {
     return (
-      <Link href={`/devtools/ai-tuning?q=${encodeURIComponent(id)}`} className="text-primary-ink underline-offset-2 hover:underline">
+      <Link href={`/devtools/ai-tuning?q=${encodeURIComponent(id)}`} className="ink-link">
         {t("operator.actions.recommendation")}
       </Link>
     );
   }
   if (experimentId === null) return "–";
   return (
-    <Link href={`/app/admin/experiments/${experimentId}`} className="text-primary-ink underline-offset-2 hover:underline">
+    <Link href={`/app/admin/experiments/${experimentId}`} className="ink-link">
       {t("operator.actions.experiment", { id: experimentId })}
     </Link>
   );
@@ -88,7 +88,7 @@ export default async function AutoActionsPage({ searchParams }: { searchParams: 
   return (
     <>
       <PageHeader title={t("operator.actions.title")} description={t("operator.actions.description")} />
-      <Card>
+      <Section>
         <StatusTabs
           label={t("common.status")}
           tabs={TABS.map((tab) => ({
@@ -116,7 +116,7 @@ export default async function AutoActionsPage({ searchParams }: { searchParams: 
                 <Tr key={action.id}>
                   <Td className="min-w-44 align-top">
                     <span className="font-medium">{t(`operator.actions.types.${action.actionType}`)}</span>
-                    <span className="block text-xs text-muted">
+                    <span className="block type-label">
                       {[agentName(action.agent, t), format.dateTime(action.createdAt)].filter(Boolean).join(", ")}
                     </span>
                     {action.previousState && action.status !== "failed" ? <ActionButton id={action.id} status={action.status} /> : null}
@@ -134,9 +134,9 @@ export default async function AutoActionsPage({ searchParams }: { searchParams: 
                   <Td className="min-w-44 align-top text-xs">
                     {action.previousState ? (
                       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
-                        <dt className="text-muted">{t("operator.actions.before")}</dt>
+                        <dt className="type-label">{t("operator.actions.before")}</dt>
                         <dd>{stateText(action.previousState, action, t)}</dd>
-                        <dt className="text-muted">{t("operator.actions.after")}</dt>
+                        <dt className="type-label">{t("operator.actions.after")}</dt>
                         <dd>{stateText(action.newState, action, t)}</dd>
                       </dl>
                     ) : (
@@ -146,7 +146,7 @@ export default async function AutoActionsPage({ searchParams }: { searchParams: 
                   <Td className="align-top">
                     <Badge tone={TONES[action.status]}>{t(`operator.actions.${action.status}`)}</Badge>
                     {action.statusChangedAt ? (
-                      <span className="mt-1 block max-w-56 text-xs text-muted">
+                      <span className="mt-1 block max-w-56 type-label">
                         {t("operator.actions.statusBy", { date: format.dateTime(action.statusChangedAt), person: people.get(action.statusChangedBy ?? "") ?? action.statusChangedBy ?? "–" })}
                         {action.statusChangeReason ? <span className="block">{action.statusChangeReason}</span> : null}
                       </span>
@@ -158,7 +158,7 @@ export default async function AutoActionsPage({ searchParams }: { searchParams: 
           </Table>
         )}
         <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
-      </Card>
+      </Section>
     </>
   );
 }

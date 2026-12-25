@@ -1,10 +1,9 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import type { InsightAnswer } from "@/lib/ai/insight";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -29,20 +28,19 @@ export function InsightSummary({ currency }: { currency: string }) {
   };
 
   return (
-    <Card>
-      <CardHeader
-        className={error || answer ? undefined : "border-b-0"}
+    <Section>
+      <SectionHeader
         title={t("insight.summary")}
         description={t("insight.summaryDescription")}
         actions={
-          <Button variant={answer ? "secondary" : "primary"} loading={loading} onClick={() => void ask()} icon={<Sparkles className="size-4" aria-hidden />}>
+          <Button variant={answer ? "secondary" : "primary"} loading={loading} onClick={() => void ask()}>
             {t(answer ? "insight.askAgain" : "insight.ask")}
           </Button>
         }
       />
       <div aria-live="polite">
         {error || answer ? (
-          <CardBody className="flex flex-col gap-4">
+          <SectionBody className="flex flex-col gap-4">
             {error ? <Notice tone="danger">{error}</Notice> : null}
             {answer ? (
               <dl className="flex max-w-3xl flex-col gap-3 text-sm">
@@ -56,10 +54,10 @@ export function InsightSummary({ currency }: { currency: string }) {
                 </div>
               </dl>
             ) : null}
-            {answer ? <p className="text-xs text-muted">{t("insight.disclaimer")}</p> : null}
-          </CardBody>
+            {answer ? <p className="type-label">{t("insight.disclaimer")}</p> : null}
+          </SectionBody>
         ) : null}
       </div>
-    </Card>
+    </Section>
   );
 }

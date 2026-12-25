@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
+import { Notice } from "@/components/ui/Section";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 

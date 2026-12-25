@@ -6,11 +6,12 @@ import { signIn } from "next-auth/react";
 import { useState } from "react";
 
 import { AccountForm } from "@/components/auth/AccountForm";
-import { AuthCard, authLinkClass } from "@/components/auth/AuthCard";
+import { AuthSheet, authLinkClass } from "@/components/auth/AuthSheet";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Section";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { emailError, passwordError } from "@/lib/auth/validation";
 import { useTranslation, type MessageKey } from "@/lib/i18n";
 import { trackEvent } from "@/lib/telemetry";
@@ -45,6 +46,7 @@ type Credentials = { email: string; password: string };
 export function LoginForm({ callbackPath, registerHref, error, notice, googleEnabled }: LoginFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [connecting, setConnecting] = useState(false);
   /** Set once the password was right and the account asks for a code. */
   const [waitingForCode, setWaitingForCode] = useState<Credentials | null>(null);
@@ -53,7 +55,7 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
     const result = await signIn("credentials", { ...credentials, redirect: false, callbackUrl: callbackPath });
     if (result?.ok) {
       trackEvent("login_success", { method: "credentials" });
-      router.push(callbackPath);
+      openPage(callbackPath);
       router.refresh();
       return;
     }
@@ -64,7 +66,7 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
   if (waitingForCode) return <CodeForm onSubmit={(code) => submit({ ...waitingForCode, code })} onBack={() => setWaitingForCode(null)} />;
 
   return (
-    <AuthCard
+    <AuthSheet
       title={t("auth.signIn.title")}
       footer={
         registerHref ? (
@@ -101,7 +103,7 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
       </AccountForm>
       {googleEnabled ? (
         <>
-          <div className="flex items-center gap-3 text-xs text-muted" aria-hidden>
+          <div className="flex items-center gap-3 type-label" aria-hidden>
             <span className="h-px flex-1 bg-line" />
             {t("auth.signIn.or")}
             <span className="h-px flex-1 bg-line" />
@@ -118,6 +120,6 @@ export function LoginForm({ callbackPath, registerHref, error, notice, googleEna
           </Button>
         </>
       ) : null}
-    </AuthCard>
+    </AuthSheet>
   );
 }

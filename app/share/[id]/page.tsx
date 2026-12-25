@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { PaidStamp } from "@/components/documents/PaidStamp";
 import { AutoRefresh } from "@/components/payments/AutoRefresh";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
 import { sharedPageLimit } from "@/components/share/PageLimit";
 import { SharedDocument } from "@/components/share/SharedDocument";
 import { FileLink } from "@/components/ui/Button";
-import { CardBody, Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import type { MessageKey } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
@@ -77,7 +78,7 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
       title={t("pdf.invoice")}
       number={invoice.number}
       recipientLabel={t("pdf.billTo")}
-      badge={<StatusBadge status={invoice.status} partiallyPaid={invoice.paid > 0} />}
+      badge={<StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} forClient />}
       recipient={invoice.client}
       facts={[
         [t("invoices.issueDate"), format.date(invoice.issuedAt)],
@@ -86,12 +87,14 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
       document={invoice}
       settlement={{ paid: invoice.paid, credited: invoice.credited, balance: balanceDue(invoice) }}
       howToPay={howToPay(invoice)}
+      answer={defaultProvider !== null}
+      stamp={<PaidStamp paidAt={invoice.status === "PAID" ? (invoice.paidAt ?? invoice.updatedAt).toISOString() : null} />}
     >
       {notice ? (
-        <CardBody className="border-t border-line">
+        <>
           <Notice tone="info">{t(notice)}</Notice>
           {payment === "cancelled" ? null : <AutoRefresh />}
-        </CardBody>
+        </>
       ) : null}
       {defaultProvider ? (
         <SharePayButton
@@ -103,14 +106,14 @@ export default async function SharedInvoicePage({ params, searchParams }: ShareP
           autoStart={first(query.action) === "pay" && !payment}
         />
       ) : null}
-      <CardBody className="flex flex-wrap gap-2 border-t border-line">
+      <div className="flex flex-wrap gap-2">
         <FileLink href={`${invoiceUrl}/pdf?${tokenQuery}`}>{t("invoices.actions.downloadPdf")}</FileLink>
         {receipts.map((receipt) => (
           <FileLink key={receipt.id} href={`${invoiceUrl}/receipts/${receipt.id}?${tokenQuery}`}>
             {t("share.receipt", { number: receipt.receiptNo })}
           </FileLink>
         ))}
-      </CardBody>
+      </div>
     </SharedDocument>
   );
 }

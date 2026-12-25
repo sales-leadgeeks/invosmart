@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronRight, Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardHeader } from "@/components/ui/Card";
+import { Mark } from "@/components/ui/Mark";
+import { Section, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -42,8 +42,8 @@ export function SetupChecklist({ workspaceId, done }: SetupChecklistProps) {
   };
 
   return (
-    <Card className="mb-5">
-      <CardHeader
+    <Section className="mb-12">
+      <SectionHeader
         title={t("setup.title")}
         description={t("setup.progress", { count, total: STEPS.length })}
         actions={
@@ -52,28 +52,27 @@ export function SetupChecklist({ workspaceId, done }: SetupChecklistProps) {
           </Button>
         }
       />
-      <ol className="divide-y divide-line">
+      <ol className="divide-y divide-line border-y border-line">
         {STEPS.map(({ step, href }) =>
           done[step] ? (
-            <li key={step} className="flex items-center gap-3 px-4 py-3 text-sm text-muted sm:px-5">
-              <CircleCheck className="size-5 shrink-0 text-success" aria-hidden />
+            <li key={step} className="flex items-center gap-3 py-3 text-sm text-muted">
+              <Mark share={1} className="text-success" />
               {t(`setup.steps.${step}`)}
               <span className="sr-only">{t("setup.done")}</span>
             </li>
           ) : (
             <li key={step}>
-              <Link href={href} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-overlay/[0.03] sm:px-5">
-                <Circle className="size-5 shrink-0 text-muted" aria-hidden />
+              <Link href={href} className="flex items-center gap-3 py-3 text-sm hover:bg-overlay/6">
+                <Mark className="text-primary-ink" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{t(`setup.steps.${step}`)}</span>
+                  <span className="ink-link block w-fit font-semibold">{t(`setup.steps.${step}`)}</span>
                   <span className="block text-muted">{t(`setup.hints.${step}`)}</span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </Link>
             </li>
           ),
         )}
       </ol>
-    </Card>
+    </Section>
   );
 }

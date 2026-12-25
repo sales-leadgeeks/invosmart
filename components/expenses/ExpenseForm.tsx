@@ -5,11 +5,12 @@ import { useState, type FormEvent } from "react";
 
 import { ClientCombobox } from "@/components/clients/ClientCombobox";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { CurrencyOptions } from "@/components/ui/CurrencyOptions";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useHydrated } from "@/hooks/useHydrated";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { toCalendarDate } from "@/lib/dates";
@@ -38,6 +39,7 @@ export function ExpenseForm({ initial, categories }: { initial: ExpenseFormIniti
   const { t, format } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const hydrated = useHydrated();
   const [draft, setDraft] = useState(() => ({
     spentOn: initial.spentOn,
@@ -102,7 +104,7 @@ export function ExpenseForm({ initial, categories }: { initial: ExpenseFormIniti
       });
       setDirty(false);
       notify({ title: t("expenses.saved"), variant: "success" });
-      router.push("/app/expenses");
+      openPage("/app/expenses");
       router.refresh();
     } catch (failure) {
       setFormError(describeError(failure, t));
@@ -114,9 +116,9 @@ export function ExpenseForm({ initial, categories }: { initial: ExpenseFormIniti
   return (
     <form onSubmit={submit} noValidate>
       <fieldset disabled={!hydrated || saving} className="flex min-w-0 flex-col gap-5">
-        <Card>
-          <CardHeader title={t("expenses.form.details")} />
-          <CardBody className="grid gap-4 sm:grid-cols-2">
+        <Section>
+          <SectionHeader title={t("expenses.form.details")} />
+          <SectionBody className="grid gap-4 sm:grid-cols-2">
             <TextField label={t("expenses.vendor")} required maxLength={200} autoComplete="off" hint={t("expenses.form.vendorHint")} {...bind("vendor")} />
             <TextField label={t("expenses.date")} type="date" required max={today} {...bind("spentOn")} />
             <SelectField label={t("expenses.category")} required {...bind("categoryId")}>
@@ -155,10 +157,10 @@ export function ExpenseForm({ initial, categories }: { initial: ExpenseFormIniti
               onChange={(name, client) => change({ client: name, clientId: client?.id ?? null })}
             />
             <TextAreaField className="sm:col-span-2" label={t("expenses.note")} optionalLabel={optional} maxLength={1_000} rows={3} {...bind("note")} />
-          </CardBody>
-        </Card>
+          </SectionBody>
+        </Section>
         {formError ? <Notice tone="danger">{formError}</Notice> : null}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-row-reverse flex-wrap justify-end gap-2">
           <ButtonLink href="/app/expenses" variant="ghost">
             {t("common.cancel")}
           </ButtonLink>

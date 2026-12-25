@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, CardHeader, type Tone } from "@/components/ui/Card";
+import { Badge, Section, SectionHeader, type Tone } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, ApiRequestError, describeError } from "@/lib/api/client";
 import type { ActionView } from "@/lib/assistant/chat";
@@ -36,13 +36,13 @@ export function ProposalCard({ action, onChange }: { action: ActionView; onChang
 
   const { status, errorCode, href } = action;
   return (
-    <Card>
-      <CardHeader title={t(`assistant.kinds.${action.kind}`)} actions={status === "PENDING" ? null : <Badge tone={TONES[status]}>{t(`assistant.status.${status}`)}</Badge>} />
-      <CardBody className="flex flex-col gap-4">
-        <dl className="grid grid-cols-[6.5rem_1fr] gap-x-4 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
+    <Section className="max-w-xl">
+      <SectionHeader title={t(`assistant.kinds.${action.kind}`)} actions={status === "PENDING" ? null : <Badge tone={TONES[status]}>{t(`assistant.status.${status}`)}</Badge>} />
+      <div className="flex flex-col gap-4">
+        <dl>
           {action.facts.map(({ label, value }) => (
-            <div key={label} className="contents">
-              <dt className="text-muted">{t(`assistant.facts.${label}`)}</dt>
+            <div key={label} className="grid grid-cols-[6.5rem_1fr] items-baseline gap-4 border-t border-line py-2 last:border-b sm:grid-cols-[9rem_1fr]">
+              <dt className="type-label">{t(`assistant.facts.${label}`)}</dt>
               <dd className="whitespace-pre-wrap break-words font-medium">{label === "method" ? t(`payments.methods.${value as PaymentMethod}`) : value}</dd>
             </div>
           ))}
@@ -59,11 +59,11 @@ export function ProposalCard({ action, onChange }: { action: ActionView; onChang
         ) : null}
         {errorCode ? <p className="text-sm text-danger">{describeError(new ApiRequestError(409, errorCode, errorCode), t)}</p> : null}
         {href ? (
-          <Link href={href} className="self-start text-sm font-medium text-primary-ink underline-offset-2 hover:underline">
+          <Link href={href} className="self-start ink-link text-sm font-medium">
             {t("assistant.open")}
           </Link>
         ) : null}
-      </CardBody>
-    </Card>
+      </div>
+    </Section>
   );
 }

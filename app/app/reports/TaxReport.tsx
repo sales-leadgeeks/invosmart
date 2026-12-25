@@ -4,7 +4,7 @@ import { formatRate } from "@/lib/invoices/calculate";
 import { formatMoney } from "@/lib/money";
 import { taxReport } from "@/lib/reports/tax";
 
-import { NothingInPeriod, ReportIntro, SectionTitle, Tiles, totalRowClass, type ReportContext } from "./parts";
+import { NothingInPeriod, ReportIntro, SectionTitle, Figures, totalRowClass, type ReportContext } from "./parts";
 
 export async function TaxReport(context: ReportContext) {
   const { db, scope, request, t, format } = context;
@@ -19,8 +19,8 @@ export async function TaxReport(context: ReportContext) {
         <NothingInPeriod {...context} />
       ) : (
         <>
-          <Tiles
-            tiles={[
+          <Figures
+            figures={[
               { label: t("reports.tax.outputTotal"), value: amount(totals.output) },
               { label: t("reports.tax.input"), value: amount(totals.input) },
               { label: t("reports.tax.difference"), value: amount(totals.difference) },

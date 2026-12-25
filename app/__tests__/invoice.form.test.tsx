@@ -40,6 +40,12 @@ describe("Invoice form", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("saves a draft when Enter is pressed in a field, and never issues by accident", () => {
+    const { container } = mount();
+    // Browsers press the first submit button of the form.
+    expect(container.querySelector("form button[type=submit]")).toHaveTextContent("Save draft");
+  });
+
   it("calculates subtotal, tax and total while typing", () => {
     mount();
     type("Quantity", "2");

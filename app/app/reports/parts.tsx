@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { EmptyState } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/Section";
 import type { CalendarDate } from "@/lib/dates";
 import type { DbTx } from "@/lib/db";
 import type { Translate } from "@/lib/i18n/core";
@@ -18,34 +18,36 @@ export type ReportContext = {
 };
 
 /** What the report counts and on which date; every report starts with it. */
-export const ReportIntro = ({ children }: { children: ReactNode }) => <p className="max-w-3xl px-4 pt-4 text-sm text-muted sm:px-5">{children}</p>;
+export const ReportIntro = ({ children }: { children: ReactNode }) => <p className="max-w-[68ch] pt-5 text-muted">{children}</p>;
 
-export type Tile = { label: string; value: string; note?: string };
+/** The first is what the report is about, so it is the large one. */
+export type ReportFigure = { label: string; value: string; note?: string };
 
-export const Tiles = ({ tiles }: { tiles: Tile[] }) => (
-  <dl className="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-3 sm:px-5">
-    {tiles.map(({ label, value, note }) => (
+export const Figures = ({ figures }: { figures: ReportFigure[] }) => (
+  <dl className="flex flex-wrap items-end gap-x-14 gap-y-5 pb-10 pt-6">
+    {figures.map(({ label, value, note }, index) => (
       <div key={label}>
-        <dt className="text-sm text-muted">{label}</dt>
-        <dd className="mt-0.5 text-xl font-semibold">{value}</dd>
-        {note ? <dd className="mt-0.5 text-xs text-muted">{note}</dd> : null}
+        <dt className="type-label">{label}</dt>
+        <dd className={index === 0 ? "type-figure mt-1" : "mt-0.5 text-2xl font-bold tabular-nums font-narrow"}>{value}</dd>
+        {note ? <dd className="type-label mt-1 max-w-[32ch]">{note}</dd> : null}
       </div>
     ))}
   </dl>
 );
 
 export const SectionTitle = ({ title, description }: { title: string; description?: string }) => (
-  <div className="border-t border-line px-4 pb-2 pt-4 sm:px-5">
-    <h2 className="text-base">{title}</h2>
-    {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
+  <div className="mt-10 border-t-2 border-primary-ink pb-3 pt-2.5 first:mt-0">
+    <h2 className="text-lg">{title}</h2>
+    {description ? <p className="type-label mt-0.5">{description}</p> : null}
   </div>
 );
 
 export const NothingInPeriod = ({ t, format, scope, request: { period } }: ReportContext) => (
   <EmptyState
+    className="mt-6"
     title={t("reports.empty")}
     description={t("reports.emptyPeriod", { currency: scope.currency, from: format.calendarDate(period.from), to: format.calendarDate(period.to) })}
   />
 );
 
-export const totalRowClass = "border-t border-line font-semibold hover:bg-transparent [&>th]:border-b-0 [&>th]:text-sm [&>th]:font-semibold [&>th]:text-text";
+export const totalRowClass = "border-b-0 border-t-2 border-primary-ink font-bold hover:bg-transparent [&>th]:border-b-0 [&>th]:text-sm [&>th]:font-semibold [&>th]:text-text";

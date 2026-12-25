@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LineChart, type LinePoint } from "@/components/charts/LineChart";
 import { AgentOffNotice } from "@/components/operator/notices";
 import { impactText } from "@/components/operator/text";
-import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui/Card";
+import { Badge, EmptyState, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { getLoopState, type LoopState } from "@/lib/ai/loop";
 import { listEvents, type StoredAgentEvent } from "@/lib/ai/orchestrator";
@@ -79,31 +79,31 @@ export default async function AutonomyPage() {
         actions={loop.enabled ? <LoopControls paused={loop.paused} /> : null}
       />
       {loop.enabled ? null : <AgentOffNotice t={t} name="ENABLE_AI_AUTONOMY" />}
-      <div className="grid items-start gap-5 xl:grid-cols-[22rem_minmax(0,1fr)]">
-        <Card>
-          <CardBody>
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[22rem_minmax(0,1fr)]">
+        <Section>
+          <SectionBody>
             <dl className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <dt className="text-xs text-muted">{t("common.status")}</dt>
+                <dt className="type-label">{t("common.status")}</dt>
                 <dd className="mt-1">
                   <Badge tone={state === "running" ? "success" : "neutral"}>{t(`operator.autonomy.${state}`)}</Badge>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">{t("operator.autonomy.trust")}</dt>
+                <dt className="type-label">{t("operator.autonomy.trust")}</dt>
                 <dd className="mt-1 font-medium tabular-nums">{trust ? t("operator.points", { value: trust.trustScore }) : "–"}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">{t("operator.autonomy.lastRun")}</dt>
+                <dt className="type-label">{t("operator.autonomy.lastRun")}</dt>
                 <dd className="mt-1">{format.dateTime(loop.lastRunAt, t("operator.never"))}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">{t("operator.autonomy.nextRun")}</dt>
+                <dt className="type-label">{t("operator.autonomy.nextRun")}</dt>
                 <dd className="mt-1">{format.dateTime(loop.nextRunAt)}</dd>
               </div>
               {loop.lastResult ? (
                 <div className="col-span-2">
-                  <dt className="text-xs text-muted">{t("operator.autonomy.lastResult")}</dt>
+                  <dt className="type-label">{t("operator.autonomy.lastResult")}</dt>
                   <dd className="mt-1">
                     {t("operator.autonomy.result", {
                       evaluated: loop.lastResult.evaluated,
@@ -115,20 +115,20 @@ export default async function AutonomyPage() {
                 </div>
               ) : null}
             </dl>
-          </CardBody>
-        </Card>
-        <Card>
+          </SectionBody>
+        </Section>
+        <Section>
           {history.length === 0 ? (
             <EmptyState title={t("operator.autonomy.noTrust")} description={t("operator.autonomy.noTrustHint")} />
           ) : (
-            <CardBody>
+            <SectionBody>
               <LineChart title={t("operator.autonomy.trustHistory")} unit="points" series={[t("operator.autonomy.trust")]} points={history} />
-            </CardBody>
+            </SectionBody>
           )}
-        </Card>
+        </Section>
       </div>
-      <Card className="mt-5">
-        <CardHeader title={t("operator.autonomy.events")} />
+      <Section className="mt-5">
+        <SectionHeader title={t("operator.autonomy.events")} />
         {events.length === 0 ? (
           <EmptyState title={t("operator.autonomy.noEvents")} />
         ) : (
@@ -143,7 +143,7 @@ export default async function AutonomyPage() {
             <tbody>
               {events.map((event) => (
                 <Tr key={event.id}>
-                  <Td className="whitespace-nowrap text-muted">{format.dateTime(event.createdAt)}</Td>
+                  <Td className="whitespace-nowrap">{format.dateTime(event.createdAt)}</Td>
                   <Td>{t(`operator.overview.names.${event.source}`)}</Td>
                   <Td className="min-w-56">{describeEvent(event, { t, format })}</Td>
                 </Tr>
@@ -151,7 +151,7 @@ export default async function AutonomyPage() {
             </tbody>
           </Table>
         )}
-      </Card>
+      </Section>
     </>
   );
 }

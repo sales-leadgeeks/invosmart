@@ -4,8 +4,8 @@ import { signOut } from "next-auth/react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
+import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -31,8 +31,8 @@ export function SessionSettings({ signIns }: { signIns: SignIn[] }) {
   };
 
   return (
-    <Card>
-      <CardHeader title={t("account.sessions")} />
+    <Section>
+      <SectionHeader title={t("account.sessions")} />
       {signIns.length > 0 ? (
         <Table label={t("account.recentSignIns")}>
           <thead>
@@ -47,19 +47,19 @@ export function SessionSettings({ signIns }: { signIns: SignIn[] }) {
               <Tr key={id}>
                 <Td className="whitespace-nowrap">{format.dateTime(at)}</Td>
                 <Td>{t(`account.methods.${provider}`)}</Td>
-                <Td className="break-all text-muted">{ipAddress ?? "–"}</Td>
+                <Td className="break-all">{ipAddress ?? "–"}</Td>
               </Tr>
             ))}
           </tbody>
         </Table>
       ) : (
-        <CardBody className="text-sm text-muted">{t("account.noSignIns")}</CardBody>
+        <SectionBody className="text-sm text-muted">{t("account.noSignIns")}</SectionBody>
       )}
-      <CardBody className="border-t border-line">
+      <SectionBody>
         <Button variant="danger" onClick={() => setConfirming(true)}>
           {t("account.signOutEverywhere")}
         </Button>
-      </CardBody>
+      </SectionBody>
       <ConfirmActionDialog
         open={confirming}
         title={t("account.signOutEverywhere")}
@@ -70,6 +70,6 @@ export function SessionSettings({ signIns }: { signIns: SignIn[] }) {
         onConfirm={() => void endSessions()}
         onClose={() => setConfirming(false)}
       />
-    </Card>
+    </Section>
   );
 }

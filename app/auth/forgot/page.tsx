@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AuthCard, authLinkClass } from "@/components/auth/AuthCard";
+import { AuthSheet, authLinkClass } from "@/components/auth/AuthSheet";
 import { isEmailConfigured } from "@/lib/email/send";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -19,7 +19,7 @@ export default async function ForgotPasswordPage() {
     </Link>
   );
   if (!isEmailConfigured()) {
-    return <AuthCard title={t("auth.forgot.notConfiguredTitle")} description={t("auth.forgot.notConfigured")} footer={back} />;
+    return <AuthSheet title={t("auth.forgot.notConfiguredTitle")} description={t("auth.forgot.notConfigured")} footer={back} />;
   }
   return <ForgotForm footer={back} />;
 }

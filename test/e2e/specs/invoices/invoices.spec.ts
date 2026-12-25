@@ -16,7 +16,7 @@ import { InvoiceFormPage } from "../../pages/InvoiceFormPage";
 import { extractPdfText } from "../../../helpers/pdf-text";
 import { mintInvoiceShareToken, tamperShareToken } from "../../support/share";
 import type { InvoiceRecord } from "../../support/api-factories";
-import { fact, formatMoney, invoiceHeading, statusTab, tableRow } from "../../support/ui";
+import { dashboardHeading, fact, formatMoney, invoiceHeading, statusTab, tableRow } from "../../support/ui";
 
 const covers = (...routes: string[]) => routes.map((description) => ({ type: "covers", description }));
 
@@ -454,13 +454,14 @@ test.describe("invoices: dashboard list and home", () => {
   );
 
   test(
-    "INV-11 /app opens the dashboard, which greets the signed-in user",
+    "INV-11 /app opens the dashboard of the signed-in user's workspace",
     { annotation: covers("/app", "/app/dashboard") },
     async ({ isolatedUser }) => {
       const { page, user } = isolatedUser;
       await page.goto("/app");
       await expect(page).toHaveURL(/\/app\/dashboard$/);
-      await expect(page.getByRole("heading", { level: 1, name: `Hello, ${user.name}` })).toBeVisible();
+      await expect(dashboardHeading(page)).toBeVisible();
+      await expect(page.getByRole("button", { name: `${user.name}: switch workspace` })).toBeVisible();
     },
   );
 });

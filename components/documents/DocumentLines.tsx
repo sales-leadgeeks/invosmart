@@ -12,7 +12,7 @@ export function DocumentLines({ items, currency }: { items: LineInput[]; currenc
   const discounted = items.some((item) => item.discount);
   const taxed = items.some((item) => item.taxes);
   return (
-    <Table label={t("documents.items")}>
+    <Table grid label={t("documents.items")}>
       <thead>
         <tr>
           <Th>{t("documents.itemName")}</Th>
@@ -33,8 +33,8 @@ export function DocumentLines({ items, currency }: { items: LineInput[]; currenc
               <Td className="whitespace-pre-line">
                 <span className="block">{item.name}</span>
                 {/* On phones the columns that are hidden below fold into one line. */}
-                <span className="block text-xs text-muted sm:hidden">
-                  {[`${item.qty} × ${price}`, discount && `${t("documents.discount")} ${discount}`, taxes].filter(Boolean).join(" · ")}
+                <span className="block type-label sm:hidden">
+                  {[`${item.qty} × ${price}`, discount && `${t("documents.discount")} ${discount}`, taxes].filter(Boolean).join(", ")}
                 </span>
               </Td>
               <Td numeric className="max-sm:hidden">{item.qty}</Td>

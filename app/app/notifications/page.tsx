@@ -1,9 +1,8 @@
-import { Bell } from "lucide-react";
 import type { Metadata } from "next";
 
 import { NotificationItem } from "@/components/notifications/NotificationItem";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { EmptyState, PageHeader, Section } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { loadAppPage } from "@/lib/invoices/page-data";
@@ -25,12 +24,12 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   return (
     <>
       <PageHeader title={t("notifications.title")} actions={notifications.some(({ readAt }) => readAt === null) ? <MarkAllRead /> : null} />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Card>
+      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Section>
           {notifications.length === 0 ? (
-            <EmptyState icon={<Bell aria-hidden />} title={t("notifications.empty")} description={t("notifications.emptyDescription")} />
+            <EmptyState title={t("notifications.empty")} description={t("notifications.emptyDescription")} />
           ) : (
-            <ul className="divide-y divide-line p-1.5">
+            <ul className="divide-y divide-line">
               {notifications.map((notification) => (
                 <li key={notification.id}>
                   <NotificationItem notification={notification} />
@@ -54,7 +53,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
               ) : null}
             </div>
           ) : null}
-        </Card>
+        </Section>
         <NotificationPreferences initialMuted={muted} />
       </div>
     </>

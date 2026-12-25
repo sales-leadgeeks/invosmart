@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { DocumentLines } from "@/components/documents/DocumentLines";
-import { TotalsList } from "@/components/documents/TotalsList";
+import { DocumentBody } from "@/components/documents/DocumentBody";
 import { StatusBadge } from "@/components/invoices/StatusBadge";
-import { Card, CardBody, CardHeader, Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader, Section, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -51,33 +50,22 @@ export default async function RecurringDetailPage({ params }: { params: Promise<
         actions={can("write") ? <RecurringActions id={schedule.id} status={schedule.status} /> : null}
       />
       {schedule.lastError ? (
-        <Notice tone="danger" className="mb-5" title={t("recurring.failedTitle")}>
+        <Notice tone="danger" className="mb-8" title={t("recurring.failedTitle")}>
           {t("recurring.failedDescription")}
         </Notice>
       ) : null}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Card>
-            <CardHeader title={t("documents.items")} />
-            <DocumentLines items={readLineItems(schedule.items)} currency={schedule.currency} />
-            <CardBody className="flex justify-end border-t border-line">
-              <TotalsList
-                className="w-full max-w-xs"
-                document={{
-                  currency: schedule.currency,
-                  subtotal: schedule.subtotal,
-                  discount: schedule.discount,
-                  total: schedule.total,
-                  taxes: readTaxLines(schedule),
-                  taxInclusive: schedule.taxInclusive,
-                }}
-              />
-            </CardBody>
-          </Card>
-          <Card>
-            <CardHeader title={t("recurring.created")} />
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="flex min-w-0 flex-col gap-10">
+          <DocumentBody
+            label={t("invoices.total")}
+            amount={schedule.total}
+            items={readLineItems(schedule.items)}
+            totals={{ currency: schedule.currency, subtotal: schedule.subtotal, discount: schedule.discount, total: schedule.total, taxes: readTaxLines(schedule), taxInclusive: schedule.taxInclusive }}
+          />
+          <Section>
+            <SectionHeader title={t("recurring.created")} />
             {invoices.length === 0 ? (
-              <CardBody className="text-sm text-muted">{t("recurring.noneCreated")}</CardBody>
+              <p className="border-t border-line py-3 text-muted">{t("recurring.noneCreated")}</p>
             ) : (
               <Table label={t("recurring.created")}>
                 <thead>
@@ -92,13 +80,13 @@ export default async function RecurringDetailPage({ params }: { params: Promise<
                   {invoices.map((invoice) => (
                     <Tr key={invoice.id}>
                       <Td className="whitespace-nowrap font-medium">
-                        <Link href={`/app/invoices/${invoice.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                        <Link href={`/app/invoices/${invoice.id}`} className="ink-link">
                           {invoice.number}
                         </Link>
                       </Td>
-                      <Td className="whitespace-nowrap text-muted">{format.date(invoice.issuedAt)}</Td>
+                      <Td className="whitespace-nowrap">{format.date(invoice.issuedAt)}</Td>
                       <Td>
-                        <StatusBadge status={invoice.status} partiallyPaid={invoice.paid > 0} />
+                        <StatusBadge status={invoice.status} total={invoice.total} paid={invoice.paid} credited={invoice.credited} />
                       </Td>
                       <Td numeric className="whitespace-nowrap">
                         {formatMoney(invoice.total, invoice.currency)}
@@ -108,25 +96,23 @@ export default async function RecurringDetailPage({ params }: { params: Promise<
                 </tbody>
               </Table>
             )}
-          </Card>
+          </Section>
         </div>
-        <Card>
-          <CardHeader title={t("recurring.schedule")} />
-          <CardBody>
-            <dl className="flex flex-col gap-3 text-sm">
+        <Section>
+          <SectionHeader title={t("recurring.schedule")} />
+            <dl className="grid gap-3 max-xl:grid-cols-2">
               {facts.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-muted">{label}</dt>
+                  <dt className="type-label">{label}</dt>
                   <dd className="font-medium">{value}</dd>
                 </div>
               ))}
               <div>
-                <dt className="text-muted">{t("recurring.next")}</dt>
+                <dt className="type-label">{t("recurring.next")}</dt>
                 {next.length > 0 ? next.map((value) => <dd key={value} className="font-medium">{date(value)}</dd>) : <dd className="font-medium">{t("recurring.noNext")}</dd>}
               </div>
             </dl>
-          </CardBody>
-        </Card>
+        </Section>
       </div>
     </>
   );

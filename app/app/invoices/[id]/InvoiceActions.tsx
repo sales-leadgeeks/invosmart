@@ -1,10 +1,11 @@
 "use client";
 
-import { Ban, Banknote, CalendarClock, Copy, CreditCard, Download, FileMinus2, LayoutTemplate, Mail, MoreHorizontal, Pencil, Trash2, type LucideIcon } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { SendEmailDialog } from "@/components/invoices/SendEmailDialog";
+import { Leaves } from "@/components/motion/Leaves";
 import { CheckoutDialog, type PaymentProvider } from "@/components/payments/CheckoutDialog";
 import { SnapScript } from "@/components/payments/snap";
 import { Button, ButtonLink, FileLink } from "@/components/ui/Button";
@@ -12,10 +13,13 @@ import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
 import { TextField } from "@/components/ui/Field";
 import { menuItemClass, Popover } from "@/components/ui/Popover";
+import { useKeptFocus } from "@/components/ui/useKeptFocus";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
+import { tearOff } from "@/lib/motion/tear";
 import type { InvoiceStatusValue } from "@/lib/schemas";
 import { trackEvent } from "@/lib/telemetry";
 
@@ -42,12 +46,11 @@ type InvoiceActionsProps = {
 
 type OpenDialog = "email" | "pay" | "issue" | "payment" | "credit" | "void" | "delete" | "template" | null;
 
-type MenuButtonProps = { icon: LucideIcon; label: string; onSelect: () => void; danger?: boolean };
+type MenuButtonProps = { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean };
 
-const MenuButton = ({ icon: Icon, label, onSelect, danger }: MenuButtonProps) => (
+const MenuButton = ({ label, onSelect, danger, disabled }: MenuButtonProps) => (
   <li>
-    <button type="button" className={cn(menuItemClass, danger && "text-danger")} onClick={onSelect}>
-      <Icon className="size-4" aria-hidden />
+    <button type="button" disabled={disabled} className={cn(menuItemClass, danger && "text-danger")} onClick={onSelect}>
       {label}
     </button>
   </li>
@@ -57,6 +60,8 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
+  useKeptFocus(invoice.status);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [busy, setBusy] = useState(false);
   const [templateName, setTemplateName] = useState(invoice.client);
@@ -85,6 +90,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
     run(async () => {
       await apiRequest(`/api/invoices/${invoice.id}`, { method: "PATCH", body: { status: "SENT" } });
       trackEvent("invoice_status_updated", { status: "SENT" });
+      tearOff();
     }, t("invoices.actions.statusUpdated"));
 
   const duplicate = async () => {
@@ -92,7 +98,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
     try {
       const copy = await apiRequest<{ id: string }>(`/api/invoices/${invoice.id}/duplicate`, { method: "POST" });
       notify({ title: t("invoices.actions.duplicated"), variant: "success" });
-      router.push(`/app/invoices/${copy.id}/edit`);
+      openPage(`/app/invoices/${copy.id}/edit`);
     } catch (failure) {
       notify({ title: describeError(failure, t), variant: "error" });
     } finally {
@@ -115,12 +121,12 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
   return (
     <>
       {isOpen && providers.length > 0 ? (
-        <Button icon={<CreditCard className="size-4" aria-hidden />} onClick={() => setDialog("pay")}>
+        <Button onClick={() => setDialog("pay")}>
           {t("invoices.actions.takePayment")}
         </Button>
       ) : null}
       {invoice.status === "VOID" ? null : (
-      <Button variant={isDraft ? "primary" : "secondary"} icon={<Mail className="size-4" aria-hidden />} onClick={() => setDialog("email")}>
+      <Button variant={isDraft ? "primary" : "secondary"} onClick={() => setDialog("email")}>
         {t("invoices.actions.sendEmail")}
       </Button>
       )}
@@ -130,39 +136,38 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
         </Button>
       ) : null}
       {isOpen && invoice.balance > 0 ? (
-        <Button variant="secondary" icon={<Banknote className="size-4" aria-hidden />} onClick={() => setDialog("payment")}>
+        <Button variant="secondary" onClick={() => setDialog("payment")}>
           {t("invoices.actions.recordPayment")}
         </Button>
       ) : null}
       {isDraft || isOpen ? (
-        <ButtonLink href={`/app/invoices/${invoice.id}/edit`} variant="secondary" icon={<Pencil className="size-4" aria-hidden />}>
+        <ButtonLink href={`/app/invoices/${invoice.id}/edit`} variant="secondary">
           {t("common.edit")}
         </ButtonLink>
       ) : null}
       <Popover
         label={t("invoices.actions.more")}
         trigger={<MoreHorizontal className="size-5" aria-hidden />}
-        triggerClassName="border border-line px-2.5"
+        triggerClassName="border border-edge px-2.5"
       >
         {(closeMenu) => (
           <ul>
             <li>
               <a href={pdf} target="_blank" rel="noreferrer" onClick={closeMenu} className={menuItemClass}>
-                <Download className="size-4" aria-hidden />
                 {t("invoices.actions.downloadPdf")}
               </a>
             </li>
-            <MenuButton icon={Copy} label={t("invoices.actions.duplicate")} onSelect={() => { closeMenu(); void duplicate(); }} />
-            <MenuButton icon={LayoutTemplate} label={t("invoices.actions.saveTemplate")} onSelect={() => { closeMenu(); setDialog("template"); }} />
-            <MenuButton icon={CalendarClock} label={t("recurring.makeRecurring")} onSelect={() => router.push(`/app/invoices/recurring/new?invoice=${invoice.id}`)} />
+            <MenuButton label={t("invoices.actions.duplicate")} disabled={busy} onSelect={() => { closeMenu(); void duplicate(); }} />
+            <MenuButton label={t("invoices.actions.saveTemplate")} onSelect={() => { closeMenu(); setDialog("template"); }} />
+            <MenuButton label={t("recurring.makeRecurring")} onSelect={() => { closeMenu(); openPage(`/app/invoices/recurring/new?invoice=${invoice.id}`); }} />
             {canCredit ? (
-              <MenuButton icon={FileMinus2} label={t("invoices.actions.createCreditNote")} onSelect={() => { closeMenu(); setDialog("credit"); }} />
+              <MenuButton label={t("invoices.actions.createCreditNote")} onSelect={() => { closeMenu(); setDialog("credit"); }} />
             ) : null}
             {isOpen && invoice.settled === 0 ? (
-              <MenuButton danger icon={Ban} label={t("invoices.actions.void")} onSelect={() => { closeMenu(); setDialog("void"); }} />
+              <MenuButton danger label={t("invoices.actions.void")} onSelect={() => { closeMenu(); setDialog("void"); }} />
             ) : null}
             {isDraft ? (
-              <MenuButton danger icon={Trash2} label={t("common.delete")} onSelect={() => { closeMenu(); setDialog("delete"); }} />
+              <MenuButton danger label={t("common.delete")} onSelect={() => { closeMenu(); setDialog("delete"); }} />
             ) : null}
           </ul>
         )}
@@ -178,6 +183,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
         onClose={close}
         onSent={() => {
           notify({ title: t("invoices.send.sent"), variant: "success" });
+          if (isDraft) tearOff();
           router.refresh();
         }}
       />
@@ -191,13 +197,19 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
         onConfirm={() => void issue()}
       />
       {/* Mounted per use, so the suggested amount is the current balance. */}
-      {dialog === "payment" ? (
-        <RecordPaymentDialog open onClose={close} invoiceId={invoice.id} currency={invoice.currency} max={invoice.balance} />
-      ) : null}
-      {dialog === "credit" ? (
-        <CreditNoteDialog open onClose={close} invoiceId={invoice.id} currency={invoice.currency} max={invoice.creditable} />
-      ) : null}
-      {dialog === "void" ? <VoidDialog open onClose={close} invoiceId={invoice.id} number={invoice.number} /> : null}
+      <Leaves>
+        {dialog === "payment" ? (
+          <RecordPaymentDialog open onClose={close} invoiceId={invoice.id} currency={invoice.currency} max={invoice.balance} />
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {dialog === "credit" ? (
+          <CreditNoteDialog open onClose={close} invoiceId={invoice.id} currency={invoice.currency} max={invoice.creditable} />
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {dialog === "void" ? <VoidDialog open onClose={close} invoiceId={invoice.id} number={invoice.number} /> : null}
+      </Leaves>
       <ConfirmActionDialog
         open={dialog === "delete"}
         title={t("invoices.actions.deleteTitle", { number: invoice.number })}
@@ -211,7 +223,7 @@ export function InvoiceActions({ invoice, providers, canWrite }: InvoiceActionsP
             () => apiRequest(`/api/invoices/${invoice.id}`, { method: "DELETE" }),
             t("invoices.actions.deleted"),
             () => {
-              router.push("/app/invoices");
+              openPage("/app/invoices");
               router.refresh();
             },
           )

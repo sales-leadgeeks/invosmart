@@ -1,12 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="128" fill="url(#background)" />
-  <path d="M160 352c48 32 144 32 192-32" stroke="white" stroke-opacity=".9" stroke-width="32" stroke-linecap="round" />
-  <path d="M160 192h128" stroke="white" stroke-opacity=".95" stroke-width="32" stroke-linecap="round" />
-  <circle cx="384" cy="192" r="32" fill="white" fill-opacity=".9" />
-  <defs>
-    <linearGradient id="background" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#6366F1" />
-      <stop offset="1" stop-color="#22D3EE" />
-    </linearGradient>
-  </defs>
+  <rect width="512" height="512" fill="#1b45ae" />
+  <path fill="#fbeeb4" d="M144 156h256v256H144z" />
+  <path fill="#fbdfe4" d="M116 128h256v256H116z" />
+  <path fill="#1b45ae" d="M372 128h8v264H116v-8h256z" />
+  <path fill="#fff" d="M88 100h256v256H88z" />
+  <path fill="#1b45ae" d="M344 100h8v264H88v-8h256z" />
+  <path stroke="#1b45ae" stroke-width="24" d="M124 164h184M124 220h184M212 292h96" />
 </svg>

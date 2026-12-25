@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { LanguageSwitch } from "@/components/auth/LanguageSwitch";
+import { SheetPage } from "@/components/layout/SheetPage";
 
 export const metadata: Metadata = {
   // Sign-in and registration opt in; the pages behind emailed links do not.
@@ -13,14 +13,6 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
-      <header className="flex items-center justify-between">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
-          InvoSmart
-        </Link>
-        <LanguageSwitch />
-      </header>
-      <main className="flex flex-1 flex-col justify-center gap-5 py-8">{children}</main>
-    </div>
+    <SheetPage tools={<LanguageSwitch />}>{children}</SheetPage>
   );
 }

@@ -1,11 +1,11 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Badge, Notice, type Tone } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
+import { Facts } from "@/components/ui/Facts";
+import { Badge, Notice, type Tone } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -54,7 +54,7 @@ export function DeliveryLog({ path, canRetry, onClose }: { path: string; canRetr
       description={t("webhooks.deliveriesDescription")}
       footer={
         <>
-          <Button variant="secondary" icon={<RefreshCw className="size-4" aria-hidden />} onClick={reload}>
+          <Button variant="secondary" onClick={reload}>
             {t("webhooks.refresh")}
           </Button>
           <Button onClick={onClose}>{t("common.close")}</Button>
@@ -77,18 +77,16 @@ export function DeliveryLog({ path, canRetry, onClose }: { path: string; canRetr
                   <code>{delivery.eventType}</code>
                   <Badge tone={TONES[delivery.status]}>{t(`webhooks.statuses.${delivery.status}`)}</Badge>
                 </p>
-                <p className="mt-0.5 break-words text-xs text-muted">
-                  {[
+                <Facts
+                  items={[
                     format.dateTime(new Date(delivery.createdAt)),
                     t("webhooks.attempts", { count: delivery.attempts }),
                     delivery.lastError ?? (delivery.lastStatus ? `HTTP ${delivery.lastStatus}` : null),
                     delivery.status === "PENDING" && delivery.attempts > 0 && delivery.nextAttemptAt
                       ? t("webhooks.nextAttempt", { date: format.dateTime(new Date(delivery.nextAttemptAt)) })
                       : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
+                  ]}
+                />
               </div>
               {canRetry && delivery.status !== "PENDING" ? (
                 <Button size="sm" variant="secondary" onClick={() => void retry(delivery.id)}>

@@ -45,19 +45,19 @@ describe("ThemeContext", () => {
     act(() => result.current.updateTheme({ primary: "#123456" }));
 
     expect(result.current).toMatchObject({ primary: "#123456" });
-    expect(themeCookie()).toEqual({ primary: "#123456", mode: "dark" });
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(themeCookie()).toEqual({ primary: "#123456", mode: "light" });
+    expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.documentElement.style.getPropertyValue("--color-primary")).not.toBe("");
   });
 
-  it("switches to the light mode", () => {
+  it("switches to the dark mode", () => {
     const { result } = render();
 
-    act(() => result.current.updateTheme({ mode: "light" }));
+    act(() => result.current.updateTheme({ mode: "dark" }));
 
-    expect(result.current.mode).toBe("light");
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(themeCookie()?.mode).toBe("light");
+    expect(result.current.mode).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(themeCookie()?.mode).toBe("dark");
   });
 
   it("keeps the theme the server read from the cookie for a signed-out visitor", async () => {

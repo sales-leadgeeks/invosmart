@@ -51,7 +51,7 @@ export function EndpointDialog({ endpoint, onClose, onSave }: EndpointDialogProp
       <TextField label={t("webhooks.url")} hint={t("webhooks.urlHint")} type="url" inputMode="url" required maxLength={2000} value={url} error={errors.url} onChange={(event) => setUrl(event.target.value)} />
       <TextField label={t("webhooks.note")} optionalLabel={t("common.optional")} maxLength={200} value={description} onChange={(event) => setDescription(event.target.value)} />
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">{t("webhooks.events")}</legend>
+        <legend className="mb-2 text-sm font-semibold">{t("webhooks.events")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {WEBHOOK_EVENTS.map((event) => (
             <CheckboxField

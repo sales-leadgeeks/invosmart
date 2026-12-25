@@ -25,7 +25,8 @@ type ColumnChartProps = {
   currency: string;
 };
 
-const SERIES_COLORS = ["bg-series-1", "bg-series-2"];
+/** The same ink twice, so the two stay apart without color. */
+const SERIES = ["bg-primary-ink", "hatched"];
 const MAX_LABELS = 12;
 
 /**
@@ -51,14 +52,14 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
   return (
     <figure className="m-0">
       <figcaption className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        <span className="text-sm font-medium">
-          {title} <span className="font-normal text-muted">({currency})</span>
+        <span className="font-semibold">
+          {title} <span className="type-label">({currency})</span>
         </span>
         {series.length > 1 ? (
-          <span className="flex flex-wrap gap-4 text-xs text-muted">
+          <span className="flex flex-wrap gap-4 type-label">
             {series.map((name, index) => (
               <span key={name} className="flex items-center gap-1.5">
-                <span className={cn("size-2.5 rounded-sm", SERIES_COLORS[index])} aria-hidden />
+                <span className={cn("size-3", SERIES[index])} aria-hidden />
                 {name}
               </span>
             ))}
@@ -66,7 +67,7 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
         ) : null}
       </figcaption>
       <div className="flex gap-2">
-        <div className="relative h-48 w-12 shrink-0 text-right text-xs tabular-nums text-muted" aria-hidden>
+        <div className="relative h-56 w-12 shrink-0 text-right text-xs tabular-nums text-muted" aria-hidden>
           {ticks.map((tick) => (
             <span key={tick} className="absolute right-0 translate-y-1/2 whitespace-nowrap leading-none" style={{ bottom: `${position(tick)}%` }}>
               {format.compact(toMajorUnits(tick, currency))}
@@ -82,20 +83,20 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
             onFocus={() => setActive((index) => index ?? groups.length - 1)}
             onBlur={() => setActive(null)}
             onPointerLeave={() => setActive(null)}
-            className="relative h-48 rounded"
+            className="relative h-56"
           >
             {ticks.map((tick) => (
-              <span key={tick} className={cn("absolute inset-x-0 border-t", tick === 0 ? "border-muted/60" : "border-line/60")} style={{ bottom: `${position(tick)}%` }} aria-hidden />
+              <span key={tick} className={cn("absolute inset-x-0 border-t", tick === 0 ? "border-primary-ink" : "border-line/50")} style={{ bottom: `${position(tick)}%` }} aria-hidden />
             ))}
             <div className="absolute inset-0 flex" aria-hidden>
               {groups.map((group, index) => (
-                <div key={group.key} onPointerEnter={() => setActive(index)} className={cn("h-full min-w-0 flex-1 rounded", index === active && "bg-overlay/8")}>
-                  <div className="flex h-full justify-center gap-0.5 px-[8%]">
+                <div key={group.key} onPointerEnter={() => setActive(index)} className={cn("h-full min-w-0 flex-1", index === active && "bg-overlay/8")}>
+                  <div className="flex h-full justify-center gap-1 px-[10%]">
                     {group.values.map((value, seriesIndex) => (
-                      <div key={series[seriesIndex]} className="relative h-full max-w-6 flex-1">
+                      <div key={series[seriesIndex]} className="relative h-full max-w-9 flex-1">
                         {value === 0 ? null : (
                           <span
-                            className={cn("absolute inset-x-0 min-h-px", SERIES_COLORS[seriesIndex], value > 0 ? "rounded-t" : "rounded-b")}
+                            className={cn("absolute inset-x-0 min-h-px", SERIES[seriesIndex])}
                             style={{ bottom: `${Math.min(zero, position(value))}%`, height: `${Math.abs(position(value) - zero)}%` }}
                           />
                         )}
@@ -108,14 +109,14 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
             {current && active !== null ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute top-1 z-10 rounded-lg border border-line bg-raised px-3 py-2 text-xs shadow-xl",
+                  "pointer-events-none slip absolute top-1 z-10 px-3 py-2 text-xs shadow-slip",
                   active < groups.length / 2 ? "right-1" : "left-1",
                 )}
               >
                 <p className="text-muted">{current.title}</p>
                 {current.values.map((value, index) => (
                   <p key={series[index]} className="mt-1 flex items-center gap-2 whitespace-nowrap">
-                    <span className={cn("h-0.5 w-3 rounded-full", SERIES_COLORS[index])} aria-hidden />
+                    <span className={cn("size-2.5 shrink-0", SERIES[index])} aria-hidden />
                     <span className="font-semibold tabular-nums">{formatMoney(value, currency)}</span>
                     <span className="text-muted">{series[index]}</span>
                   </p>
@@ -126,7 +127,7 @@ export function ColumnChart({ title, series, groups, currency }: ColumnChartProp
               {current ? `${current.title}: ${current.values.map((value, index) => `${series[index]} ${formatMoney(value, currency)}`).join(", ")}` : ""}
             </p>
           </div>
-          <div className="mt-2 flex text-xs text-muted" aria-hidden>
+          <div className="mt-2 flex type-label" aria-hidden>
             {groups.map(({ key, label }, index) => (
               <span
                 key={key}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { PageHeader } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { readDocumentContent } from "@/lib/invoices/documents";

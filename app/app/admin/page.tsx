@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Badge, Card, CardBody, CardHeader, PageHeader, type Tone } from "@/components/ui/Card";
+import { Badge, PageHeader, Section, SectionHeader, type Tone } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { isAgentEnabled } from "@/lib/ai/flags";
 import { isAiConfigured } from "@/lib/ai/invoice-draft";
@@ -49,9 +49,9 @@ const loadNow = async () => {
 };
 
 const Figure = ({ href, label, children }: { href: string; label: string; children: ReactNode }) => (
-  <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-b-0">
+  <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
     <dt className="text-sm">
-      <Link href={href} className="text-primary-ink underline-offset-2 hover:underline">
+      <Link href={href} className="ink-link">
         {label}
       </Link>
     </dt>
@@ -69,9 +69,9 @@ export default async function AdminPage() {
   return (
     <>
       <PageHeader title={t("operator.title")} description={t("operator.description")} />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card>
-          <CardHeader title={t("operator.overview.agents")} description={t("operator.overview.agentsHint")} />
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <Section>
+          <SectionHeader title={t("operator.overview.agents")} description={t("operator.overview.agentsHint")} />
           <Table label={t("operator.overview.agents")}>
             <thead>
               <tr>
@@ -86,22 +86,21 @@ export default async function AdminPage() {
                 <Tr key={role}>
                   <Td className="min-w-48">
                     <span className="font-medium">{t(`operator.overview.names.${role}`)}</span>
-                    <span className="block text-xs text-muted">{t(`operator.overview.tasks.${role}`)}</span>
+                    <span className="block type-label">{t(`operator.overview.tasks.${role}`)}</span>
                   </Td>
                   <Td>
                     <Badge tone={TONES[state]}>{t(`operator.overview.states.${state}`)}</Badge>
                   </Td>
-                  <Td className="font-mono text-xs text-muted max-md:hidden">{setting}</Td>
-                  <Td className="whitespace-nowrap text-muted max-sm:hidden">{format.dateTime(activity[role], t("operator.never"))}</Td>
+                  <Td className="font-mono text-xs max-md:hidden">{setting}</Td>
+                  <Td className="whitespace-nowrap max-sm:hidden">{format.dateTime(activity[role], t("operator.never"))}</Td>
                 </Tr>
               ))}
             </tbody>
           </Table>
-        </Card>
-        <Card>
-          <CardHeader title={t("operator.overview.now")} />
-          <CardBody className="py-1.5 sm:py-1.5">
-            <dl>
+        </Section>
+        <Section>
+          <SectionHeader title={t("operator.overview.now")} />
+            <dl className="border-t border-line">
               <Figure href="/devtools/ai-autonomy" label={t("operator.overview.loop")}>
                 {t(now.loop.running ? "operator.autonomy.running" : now.loop.enabled ? "operator.autonomy.paused" : "operator.autonomy.off")}
               </Figure>
@@ -118,8 +117,7 @@ export default async function AdminPage() {
                 {format.number(now.flags)}
               </Figure>
             </dl>
-          </CardBody>
-        </Card>
+        </Section>
       </div>
     </>
   );

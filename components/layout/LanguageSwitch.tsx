@@ -17,7 +17,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
           lang={option}
           aria-pressed={option === locale}
           onClick={() => void setLocale(option).catch(() => undefined)}
-          className="min-h-8 rounded-md px-2 text-muted hover:text-text aria-pressed:font-medium aria-pressed:text-text"
+          className="min-h-8 px-2 text-muted underline decoration-1 underline-offset-4 hover:decoration-2 aria-pressed:font-semibold aria-pressed:text-text aria-pressed:no-underline"
         >
           {NAMES[option]}
         </button>

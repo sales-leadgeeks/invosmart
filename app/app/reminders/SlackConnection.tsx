@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { TextField } from "@/components/ui/Field";
+import { Badge, Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { ApiRequestError, apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -41,9 +41,9 @@ export function SlackConnection({ workspaceId, endpoint, configured }: SlackConn
   };
 
   return (
-    <Card>
-      <CardHeader title="Slack" actions={endpoint ? <Badge tone="success">{t("slack.connected")}</Badge> : null} />
-      <CardBody>
+    <Section>
+      <SectionHeader title="Slack" actions={endpoint ? <Badge tone="success">{t("slack.connected")}</Badge> : null} />
+      <SectionBody>
         {!configured ? (
           <Notice tone="warning">{t("errors.ENCRYPTION_NOT_CONFIGURED")}</Notice>
         ) : (
@@ -77,7 +77,7 @@ export function SlackConnection({ workspaceId, endpoint, configured }: SlackConn
             </div>
           </form>
         )}
-      </CardBody>
+      </SectionBody>
       <ConfirmActionDialog
         open={removing}
         title={t("slack.disconnectTitle")}
@@ -90,6 +90,6 @@ export function SlackConnection({ workspaceId, endpoint, configured }: SlackConn
           if (endpoint) void run(() => apiRequest(`${path}/${endpoint.id}`, { method: "DELETE" }), t("slack.disconnected"));
         }}
       />
-    </Card>
+    </Section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Download, Receipt } from "lucide-react";
+import { BadgeCheck, Download, FilePlus2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -16,7 +16,7 @@ type ReceiptActionProps = {
   canCreate: boolean;
 };
 
-const linkClass = "inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-primary-ink underline-offset-2 hover:underline";
+const linkClass = "ink-link inline-flex min-h-8 min-w-8 items-center whitespace-nowrap";
 
 /** The receipt of a payment, or the button that creates it. */
 export function ReceiptAction({ paymentId, receipt, canCreate }: ReceiptActionProps) {
@@ -27,9 +27,9 @@ export function ReceiptAction({ paymentId, receipt, canCreate }: ReceiptActionPr
 
   if (receipt) {
     return (
-      <span className="inline-flex items-center">
+      <span className="inline-flex items-center gap-2">
         <a href={`/api/receipts/${receipt.id}/pdf`} className={linkClass}>
-          <Download className="size-4" aria-hidden />
+          <Download className="size-4 sm:hidden" aria-hidden />
           <span className="max-sm:sr-only">{receipt.number}</span>
         </a>
         {receipt.verifyToken ? (
@@ -55,7 +55,8 @@ export function ReceiptAction({ paymentId, receipt, canCreate }: ReceiptActionPr
     }
   };
   return (
-    <Button size="sm" variant="secondary" icon={<Receipt className="size-4" aria-hidden />} loading={busy} onClick={() => void create()} className="max-sm:px-2">
+    <Button size="sm" variant="ghost" loading={busy} onClick={() => void create()} className="min-w-8 px-0! font-normal! text-text!">
+      <FilePlus2 className="size-4 sm:hidden" aria-hidden />
       <span className="max-sm:sr-only">{t("payments.createReceipt")}</span>
     </Button>
   );

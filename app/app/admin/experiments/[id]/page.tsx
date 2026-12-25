@@ -1,9 +1,8 @@
-import { Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { probabilityText } from "@/components/operator/text";
-import { Badge, Card, Notice, PageHeader } from "@/components/ui/Card";
+import { Badge, Notice, PageHeader, Section } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { findExperiment, MIN_IMPRESSIONS, MIN_PROBABILITY } from "@/lib/ai/experiments";
 import { isAgentEnabled } from "@/lib/ai/flags";
@@ -49,7 +48,7 @@ export default async function ExperimentPage({ params }: PageProps) {
         }`}
         actions={open ? <AddVariant experimentId={id} axis={axis} canWriteWithAi={axis !== "SCHEDULE" && isAiConfigured()} /> : null}
       />
-      <Card>
+      <Section>
         <Table label={t("operator.experiments.variants")}>
           <thead>
             <tr>
@@ -74,14 +73,11 @@ export default async function ExperimentPage({ params }: PageProps) {
                   <span className="flex flex-wrap items-center gap-2 font-medium">
                     {variantName(key, t)}
                     {variantId === winnerVariantId ? (
-                      <Badge tone="success">
-                        <Trophy className="size-3" aria-hidden />
-                        {t("operator.experiments.winner")}
-                      </Badge>
+                      <Badge tone="success">{t("operator.experiments.winner")}</Badge>
                     ) : null}
                   </span>
                   <span className="block whitespace-pre-line">{contentText(content, t)}</span>
-                  {explanation ? <span className="block text-xs text-muted">{t("operator.experiments.aiReason", { reason: explanation })}</span> : null}
+                  {explanation ? <span className="block type-label">{t("operator.experiments.aiReason", { reason: explanation })}</span> : null}
                   <VariantActions experimentId={id} variantId={variantId} name={variantName(key, t)} open={open} isWinner={variantId === winnerVariantId} />
                 </Td>
                 <Td numeric className="align-top">
@@ -113,7 +109,7 @@ export default async function ExperimentPage({ params }: PageProps) {
             ))}
           </tbody>
         </Table>
-      </Card>
+      </Section>
       {open && isAgentEnabled("optimizer") ? (
         <Notice className="mt-4">{t("operator.experiments.rule", { views: format.number(MIN_IMPRESSIONS), probability: format.percent(MIN_PROBABILITY) })}</Notice>
       ) : null}

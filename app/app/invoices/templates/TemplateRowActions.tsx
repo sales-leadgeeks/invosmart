@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
@@ -14,6 +15,7 @@ export function TemplateRowActions({ template }: { template: { id: string; name:
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   const [busy, setBusy] = useState<"use" | "delete" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const path = `/api/invoices/templates/${template.id}`;
@@ -39,13 +41,13 @@ export function TemplateRowActions({ template }: { template: { id: string; name:
         onClick={() =>
           void run("use", async () => {
             const invoice = await apiRequest<{ id: string }>(`${path}/instantiate`, { method: "POST", body: {} });
-            router.push(`/app/invoices/${invoice.id}/edit`);
+            openPage(`/app/invoices/${invoice.id}/edit`);
           })
         }
       >
         {t("templates.use")}
       </Button>
-      <Button size="sm" variant="ghost" className="px-2" aria-label={t("templates.deleteNamed", { name: template.name })} onClick={() => setConfirming(true)}>
+      <Button size="sm" variant="ghost" className="px-2!" aria-label={t("templates.deleteNamed", { name: template.name })} onClick={() => setConfirming(true)}>
         <Trash2 className="size-4" aria-hidden />
       </Button>
       <ConfirmActionDialog

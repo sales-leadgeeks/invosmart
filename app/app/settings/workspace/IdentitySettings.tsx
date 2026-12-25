@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { ApiRequestError, apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -45,9 +45,9 @@ export function IdentitySettings({ settings }: { settings: WorkspaceSettings }) 
   };
 
   return (
-    <Card>
-      <CardHeader title={t("workspaceSettings.identity")} />
-      <CardBody>
+    <Section>
+      <SectionHeader title={t("workspaceSettings.identity")} />
+      <SectionBody>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -94,11 +94,11 @@ export function IdentitySettings({ settings }: { settings: WorkspaceSettings }) 
               {error}
             </Notice>
           ) : null}
-          <Button type="submit" loading={saving} className="justify-self-start sm:col-span-2">
+          <Button type="submit" variant="secondary" loading={saving} className="justify-self-start sm:col-span-2">
             {t("workspaceSettings.saveIdentity")}
           </Button>
         </form>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

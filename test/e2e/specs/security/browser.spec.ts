@@ -80,7 +80,7 @@ test.describe("SEC-08 no CSP violation and no page error per page", () => {
   const pages = [
     { path: "/", heading: "Send the invoice. InvoSmart does the reminding." },
     { path: "/auth/login", heading: "Sign in" },
-    { path: "/app/dashboard", heading: /^Hello, / },
+    { path: "/app/dashboard", heading: "Who owes you" },
   ] as const;
 
   for (const { path, heading } of pages) {

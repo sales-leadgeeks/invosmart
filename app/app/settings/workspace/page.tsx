@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { FileLink } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { loadAppPage } from "@/lib/invoices/page-data";
@@ -39,19 +39,19 @@ export default async function WorkspaceSettingsPage() {
     <>
       <PageHeader title={t("workspaceSettings.title")} description={t("workspaceSettings.description", { name: settings.name })} />
       {can("manage_workspace") ? (
-        <div className="grid items-start gap-5 xl:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-10">
             <GeneralSettings settings={settings} timeZones={Intl.supportedValuesOf("timeZone")} />
             <IdentitySettings settings={settings} />
           </div>
-          <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-10">
             <TaxSettings settings={settings} />
-            <Card>
-              <CardHeader title={t("dataControls.exportTitle")} description={t("dataControls.exportDescription")} />
-              <CardBody>
+            <Section>
+              <SectionHeader title={t("dataControls.exportTitle")} description={t("dataControls.exportDescription")} />
+              <SectionBody>
                 <FileLink href={`/api/workspaces/${organizationId}/export`}>{t("dataControls.exportAction")}</FileLink>
-              </CardBody>
-            </Card>
+              </SectionBody>
+            </Section>
             {owner ? <OwnerSettings workspace={{ id: organizationId, name: settings.name }} {...owner} recordYears={closedRecordYears()} /> : null}
           </div>
         </div>

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { AccountForm } from "@/components/auth/AccountForm";
-import { AuthCard } from "@/components/auth/AuthCard";
+import { AuthSheet } from "@/components/auth/AuthSheet";
 import { ButtonLink } from "@/components/ui/Button";
 import { apiRequest, ApiRequestError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -17,13 +17,13 @@ export function VerifyForm({ token, email }: { token: string; email: string }) {
 
   if (needsSession) {
     return (
-      <AuthCard title={t("auth.verify.title")} description={t("errors.SIGN_IN_TO_CONFIRM")}>
+      <AuthSheet title={t("auth.verify.title")} description={t("errors.SIGN_IN_TO_CONFIRM")}>
         <ButtonLink href={`/auth/login?callbackUrl=${encodeURIComponent(`/auth/verify?token=${token}`)}`}>{t("auth.signIn.submit")}</ButtonLink>
-      </AuthCard>
+      </AuthSheet>
     );
   }
   return (
-    <AuthCard title={t("auth.verify.title")} description={t("auth.verify.description", { email })}>
+    <AuthSheet title={t("auth.verify.title")} description={t("auth.verify.description", { email })}>
       <AccountForm
         fields={[]}
         submitLabel={t("auth.verify.submit")}
@@ -41,6 +41,6 @@ export function VerifyForm({ token, email }: { token: string; email: string }) {
       >
         {() => null}
       </AccountForm>
-    </AuthCard>
+    </AuthSheet>
   );
 }

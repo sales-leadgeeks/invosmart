@@ -20,8 +20,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     start_url: "/app/dashboard",
     scope: "/",
     display: "standalone",
-    background_color: MODE_BACKGROUND.dark,
-    theme_color: MODE_BACKGROUND.dark,
+    background_color: MODE_BACKGROUND.light,
+    theme_color: MODE_BACKGROUND.light,
     categories: ["finance", "business"],
     icons: [icon(192, "any"), icon(512, "any"), icon(192, "maskable"), icon(512, "maskable")],
     shortcuts: [

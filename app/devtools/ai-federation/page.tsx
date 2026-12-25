@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { LineChart } from "@/components/charts/LineChart";
 import { AgentOffNotice } from "@/components/operator/notices";
-import { Badge, Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
+import { Badge, EmptyState, Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { loadOperatorPage } from "@/lib/devtools/operator-page";
 import { checkPeers, federationState, readFederationConfig } from "@/lib/federation/bus";
@@ -31,9 +31,9 @@ export default async function FederationPage() {
         </Notice>
       ) : null}
       {config ? (
-        <div className="mb-5 grid items-start gap-5 xl:grid-cols-2">
-          <Card>
-            <CardHeader title={t("operator.federation.peers")} />
+        <div className="mb-5 grid items-start gap-x-12 gap-y-10 xl:grid-cols-2">
+          <Section>
+            <SectionHeader title={t("operator.federation.peers")} />
             {peers.length === 0 ? (
               <EmptyState title={t("operator.federation.noPeers")} description={t("operator.federation.noPeersHint")} />
             ) : (
@@ -58,9 +58,9 @@ export default async function FederationPage() {
                 </tbody>
               </Table>
             )}
-          </Card>
-          <Card>
-            <CardHeader title={t("operator.federation.reports")} />
+          </Section>
+          <Section>
+            <SectionHeader title={t("operator.federation.reports")} />
             {reports.length === 0 ? (
               <EmptyState title={t("operator.federation.noReports")} />
             ) : (
@@ -85,26 +85,26 @@ export default async function FederationPage() {
                       <Td numeric className="max-sm:hidden">
                         {format.number(recommendations)}
                       </Td>
-                      <Td className="whitespace-nowrap text-muted">{format.dateTime(reportedAt)}</Td>
+                      <Td className="whitespace-nowrap">{format.dateTime(reportedAt)}</Td>
                     </Tr>
                   ))}
                 </tbody>
               </Table>
             )}
-          </Card>
+          </Section>
         </div>
       ) : null}
       {history.length > 0 ? (
-        <Card>
-          <CardBody>
+        <Section>
+          <SectionBody>
             <LineChart
               title={t("operator.federation.history")}
               unit="points"
               series={[t("operator.federation.score")]}
               points={history.map(({ createdAt, averageTrust }) => ({ at: createdAt.toISOString(), values: [averageTrust] }))}
             />
-          </CardBody>
-        </Card>
+          </SectionBody>
+        </Section>
       ) : null}
     </>
   );

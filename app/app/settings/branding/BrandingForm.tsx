@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { ColorField } from "@/components/ui/ColorField";
 import { SelectField, TextField } from "@/components/ui/Field";
+import { Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useTheme } from "@/context/ThemeContext";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -62,9 +62,7 @@ export function BrandingForm({ settings }: { settings: WorkspaceSettings }) {
   };
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
-      <Card>
-        <CardBody>
+    <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
           <form onSubmit={save} noValidate className="flex flex-col gap-5">
             <TextField
               label={t("branding.logo")}
@@ -103,18 +101,16 @@ export function BrandingForm({ settings }: { settings: WorkspaceSettings }) {
               {t("branding.save")}
             </Button>
           </form>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title={t("branding.preview")} description={t("branding.previewHint")} />
-        <CardBody>
+      <Section>
+        <SectionHeader title={t("branding.preview")} description={t("branding.previewHint")} />
+        <SectionBody>
           {/* Paper is white in both modes. */}
-          <div data-theme="light" style={{ fontFamily: FONTS[form.fontFamily] }} className="overflow-hidden rounded-lg border border-line bg-surface text-text">
+          <div data-theme="light" style={{ fontFamily: FONTS[form.fontFamily] }} className="overflow-hidden border border-edge bg-white text-[#14182b]">
             <div className="h-2" style={{ backgroundColor: normalizeHex(form.primaryColor, DEFAULT_THEME.primary) }} />
             <div className="flex flex-col gap-6 p-5">
               <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0 text-xs text-muted">
-                  <p className="text-base font-bold text-text">{settings.name}</p>
+                <div className="min-w-0 text-xs">
+                  <p className="text-base font-bold">{settings.name}</p>
                   <p className="whitespace-pre-line">{[settings.address, settings.email, settings.phone].filter(Boolean).join("\n")}</p>
                 </div>
                 {logoUrl && isLogoUrl(logoUrl) ? (
@@ -126,8 +122,8 @@ export function BrandingForm({ settings }: { settings: WorkspaceSettings }) {
               </p>
             </div>
           </div>
-        </CardBody>
-      </Card>
+        </SectionBody>
+      </Section>
     </div>
   );
 }

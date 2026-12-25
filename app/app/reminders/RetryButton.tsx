@@ -1,6 +1,5 @@
 "use client";
 
-import { RotateCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -28,7 +27,7 @@ export function RetryButton({ id, count }: { id: string; count?: undefined } | {
     }
   };
   return (
-    <Button size="sm" variant="secondary" loading={busy} icon={<RotateCw className="size-4" aria-hidden />} onClick={() => void run()}>
+    <Button size="sm" variant="secondary" loading={busy} onClick={() => void run()}>
       {id ? t("reminders.retry") : t("reminders.retryAll", { count: count ?? 0 })}
     </Button>
   );

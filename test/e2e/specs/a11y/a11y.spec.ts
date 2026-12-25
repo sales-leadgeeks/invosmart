@@ -238,3 +238,41 @@ test(
     await expect(menu).toBeFocused();
   },
 );
+
+test(
+  "A11Y-05 the menu never locks or moves the page, and the bars of a phone never cover the focus",
+  { annotation: covers("/app/invoices", "/app/profile", "/app/settings/workspace") },
+  async ({ isolatedUser }) => {
+    const { page } = isolatedUser;
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto("/app/invoices");
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Main navigation" })).toBeVisible();
+    // Turned to landscape, the menu is beside the page. A dialog without a face would still block it.
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await page.getByRole("link", { name: "Quotes", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/quotes$/);
+
+    // The menu scrolls to its current entry. The page has to stay where it is, or a press lands beside its button.
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await page.goto("/app/profile");
+    await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Account" })).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/app/settings/workspace");
+    const covered: string[] = [];
+    for (let stop = 0; stop < 40; stop += 1) {
+      await page.keyboard.press("Tab");
+      const name = await page.evaluate(() => {
+        const element = document.activeElement;
+        const bar = [...document.querySelectorAll("nav")].find((nav) => getComputedStyle(nav).position === "fixed");
+        if (!element || element === document.body || !bar || bar.contains(element)) return null;
+        return element.getBoundingClientRect().top >= bar.getBoundingClientRect().top ? element.outerHTML.slice(0, 80) : null;
+      });
+      if (name) covered.push(name);
+    }
+    expect(covered).toEqual([]);
+  },
+);

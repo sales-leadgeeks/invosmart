@@ -193,7 +193,7 @@ test.describe("AI theme", () => {
       await expect(page.getByLabel("Color code")).toHaveValue(THEME.primary.toLowerCase());
       await expect(page.getByText(THEME.label)).toBeVisible();
       await expect(page.getByText(THEME.description)).toBeVisible();
-      expect(await (await api.get("/api/user/theme")).json()).toEqual({ data: { primary: "#6366f1", mode: "dark" } });
+      expect(await (await api.get("/api/user/theme")).json()).toEqual({ data: { primary: "#1b45ae", mode: "light" } });
 
       const calls = await stub.requests(COMPLETIONS);
       expect(calls).toHaveLength(1);

@@ -1,4 +1,4 @@
-import type { Tone } from "@/components/ui/Card";
+import type { Tone } from "@/components/ui/Section";
 import type { Experiment, VariantContent } from "@/lib/ai/experiments";
 import { WEEKDAYS } from "@/lib/ai/weekdays";
 import type { Translate } from "@/lib/i18n/core";

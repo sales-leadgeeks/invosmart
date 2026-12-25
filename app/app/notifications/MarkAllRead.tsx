@@ -1,6 +1,5 @@
 "use client";
 
-import { CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -26,7 +25,7 @@ export function MarkAllRead() {
     }
   };
   return (
-    <Button variant="secondary" loading={busy} icon={<CheckCheck className="size-4" aria-hidden />} onClick={() => void run()}>
+    <Button variant="secondary" loading={busy} onClick={() => void run()}>
       {t("notifications.markAllRead")}
     </Button>
   );

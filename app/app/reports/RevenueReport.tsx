@@ -1,11 +1,10 @@
 import Link from "next/link";
 
-import { ShareBar } from "@/components/charts/ShareBar";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { revenueReport } from "@/lib/reports/revenue";
 
-import { NothingInPeriod, ReportIntro, Tiles, totalRowClass, type ReportContext } from "./parts";
+import { NothingInPeriod, ReportIntro, Figures, totalRowClass, type ReportContext } from "./parts";
 
 const MAX_ROWS = 50;
 
@@ -21,8 +20,8 @@ export async function RevenueReport(context: ReportContext) {
         <NothingInPeriod {...context} />
       ) : (
         <>
-          <Tiles
-            tiles={[
+          <Figures
+            figures={[
               { label: t("reports.revenue.received"), value: amount(totals.received) },
               { label: t("reports.revenue.invoiced"), value: amount(totals.invoiced) },
               { label: t("reports.revenue.invoices"), value: format.number(totals.invoices) },
@@ -32,7 +31,7 @@ export async function RevenueReport(context: ReportContext) {
             <thead>
               <tr>
                 <Th>{t("reports.client")}</Th>
-                <Th className="max-md:hidden">{t("reports.share")}</Th>
+                <Th numeric className="max-md:hidden">{t("reports.share")}</Th>
                 <Th numeric>{t("reports.revenue.received")}</Th>
                 <Th numeric>{t("reports.revenue.invoiced")}</Th>
                 <Th numeric>{t("reports.revenue.invoices")}</Th>
@@ -46,18 +45,15 @@ export async function RevenueReport(context: ReportContext) {
                   <Tr key={`${row.clientId}:${row.client}`}>
                     <Td className="min-w-36 font-medium">
                       {row.clientId ? (
-                        <Link href={`/app/clients/${row.clientId}`} className="text-primary-ink underline-offset-2 hover:underline">
+                        <Link href={`/app/clients/${row.clientId}`} className="ink-link">
                           {row.client}
                         </Link>
                       ) : (
                         row.client
                       )}
                     </Td>
-                    <Td className="w-48 max-md:hidden">
-                      <span className="flex items-center gap-2">
-                        <ShareBar share={share} />
-                        <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted">{format.percent(Math.round(share * 100) / 100)}</span>
-                      </span>
+                    <Td numeric className="max-md:hidden">
+                      {format.percent(Math.round(share * 100) / 100)}
                     </Td>
                     <Td numeric className="whitespace-nowrap font-medium">
                       {amount(row.received)}
@@ -87,7 +83,7 @@ export async function RevenueReport(context: ReportContext) {
             </tfoot>
           </Table>
           {clients.length > MAX_ROWS ? (
-            <p className="border-t border-line px-4 py-3 text-sm text-muted sm:px-5">{t("reports.rowsLimited", { shown: MAX_ROWS, total: format.number(clients.length) })}</p>
+            <p className="border-t border-line py-3 text-sm text-muted">{t("reports.rowsLimited", { shown: MAX_ROWS, total: format.number(clients.length) })}</p>
           ) : null}
         </>
       )}

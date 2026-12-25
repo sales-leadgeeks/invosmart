@@ -809,7 +809,7 @@
     "ast_hash": "441af4be709fa01389fc734f4db7d4bf",
     "semantic_hash": "441af4be709fa01389fc734f4db7d4bf"
   },
-  "components/auth/AuthCard.tsx": {
+  "components/auth/AuthSheet.tsx": {
     "mtime": 1786383413.336681,
     "ast_hash": "e7f0b13e7b7484047805e7621ca14eaa",
     "semantic_hash": "e7f0b13e7b7484047805e7621ca14eaa"

@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardHeader } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { SelectField } from "@/components/ui/Field";
+import { Section, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -47,11 +47,11 @@ export function MemberList({ workspaceId, roles, canManage, userId, members }: M
   };
 
   return (
-    <Card>
-      <CardHeader title={t("team.members")} />
+    <Section>
+      <SectionHeader title={t("team.members")} />
       <ul className="divide-y divide-line">
         {members.map((member) => (
-          <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
+          <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
             <div className="min-w-0">
               <p className="break-words font-medium">{nameOf(member)}</p>
               {member.user.name ? <p className="break-all text-muted">{member.user.email}</p> : null}
@@ -93,6 +93,6 @@ export function MemberList({ workspaceId, roles, canManage, userId, members }: M
           if (removing) void send(removing, { method: "DELETE" }, "team.removed");
         }}
       />
-    </Card>
+    </Section>
   );
 }

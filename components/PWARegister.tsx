@@ -53,7 +53,7 @@ export function PWARegister() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-20 z-50 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-raised px-4 py-3 text-sm shadow-lg sm:left-5 sm:right-auto lg:bottom-5"
+      className="slip opens fixed inset-x-4 bottom-20 z-50 flex flex-wrap items-center justify-between gap-3 px-4 py-3 shadow-slip sm:left-5 sm:right-auto lg:bottom-5"
     >
       <p>{t("pwa.updateReady")}</p>
       <div className="flex gap-2">

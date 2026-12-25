@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 import { AccountForm } from "@/components/auth/AccountForm";
-import { AuthCard } from "@/components/auth/AuthCard";
+import { AuthSheet } from "@/components/auth/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { apiRequest } from "@/lib/api/client";
@@ -17,16 +17,16 @@ export function ForgotForm({ footer }: { footer: ReactNode }) {
   if (sentTo) {
     return (
       <div role="status" className="flex flex-col gap-5">
-        <AuthCard title={t("auth.forgot.sentTitle")} description={t("auth.forgot.sent", { email: sentTo })} footer={footer}>
+        <AuthSheet title={t("auth.forgot.sentTitle")} description={t("auth.forgot.sent", { email: sentTo })} footer={footer}>
           <Button variant="secondary" onClick={() => setSentTo(null)}>
             {t("auth.forgot.again")}
           </Button>
-        </AuthCard>
+        </AuthSheet>
       </div>
     );
   }
   return (
-    <AuthCard title={t("auth.forgot.title")} description={t("auth.forgot.description")} footer={footer}>
+    <AuthSheet title={t("auth.forgot.title")} description={t("auth.forgot.description")} footer={footer}>
       <AccountForm
         fields={["email"]}
         submitLabel={t("auth.forgot.submit")}
@@ -38,6 +38,6 @@ export function ForgotForm({ footer }: { footer: ReactNode }) {
       >
         {(errors) => <TextField label={t("auth.email")} name="email" type="email" autoComplete="username" autoCapitalize="none" error={errors.email} />}
       </AccountForm>
-    </AuthCard>
+    </AuthSheet>
   );
 }

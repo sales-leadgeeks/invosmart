@@ -3,73 +3,113 @@
 
 /*
  * Color tokens are space-separated RGB channels: rgb(var(--color-text) / 0.8).
- * The brand variables are rendered on <html> from the reader's theme
- * (lib/theme/colors.ts); the values here are the defaults.
+ * The ink variables are rendered on <html> from the reader's theme and the
+ * papers are repeated in lib/theme/colors.ts, where contrast is worked out.
  */
 :root {
-  color-scheme: dark;
-  --color-primary: 99 102 241;
-  --color-primary-fill: 95 98 231;
+  color-scheme: light;
+  --color-primary: 27 69 174;
+  --color-primary-fill: 27 69 174;
   --color-on-primary: 255 255 255;
-  --color-primary-ink: 146 148 245;
-  --color-bg: 14 16 22;
-  --color-surface: 24 27 34;
-  --color-raised: 31 35 45;
-  --color-text: 243 244 246;
-  --color-muted: 164 171 184;
-  --color-line: 52 58 71;
-  --color-overlay: 255 255 255;
-  --color-success: 74 222 128;
-  --color-warning: 251 191 36;
-  --color-danger: 251 140 150;
-  --color-info: 125 178 255;
-  /* Chart series, in this order; told apart with every kind of color vision. */
-  --color-series-1: 51 140 237;
-  --color-series-2: 231 102 36;
+  --color-primary-ink: 27 69 174;
+  --share-edge: 0.65;
+  --share-example: 0.83;
+  --color-text: 20 24 43;
+  --color-success: 11 95 63;
+  --color-warning: 125 67 0;
+  --color-danger: 168 21 40;
+  --color-shadow: 20 24 43;
+
+  --paper-original: 255 255 255;
+  --paper-copy: 251 223 228;
+  --paper-books: 251 238 180;
+  --paper-office: 217 234 217;
+  --color-slip: 255 255 255;
+  /* Where something can be filled in. */
+  --color-surface: 255 255 255;
+  --color-bg: var(--paper-original);
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-  --color-primary-ink: 74 78 181;
-  --color-bg: 248 250 252;
-  --color-surface: 255 255 255;
-  --color-raised: 241 245 249;
-  --color-text: 15 23 42;
-  --color-muted: 71 85 105;
-  --color-line: 214 221 230;
-  --color-overlay: 15 23 42;
-  --color-success: 21 110 58;
-  --color-warning: 146 84 4;
-  --color-danger: 185 28 50;
-  --color-info: 29 86 190;
-  --color-series-1: 37 125 224;
-  --color-series-2: 226 97 31;
+/* Carbon paper: the same sheets, dark, with light writing. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary-fill: 168 189 242;
+  --color-on-primary: 20 28 54;
+  --color-primary-ink: 168 189 242;
+  --share-example: 0.75;
+  --color-text: 241 243 251;
+  --color-success: 127 220 174;
+  --color-warning: 243 195 107;
+  --color-danger: 255 163 168;
+  --color-shadow: 0 0 0;
+
+  --paper-original: 20 28 54;
+  --paper-copy: 51 27 43;
+  --paper-books: 46 40 16;
+  --paper-office: 20 43 31;
+  --color-slip: 33 44 80;
+  --color-surface: 28 38 70;
+}
+
+/* The paper of the page (components/layout/paper.ts). A page can be another one than its address says: a draft is an original. */
+:root:has([data-paper="copy"]) {
+  --color-bg: var(--paper-copy);
+}
+:root:has([data-paper="books"]) {
+  --color-bg: var(--paper-books);
+}
+:root:has([data-paper="office"]) {
+  --color-bg: var(--paper-office);
+}
+:root:has(main [data-paper="original"]) {
+  --color-bg: var(--paper-original);
+}
+:root:has(main [data-paper="copy"]) {
+  --color-bg: var(--paper-copy);
+}
+[data-theme="dark"]:has([data-paper="copy"]) {
+  --color-surface: 63 36 54;
+}
+[data-theme="dark"]:has([data-paper="books"]) {
+  --color-surface: 59 52 24;
+}
+[data-theme="dark"]:has([data-paper="office"]) {
+  --color-surface: 28 56 42;
+}
+[data-theme="dark"]:has(main [data-paper="original"]) {
+  --color-surface: 28 38 70;
 }
 
 @layer base {
+  /* What gets the focus is not hidden behind the bars of a phone or a slip at the bottom. */
+  html {
+    scroll-padding-block: 4rem 6rem;
+  }
+
   body {
     margin: 0;
     min-height: 100vh;
     background: rgb(var(--color-bg));
     color: rgb(var(--color-text));
-    font-family: var(--font-sans), "Inter", system-ui, sans-serif;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans), Arial, sans-serif;
+    font-size: 0.9375rem;
     line-height: 1.5;
+    transition: background-color theme(transitionDuration.state);
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-weight: 650;
-    letter-spacing: -0.02em;
+    font-weight: 680;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
   *,
   ::before,
   ::after {
-    border-color: rgb(var(--color-line));
+    border-color: rgb(var(--color-primary-ink) / 0.34);
   }
 
   /* One visible focus style for everything that does not define its own. */
@@ -102,26 +142,185 @@
   }
 }
 
-/* The bar while a page loads; it waits a moment, so quick pages do not flash. */
-@keyframes appear {
-  from {
+/* Type (docs/DESIGN.md). Titles and amounts are narrow: the width does what size alone would. */
+@utility type-display {
+  font-size: clamp(2.5rem, 1.35rem + 4.6vw, 4.75rem);
+  font-family: theme(fontFamily.narrow);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+@utility type-title {
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  font-family: theme(fontFamily.narrow);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+@utility type-figure {
+  font-size: clamp(2.25rem, 1.5rem + 3vw, 4rem);
+  font-family: theme(fontFamily.narrow);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+/* What is printed on the form. */
+@utility type-label {
+  color: rgb(var(--color-primary-ink));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* The words of a link are written, its line is printed. Labels have the same ink, so the line is always there. */
+@utility ink-link {
+  text-decoration-line: underline;
+  text-decoration-color: rgb(var(--color-primary-ink) / 0.5);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+
+  &:hover {
+    text-decoration-color: rgb(var(--color-primary-ink));
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Holes along which something comes off. */
+@utility perforated-y {
+  width: 3px;
+  background: radial-gradient(circle, rgb(var(--color-primary-ink) / 0.5) 1.5px, transparent 1.6px) center top / 3px 10px repeat-y;
+}
+
+@utility perforated-x {
+  height: 3px;
+  background: radial-gradient(circle, rgb(var(--color-primary-ink) / 0.5) 1.5px, transparent 1.6px) left center / 10px 3px repeat-x;
+}
+
+/* One ink prints two series: solid, and hatched. */
+@utility hatched {
+  background: linear-gradient(-45deg, rgb(var(--color-primary-ink)) 12.5%, transparent 12.5% 50%, rgb(var(--color-primary-ink)) 50% 62.5%, transparent 62.5%) 0 0 / 7px 7px;
+  box-shadow: inset 0 0 0 1px rgb(var(--color-primary-ink));
+}
+
+/* Menus, dialogs and messages lie on the sheet: white, whatever paper is below. */
+@utility slip {
+  --color-bg: var(--color-slip);
+  --color-surface: var(--color-slip);
+  background: rgb(var(--color-slip));
+  color: rgb(var(--color-text));
+  border: 1px solid rgb(var(--color-primary-ink) / var(--share-edge));
+}
+
+/* Slips open from where they were asked for, and close faster than they came. */
+.opens {
+  transition:
+    opacity theme(transitionDuration.state) theme(transitionTimingFunction.settle),
+    transform theme(transitionDuration.state) theme(transitionTimingFunction.settle),
+    overlay theme(transitionDuration.leave) allow-discrete,
+    display theme(transitionDuration.leave) allow-discrete;
+
+  &[data-leaving] {
+    opacity: 0;
+    transition-duration: theme(transitionDuration.leave);
+    transition-timing-function: theme(transitionTimingFunction.leave);
+  }
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  &[data-from="side"] {
+    @starting-style {
+      transform: translateX(-24px);
+    }
+  }
+
+  &[data-from="button"] {
+    transform-origin: top;
+
+    @starting-style {
+      transform: scaleY(0.92);
+    }
+  }
+}
+
+/* A closed one stays invisible until it is gone, whatever happens to the attribute first. */
+dialog.opens:not([open]),
+dialog.opens:not([open])::backdrop {
+  opacity: 0;
+}
+
+dialog.opens::backdrop {
+  background: rgb(20 24 43 / 0.45);
+  transition: opacity theme(transitionDuration.state);
+
+  @starting-style {
     opacity: 0;
   }
 }
 
-@keyframes progress {
+dialog.opens[data-leaving]::backdrop {
+  opacity: 0;
+  transition-duration: theme(transitionDuration.leave);
+}
+
+/* Paper that came off lies above what stays. */
+.lifted {
+  box-shadow: 0 0 0 1px rgb(var(--color-primary-ink) / 0.34), 0 24px 60px -20px rgb(var(--color-shadow) / 0.45);
+}
+
+/* The original on its way out (lib/motion/tear.ts). It never catches a click. */
+.torn-sheet {
+  position: fixed;
+  bottom: 0;
+  /* Below the bars of a phone: they stay, like the stub. */
+  z-index: 20;
+  overflow: hidden;
+  background: rgb(var(--paper-original));
+  pointer-events: none;
+  transform-origin: 0 100%;
+  will-change: transform;
+}
+
+/* "Paid" is stamped once, when the payment arrives while the page is open. */
+@keyframes stamp {
   from {
-    transform: translateX(-100%);
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+
+.stamp-lands {
+  animation: stamp theme(transitionDuration.state) theme(transitionTimingFunction.settle);
+}
+
+/* A line of ink is drawn while a page loads. It waits a moment, so quick pages do not flash. */
+.loading-line {
+  height: 3px;
+  background: rgb(var(--color-primary-ink));
+  transform-origin: left;
+  animation: draw theme(transitionDuration.loading) theme(transitionTimingFunction.settle) theme(transitionDuration.patience) infinite alternate backwards;
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
   }
   to {
-    transform: translateX(300%);
+    transform: scaleX(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
-  ::after {
+  ::after,
+  ::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
@@ -130,6 +329,6 @@
 }
 
 ::selection {
-  background: rgba(var(--color-primary) / 0.35);
+  background: rgb(var(--color-primary-ink) / 0.25);
   color: rgb(var(--color-text));
 }

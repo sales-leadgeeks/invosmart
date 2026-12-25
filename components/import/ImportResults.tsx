@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, CardHeader, Notice, type Tone } from "@/components/ui/Card";
+import { Badge, Notice, Section, SectionBody, SectionHeader, type Tone } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { useTranslation, type MessageKey, type Translate } from "@/lib/i18n";
 import type { ImportReport, Outcome, Problem } from "@/lib/import/report";
@@ -28,19 +28,19 @@ export function ImportResults({ kind, report: { counts, items }, error, importin
   const { t, format } = useTranslation();
   const total = counts.new + counts.exists + counts.invalid;
   return (
-    <Card>
-      <CardHeader title={t("imports.check.title")} description={t("imports.check.description")} />
+    <Section>
+      <SectionHeader title={t("imports.check.title")} description={t("imports.check.description")} />
       <div role="status">
-        <dl className="grid grid-cols-3 gap-4 px-4 py-4 sm:px-5">
+        <dl className="flex flex-wrap gap-x-14 gap-y-4 pb-8 pt-4">
         {(["new", "exists", "invalid"] as const).map((outcome) => (
           <div key={outcome}>
-            <dt className="text-sm text-muted">{t(`imports.check.${outcome}`)}</dt>
-            <dd className="mt-0.5 text-xl font-semibold">{format.number(counts[outcome])}</dd>
+            <dt className="type-label">{t(`imports.check.${outcome}`)}</dt>
+            <dd className="mt-0.5 text-3xl font-bold tabular-nums font-narrow">{format.number(counts[outcome])}</dd>
           </div>
         ))}
         </dl>
       </div>
-      <Table label={t("imports.check.title")} className="border-t border-line">
+      <Table label={t("imports.check.title")}>
         <thead>
           <tr>
             <Th>{t("imports.check.rows")}</Th>
@@ -57,7 +57,7 @@ export function ImportResults({ kind, report: { counts, items }, error, importin
         <tbody>
           {items.map(({ rows, label, outcome, problems, warnings, invoice }) => (
             <Tr key={`${rows[0]}:${label}`}>
-              <Td className="whitespace-nowrap align-top tabular-nums text-muted">{rowRange(rows)}</Td>
+              <Td className="whitespace-nowrap align-top tabular-nums">{rowRange(rows)}</Td>
               <Td className="max-w-32 truncate align-top font-medium sm:max-w-60">{label}</Td>
               {kind === "invoices" ? (
                 <>
@@ -80,11 +80,11 @@ export function ImportResults({ kind, report: { counts, items }, error, importin
           ))}
         </tbody>
       </Table>
-      <CardBody className="flex flex-col gap-4 border-t border-line">
+      <SectionBody className="flex flex-col gap-4">
         {items.length < total ? <p className="text-sm text-muted">{t("imports.check.shown")}</p> : null}
         {counts.new === 0 ? <Notice tone="info">{t("imports.check.nothingNew")}</Notice> : counts.invalid > 0 ? <Notice tone="warning">{t("imports.check.partial")}</Notice> : null}
         {error ? <Notice tone="danger">{error}</Notice> : null}
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-row-reverse flex-wrap items-center justify-end gap-3">
           {importing ? (
             <p className="text-sm text-muted tabular-nums" role="status">
               {t("imports.check.progress", { done: format.number(progress), total: format.number(counts.new) })}
@@ -94,7 +94,7 @@ export function ImportResults({ kind, report: { counts, items }, error, importin
             {t(`imports.${kind}.submit`, { count: format.number(counts.new) })}
           </Button>
         </div>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

@@ -14,6 +14,7 @@ Every maintained document, one line each. If you add a doc, add it here. If two 
 - [ARCHITECTURE.md](./ARCHITECTURE.md): components, boundaries, data flow, diagrams.
 - [adr/](./adr/README.md): Architecture Decision Records 001–015; superseded records point to their replacement.
 - [DESIGN.md](./DESIGN.md): design system: tokens, components, layout, charts, accessibility, voice.
+- [UI_AUDIT.md](./UI_AUDIT.md): what was generic before the rebuild of December 2026, with the baseline.
 
 ## Product
 

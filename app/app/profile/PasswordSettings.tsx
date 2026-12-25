@@ -4,7 +4,7 @@ import { signOut } from "next-auth/react";
 
 import { AccountForm } from "@/components/auth/AccountForm";
 import { PasswordField } from "@/components/auth/PasswordField";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { apiRequest } from "@/lib/api/client";
 import { newPasswordError, passwordError } from "@/lib/auth/validation";
 import { useTranslation } from "@/lib/i18n";
@@ -13,20 +13,21 @@ export function PasswordSettings({ hasPassword, email }: { hasPassword: boolean;
   const { t } = useTranslation();
   if (!hasPassword) {
     return (
-      <Card>
-        <CardHeader title={t("account.password")} />
-        <CardBody className="text-sm text-muted">{t("account.googlePassword")}</CardBody>
-      </Card>
+      <Section>
+        <SectionHeader title={t("account.password")} />
+        <SectionBody className="text-sm text-muted">{t("account.googlePassword")}</SectionBody>
+      </Section>
     );
   }
   return (
-    <Card>
-      <CardHeader title={t("account.password")} description={t("account.passwordDescription")} />
-      <CardBody>
+    <Section>
+      <SectionHeader title={t("account.password")} description={t("account.passwordDescription")} />
+      <SectionBody>
         <AccountForm
           fields={["currentPassword", "newPassword"]}
           submitLabel={t("account.changePassword")}
           submitClassName="self-start"
+          submitVariant="secondary"
           validate={(values) => ({ currentPassword: passwordError(values.currentPassword, t), newPassword: newPasswordError(values.newPassword, t) })}
           onSubmit={async (values) => {
             await apiRequest("/api/account/password", { method: "PUT", body: values });
@@ -42,7 +43,7 @@ export function PasswordSettings({ hasPassword, email }: { hasPassword: boolean;
             </>
           )}
         </AccountForm>
-      </CardBody>
-    </Card>
+      </SectionBody>
+    </Section>
   );
 }

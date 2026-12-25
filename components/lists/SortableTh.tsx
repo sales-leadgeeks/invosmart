@@ -25,10 +25,10 @@ export const SortableTh = ({ sort, query, basePath, params, numeric, className, 
       <Link
         href={listHref(basePath, params, { sort, dir: active && query.dir === "asc" ? "desc" : "asc", page: null })}
         scroll={false}
-        className={cn("inline-flex items-center gap-1 rounded hover:text-text", active && "text-text", numeric && "flex-row-reverse")}
+        className={cn("group inline-flex min-h-6 items-center gap-1 hover:text-text", active && "font-bold text-text", numeric && "flex-row-reverse")}
       >
         {children}
-        <Icon className="size-3.5 shrink-0" aria-hidden />
+        <Icon className={cn("size-3.5 shrink-0", !active && "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100")} aria-hidden />
       </Link>
     </Th>
   );

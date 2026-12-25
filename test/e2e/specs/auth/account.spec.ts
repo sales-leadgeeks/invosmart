@@ -40,7 +40,7 @@ test.describe("in Indonesian", () => {
     const saved = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/user/locale");
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     expect(await (await saved).json()).toEqual({ data: { locale: "id" } });
-    await expect(page.getByRole("heading", { level: 1, name: /^Halo, / })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Siapa yang belum bayar" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "id");
     expect((await page.context().cookies()).find(({ name }) => name === "invosmart.locale")?.value).toBe("id");
   });

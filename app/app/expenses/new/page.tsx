@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { ExpenseForm } from "@/components/expenses/ExpenseForm";
-import { Notice, PageHeader } from "@/components/ui/Card";
+import { Notice, PageHeader } from "@/components/ui/Section";
 import { toCalendarDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { categoryOptions, listCategories } from "@/lib/expenses/categories";

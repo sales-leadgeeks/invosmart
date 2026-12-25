@@ -104,7 +104,8 @@ describe("InvoiceDetailPage", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(mocks.getInvoice).toHaveBeenCalledWith({ id: "inv-1", ipAddress: "203.0.113.9" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("INV-001");
-    expect(screen.getByText("$23.31")).toBeInTheDocument();
+    // Large on top, and as the total below the lines.
+    expect(screen.getAllByText("$23.31")).toHaveLength(2);
     expect(container.textContent).not.toContain("Rp");
     expect(container.textContent).toContain("1 Nov 2024");
   });
@@ -148,7 +149,7 @@ describe("InvoiceDetailPage", () => {
     mocks.getInvoice.mockResolvedValue({ ok: true, invoice: invoice({ paid: 1_000 }) });
     await render();
     expect(screen.getByText("Partially paid")).toBeInTheDocument();
-    expect(screen.getByText("Balance due").nextElementSibling).toHaveTextContent("$13.31");
+    for (const label of screen.getAllByText("Balance due")) expect(label.nextElementSibling).toHaveTextContent("$13.31");
   });
 
   it("says a payment is being confirmed when the provider redirects back, without calling it paid", async () => {

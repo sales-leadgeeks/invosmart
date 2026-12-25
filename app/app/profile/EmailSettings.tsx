@@ -4,10 +4,11 @@ import { useState } from "react";
 
 import { PasswordField } from "@/components/auth/PasswordField";
 import { useConfirmationLink } from "@/components/auth/useConfirmationLink";
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, CardHeader, Notice } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Field";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { Badge, Notice, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest } from "@/lib/api/client";
 import { emailError, passwordError } from "@/lib/auth/validation";
@@ -20,9 +21,9 @@ export function EmailSettings({ email, verified, hasPassword, emailConfigured }:
   const confirmation = useConfirmationLink(email);
   const [changing, setChanging] = useState(false);
   return (
-    <Card>
-      <CardHeader title={t("account.email")} />
-      <CardBody className="flex flex-col gap-4">
+    <Section>
+      <SectionHeader title={t("account.email")} />
+      <SectionBody className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="min-w-0 break-all font-medium">{email}</p>
           {emailConfigured || verified ? (
@@ -44,9 +45,11 @@ export function EmailSettings({ email, verified, hasPassword, emailConfigured }:
             </Button>
           </div>
         ) : null}
-      </CardBody>
-      {changing ? <ChangeEmailDialog onClose={() => setChanging(false)} /> : null}
-    </Card>
+      </SectionBody>
+      <Leaves>
+        {changing ? <ChangeEmailDialog onClose={() => setChanging(false)} /> : null}
+      </Leaves>
+    </Section>
   );
 }
 

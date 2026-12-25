@@ -1,4 +1,3 @@
-import { LayoutTemplate, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -6,7 +5,7 @@ import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
@@ -30,7 +29,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   const empty = pagination.total === 0 && !query.q;
   const sortable = { query, basePath: BASE_PATH, params };
   const create = can("write") ? (
-    <ButtonLink href="/app/invoices/templates/new" icon={<Plus className="size-4" aria-hidden />}>
+    <ButtonLink href="/app/invoices/templates/new">
       {t("templates.new")}
     </ButtonLink>
   ) : null;
@@ -38,9 +37,9 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={t("templates.title")} description={t("templates.description")} actions={empty ? null : create} />
-      <Card>
+      <div>
         {empty ? (
-          <EmptyState icon={<LayoutTemplate aria-hidden />} title={t("templates.empty")} description={t("templates.emptyDescription")} action={create} />
+          <EmptyState title={t("templates.empty")} description={t("templates.emptyDescription")} action={create} />
         ) : (
           <>
           <ListToolbar searchLabel={t("templates.search")} />
@@ -74,7 +73,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
                 <Tr key={template.id}>
                   <Td className="font-medium">
                     {can("write") ? (
-                      <Link href={`${BASE_PATH}/${template.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                      <Link href={`${BASE_PATH}/${template.id}`} className="ink-link">
                         {template.name}
                       </Link>
                     ) : (
@@ -84,7 +83,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
                   </Td>
                   <Td className="max-sm:hidden">{template.client}</Td>
                   <Td numeric className="whitespace-nowrap">{formatMoney(template.total, template.currency)}</Td>
-                  <Td className="whitespace-nowrap text-muted max-md:hidden">{format.date(template.updatedAt)}</Td>
+                  <Td className="whitespace-nowrap max-md:hidden">{format.date(template.updatedAt)}</Td>
                   {can("write") ? (
                     <Td>
                       <TemplateRowActions template={{ id: template.id, name: template.name }} />
@@ -98,7 +97,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
           <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Card>
+      </div>
     </>
   );
 }

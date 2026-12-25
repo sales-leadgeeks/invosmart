@@ -1,10 +1,9 @@
-import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ColumnChart } from "@/components/charts/ColumnChart";
 import { ReportFilters } from "@/components/reports/ReportFilters";
-import { Card, CardBody, CardHeader, EmptyState, Notice, PageHeader } from "@/components/ui/Card";
+import { EmptyState, Notice, PageHeader, Section, SectionBody, SectionHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { isAiConfigured } from "@/lib/ai/invoice-draft";
 import { db } from "@/lib/db";
@@ -15,6 +14,8 @@ import { firstParam, type SearchParams } from "@/lib/lists";
 import { formatMoney } from "@/lib/money";
 import { loadInsight } from "@/lib/reports/insight";
 import { getReportCurrencies } from "@/lib/reports/request";
+
+import { Figures } from "../reports/parts";
 
 import { InsightSummary } from "./InsightSummary";
 
@@ -37,28 +38,23 @@ export default async function InsightPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title={t("nav.aiInsights")} description={t("insight.description", { period })} />
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-10">
         {nothing ? null : isAiConfigured() ? <InsightSummary key={currency} currency={currency} /> : <Notice tone="warning">{t("errors.AI_NOT_CONFIGURED")}</Notice>}
-        <Card>
+        <Section>
           <ReportFilters currencies={currencies} currency={currency} />
           {nothing ? (
             <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency })} />
           ) : (
             <>
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-line px-4 py-4 sm:px-5 lg:grid-cols-4">
-                {[
-                  [t("insight.received"), insight.received],
-                  [t("insight.expenses"), insight.expenses],
-                  [t("insight.outstanding"), insight.outstanding],
-                  [t("insight.overdue"), insight.overdue],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-sm text-muted">{label}</dt>
-                    <dd className="mt-0.5 text-base font-semibold sm:text-xl">{amount(Number(value))}</dd>
-                  </div>
-                ))}
-              </dl>
-              <CardBody>
+              <Figures
+                figures={[
+                  { label: t("insight.received"), value: amount(insight.received) },
+                  { label: t("insight.expenses"), value: amount(insight.expenses) },
+                  { label: t("insight.outstanding"), value: amount(insight.outstanding) },
+                  { label: t("insight.overdue"), value: amount(insight.overdue) },
+                ]}
+              />
+              <SectionBody>
                 <ColumnChart
                   title={t("insight.byMonth")}
                   series={[t("insight.received"), t("insight.expenses")]}
@@ -70,14 +66,14 @@ export default async function InsightPage({ searchParams }: { searchParams: Prom
                     values: [received, expenses],
                   }))}
                 />
-              </CardBody>
-              <Table label={t("insight.byMonth")} className="border-t border-line">
+              </SectionBody>
+              <Table label={t("insight.byMonth")} className="mt-6">
                 <thead>
                   <tr>
                     <Th>{t("reports.profit.month")}</Th>
                     <Th numeric>{t("insight.received")}</Th>
                     <Th numeric>{t("insight.expenses")}</Th>
-                    <Th numeric>{t("insight.paidInvoices")}</Th>
+                    <Th numeric className="max-sm:hidden">{t("insight.paidInvoices")}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -90,34 +86,33 @@ export default async function InsightPage({ searchParams }: { searchParams: Prom
                       <Td numeric className="whitespace-nowrap">
                         {amount(expenses)}
                       </Td>
-                      <Td numeric>{format.number(paidInvoices)}</Td>
+                      <Td numeric className="max-sm:hidden">{format.number(paidInvoices)}</Td>
                     </Tr>
                   ))}
                 </tbody>
               </Table>
             </>
           )}
-        </Card>
+        </Section>
         {topClients.length > 0 ? (
-          <Card>
-            <CardHeader
+          <Section>
+            <SectionHeader
               title={t("insight.topClients")}
               actions={
-                <Link href="/app/reports?report=revenue" className="inline-flex items-center gap-1 text-sm text-primary-ink underline-offset-2 hover:underline">
+                <Link href="/app/reports?report=revenue" className="ink-link text-sm">
                   {t("insight.allReports")}
-                  <ArrowRight className="size-4" aria-hidden />
                 </Link>
               }
             />
             <ul className="divide-y divide-line">
               {topClients.map(({ clientId, client, received }) => (
-                <li key={`${clientId}:${client}`} className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm sm:px-5">
+                <li key={`${clientId}:${client}`} className="flex items-center justify-between gap-4 py-2.5 text-sm">
                   <span className="min-w-0 truncate font-medium">{client}</span>
                   <span className="whitespace-nowrap tabular-nums">{amount(received)}</span>
                 </li>
               ))}
             </ul>
-          </Card>
+          </Section>
         ) : null}
       </div>
     </>

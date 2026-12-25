@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import { useHydrated } from "@/hooks/useHydrated";
 import { ApiRequestError, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -14,6 +14,8 @@ type AccountFormProps<Field extends string> = {
   fields: readonly Field[];
   submitLabel: string;
   submitClassName?: string;
+  /** "secondary" where the form is one of several on the page. */
+  submitVariant?: "primary" | "secondary";
   /** An error from before this form was used, for example from the address bar. */
   initialError?: string | null;
   /** What is wrong with each field; nulls let the form through. */
@@ -32,6 +34,7 @@ export function AccountForm<Field extends string>({
   fields,
   submitLabel,
   submitClassName = "w-full",
+  submitVariant,
   initialError = null,
   validate,
   onSubmit,
@@ -75,7 +78,7 @@ export function AccountForm<Field extends string>({
     <form ref={formRef} method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
       {children(errors)}
       {formError ? <Notice tone="danger">{formError}</Notice> : null}
-      <Button type="submit" disabled={!hydrated} loading={busy} className={submitClassName}>
+      <Button type="submit" variant={submitVariant} disabled={!hydrated} loading={busy} className={submitClassName}>
         {submitLabel}
       </Button>
     </form>

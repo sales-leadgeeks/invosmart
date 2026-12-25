@@ -1,7 +1,7 @@
 "use client";
 
 import { InvoiceEditor } from "@/components/invoices/InvoiceEditor";
-import { Notice } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Section";
 import type { InvoiceDraft } from "@/lib/ai/invoice-draft";
 import { toCalendarDate } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n";

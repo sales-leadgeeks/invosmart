@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Section";
 import { useHydrated } from "@/hooks/useHydrated";
 import { apiRequest, describeError } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
@@ -54,23 +54,23 @@ export function QuoteAnswer({ quoteId, token, revision }: { quoteId: string; tok
           <TextAreaField label={t("quotes.declineReason")} optionalLabel={t("common.optional")} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
         ) : null}
         {error ? <Notice tone="danger">{error}</Notice> : null}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap gap-2">
           {declining ? (
             <>
-              <Button variant="ghost" onClick={() => setDeclining(false)}>
-                {t("common.back")}
-              </Button>
               <Button type="submit" variant="danger" loading={busy}>
                 {t("share.confirmDecline")}
+              </Button>
+              <Button variant="ghost" onClick={() => setDeclining(false)}>
+                {t("common.back")}
               </Button>
             </>
           ) : (
             <>
-              <Button variant="secondary" onClick={() => setDeclining(true)}>
-                {t("share.decline")}
-              </Button>
               <Button type="submit" loading={busy}>
                 {t("share.accept")}
+              </Button>
+              <Button variant="secondary" onClick={() => setDeclining(true)}>
+                {t("share.decline")}
               </Button>
             </>
           )}

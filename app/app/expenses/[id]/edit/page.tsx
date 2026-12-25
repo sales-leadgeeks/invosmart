@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { ExpenseForm } from "@/components/expenses/ExpenseForm";
-import { PageHeader } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/Section";
 import { fromDateColumn } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { categoryOptions, listCategories } from "@/lib/expenses/categories";

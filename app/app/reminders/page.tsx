@@ -1,11 +1,10 @@
-import { BellRing } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import { StatusTabs } from "@/components/lists/StatusTabs";
-import { Badge, Card, CardHeader, EmptyState, Notice, PageHeader, type Tone } from "@/components/ui/Card";
+import { Badge, EmptyState, Notice, PageHeader, Section, SectionHeader, type Tone } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { db } from "@/lib/db";
 import { isEmailConfigured } from "@/lib/email/send";
@@ -63,11 +62,11 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={t("reminders.title")} description={t("reminders.description")} />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card className="min-w-0">
-          <CardHeader title={t("reminders.deliveries")} actions={can("write") && counts.failed > 0 ? <RetryButton count={counts.failed} /> : null} />
+      <div className="grid items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <Section className="min-w-0">
+          <SectionHeader title={t("reminders.deliveries")} actions={can("write") && counts.failed > 0 ? <RetryButton count={counts.failed} /> : null} />
           {counts.all === 0 && !query.q ? (
-            <EmptyState icon={<BellRing aria-hidden />} title={t("reminders.empty")} description={t(rules.length === 0 ? "reminders.emptyNoRules" : "reminders.emptyDescription")} />
+            <EmptyState title={t("reminders.empty")} description={t(rules.length === 0 ? "reminders.emptyNoRules" : "reminders.emptyDescription")} />
           ) : (
             <>
               <StatusTabs
@@ -104,16 +103,19 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
                       return (
                         <Tr key={delivery.id}>
                           <Td>
-                            <Link href={`/app/invoices/${invoice.id}`} className="whitespace-nowrap font-medium text-primary-ink underline-offset-2 hover:underline">
+                            <Link href={`/app/invoices/${invoice.id}`} className="whitespace-nowrap ink-link font-medium">
                               {invoice.number}
                             </Link>
-                            <span className="block text-xs text-muted">{invoice.client}</span>
+                            <span className="type-label block">{invoice.client}</span>
+                            <span className="type-label block md:hidden">
+                              {t(`reminders.channels.${delivery.channel as ReminderChannel}`)}, {format.dateTime(scheduledAt)}
+                            </span>
                           </Td>
                           <Td className="max-sm:hidden">{t(`reminders.channels.${delivery.channel as ReminderChannel}`)}</Td>
-                          <Td className="whitespace-nowrap text-muted max-md:hidden">{format.dateTime(scheduledAt)}</Td>
+                          <Td className="whitespace-nowrap max-md:hidden">{format.dateTime(scheduledAt)}</Td>
                           <Td>
                             <Badge tone={TONES[state]}>{delivery.deliveredAt ? t("reminders.states.delivered") : t(`reminders.states.${state}`)}</Badge>
-                            {reason(delivery) ? <span className="mt-1 block max-w-64 text-xs text-muted">{reason(delivery)}</span> : null}
+                            {reason(delivery) ? <span className="mt-1 block max-w-64 type-label">{reason(delivery)}</span> : null}
                           </Td>
                           <Td numeric>{state === "failed" && open && can("write") ? <RetryButton id={delivery.id} /> : null}</Td>
                         </Tr>
@@ -125,8 +127,8 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
               <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
             </>
           )}
-        </Card>
-        <div className="flex min-w-0 flex-col gap-5">
+        </Section>
+        <div className="flex min-w-0 flex-col gap-10">
           {!available.EMAIL ? <Notice tone="warning">{t("errors.EMAIL_NOT_CONFIGURED")}</Notice> : null}
           <RuleManager
             workspaceId={organizationId}

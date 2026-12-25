@@ -1,13 +1,13 @@
 "use client";
 
-import { Copy, History, KeyRound, Pencil, Plus, Send, Trash2, Webhook } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Leaves } from "@/components/motion/Leaves";
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, CardBody, EmptyState, Notice } from "@/components/ui/Card";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Dialog } from "@/components/ui/Dialog";
+import { Badge, EmptyState, Notice, PageHeader, Section, SectionBody } from "@/components/ui/Section";
 import { useToast } from "@/context/ToastContext";
 import { useCopy } from "@/hooks/useCopy";
 import { apiRequest, describeError } from "@/lib/api/client";
@@ -45,23 +45,23 @@ export function WebhookManager({ workspaceId, endpoints }: WebhookManagerProps) 
   };
 
   const add = (
-    <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setOpen({ kind: "create" })}>
+    <Button onClick={() => setOpen({ kind: "create" })}>
       {t("webhooks.add")}
     </Button>
   );
 
   return (
     <>
+      <PageHeader title={t("webhooks.title")} description={t("webhooks.description")} actions={endpoints.length > 0 ? add : null} />
       {endpoints.length === 0 ? (
-        <Card>
-          <EmptyState icon={<Webhook aria-hidden />} title={t("webhooks.empty")} description={t("webhooks.emptyDescription")} action={add} />
-        </Card>
+        <Section>
+          <EmptyState title={t("webhooks.empty")} description={t("webhooks.emptyDescription")} action={add} />
+        </Section>
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex justify-end">{add}</div>
+        <div className="flex flex-col gap-10">
           {endpoints.map((endpoint) => (
-            <Card key={endpoint.id}>
-              <CardBody className="flex flex-col gap-3">
+            <Section key={endpoint.id}>
+              <SectionBody className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="break-all text-base font-medium">{endpoint.url}</h2>
@@ -79,14 +79,13 @@ export function WebhookManager({ workspaceId, endpoints }: WebhookManagerProps) 
                   </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="secondary" icon={<History className="size-4" aria-hidden />} onClick={() => setOpen({ kind: "log", endpoint })}>
+                  <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: "log", endpoint })}>
                     {t("webhooks.deliveries")}
                   </Button>
                   <Button
                     size="sm"
                     variant="secondary"
                     disabled={!endpoint.enabled || busy}
-                    icon={<Send className="size-4" aria-hidden />}
                     onClick={() =>
                       void run(async () => {
                         await apiRequest(`${base}/${endpoint.id}/test`, { method: "POST" });
@@ -96,56 +95,62 @@ export function WebhookManager({ workspaceId, endpoints }: WebhookManagerProps) 
                   >
                     {t("webhooks.sendTest")}
                   </Button>
-                  <Button size="sm" variant="secondary" icon={<Pencil className="size-4" aria-hidden />} onClick={() => setOpen({ kind: "edit", endpoint })}>
+                  <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: "edit", endpoint })}>
                     {t("common.edit")}
                   </Button>
-                  <Button size="sm" variant="secondary" icon={<KeyRound className="size-4" aria-hidden />} onClick={() => setOpen({ kind: "rotate", endpoint })}>
+                  <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: "rotate", endpoint })}>
                     {t("webhooks.rotate")}
                   </Button>
-                  <Button size="sm" variant="danger" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setOpen({ kind: "delete", endpoint })}>
+                  <Button size="sm" variant="danger" onClick={() => setOpen({ kind: "delete", endpoint })}>
                     {t("common.delete")}
                   </Button>
                 </div>
-              </CardBody>
-            </Card>
+              </SectionBody>
+            </Section>
           ))}
         </div>
       )}
 
-      {open?.kind === "create" || open?.kind === "edit" ? (
-        <EndpointDialog
-          endpoint={open.kind === "edit" ? open.endpoint : undefined}
-          onClose={close}
-          onSave={async (body) => {
-            if (open.kind === "edit") {
-              await apiRequest(`${base}/${open.endpoint.id}`, { method: "PUT", body });
-              close();
-            } else {
-              const { secret } = await apiRequest<{ secret: string }>(base, { method: "POST", body });
-              setOpen({ kind: "secret", secret });
-            }
-            notify({ title: t("webhooks.saved"), variant: "success" });
-            router.refresh();
-          }}
-        />
-      ) : null}
-      {open?.kind === "log" ? <DeliveryLog path={`${base}/${open.endpoint.id}/deliveries`} canRetry={open.endpoint.enabled} onClose={() => { close(); router.refresh(); }} /> : null}
-      {open?.kind === "secret" ? (
-        <Dialog
-          open
-          onClose={close}
-          title={t("webhooks.secretTitle")}
-          description={t("webhooks.secretDescription")}
-          footer={<Button onClick={close}>{t("common.close")}</Button>}
-        >
-          <div className="flex flex-col gap-3">
-            <code className="block break-all rounded-lg border border-line bg-bg p-3 text-sm">{open.secret}</code>
-            <Button variant="secondary" icon={<Copy className="size-4" aria-hidden />} onClick={() => void copy(open.secret)}>
-              {t("common.copy")}
-            </Button>
-          </div>
-        </Dialog>
-      ) : null}
+      <Leaves>
+        {open?.kind === "create" || open?.kind === "edit" ? (
+          <EndpointDialog
+            endpoint={open.kind === "edit" ? open.endpoint : undefined}
+            onClose={close}
+            onSave={async (body) => {
+              if (open.kind === "edit") {
+                await apiRequest(`${base}/${open.endpoint.id}`, { method: "PUT", body });
+                close();
+              } else {
+                const { secret } = await apiRequest<{ secret: string }>(base, { method: "POST", body });
+                setOpen({ kind: "secret", secret });
+              }
+              notify({ title: t("webhooks.saved"), variant: "success" });
+              router.refresh();
+            }}
+          />
+        ) : null}
+      </Leaves>
+      <Leaves>
+        {open?.kind === "log" ? <DeliveryLog path={`${base}/${open.endpoint.id}/deliveries`} canRetry={open.endpoint.enabled} onClose={() => { close(); router.refresh(); }} /> : null}
+      </Leaves>
+      <Leaves>
+        {open?.kind === "secret" ? (
+          <Dialog
+            open
+            onClose={close}
+            title={t("webhooks.secretTitle")}
+            description={t("webhooks.secretDescription")}
+            footer={<Button onClick={close}>{t("common.close")}</Button>}
+          >
+            <div className="flex flex-col gap-3">
+              <code className="block break-all border border-line bg-bg p-3 text-sm">{open.secret}</code>
+              <Button variant="secondary" onClick={() => void copy(open.secret)}>
+                {t("common.copy")}
+              </Button>
+            </div>
+          </Dialog>
+        ) : null}
+      </Leaves>
       <ConfirmActionDialog
         open={open?.kind === "rotate"}
         title={t("webhooks.rotateTitle")}

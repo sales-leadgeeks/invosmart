@@ -1,10 +1,10 @@
 import { ColumnChart } from "@/components/charts/ColumnChart";
-import { EmptyState } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { formatMoney } from "@/lib/money";
 import { cashFlowReport } from "@/lib/reports/cash-flow";
 
-import { ReportIntro, Tiles, type ReportContext } from "./parts";
+import { ReportIntro, Figures, type ReportContext } from "./parts";
 
 export async function CashFlowReport({ db, scope, today, t, format }: ReportContext) {
   const { overdue, weeks, later, withoutDueDate } = await cashFlowReport(db, scope, today);
@@ -15,16 +15,16 @@ export async function CashFlowReport({ db, scope, today, t, format }: ReportCont
     <>
       <ReportIntro>{t("reports.cashFlow.description")}</ReportIntro>
       {total([overdue, ...weeks, later, withoutDueDate]) === 0 ? (
-        <EmptyState title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
+        <EmptyState className="mt-6" title={t("reports.empty")} description={t("reports.emptyDescription", { currency: scope.currency })} />
       ) : (
         <>
-          <Tiles
-            tiles={[
+          <Figures
+            figures={[
               { label: t("reports.cashFlow.nextWeeks"), value: amount(total(weeks)) },
               { label: t("reports.cashFlow.overdue"), value: amount(overdue.amount), note: overdue.amount > 0 ? t("reports.cashFlow.overdueHint") : undefined },
             ]}
           />
-          <div className="border-t border-line px-4 py-4 sm:px-5">
+          <div className="mb-6">
             <ColumnChart
               title={t("reports.cashFlow.chart")}
               series={[t("reports.cashFlow.expected")]}
@@ -32,7 +32,7 @@ export async function CashFlowReport({ db, scope, today, t, format }: ReportCont
               groups={weeks.map((week) => ({ key: week.from, label: format.dayMonth(week.from), title: range(week), values: [week.amount] }))}
             />
           </div>
-          <Table label={t("reports.cashFlow.chart")} className="border-t border-line">
+          <Table label={t("reports.cashFlow.chart")}>
             <thead>
               <tr>
                 <Th>{t("reports.cashFlow.period")}</Th>

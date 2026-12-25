@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AuthCard, authLinkClass } from "@/components/auth/AuthCard";
+import { AuthSheet, authLinkClass } from "@/components/auth/AuthSheet";
 import { callbackPath } from "@/lib/auth/callback-url";
 import { invitationTokenIn, isRegistrationOpen, mayRegisterWithLink } from "@/lib/auth/registration";
 import { db } from "@/lib/db";
@@ -26,7 +26,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
 
   const { t } = await getI18n();
   return (
-    <AuthCard
+    <AuthSheet
       title={t("auth.register.closedTitle")}
       description={t(invitation ? "auth.register.closedLink" : "auth.register.closed")}
       footer={

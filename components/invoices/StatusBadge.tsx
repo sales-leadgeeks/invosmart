@@ -1,21 +1,30 @@
 "use client";
 
-import { Badge, type Tone } from "@/components/ui/Card";
+import { Mark } from "@/components/ui/Mark";
+import { cn } from "@/lib/cn";
 import { useTranslation } from "@/lib/i18n";
 import type { InvoiceStatusValue } from "@/lib/schemas";
 
-const TONES: Record<InvoiceStatusValue, Tone> = {
-  DRAFT: "neutral",
-  SENT: "info",
-  PAID: "success",
-  UNPAID: "warning",
-  OVERDUE: "danger",
-  VOID: "neutral",
+const INKS: Record<InvoiceStatusValue, string> = {
+  DRAFT: "text-primary-ink",
+  SENT: "text-primary-ink",
+  PAID: "text-success",
+  UNPAID: "text-primary-ink",
+  OVERDUE: "text-danger",
+  VOID: "text-primary-ink",
 };
 
-/** `partiallyPaid` adds what the status alone does not say about an open invoice. */
-export function StatusBadge({ status, partiallyPaid = false }: { status: InvoiceStatusValue; partiallyPaid?: boolean }) {
+type StatusBadgeProps = { status: InvoiceStatusValue; total: number; paid: number; credited: number; /** Their own invoice: "Sent" says nothing to the one who got it. */ forClient?: boolean; className?: string };
+
+/** The state of an invoice: its word, and a box that fills with what was settled. */
+export function StatusBadge({ status, total, paid, credited, forClient = false, className }: StatusBadgeProps) {
   const { t } = useTranslation();
-  if (partiallyPaid && ["SENT", "UNPAID"].includes(status)) return <Badge tone="warning">{t("invoices.partiallyPaid")}</Badge>;
-  return <Badge tone={TONES[status]}>{t(`invoices.status.${status.toLowerCase() as Lowercase<InvoiceStatusValue>}`)}</Badge>;
+  // The state alone does not say that part of an open invoice was paid.
+  const partly = paid > 0 && ["SENT", "UNPAID"].includes(status);
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-semibold", partly ? "text-warning" : INKS[status], className)}>
+      <Mark kind={status === "DRAFT" ? "draft" : status === "VOID" ? "void" : "open"} share={status === "PAID" ? 1 : status === "VOID" || total === 0 ? 0 : (paid + credited) / total} />
+      {partly ? t("invoices.partiallyPaid") : forClient && (status === "SENT" || status === "UNPAID") ? t("share.toPay") : t(`invoices.status.${status.toLowerCase() as Lowercase<InvoiceStatusValue>}`)}
+    </span>
+  );
 }

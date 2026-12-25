@@ -1,26 +1,4 @@
-import {
-  BarChart3,
-  BellRing,
-  Building2,
-  CalendarClock,
-  FileCheck2,
-  FileText,
-  Gauge,
-  KeyRound,
-  LayoutTemplate,
-  Languages,
-  LineChart,
-  MessageCircleQuestion,
-  Palette,
-  Receipt,
-  Sparkles,
-  SwatchBook,
-  UserRound,
-  UsersRound,
-  Webhook,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { FileText, Gauge, UsersRound, type LucideIcon } from "lucide-react";
 
 import type { MessageKey } from "@/lib/i18n";
 import type { WorkspacePermission } from "@/lib/workspaces";
@@ -28,7 +6,8 @@ import type { WorkspacePermission } from "@/lib/workspaces";
 export type NavItem = {
   href: string;
   label: MessageKey;
-  icon: LucideIcon;
+  /** Only in the bar of phones, where the word is small. */
+  icon?: LucideIcon;
   /** Hidden for members without it; the page checks again on the server. */
   permission?: WorkspacePermission;
 };
@@ -40,37 +19,37 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: "nav.sectionWork",
     items: [
-      { href: "/app/dashboard", label: "nav.dashboard", icon: Gauge },
-      { href: "/app/invoices", label: "nav.invoices", icon: FileText },
-      { href: "/app/quotes", label: "nav.quotes", icon: FileCheck2 },
-      { href: "/app/invoices/recurring", label: "nav.recurring", icon: CalendarClock },
-      { href: "/app/reminders", label: "nav.reminders", icon: BellRing },
-      { href: "/app/clients", label: "nav.clients", icon: UsersRound },
-      { href: "/app/invoices/templates", label: "nav.templates", icon: LayoutTemplate },
-      { href: "/app/receipts", label: "nav.receipts", icon: Receipt },
-      { href: "/app/expenses", label: "nav.expenses", icon: Wallet },
-      { href: "/app/assistant", label: "nav.assistant", icon: MessageCircleQuestion },
-      { href: "/app/ai-invoice", label: "nav.aiGenerator", icon: Sparkles, permission: "write" },
+      { href: "/app/dashboard", label: "nav.dashboard" },
+      { href: "/app/invoices", label: "nav.invoices" },
+      { href: "/app/quotes", label: "nav.quotes" },
+      { href: "/app/invoices/recurring", label: "nav.recurring" },
+      { href: "/app/reminders", label: "nav.reminders" },
+      { href: "/app/clients", label: "nav.clients" },
+      { href: "/app/invoices/templates", label: "nav.templates" },
+      { href: "/app/receipts", label: "nav.receipts" },
+      { href: "/app/expenses", label: "nav.expenses" },
+      { href: "/app/assistant", label: "nav.assistant" },
+      { href: "/app/ai-invoice", label: "nav.aiGenerator", permission: "write" },
     ],
   },
   {
     label: "nav.sectionReports",
     items: [
-      { href: "/app/reports", label: "nav.reports", icon: BarChart3 },
-      { href: "/app/insight", label: "nav.aiInsights", icon: LineChart },
+      { href: "/app/reports", label: "nav.reports" },
+      { href: "/app/insight", label: "nav.aiInsights" },
     ],
   },
   {
     label: "nav.sectionSettings",
     items: [
-      { href: "/app/settings/workspace", label: "nav.workspaceSettings", icon: Building2, permission: "manage_workspace" },
-      { href: "/app/workspaces", label: "nav.team", icon: UsersRound },
-      { href: "/app/settings/branding", label: "nav.branding", icon: SwatchBook },
-      { href: "/app/settings/api", label: "nav.api", icon: KeyRound, permission: "manage_workspace" },
-      { href: "/app/settings/webhooks", label: "nav.webhooks", icon: Webhook, permission: "manage_workspace" },
-      { href: "/app/profile", label: "nav.profile", icon: UserRound },
-      { href: "/app/settings/theme", label: "nav.theme", icon: Palette },
-      { href: "/app/settings/language", label: "nav.language", icon: Languages },
+      { href: "/app/settings/workspace", label: "nav.workspaceSettings", permission: "manage_workspace" },
+      { href: "/app/workspaces", label: "nav.team" },
+      { href: "/app/settings/branding", label: "nav.branding" },
+      { href: "/app/settings/api", label: "nav.api", permission: "manage_workspace" },
+      { href: "/app/settings/webhooks", label: "nav.webhooks", permission: "manage_workspace" },
+      { href: "/app/profile", label: "nav.profile" },
+      { href: "/app/settings/theme", label: "nav.theme" },
+      { href: "/app/settings/language", label: "nav.language" },
     ],
   },
 ];

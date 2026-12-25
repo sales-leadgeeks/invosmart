@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { useToast } from "@/context/ToastContext";
+import { useOpenPage } from "@/hooks/useOpenPage";
 import { apiRequest } from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
 
@@ -11,6 +12,7 @@ export const useSwitchWorkspace = () => {
   const { t } = useTranslation();
   const { notify } = useToast();
   const router = useRouter();
+  const openPage = useOpenPage();
   return async (organizationId: string) => {
     try {
       await apiRequest("/api/workspaces/switch", { method: "POST", body: { organizationId } });
@@ -18,7 +20,7 @@ export const useSwitchWorkspace = () => {
       notify({ title: t("nav.switchWorkspaceFailed"), variant: "error" });
       return;
     }
-    router.push("/app/dashboard");
+    openPage("/app/dashboard");
     router.refresh();
   };
 };

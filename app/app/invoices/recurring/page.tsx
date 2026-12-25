@@ -1,12 +1,12 @@
-import { CalendarClock, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { MovingRows } from "@/components/motion/MovingRows";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { toInstant } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -31,7 +31,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
   const { schedules, pagination } = await listRecurring(db, organizationId, query);
   const empty = pagination.total === 0 && !query.q;
   const create = can("write") ? (
-    <ButtonLink href={`${BASE_PATH}/new`} icon={<Plus className="size-4" aria-hidden />}>
+    <ButtonLink href={`${BASE_PATH}/new`}>
       {t("recurring.new")}
     </ButtonLink>
   ) : null;
@@ -40,9 +40,9 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title={t("recurring.title")} description={t("recurring.description")} actions={empty ? null : create} />
-      <Card>
+      <div>
         {empty ? (
-          <EmptyState icon={<CalendarClock aria-hidden />} title={t("recurring.empty")} description={t("recurring.emptyDescription")} action={create} />
+          <EmptyState title={t("recurring.empty")} description={t("recurring.emptyDescription")} action={create} />
         ) : (
           <>
             <ListToolbar searchLabel={t("recurring.search")} />
@@ -65,16 +65,16 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
                     </SortableTh>
                   </tr>
                 </thead>
-                <tbody>
+                <MovingRows>
                   {schedules.map((schedule) => (
-                    <Tr key={schedule.id}>
+                    <Tr key={schedule.id} data-row={schedule.id}>
                       <Td className="font-medium sm:min-w-36">
-                        <Link href={`${BASE_PATH}/${schedule.id}`} className="text-primary-ink underline-offset-2 hover:underline">
+                        <Link href={`${BASE_PATH}/${schedule.id}`} className="ink-link">
                           {schedule.client}
                         </Link>
                       </Td>
                       <Td className="max-sm:hidden">{t(`recurring.frequencies.${frequencyOf(schedule)}`)}</Td>
-                      <Td className="whitespace-nowrap text-muted">
+                      <Td className="whitespace-nowrap">
                         {schedule.status === "ACTIVE" && schedule.nextOn ? (
                           format.date(toInstant(schedule.nextOn, format.timeZone))
                         ) : (
@@ -89,13 +89,13 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
                       </Td>
                     </Tr>
                   ))}
-                </tbody>
+                </MovingRows>
               </Table>
             )}
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Card>
+      </div>
     </>
   );
 }

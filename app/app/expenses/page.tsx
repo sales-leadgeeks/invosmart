@@ -1,13 +1,13 @@
-import { Download, Plus, ScanLine, Tags, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { MovingRows } from "@/components/motion/MovingRows";
 import { ListToolbar } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import { SortableTh } from "@/components/lists/SortableTh";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
 import { MoneyTotals } from "@/components/ui/MoneyTotals";
+import { EmptyState, PageHeader } from "@/components/ui/Section";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { fromDateColumn } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -36,10 +36,10 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const canWrite = can("write");
   const create = canWrite ? (
     <>
-      <ButtonLink href="/app/receipts/scan" variant="secondary" icon={<ScanLine className="size-4" aria-hidden />}>
+      <ButtonLink href="/app/receipts/scan" variant="secondary">
         {t("expenses.scan")}
       </ButtonLink>
-      <ButtonLink href="/app/expenses/new" icon={<Plus className="size-4" aria-hidden />}>
+      <ButtonLink href="/app/expenses/new">
         {t("expenses.new")}
       </ButtonLink>
     </>
@@ -54,7 +54,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         actions={
           <>
             {canWrite ? (
-              <ButtonLink href="/app/expenses/categories" variant="ghost" icon={<Tags className="size-4" aria-hidden />}>
+              <ButtonLink href="/app/expenses/categories" variant="ghost">
                 {t("expenses.manageCategories")}
               </ButtonLink>
             ) : null}
@@ -64,7 +64,6 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                   variant="secondary"
                   prefetch={false}
                   href={listHref("/api/expenses/export", params, { page: null, pageSize: null, format: "xlsx" })}
-                  icon={<Download className="size-4" aria-hidden />}
                 >
                   {t("lists.export")}
                 </ButtonLink>
@@ -74,9 +73,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           </>
         }
       />
-      <Card>
+      <div>
         {empty ? (
-          <EmptyState icon={<Wallet aria-hidden />} title={t("expenses.empty")} description={t("expenses.emptyDescription")} action={create} />
+          <EmptyState title={t("expenses.empty")} description={t("expenses.emptyDescription")} action={create} />
         ) : (
           <>
             <ListToolbar
@@ -106,7 +105,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                     <SortableTh sort="date" className="max-sm:hidden" {...sortable}>
                       {t("expenses.date")}
                     </SortableTh>
-                    <SortableTh sort="vendor" className="max-sm:pl-4" {...sortable}>
+                    <SortableTh sort="vendor" className="max-sm:pl-0" {...sortable}>
                       {t("expenses.vendor")}
                     </SortableTh>
                     <Th className="max-sm:hidden">{t("expenses.category")}</Th>
@@ -116,30 +115,30 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                     </SortableTh>
                   </tr>
                 </thead>
-                <tbody>
+                <MovingRows>
                   {expenses.map((expense) => {
                     const date = format.calendarDate(fromDateColumn(expense.spentOn));
                     const category = categoryName(expense.category, t);
                     return (
-                      <Tr key={expense.id}>
-                        <Td className="whitespace-nowrap text-muted max-sm:hidden">{date}</Td>
-                        <Td className="max-sm:w-full max-sm:max-w-0 max-sm:pl-4 sm:max-w-80">
+                      <Tr key={expense.id} data-row={expense.id}>
+                        <Td className="whitespace-nowrap max-sm:hidden">{date}</Td>
+                        <Td className="max-sm:w-full max-sm:max-w-0 max-sm:pl-0 sm:max-w-80">
                           {canWrite ? (
-                            <Link href={`/app/expenses/${expense.id}/edit`} className="font-medium text-primary-ink underline-offset-2 hover:underline">
+                            <Link href={`/app/expenses/${expense.id}/edit`} className="ink-link font-medium">
                               {expense.vendor}
                             </Link>
                           ) : (
                             <span className="font-medium">{expense.vendor}</span>
                           )}
-                          {expense.note ? <span className="block truncate text-xs text-muted">{expense.note}</span> : null}
-                          <span className="block text-xs text-muted sm:hidden">
+                          {expense.note ? <span className="block truncate type-label">{expense.note}</span> : null}
+                          <span className="block type-label sm:hidden">
                             {date}, {category}
                           </span>
                         </Td>
                         <Td className="max-sm:hidden">{category}</Td>
                         <Td className="max-lg:hidden">
                           {expense.client ? (
-                            <Link href={`/app/clients/${expense.client.id}`} className="underline-offset-2 hover:underline">
+                            <Link href={`/app/clients/${expense.client.id}`} className="ink-link">
                               {expense.client.name}
                             </Link>
                           ) : (
@@ -152,11 +151,11 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                       </Tr>
                     );
                   })}
-                </tbody>
+                </MovingRows>
               </Table>
             )}
             {expenses.length > 0 ? (
-              <div className="flex items-start justify-between gap-4 border-t border-line px-4 py-3 text-sm font-semibold sm:px-5">
+              <div className="flex items-start justify-between gap-4 border-t border-line py-3 text-sm font-semibold">
                 <span>{t("expenses.total")}</span>
                 <MoneyTotals totals={totals} emptyCurrency={settings.defaultCurrency} className="text-right" />
               </div>
@@ -164,7 +163,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             <Pagination info={pagination} basePath={BASE_PATH} params={params} t={t} />
           </>
         )}
-      </Card>
+      </div>
     </>
   );
 }
