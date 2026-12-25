@@ -72,7 +72,7 @@ test.describe("payments: public share-link checkout", () => {
       // Back from the provider before the webhook: display-only notice, still SENT.
       await page.goto(`${success.pathname}${success.search}`);
       await expect(page.getByRole("status")).toContainText("This page updates once the provider confirms");
-      await expect(page.getByText("Sent", { exact: true })).toBeVisible();
+      await expect(page.getByText("To be paid", { exact: true })).toBeVisible();
 
       const settled = await payments.postStripeEvent(
         payments.stripeCheckoutCompletedEvent({

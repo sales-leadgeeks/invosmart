@@ -138,7 +138,6 @@
     "editNumber": "Edit {number}",
     "details": "Details",
     "issueDate": "Issue date",
-    "paidDate": "Paid on",
     "lastSent": "Last sent",
     "form": {
       "newDescription": "Drafts can be changed freely. Issuing an invoice makes it final for your client.",

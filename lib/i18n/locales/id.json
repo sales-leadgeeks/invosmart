@@ -138,7 +138,6 @@
     "editNumber": "Ubah {number}",
     "details": "Rincian",
     "issueDate": "Tanggal terbit",
-    "paidDate": "Dibayar pada",
     "lastSent": "Terakhir dikirim",
     "form": {
       "newDescription": "Draf bebas diubah. Setelah diterbitkan, invoice menjadi final untuk klien Anda.",
