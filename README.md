@@ -9,6 +9,103 @@
 
 Welcome to **InvoSmart**, a premium, developer-friendly platform for managing invoices and gaining insights powered by AI.
 
+<p align="center">
+  <a href="./docs/media/invosmart-motion.mp4?raw=true">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="./docs/media/invosmart-motion-still.webp">
+      <img src="./docs/media/invosmart-motion.webp" alt="Moving preview of InvoSmart: drawings travel to the five steps of an invoice, a sheet is pulled off its copy, the dashboard counts up, a payment is stamped, and the theme changes from blue to green, red, violet and dark" width="960">
+    </picture>
+  </a>
+</p>
+<p align="center">
+  Recorded from the running app with its demo data; waiting times are cut.<br>
+  <a href="./docs/media/invosmart-motion.mp4?raw=true"><b>Download the full video</b></a> (36 seconds, 1080p, 5 MB, no sound)
+</p>
+
+---
+
+## 📸 Screenshots
+
+They follow the light or dark mode of your GitHub.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/dashboard-dark.webp">
+  <img src="./docs/media/dashboard-light.webp" alt="Dashboard: 22,005,250 rupiah outstanding on a glossy blue card, with the overdue part inside it, next to a dark panel that lists the overdue invoices" width="100%">
+</picture>
+
+**Dashboard.** What you are owed, and which invoice needs a push.
+
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/editor-dark.webp">
+  <img src="./docs/media/editor-light.webp" alt="New invoice: client and dates, three items, and a dark panel with subtotal, PPN and total next to the buttons" width="100%">
+</picture>
+
+**Editor.** Items, PPN and discounts. The total changes while you type.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/invoice-dark.webp">
+  <img src="./docs/media/invoice-light.webp" alt="A paid invoice with its total, a Paid stamp, items, payments and history" width="100%">
+</picture>
+
+**Invoice.** Balance, payments and history. A payment gets its stamp.
+
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/shared-dark.webp">
+  <img src="./docs/media/shared-light.webp" alt="The page a client opens from the link: amount due, items and the buttons to pay online" width="100%">
+</picture>
+
+**For your client.** One link to read, pay and download. No account needed.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/invoices-dark.webp">
+  <img src="./docs/media/invoices-light.webp" alt="List of invoices with tabs for each status, search, filters and rows" width="100%">
+</picture>
+
+**Invoices.** Filter by status, search, and change many at once.
+
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/reports-dark.webp">
+  <img src="./docs/media/reports-light.webp" alt="Profit report: money received, expenses and profit, with a column chart by month" width="100%">
+</picture>
+
+**Reports.** Receivables, revenue, tax, cash flow and profit.
+
+</td>
+</tr>
+</table>
+
+On a phone:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/phones-dark.webp">
+  <img src="./docs/media/phones-light.webp" alt="Four phone screens: dashboard, list of invoices, new invoice, and the page a client pays on" width="960">
+</picture>
+
+How it is designed, and how it moves: [docs/DESIGN.md](./docs/DESIGN.md).
+
 ---
 
 ## 🛠 Tech Stack
