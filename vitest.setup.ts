@@ -9,7 +9,7 @@ import "./test/helpers/jsdom";
 // Node 22+ ships an experimental global Web Storage that can shadow jsdom's
 // localStorage/sessionStorage (https://github.com/vitest-dev/vitest/issues/10867).
 // When the global is missing or throws on access, restore jsdom's implementation.
-// Dormant on Node 24, where `'localStorage' in globalThis` is false outside jsdom.
+// Dormant where `'localStorage' in globalThis` is false outside jsdom.
 const jsdomWindow = (globalThis as { jsdom?: { window?: Window } }).jsdom?.window;
 if (jsdomWindow) {
   for (const key of ["localStorage", "sessionStorage"] as const) {

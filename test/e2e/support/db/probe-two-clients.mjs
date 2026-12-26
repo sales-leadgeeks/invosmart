@@ -1,5 +1,5 @@
-// Two Prisma clients (each connection_limit=1) against one PGlite server. Documents the constraint:
-// at -m 1 the second connection is refused; at -m 2 it is flaky (42P05 prepared statement collisions).
+// Two Prisma clients (one connection each) against one PGlite server. Documents the constraint: they share one
+// session, so the transaction of one also catches the statements of the other.
 // Prints "two-clients: refused" | "two-clients: flaky (n failed)" | "two-clients: ok". Always exits 0.
 import { TABLE, buildJobs, makeClient, runJobs } from "./probe-lib.mjs";
 

@@ -103,7 +103,7 @@ export function handleCsrfAndResponse(req: NextRequest): Response {
 }
 
 const guardAppAndApi = withAuth(
-  function middleware(req: NextRequest) {
+  function guarded(req: NextRequest) {
     return handleCsrfAndResponse(req);
   },
   {
@@ -122,7 +122,7 @@ const guardAppAndApi = withAuth(
 /** The account forms under /auth send the CSRF token too. */
 const NEEDS_SESSION_OR_CSRF = /^\/(app|api|auth)(\/|$)/;
 
-export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   if (!NEEDS_SESSION_OR_CSRF.test(req.nextUrl.pathname)) return passThrough(req);
   // withAuth answers nothing for NextAuth's own routes.
   return (await guardAppAndApi(req as NextRequestWithAuth, event)) ?? passThrough(req);

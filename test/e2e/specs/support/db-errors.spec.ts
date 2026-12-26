@@ -1,9 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { expect, test } from "@playwright/test";
 
-import { E2E_DB_LOG_FILE } from "../../playwright.env";
 import {
   apiRequest,
   createClient,
@@ -14,11 +10,9 @@ import {
 } from "../../support/api-factories";
 import { loginViaCredentialsApi } from "../../support/auth";
 
-// Guard for the DB wrapper (test/e2e/support/db/pglite-server.mjs): a unique
-// violation inside the app must not cost the app its single database
-// connection. Before the ReadyForQuery filter (electric-sql/pglite#958) the
-// Prisma engine dropped the connection after any SQL error and reconnected,
-// which shows up as a second `Client connected` line in the pglite log.
+// A unique violation inside the app must not cost the requests after it.
+// node-postgres opens a new connection after a failed statement, and the app has
+// only one here (test/e2e/support/db/pglite-command.mjs).
 //
 // Two triggers are used for a unique violation reaching the app's connection:
 // a registration race (tolerant: no INSERT of a loser may reach the index; a
@@ -26,15 +20,8 @@ import { loginViaCredentialsApi } from "../../support/auth";
 // email in one workspace (@@unique([organizationId, email])). Deterministic
 // P2002 coverage lives in
 // test/integration/db/pglite-errors.test.ts.
-const connectionsAfterReady = () => {
-  const log = readFileSync(resolve(process.cwd(), E2E_DB_LOG_FILE), "utf8").split("\n");
-  const readyAt = log.findIndex((line) => / ready$/.test(line));
-  expect(readyAt, `no "ready" line in ${E2E_DB_LOG_FILE}`).toBeGreaterThanOrEqual(0);
-  return log.slice(readyAt + 1).filter((line) => line.includes("Client connected from"));
-};
-
-test.describe("database errors keep the app's connection", () => {
-  test("duplicate registrations (one after the other and a racing P2002) are followed by working requests on one connection", async ({
+test.describe("database errors leave the app working", () => {
+  test("duplicate registrations (one after the other and a racing P2002) are followed by working requests", async ({
     request,
   }) => {
     const password = "E2e-Passw0rd!";
@@ -77,10 +64,5 @@ test.describe("database errors keep the app's connection", () => {
     await registerAndLogin(request);
     const clients = await apiRequest(request, "GET", "/api/clients");
     expect(clients.status()).toBe(200);
-
-    // ...and the app never reconnected to the database.
-    const connections = connectionsAfterReady();
-    test.info().annotations.push({ type: "db-connections-after-ready", description: connections.join("\n") });
-    expect(connections).toHaveLength(1);
   });
 });

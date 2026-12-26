@@ -1,7 +1,7 @@
 // F2 Security boundaries, request-only: SEC-02, SEC-03, SEC-04, SEC-07,
 // SEC-09, SEC-10 (plan .plans/e2e-scenarios.md, "F2 Security boundaries").
 //
-// Verified against middleware.ts and lib/security/csrf.ts:
+// Verified against proxy.ts and lib/security/csrf.ts:
 // - Every POST/PUT/PATCH/DELETE under /api/* except /api/auth/* needs the
 //   x-csrf-token header equal to the __Host-csrf-token cookie, else 403
 //   { error: "Invalid or missing CSRF token" }.
@@ -86,7 +86,7 @@ test(
     try {
       const response = await anonymous.get("/api/invoices", { headers: { "x-forwarded-for": uniqueForwardedFor() } });
       expect(response.status()).toBe(401);
-      // The middleware still issues the CSRF cookie on the way out.
+      // The proxy still issues the CSRF cookie on the way out.
       const state = await anonymous.storageState();
       expect(state.cookies.map((cookie) => cookie.name)).toContain(E2E_CSRF_COOKIE);
     } finally {

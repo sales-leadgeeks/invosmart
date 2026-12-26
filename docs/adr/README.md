@@ -30,6 +30,7 @@ This directory contains the Architecture Decision Records (ADRs) for the InvoSma
 | [022](022-dashboard-cards-and-guide.md) | [The Dashboard Is the Desk: Cards, a Guide and a Motion Kit](022-dashboard-cards-and-guide.md) | Superseded by [023](023-living-surface-dashboard.md) |
 | [023](023-living-surface-dashboard.md) | [The Dashboard Is a Living Surface](023-living-surface-dashboard.md) | Accepted, extended by [024](024-living-surface-everywhere.md) |
 | [024](024-living-surface-everywhere.md) | [Every Page Is a Living Surface](024-living-surface-everywhere.md) | Accepted |
+| [025](025-stable-stack-december-2026.md) | [Stable Versions of the Whole Stack](025-stable-stack-december-2026.md) | Accepted |
 
 ## Conventions
 

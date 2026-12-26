@@ -8,7 +8,7 @@ const CRITICAL = {
   numbering: "lib/numbering.ts",
   invoices: "lib/invoices/**",
   payments: "{lib/payments,app/api/payments,app/api/share}/**",
-  authorization: "{lib/{workspaces,workspace-*,api-keys,api-scopes,signed-links,cron-auth,security,rate-limit}.ts,lib/{api,auth,security}/**,lib/api-v1/{auth,route}.ts,server/auth.ts,middleware.ts}",
+  authorization: "{lib/{workspaces,workspace-*,api-keys,api-scopes,signed-links,cron-auth,security,rate-limit}.ts,lib/{api,auth,security}/**,lib/api-v1/{auth,route}.ts,server/auth.ts,proxy.ts}",
 };
 
 export default defineConfig({
@@ -16,7 +16,7 @@ export default defineConfig({
     projects: ["./vitest.config.mts", "./vitest.integration.config.mts"],
     coverage: {
       provider: "v8",
-      include: ["{app,components,context,hooks,lib,middleware,server}/**/*.{ts,tsx}", "src/**/*.js", "middleware.ts"],
+      include: ["{app,components,context,hooks,lib,middleware,server}/**/*.{ts,tsx}", "src/**/*.js", "proxy.ts"],
       exclude: ["**/__tests__/**", "**/*.test.*", "**/*.d.ts"],
       reporter: ["text-summary", "html", "json-summary", "json"],
       reportsDirectory: "coverage",

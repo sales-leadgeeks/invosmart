@@ -32,7 +32,7 @@ jobs:
     # For the second run of the integration tests, below.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -43,10 +43,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           cache: "npm"
       - name: Assert supported Node.js runtime
-        run: node -e "if (!process.versions.node.startsWith('24.')) { throw new Error('Release certification requires Node.js 24'); }"
+        run: node -e "if (!process.versions.node.startsWith('26.')) { throw new Error('Release certification requires Node.js 26'); }"
       - name: Install dependencies
         run: npm ci
       # Blocking for high and critical findings in what ships to production.
@@ -142,7 +142,7 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "npm"
       - name: Assert supported Node.js runtime
-        run: node -e "if (!process.versions.node.startsWith('24.')) { throw new Error('The e2e suite requires Node.js 24'); }"
+        run: node -e "if (!process.versions.node.startsWith('26.')) { throw new Error('The e2e suite requires Node.js 26'); }"
       - name: Install dependencies
         run: npm ci
       # Until upgrade Phase 7 adds a postinstall hook.
@@ -155,7 +155,7 @@ jobs:
       # @playwright/test version; OS packages are never cached.
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
@@ -223,7 +223,7 @@ jobs:
           fetch-tags: true
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           cache: "npm"
       - name: Install dependencies
         run: npm ci
@@ -326,10 +326,10 @@ jobs:
           echo "Deploying ${TAG} ($(git rev-parse --short "refs/tags/${TAG}^{commit}"))"
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           cache: "npm"
       - name: Assert supported Node.js runtime
-        run: node -e "if (!process.versions.node.startsWith('24.')) { throw new Error('Release certification requires Node.js 24'); }"
+        run: node -e "if (!process.versions.node.startsWith('26.')) { throw new Error('Release certification requires Node.js 26'); }"
       - name: Install dependencies
         run: npm ci
       - name: Generate Prisma client
@@ -363,7 +363,7 @@ jobs:
       # Migrations run before `vercel deploy`, so a failed migration stops the
       # job and never ships code ahead of its schema.
       # PRODUCTION_DATABASE_URL must be the direct (non-pooled) connection
-      # string: schema.prisma has no directUrl, and a PgBouncer/transaction-
+      # string: the Prisma CLI uses this one URL, and a PgBouncer/transaction-
       # pooled URL breaks the advisory lock `migrate deploy` takes.
       # The repo is public: Prisma prints the database host in its output
       # (and in connection errors), so the host is masked in the log first.
@@ -389,7 +389,7 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          url="$(npx --yes vercel@62.0.0 deploy --prod --token="$VERCEL_TOKEN")"
+          url="$(npx --yes vercel@69.10.0 deploy --prod --token="$VERCEL_TOKEN")"
           echo "url=${url}" >> "$GITHUB_OUTPUT"
       # The previous release kept running between the migrations and the line
       # above. This records what it wrote in a way the new one does not expect
@@ -427,7 +427,7 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "npm"
       - name: Assert supported Node.js runtime
-        run: node -e "if (!process.versions.node.startsWith('24.')) { throw new Error('Release certification requires Node.js 24'); }"
+        run: node -e "if (!process.versions.node.startsWith('26.')) { throw new Error('Release certification requires Node.js 26'); }"
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright Chromium
@@ -468,10 +468,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           cache: "npm"
       - name: Assert supported Node.js runtime
-        run: node -e "if (!process.versions.node.startsWith('24.')) { throw new Error('Release certification requires Node.js 24'); }"
+        run: node -e "if (!process.versions.node.startsWith('26.')) { throw new Error('Release certification requires Node.js 26'); }"
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright Chromium

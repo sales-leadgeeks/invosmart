@@ -9,8 +9,7 @@ const configuredSecretKey = process.env.STRIPE_SECRET_KEY?.trim();
 // INVOSMART_E2E_PROVIDER_BASE_URL (test-only, loopback-only) redirects the
 // client to the e2e provider stub; when it is unset the options are unchanged.
 export const stripe = new Stripe(configuredSecretKey || 'sk_test_placeholder', {
-  apiVersion: '2025-02-24.acacia',
-  typescript: true,
+  apiVersion: '2026-12-16.endive',
   ...(e2eProviderBase
     ? { host: e2eProviderBase.host, port: e2eProviderBase.port, protocol: e2eProviderBase.protocol }
     : {}),

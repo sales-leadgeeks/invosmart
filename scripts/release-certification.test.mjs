@@ -29,10 +29,10 @@ const validStagingEnvironment = () =>
   ]);
 
 describe("release certification preflight", () => {
-  it("accepts Node 24 and rejects other major versions", () => {
-    expect(checkNodeVersion("24.21.0").ok).toBe(true);
-    expect(checkNodeVersion("v24.1.0").ok).toBe(true);
-    expect(checkNodeVersion("20.19.0").ok).toBe(false);
+  it("accepts Node 26 and rejects other major versions", () => {
+    expect(checkNodeVersion("26.15.1").ok).toBe(true);
+    expect(checkNodeVersion("v26.1.0").ok).toBe(true);
+    expect(checkNodeVersion("24.24.0").ok).toBe(false);
     expect(checkNodeVersion("22.1.0").ok).toBe(false);
   });
 

@@ -1,4 +1,4 @@
-// In-memory pglite-server (pglite-server.mjs) + schema + readiness HTTP endpoint.
+// In-memory pglite-server (pglite-command.mjs) + schema + readiness HTTP endpoint.
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 import http from "node:http";
@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applySchemaAsync, assertNoSchemaDrift, schemaMode } from "./schema.mjs";
 import { assertE2eDatabaseUrl } from "./guard.mjs";
+import { pgliteServerArgs } from "./pglite-command.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const check = process.argv.includes("--check");
@@ -15,7 +16,7 @@ const httpPort = basePort + 1;
 const databaseUrl = `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres?connection_limit=1&pool_timeout=30`;
 
 // Optional copy of this process's log (pglite lines, `applying schema`,
-// `ready`) in arrival order, for asserting connection counts after a run.
+// `ready`) in arrival order, for reading after a run.
 const logFile = process.env.E2E_DB_LOG_FILE ? resolve(repoRoot, process.env.E2E_DB_LOG_FILE) : null;
 if (logFile) {
   mkdirSync(dirname(logFile), { recursive: true });
@@ -26,16 +27,11 @@ function logLine(stream, line) {
   if (logFile) appendFileSync(logFile, `${new Date().toISOString()} ${line}\n`);
 }
 
-// pglite-server.mjs: the stock PGLiteSocketServer plus the ReadyForQuery
-// filter for electric-sql/pglite#958 (see the comment block in that file).
-const child = spawn(
-  process.execPath,
-  [
-    resolve(repoRoot, "test/e2e/support/db/pglite-server.mjs"),
-    ...["-h", "127.0.0.1", "-p", String(dbPort), "-m", "1", "-d", "memory://"],
-  ],
-  { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"], env: { PATH: process.env.PATH, HOME: process.env.HOME } },
-);
+const child = spawn(process.execPath, pgliteServerArgs({ port: dbPort }), {
+  cwd: repoRoot,
+  stdio: ["ignore", "pipe", "pipe"],
+  env: { PATH: process.env.PATH, HOME: process.env.HOME },
+});
 
 /**
  * Platform-admin persona (see seed-platform-admin.mjs for the why). Runs as a

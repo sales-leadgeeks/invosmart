@@ -40,8 +40,8 @@ describe("integration harness: database target", () => {
 });
 
 describe("integration harness: pglite error recovery", () => {
-  // Without the ReadyForQuery filter in test/e2e/support/db/pglite-server.mjs,
-  // the queries after a SQL error fail with "Server has closed the connection".
+  // node-postgres opens a new connection after a failed statement; the server
+  // has to admit it while the old one closes (pglite-command.mjs).
   it("keeps working after repeated unique violations", async () => {
     const email = `int+dup-${Date.now()}@invosmart.test`;
     await db.user.create({ data: { email } });

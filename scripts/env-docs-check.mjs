@@ -30,7 +30,7 @@ export const SCAN_DIRS = [
 ];
 export const SCAN_ROOT_FILES = [
   "instrumentation.ts",
-  "middleware.ts",
+  "proxy.ts",
   "next.config.ts",
   "prisma.config.ts",
   "instrumentation-client.ts",

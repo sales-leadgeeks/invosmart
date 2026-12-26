@@ -11,11 +11,10 @@ const SIGNED_LINK_PATHS = [
 ];
 
 const nextConfig: NextConfig = {
-  eslint: {
-    // Skip ESLint during `next build`. Tests and development still run linting.
-    ignoreDuringBuilds: true,
-  },
   compress: true,
+  // `next dev` would write its own rules for AI tools into AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Next streams the description and link preview into the body for clients it
   // does not know as crawlers. Ours are ready at once, so everyone gets them in the head.
   htmlLimitedBots: /.*/,
@@ -44,30 +43,12 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
-      // Pages get theirs, with a nonce, from middleware.ts, and /offline.html sets
+      // Pages get theirs, with a nonce, from proxy.ts, and /offline.html sets
       // its own. These run no scripts.
       ...["/api/:path*", "/:file((?!offline\\.html$)[^/]+\\.[a-z0-9]+)"].map((source) => ({
         source,
         headers: [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy(null) }],
       })),
-      {
-        source: "/_next/static/(.*)",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
-      {
-        source: "/_next/image",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
       {
         // No fingerprint in the name, so a changed image shows up within a day.
         source: "/:folder(icons|og)/:file*",

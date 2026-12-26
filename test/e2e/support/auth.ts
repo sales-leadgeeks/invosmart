@@ -1,6 +1,6 @@
 // Session and request-guard helpers for the e2e suite.
 //
-// - CSRF: the app uses double-submit cookies (middleware.ts). Every mutating
+// - CSRF: the app uses double-submit cookies (proxy.ts). Every mutating
 //   /api request outside /api/auth/* and the signed webhooks must echo the
 //   CSRF cookie in the `x-csrf-token` header.
 // - Rate limits: lib/rate-limit.ts keys its in-memory buckets on the first
@@ -47,7 +47,7 @@ async function readCsrfCookie(request: APIRequestContext): Promise<string | unde
 
 /**
  * `{ "x-csrf-token": <cookie value> }` for the given request context. The
- * middleware sets the cookie on any /api response that arrives without it; if
+ * proxy sets the cookie on any /api response that arrives without it; if
  * the context has not made such a request yet, one GET primes it.
  */
 export async function csrfHeaders(request: APIRequestContext): Promise<Record<string, string>> {

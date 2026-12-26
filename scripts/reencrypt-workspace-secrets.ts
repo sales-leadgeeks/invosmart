@@ -17,6 +17,7 @@
 import { PrismaClient } from "@prisma/client";
 
 import { twoFactorSecretTable } from "../lib/auth/two-factor-secrets";
+import { createDbAdapter } from "../lib/db-adapter";
 import { ReencryptGuardError, reencryptEndpoints } from "../lib/team/reencrypt-secrets";
 import { describeDatabaseTarget } from "../lib/workspace-backfill";
 
@@ -40,7 +41,7 @@ async function main() {
   console.log(`Target database: ${target}`);
   console.log(apply ? "Mode: APPLY (writing)" : "Mode: dry run (no writes; pass --apply to write)");
 
-  const db = new PrismaClient();
+  const db = new PrismaClient({ adapter: createDbAdapter() });
   try {
     const result = await reencryptEndpoints({ tables: [db.workspaceNotificationEndpoint, db.webhookEndpoint, twoFactorSecretTable(db)], apply });
     console.log(`scanned: ${result.scanned}`);

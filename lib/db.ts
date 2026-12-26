@@ -1,5 +1,7 @@
 import { PrismaClient, type Prisma } from "@prisma/client";
 
+import { createDbAdapter } from "@/lib/db-adapter";
+
 /**
  * Money columns are BIGINT minor units (lib/money.ts, ADR 017). Prisma reads
  * them as bigint, which JSON cannot carry and arithmetic cannot mix with
@@ -24,7 +26,7 @@ const documentAmounts = {
 } as const;
 
 export const createDb = () =>
-  new PrismaClient().$extends({
+  new PrismaClient({ adapter: createDbAdapter() }).$extends({
     name: "money",
     result: {
       invoice: {
@@ -75,10 +77,8 @@ declare global {
   var __db: Db | undefined;
 }
 
-const _db = globalThis.__db ?? createDb();
-
-if (process.env.NODE_ENV !== "production") {
-  globalThis.__db = _db;
-}
-
-export const db = _db;
+/**
+ * One client, and one pool, per process. The build puts pages and route handlers
+ * in separate bundles, and each of them loads this module.
+ */
+export const db = (globalThis.__db ??= createDb());

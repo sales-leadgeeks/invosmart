@@ -11,13 +11,10 @@ describe("next.js configuration", () => {
     ]);
   });
 
-  it("defines immutable cache headers for static assets", async () => {
+  it("leaves the caching of its build files to Next.js", async () => {
+    // It marks them immutable in production. A header of ours would do so in
+    // development too, where the browser would go on running the code from before an edit.
     const headers = await config.headers?.();
-    expect(headers).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ source: "/_next/static/(.*)" }),
-        expect.objectContaining({ source: "/_next/image" }),
-      ]),
-    );
+    expect(headers?.filter(({ source }) => source.startsWith("/_next/"))).toEqual([]);
   });
 });

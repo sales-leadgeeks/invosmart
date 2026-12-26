@@ -1,17 +1,15 @@
 // Shared helpers for the PGlite probes. Reads DATABASE_URL / E2E_DB_PORT from env only.
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
 export function probeUrl() {
   const port = process.env.E2E_DB_PORT ?? "54329";
   const base = process.env.DATABASE_URL ?? `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`;
-  const url = new URL(base);
-  url.searchParams.set("connection_limit", "1");
-  url.searchParams.set("pool_timeout", "30");
-  return url.toString();
+  return base;
 }
 
 export function makeClient() {
-  return new PrismaClient({ datasources: { db: { url: probeUrl() } }, log: [] });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: probeUrl(), max: 1 }), log: [] });
 }
 
 export const TABLE = "e2e_probe_items";

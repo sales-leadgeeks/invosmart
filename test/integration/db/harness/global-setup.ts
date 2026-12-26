@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import type { TestProject } from "vitest/node";
 
+import { createDbAdapter } from "../../../../lib/db-adapter";
 import { createStub } from "../../../e2e/support/provider-stub/server.mjs";
 import {
   assertIntegrationDatabaseUrl,
@@ -62,7 +63,7 @@ const stopChild = (child: ChildProcess) =>
 
 /** An empty database with every migration, on the server of INTEGRATION_POSTGRES_PORT. */
 const preparePostgres = async (port: number): Promise<string> => {
-  const admin = new PrismaClient({ datasourceUrl: postgresUrl(port, "postgres") });
+  const admin = new PrismaClient({ adapter: createDbAdapter(postgresUrl(port, "postgres")) });
   try {
     await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${POSTGRES_DATABASE}" WITH (FORCE)`);
     // Text sorts by language, as on most hosted servers; PGlite sorts by byte.

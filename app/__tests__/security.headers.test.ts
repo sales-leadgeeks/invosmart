@@ -4,7 +4,7 @@ import { GET } from "@/app/offline.html/route";
 import nextConfig from "@/next.config";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { config, handleCsrfAndResponse } from "@/middleware";
+import { config, handleCsrfAndResponse } from "@/proxy";
 import {
   getCsrfCookieName,
   CSRF_HEADER_NAME,
@@ -45,7 +45,7 @@ describe("security headers", () => {
   });
 });
 
-describe("page policy from the middleware", () => {
+describe("page policy from the proxy", () => {
   const policyOf = (path: string) => {
     const response = handleCsrfAndResponse(new NextRequest(`http://localhost:3000${path}`));
     return { sent: response.headers.get("Content-Security-Policy"), rendered: response.headers.get("x-middleware-request-content-security-policy") };
