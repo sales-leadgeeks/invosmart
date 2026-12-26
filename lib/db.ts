@@ -75,10 +75,8 @@ declare global {
   var __db: Db | undefined;
 }
 
-const _db = globalThis.__db ?? createDb();
-
-if (process.env.NODE_ENV !== "production") {
-  globalThis.__db = _db;
-}
-
-export const db = _db;
+/**
+ * One client, and one pool, per process. The build puts pages and route handlers
+ * in separate bundles, and each of them loads this module.
+ */
+export const db = (globalThis.__db ??= createDb());

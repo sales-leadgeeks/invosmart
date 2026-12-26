@@ -1,7 +1,7 @@
 // Shared helpers for the /api/v1 specs (`api` project, request only).
 //
 // Verified against the code:
-// - middleware.ts skips CSRF for /api/v1/* when Authorization is
+// - proxy.ts skips CSRF for /api/v1/* when Authorization is
 //   `Bearer inv_live_...`; these requests come from a cookie-less request
 //   context and carry no CSRF header.
 // - lib/api-v1/auth.ts authorizeApiRequest(): HTTPS is not required for

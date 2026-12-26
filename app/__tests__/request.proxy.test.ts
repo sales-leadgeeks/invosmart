@@ -1,12 +1,12 @@
 import { NextRequest, type NextFetchEvent } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import middleware, { config } from "@/middleware";
+import proxy, { config } from "@/proxy";
 
 const run = (path: string, headers: Record<string, string> = {}, method = "GET") =>
-  middleware(new NextRequest(`http://localhost:3000${path}`, { method, headers }), {} as NextFetchEvent);
+  proxy(new NextRequest(`http://localhost:3000${path}`, { method, headers }), {} as NextFetchEvent);
 
-/** What Next hands to the route: the request header the middleware overrides. */
+/** What Next hands to the route: the request header the proxy overrides. */
 const forwardedId = (response: Response) => response.headers.get("x-middleware-request-x-request-id");
 
 describe("request id", () => {

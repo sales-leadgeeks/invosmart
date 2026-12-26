@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { handleCsrfAndResponse } from "@/middleware";
+import { handleCsrfAndResponse } from "@/proxy";
 import {
   CSRF_EXEMPT_WEBHOOK_PATHS,
   CSRF_HEADER_NAME,

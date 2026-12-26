@@ -1,8 +1,8 @@
 /**
- * Content-Security-Policy builder. Imported by the middleware, so only Web
+ * Content-Security-Policy builder. Imported by the proxy, so only Web
  * Platform APIs.
  *
- * Pages get a fresh nonce per request (middleware.ts); Next puts it on its own
+ * Pages get a fresh nonce per request (proxy.ts); Next puts it on its own
  * scripts. `'strict-dynamic'` lets those scripts load others, which is how
  * snap.js and PostHog's extensions arrive. Browsers that know it ignore the
  * host list in script-src; older ones fall back to that list.
@@ -91,7 +91,7 @@ const getPosthogHosts = (env: Env): string[] => {
 
 /**
  * Next replaces public variables at build time, but only where the full
- * expression is written out, and the middleware has no other access to them.
+ * expression is written out, and the proxy has no other access to them.
  */
 const publicEnv = (): Env => ({
   NODE_ENV: process.env.NODE_ENV,

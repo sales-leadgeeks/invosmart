@@ -1,8 +1,7 @@
 /**
  * CSRF double-submit helpers.
  *
- * This module is imported by the root middleware, which runs on the Edge
- * runtime (and on the Node runtime once it is renamed to proxy.ts), so it must
+ * The proxy and the browser (csrf-client.ts) both import this module, so it must
  * only use Web Platform APIs: no `import crypto from "crypto"` and no `Buffer`.
  */
 
@@ -10,12 +9,12 @@ export const CSRF_HEADER_NAME = "x-csrf-token";
 
 /**
  * Name of the pre-fix cookie. It was issued HttpOnly, so browsers that still
- * hold it cannot read it from JS and the middleware must expire it.
+ * hold it cannot read it from JS and the proxy must expire it.
  */
 export const LEGACY_CSRF_COOKIE_NAME = "csrf-token";
 
 /**
- * Name of the CSRF cookie. Single source of truth for the middleware and the
+ * Name of the CSRF cookie. Single source of truth for the proxy and the
  * browser helper (Next inlines `process.env.NODE_ENV` in client bundles).
  *
  * - Production: `__Host-csrf-token`. The `__Host-` prefix makes browsers
@@ -111,7 +110,7 @@ export function getCsrfCookieOptions(): {
 
 /**
  * Generate a cryptographically secure random CSRF token (32 bytes, hex).
- * Uses Web Crypto so it works on both the Edge and Node runtimes.
+ * Uses Web Crypto so it works on the server and in the browser.
  */
 export function generateCsrfToken(): string {
   const bytes = new Uint8Array(32);

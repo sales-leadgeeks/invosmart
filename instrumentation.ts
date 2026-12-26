@@ -12,7 +12,7 @@ export async function register() {
   await import("./sentry.server.config");
 }
 
-/** Reports errors thrown by server components, route handlers and middleware. */
+/** Reports errors thrown by server components, route handlers and the proxy. */
 export const onRequestError: Instrumentation.onRequestError = (error, request, context) => {
   logger.error("Unhandled request error", {
     error,

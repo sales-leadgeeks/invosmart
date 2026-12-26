@@ -4,7 +4,7 @@
 //
 // Every request carries a fresh `x-forwarded-for` (rate-limit isolation) and
 // the CSRF header, except the forged provider webhooks, which are sent the way
-// the provider sends them (signature only; the middleware exempts them).
+// the provider sends them (signature only; the proxy exempts them).
 import { addDays, endOfDay, toCalendarDate } from "../../../lib/dates";
 import type { ReminderChannel } from "../../../lib/reminders/channels";
 import { reminderTime } from "../../../lib/reminders/schedule";
@@ -28,7 +28,7 @@ export type ApiRequestOptions = {
 
 /**
  * Send one app API request with a fresh `x-forwarded-for` and the CSRF header
- * (on every method; the middleware only checks it on mutations). Explicit
+ * (on every method; the proxy only checks it on mutations). Explicit
  * `headers` win, so a spec can pin an address or drop the token. Exported for
  * specs that need the raw response.
  */

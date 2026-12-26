@@ -9,7 +9,7 @@
 //   the inbox tells them apart (AUTH-04).
 // - The register page validates client-side first, so malformed input never
 //   reaches the API from the UI (AUTH-10 checks both layers).
-// - middleware.ts guards /app/* with next-auth withAuth, whose own sign-in
+// - proxy.ts guards /app/* with next-auth withAuth, whose own sign-in
 //   page default is /api/auth/signin?callbackUrl=<path>; next-auth then
 //   redirects to authOptions.pages.signIn (/auth/login) (AUTH-05).
 // - The /auth/login page never reads the session, so a signed-in user is shown
@@ -147,7 +147,7 @@ test.describe("auth: signed out", () => {
     "AUTH-05 /app/dashboard without a session redirects to sign-in with callbackUrl=/app/dashboard",
     { tag: "@smoke", annotation: covers("/app/dashboard", "/auth/login") },
     async ({ page, baseURL }) => {
-      // First hop: the middleware sends the browser to next-auth's sign-in endpoint.
+      // First hop: the proxy sends the browser to next-auth's sign-in endpoint.
       const firstHop = await page.request.get("/app/dashboard", { maxRedirects: 0 });
       expect(firstHop.status()).toBe(307);
       const location = new URL(firstHop.headers()["location"] ?? "", baseURL);

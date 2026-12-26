@@ -48,7 +48,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           {error.digest ? <p className="text-sm text-muted">{t("crash.reference", { digest: error.digest })}</p> : null}
           <div className="mt-2 flex flex-wrap gap-3">
             <Button onClick={reset}>{t("common.retry")}</Button>
-            <Button variant="secondary" onClick={() => window.location.assign("/")}>
+            <Button variant="secondary" onClick={() => window.location.assign(window.location.origin)}>
               {t("crash.home")}
             </Button>
           </div>

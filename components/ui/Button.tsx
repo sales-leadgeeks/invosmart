@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
-import { forwardRef, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -39,19 +39,15 @@ type SharedProps = {
   icon?: ReactNode;
 };
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & SharedProps & {
+export type ButtonProps = ComponentProps<"button"> & SharedProps & {
   /** Shows a spinner and blocks clicks; the label stays, so the width does not jump. */
   loading?: boolean;
 };
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { children, className, variant = "primary", size = "md", loading = false, icon, disabled, type = "button", ...rest },
-  ref,
-) {
+export function Button({ children, className, variant = "primary", size = "md", loading = false, icon, disabled, type = "button", ...rest }: ButtonProps) {
   return (
     <button
       {...rest}
-      ref={ref}
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
@@ -61,7 +57,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {children}
     </button>
   );
-});
+}
 
 export function ButtonLink({
   children,
