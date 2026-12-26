@@ -51,7 +51,7 @@ Configuration: `server/auth.ts` (NextAuth). Account rules: `lib/auth/`.
   confirmed address and no password; its password, address and two-step
   verification are managed at Google. Error codes on `/auth/login?error=` are
   fixed strings; raw error messages never reach the URL.
-- **Route protection**: `middleware.ts` requires a session token for `/app/*`.
+- **Route protection**: `proxy.ts` requires a session token for `/app/*`.
   API routes check the session themselves.
 - Sign-ins, failures and account changes are written to the audit log (see
   [Audit logging](#audit-logging)). `/app/profile` shows the last sign-ins.
@@ -207,7 +207,7 @@ production on `enforce` once the backfill is verified
 
 ### CSRF
 
-Double-submit cookie, enforced in `middleware.ts` with helpers from
+Double-submit cookie, enforced in `proxy.ts` with helpers from
 `lib/security/csrf.ts`:
 
 - Applies to `POST`, `PUT`, `PATCH` and `DELETE` on `/api/*`. A request must
@@ -259,7 +259,7 @@ returns `403` when `x-forwarded-proto` is not `https` in production, and by the
 The **Content-Security-Policy** comes from `buildContentSecurityPolicy()` in
 `lib/security/csp.ts`:
 
-- **Pages** get theirs from `middleware.ts`, with a new 128-bit nonce for every
+- **Pages** get theirs from `proxy.ts`, with a new 128-bit nonce for every
   request. Next puts the nonce on its own scripts. `script-src` is
   `'self' 'nonce-…' 'strict-dynamic'` plus the hosts below: no `'unsafe-inline'`
   and no `'unsafe-eval'`. Only `next dev` adds `'unsafe-eval'`, which React's
@@ -293,7 +293,7 @@ An inline `<script>` added to the app needs the nonce: read it from the
 The service worker (`lib/pwa/service-worker.js`) keeps one public file,
 `/offline.html`, in Cache Storage and never adds a response at runtime, so
 there is nothing to clear on sign-out. Every answer to an API `GET`, PDFs
-included, is sent with `Cache-Control: private, no-store` (`middleware.ts`).
+included, is sent with `Cache-Control: private, no-store` (`proxy.ts`).
 
 ### Rate limiting
 
@@ -495,11 +495,11 @@ for the deploy side are in
 
 `npm audit --omit=dev --audit-level=high` runs on every pull request
 (`build-and-test`) and fails on a high or critical advisory in a production
-dependency. As of 2026-12-24 `npm audit --omit=dev` reports 0 findings.
+dependency. As of 2026-12-26 `npm audit --omit=dev` reports 0 findings.
 
 - `package.json` `overrides` pin patched versions where the direct dependency
-  still asks for a vulnerable range: `postcss` for `next` (build time only),
-  `deepmerge-ts` and `effect` for `@prisma/config` (read by the Prisma CLI).
+  still asks for a vulnerable range: `effect` for `@prisma/config` and `mysql2`
+  for `prisma`, both used by the Prisma CLI only.
   Remove an override once the parent package requires a patched version.
 - An advisory without a fix is accepted only with an entry here that says what
   reaches the vulnerable code. There are none today.

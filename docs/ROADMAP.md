@@ -199,7 +199,7 @@ gantt
 | Mobile responsive app enhancements / PWA setup | UX/UI | P1 | L | 🚧 Hardening |
 | Release-gate compatibility and verification pass | Testing | P0 | S | 🚧 In Progress |
 | Increase E2E test coverage for all critical user flows | Testing | P2 | L | 🚧 In Progress |
-| Refactor the 12 effects suppressed for `react-hooks/set-state-in-effect` (eslint-plugin-react-hooks 7.1, Node 24 upgrade) | Tech debt | P3 | S | 📅 Planned |
+| Refactor the 12 effects suppressed for `react-hooks/set-state-in-effect` (eslint-plugin-react-hooks 7.1) | Tech debt | P3 | S | 📅 Planned |
 
 ---
 
@@ -226,7 +226,7 @@ gantt
 
 ## Next Execution
 
-- **v1.2.1 release certification:** apply the additive payment-attempt/event migration to staging PostgreSQL; run signed Midtrans and Stripe sandbox lifecycle scenarios; verify Resend delivery webhooks; and attach Node 24/Chromium plus mobile/PWA evidence before marking the remaining hardening items done.
+- **v1.2.1 release certification:** apply the additive payment-attempt/event migration to staging PostgreSQL; run signed Midtrans and Stripe sandbox lifecycle scenarios; verify Resend delivery webhooks; and attach Node 26/Chromium plus mobile/PWA evidence before marking the remaining hardening items done.
 - **v1.3 enterprise foundation + API beta:** rehearse the implemented personal workspaces, organization-scoped ownership, database-backed memberships, and `OWNER`/`ADMIN`/`MEMBER`/`VIEWER` authorization on staging before organization scope becomes mandatory; expose the read/write invoice-client API beta and key-management UI behind the same workspace boundary.
 - **v1.4 team operations + API GA:** certify workspace invitations, member administration, encrypted Slack endpoints, reminder delivery, and provider/device evidence; then promote `/api/v1` to GA only after contract, idempotency, revocation, rate-limit, and cross-tenant tests pass on staging.
 - **Deferred platform work:** WhatsApp, custom roles, GraphQL, realtime collaboration, and broader API resources (templates, payments, reminders, workspace administration) follow the v1.4 reliability gates.

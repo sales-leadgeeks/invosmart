@@ -1,7 +1,7 @@
 # 1. Use Next.js 15 with App Router
 
 ## Status
-Accepted
+Accepted. The versions in use are in [025](025-stable-stack-december-2026.md).
 
 ## Context
 For the development of the InvoSmart invoice SaaS platform, we need a robust full-stack framework. Key requirements include Server-Side Rendering (SSR) for optimal initial load times, API routes for backend functionality, intuitive file-based routing, and support for modern React paradigms like React Server Components. The application will be highly dynamic but must remain performant and scalable.

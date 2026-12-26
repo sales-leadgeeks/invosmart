@@ -1,7 +1,7 @@
 # InvoSmart: Product Requirements Document (PRD)
 
 ## 1. Executive Summary
-InvoSmart is a Next.js 15 (App Router) SaaS web application designed to empower freelancers and small businesses in Indonesia with intelligent invoice creation, management, and analytics. Powered by a sophisticated multi-agent AI system, it automates mundane tasks like invoice composition from natural language and multi-modal receipt parsing. By blending standard financial operations with cutting-edge AI features—such as content optimization and predictive insights—InvoSmart aims to be the "Smart AI Invoice & Insight Platform" for the modern Indonesian business.
+InvoSmart is a Next.js 16 (App Router) SaaS web application designed to empower freelancers and small businesses in Indonesia with intelligent invoice creation, management, and analytics. Powered by a sophisticated multi-agent AI system, it automates mundane tasks like invoice composition from natural language and multi-modal receipt parsing. By blending standard financial operations with cutting-edge AI features—such as content optimization and predictive insights—InvoSmart aims to be the "Smart AI Invoice & Insight Platform" for the modern Indonesian business.
 
 ## 2. Problem Statement
 Freelancers and small to medium businesses (SMBs) in Indonesia often rely on fragmented, manual, or overly complex tools to manage their invoicing and cash flow. Existing solutions are either too rigid or lack the intelligence to help businesses understand their financial health. Furthermore, creating professional invoices, tracking receipts, and analyzing financial data are time-consuming tasks that distract from core business activities. There is a need for a localized, intelligent, and seamless platform that automates these processes and provides actionable insights.
@@ -74,7 +74,7 @@ To be the definitive "Smart AI Invoice & Insight Platform" for Indonesian freela
 - **Infrastructure Protection:** Rate limiting, strict HTTPS enforcement, and secure HTTP headers.
 
 ### Development & Quality Assurance
-- **Tech Stack:** Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Prisma ORM.
+- **Tech Stack:** Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Prisma ORM.
 - **Testing:** Unit testing via Vitest; End-to-End (E2E) testing via Playwright. Target `> 80%` test coverage.
 - **CI/CD:** Automated pipelines via GitHub Actions, Semantic Release for versioning, and deployment to Vercel.
 - **Internationalization (i18n):** Deeply integrated Indonesian locale (`id_ID`) formatting for dates, currencies, and numbers.

@@ -25,7 +25,7 @@ address, for example `https://app.example.com`.
 
 | What | Where to get it | Where to put it | Check |
 |---|---|---|---|
-| PostgreSQL 16 or newer | A managed provider, in the same region as the Vercel functions (for Indonesia: Singapore). Turn on daily backups and restore one ([runbook](runbooks/backup-restore.md)) | `DATABASE_URL`: the pooled address with `?sslmode=verify-full` ([parameters](DATABASE.md#production-environment-configuration)). GitHub secret `PRODUCTION_DATABASE_URL`: the direct one | `curl $URL/api/health/ready` answers `200` with `"db":"ok"` |
+| PostgreSQL 16 or newer (tested with 16, 18 and 19) | A managed provider, in the same region as the Vercel functions (for Indonesia: Singapore). Turn on daily backups and restore one ([runbook](runbooks/backup-restore.md)) | `DATABASE_URL`: the pooled address with `?sslmode=verify-full` ([parameters](DATABASE.md#production-environment-configuration)). GitHub secret `PRODUCTION_DATABASE_URL`: the direct one | `curl $URL/api/health/ready` answers `200` with `"db":"ok"` |
 | Vercel project | vercel.com, on a plan that allows cron jobs every minute (not Hobby) | GitHub environment `production`: see [Production prerequisites](#production-prerequisites) | The `deploy` job passes **Check deployment secrets** |
 | Domain | Your registrar, then Vercel → Domains | `NEXTAUTH_URL=$URL` | `$URL` opens over HTTPS |
 | Session secret | `openssl rand -base64 32` | `NEXTAUTH_SECRET` | Open `$URL/auth/register` right after the first deploy and create your account. Only the first account needs no invitation |
@@ -99,7 +99,7 @@ rate limits between instances.
 
 | Environment | Runs on | Database | Configuration |
 |---|---|---|---|
-| Local, one command | `npm run local` (port 1234), Node 24 (`.nvmrc`) | PGlite in `.local/db`, migrated and filled with demo data | `.env` made from `.env.example` with new secrets |
+| Local, one command | `npm run local` (port 1234), Node 26 (`.nvmrc`) | PGlite in `.local/db`, migrated and filled with demo data | `.env` made from `.env.example` with new secrets |
 | Local, own database | `npm run dev` (port 1234) | Your PostgreSQL via `DATABASE_URL`; `npx prisma migrate dev` | `.env` copied from `.env.example` |
 | E2E / CI | `next start` on an `npm run e2e:build` build, started by `playwright.config.ts` | In-memory PGlite (`npm run e2e:db`) | Fixed values from the e2e harness; no `.env`, no provider accounts. See [E2E_TESTING.md](E2E_TESTING.md) |
 | Staging | A Vercel deployment at the URL in the `STAGING_NEXTAUTH_URL` secret | Staging PostgreSQL (`STAGING_DATABASE_URL`) | GitHub environment `staging` (`STAGING_*` secrets) for CI checks; the Vercel project's environment variables for the app itself |
@@ -174,7 +174,7 @@ trigger, and tags created by the `release` job with `GITHUB_TOKEN` would not
 start a workflow anyway. That is why `deploy` is chained after `release` in
 the same run.
 
-**`build-and-test`** (Node 24) runs, in order:
+**`build-and-test`** (Node 26) runs, in order:
 
 1. `npm ci` and `prisma generate`
 2. `npm run release:check`
@@ -184,7 +184,7 @@ the same run.
    and `npm run test:doc-checks` (tests for the two docs check scripts)
 6. `npm run typecheck`, `npm run typecheck:tests` and `npm run typecheck:e2e`
 7. `npm run test:coverage`: the unit and integration tests (PGlite), with coverage thresholds
-8. `npm run test:integration` again on PostgreSQL 16
+8. `npm run test:integration` again on PostgreSQL 18
 9. `npm run build`
 
 It uploads `QA-report/` and `test-results/` as evidence.
@@ -218,7 +218,7 @@ In order, it:
    any migration;
 6. applies database migrations with `prisma migrate deploy` (see
    [Database migrations](#database-migrations));
-7. runs `npx --yes vercel@62.0.0 deploy --prod --token=$VERCEL_TOKEN` with
+7. runs `npx --yes vercel@69.10.0 deploy --prod --token=$VERCEL_TOKEN` with
    `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` in the environment. They select the
    Vercel project, since `.vercel/` is gitignored and the checkout is not
    linked. The CLI version is pinned so a new Vercel CLI release cannot
@@ -402,6 +402,11 @@ the migrations this job runs.
 > and a PgBouncer or transaction-pooled URL breaks the advisory lock that
 > `migrate deploy` takes (see [DATABASE.md](DATABASE.md#32-production-migration-execution-npx-prisma-migrate-deploy)).
 
+The `db:reconcile` step of the same job uses this URL too, through node-postgres.
+With a provider that signs with its own authority (Supabase, AWS RDS), end it in
+`?uselibpqcompat=true&sslmode=require` instead: both tools then encrypt the
+connection without checking the certificate.
+
 Procedure for a release that contains migrations:
 
 1. Rehearse on staging: run `npx prisma migrate deploy` against the staging
@@ -436,7 +441,7 @@ deploy the code.
 
 **Application.** Roll back by promoting the previous production deployment in
 the Vercel dashboard (instant; no rebuild), or by checking out the previous
-`v*` tag and running `npx --yes vercel@62.0.0 deploy --prod` by hand (with
+`v*` tag and running `npx --yes vercel@69.10.0 deploy --prod` by hand (with
 `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` set, or after `vercel link`). Pushing or re-pushing
 a tag does not deploy anything. Vercel environment variables are not versioned with
 the deployment, so revert any env change separately.

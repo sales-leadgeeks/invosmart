@@ -32,7 +32,7 @@ jobs:
     # For the second run of the integration tests, below.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -155,7 +155,7 @@ jobs:
       # @playwright/test version; OS packages are never cached.
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
@@ -389,7 +389,7 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          url="$(npx --yes vercel@62.0.0 deploy --prod --token="$VERCEL_TOKEN")"
+          url="$(npx --yes vercel@69.10.0 deploy --prod --token="$VERCEL_TOKEN")"
           echo "url=${url}" >> "$GITHUB_OUTPUT"
       # The previous release kept running between the migrations and the line
       # above. This records what it wrote in a way the new one does not expect

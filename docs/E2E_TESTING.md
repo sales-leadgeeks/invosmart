@@ -4,7 +4,7 @@ This guide covers the Playwright suite under `test/e2e/`, the Vitest DB integrat
 
 ## Quick start
 
-Requirements: Node 24 (`.nvmrc`; Node 26 breaks jsdom), no network access besides `npm install` and the browser, and Chromium for Playwright. No `.env`, database, Docker or provider account is needed.
+Requirements: Node 26 (`.nvmrc`), no network access besides `npm install` and the browser, and Chromium for Playwright. No `.env`, database, Docker or provider account is needed.
 
 ```bash
 npm ci
@@ -125,7 +125,7 @@ E2E_APP_PORT=3107 npm run test:e2e:smoke
 
 | Job | File | Steps of note | Limit |
 |---|---|---|---|
-| `build-and-test` | `.github/workflows/release.yml` | lint, typecheck, `npm run test:coverage` (unit and integration tests with thresholds), `npm run test:integration` on PostgreSQL 16, migration replay and drift check, plain `npm run build`, `release:check` | |
+| `build-and-test` | `.github/workflows/release.yml` | lint, typecheck, `npm run test:coverage` (unit and integration tests with thresholds), `npm run test:integration` on PostgreSQL 18, migration replay and drift check, plain `npm run build`, `release:check` | |
 | `e2e-smoke` | `release.yml` | `npm ci`, `prisma generate`, cached Chromium, `npm run e2e:build`, `node scripts/e2e-coverage-check.mjs`, `npm run test:e2e:smoke`, per-spec durations, `QA-report` artifact (7 days) | 20 min (Playwright `globalTimeout` 15) |
 | `e2e-full` | `.github/workflows/e2e-full.yml` | nightly + manual; matrix `enforce`/`compat`; migration replay and drift check; `npm run test:e2e`; measured gate warns above 18 min; artifacts 14 days | 25 min (`globalTimeout` 22) |
 | `post-deploy-tests` | `release.yml` | `@staging` only, `environment: staging` | 20 min |
@@ -198,7 +198,7 @@ These tests assert the desired behaviour and are marked as expected to fail unti
 
 Recorded while building the suite.
 
-- Next.js 15.5 can lose a navigation: the server answers, the page does not change until the next click. Two cases were measured in the e2e build. On a route with a `loading.tsx`, a link that changes only the search parameters was lost in about half of the attempts, so pages with filters load slow parts in their own `<Suspense key={filters}>` instead (`app/devtools/perf/page.tsx`). Right after a page load, a second click in the sidebar while links are still being prefetched was lost in 3 of 36 attempts; `StatusTabs` therefore does not prefetch, and specs that navigate at once open the page with `openSettled` (`test/e2e/support/ui.ts`).
+- Next.js 15.5 could lose a navigation (not measured again on 16): the server answers, the page does not change until the next click. Two cases were measured in the e2e build. On a route with a `loading.tsx`, a link that changes only the search parameters was lost in about half of the attempts, so pages with filters load slow parts in their own `<Suspense key={filters}>` instead (`app/devtools/perf/page.tsx`). Right after a page load, a second click in the sidebar while links are still being prefetched was lost in 3 of 36 attempts; `StatusTabs` therefore does not prefetch, and specs that navigate at once open the page with `openSettled` (`test/e2e/support/ui.ts`).
 
 ## Known limitations
 
@@ -208,7 +208,7 @@ Recorded while building the suite.
 
 ## Local machine notes
 
-- Node 24: the repo pins `24.x` (`.nvmrc`, `engines`). Node 26 breaks jsdom in the unit tests; if your system Node is newer, put a Node 24 first on `PATH`.
+- Node 26: the repo pins `26.x` (`.nvmrc`, `engines`); if your system Node is another version, put a Node 26 first on `PATH`.
 - `TMPDIR`: on machines where `/tmp` is a small RAM-backed tmpfs, Playwright traces, Next.js and Prisma temp files can fill it. Point `TMPDIR` at a disk directory; `.e2e-tmp/` in the repo is gitignored for this:
 
   ```bash

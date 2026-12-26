@@ -1,6 +1,6 @@
 # InvoSmart System Architecture
 
-InvoSmart is a multi-tenant invoice and receipt platform with online payments, a customer API, and an optional autonomous AI optimization subsystem. It is one Next.js 15 (App Router) application backed by PostgreSQL, deployed on Vercel.
+InvoSmart is a multi-tenant invoice and receipt platform with online payments, a customer API, and an optional autonomous AI optimization subsystem. It is one Next.js 16 (App Router) application backed by PostgreSQL, deployed on Vercel.
 
 Related docs: [SECURITY.md](../SECURITY.md) · [DEPLOYMENT.md](./DEPLOYMENT.md) · [DATABASE.md](./DATABASE.md) · [WORKSPACE_RBAC.md](./WORKSPACE_RBAC.md) · [API.md](./API.md) · [INTEGRATIONS.md](./INTEGRATIONS.md) · [AI docs](./ai/) · [ADRs](./adr/)
 
@@ -17,14 +17,14 @@ flowchart LR
     Peers[Federation peers]
 
     subgraph Vercel["Next.js app (Vercel)"]
-        MW[middleware.ts<br/>session gate + CSRF]
+        MW[proxy.ts<br/>session gate + CSRF]
         Pages[App Router pages<br/>/app, /auth, /devtools, /share, /receipts]
         Routes[Route handlers<br/>/api/*]
         V1[Customer API<br/>/api/v1/*]
         Lib[lib/*<br/>domain logic]
     end
 
-    PG[(PostgreSQL<br/>Prisma 6)]
+    PG[(PostgreSQL<br/>Prisma 7)]
     Redis[(Upstash Redis<br/>optional)]
 
     Stripe[Stripe Checkout]
@@ -67,7 +67,7 @@ flowchart LR
 
 | Container | What runs there | Code |
 |---|---|---|
-| Middleware | Requires a NextAuth session for `/app/*`, enforces double-submit CSRF on mutating `/api/*` calls, and exempts signed provider webhooks and `/api/v1` bearer requests | `middleware.ts`, `lib/security/csrf.ts` |
+| Proxy | Requires a NextAuth session for `/app/*`, enforces double-submit CSRF on mutating `/api/*` calls, and exempts signed provider webhooks and `/api/v1` bearer requests | `proxy.ts`, `lib/security/csrf.ts` |
 | Pages | Authenticated app (`app/app/*`), auth pages (`app/auth/*`), platform-admin DevTools (`app/devtools/*`), pages behind signed links for an invoice, a quote and a client (`app/share/*`), public receipt verification (`app/receipts/[id]/verify`) | `app/` |
 | Route handlers | Browser-session JSON API | `app/api/` |
 | Customer API | Versioned API authenticated by workspace API keys | `app/api/v1/`, `lib/api-v1/` |
@@ -239,10 +239,10 @@ sequenceDiagram
 
 | Category | Technology | Purpose | ADR |
 |---|---|---|---|
-| Framework | Next.js 15 App Router, React 18 | Pages, route handlers, middleware | [001](./adr/001-nextjs-app-router.md) |
-| Language | TypeScript 5.9 | Type safety | |
+| Framework | Next.js 16 App Router, React 19 | Pages, route handlers, proxy | [001](./adr/001-nextjs-app-router.md), [025](./adr/025-stable-stack-december-2026.md) |
+| Language | TypeScript 6 | Type safety | |
 | Styling | Tailwind CSS v4 on semantic tokens, in-repo components, charts and drawings; `lottie-web` (light) for two animations, loaded lazily ([DESIGN.md](./DESIGN.md)) | UI | [020](./adr/020-nota-book-design.md), [021](./adr/021-drawings-and-lottie.md), [023](./adr/023-living-surface-dashboard.md), [024](./adr/024-living-surface-everywhere.md) |
-| Database | PostgreSQL via Prisma 6 (all environments). PGlite for e2e and integration tests | System of record | [011](./adr/011-postgresql-only.md) (supersedes 002) |
+| Database | PostgreSQL via Prisma 7 and node-postgres (all environments). PGlite for e2e and integration tests | System of record | [011](./adr/011-postgresql-only.md) (supersedes 002) |
 | Shared counters | Upstash Redis, optional, with in-process fallbacks | Rate limits and v1 idempotency | |
 | Auth | NextAuth 4 (Credentials + Google), JWT sessions | Browser sessions | |
 | Tenancy | Organization + Membership, 4 roles | Workspace isolation and RBAC | [014](./adr/014-workspace-tenancy-rbac.md) |
@@ -282,7 +282,7 @@ lib/
 ├── security/, net/      # CSRF, CSP; requests to addresses from customers
 ├── retention/, audit/, monitoring/
 └── i18n/, theme/, legal/, pwa/
-middleware.ts            # session gate, CSRF, CSP nonce, request id
+proxy.ts                 # session gate, CSRF, CSP nonce, request id
 prisma/                  # schema.prisma, migrations/, demo data (seed.ts, demo.ts)
 server/auth.ts           # NextAuth options
 test/                    # e2e (Playwright), integration (Vitest with a real database: db/ and pages/)
@@ -292,7 +292,7 @@ test/                    # e2e (Playwright), integration (Vitest with a real dat
 
 - **Security** (summary; [SECURITY.md](../SECURITY.md) is the canonical source):
   - Sessions are NextAuth JWTs. Passwords are hashed with bcrypt.
-  - Every mutating browser `/api/*` call is CSRF-checked. Security headers are set in `next.config.ts`; the CSP of a page, with a nonce per request, in `middleware.ts` (`lib/security/csp.ts`).
+  - Every mutating browser `/api/*` call is CSRF-checked. Security headers are set in `next.config.ts`; the CSP of a page, with a nonce per request, in `proxy.ts` (`lib/security/csp.ts`).
   - Selected routes call `enforceHttps` (`lib/security.ts`) and count requests per user (signed in) or per IP address (public) in a shared window (`lib/rate-limit.ts`). `/api/v1` counts per key.
   - Provider webhooks, cron routes (`CRON_SECRET` bearer, `lib/cron-auth.ts`) and federation peers authenticate with signatures or secrets, not sessions.
 - **Caching and the Redis fallback**:

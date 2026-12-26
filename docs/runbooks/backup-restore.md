@@ -136,7 +136,7 @@ After switching production:
 
 Use this for drills and as step 3 of any real restore. It proves the backup is usable and that it matches the repository's migration history.
 
-Prerequisites: a staging PostgreSQL target that is not production (`STAGING_DATABASE_URL` in the GitHub `staging` environment is the existing one; for a drill prefer a throwaway database), Node 24 and `npm ci` done in the repository.
+Prerequisites: a staging PostgreSQL target that is not production (`STAGING_DATABASE_URL` in the GitHub `staging` environment is the existing one; for a drill prefer a throwaway database), Node 26 and `npm ci` done in the repository.
 
 ```bash
 export DATABASE_URL="$RESTORED_DATABASE_URL"   # the restored copy, NOT production

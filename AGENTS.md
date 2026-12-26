@@ -54,7 +54,7 @@ npm run docs:link-check   # setiap tautan relatif di berkas Markdown mengarah ke
 npm run build             # Build produksi Next.js
 ```
 
-Jika menyentuh database atau alur pengguna, jalankan juga pengujian integrasi dan end-to-end (Playwright dengan PGlite in-memory dan provider stub lokal; butuh Node 24 dan `npx playwright install chromium`):
+Jika menyentuh database atau alur pengguna, jalankan juga pengujian integrasi dan end-to-end (Playwright dengan PGlite in-memory dan provider stub lokal; butuh Node 26 dan `npx playwright install chromium`):
 ```bash
 npm run test:integration   # lapisan integrasi DB (Vitest)
 npm run e2e:build          # build e2e (wajib sebelum Playwright; `npm run build` biasa menghapus stamp-nya)

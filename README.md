@@ -4,8 +4,8 @@
 
 ![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?logo=typescript)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-blue?logo=typescript)
 
 Welcome to **InvoSmart**, a premium, developer-friendly platform for managing invoices and gaining insights powered by AI.
 
@@ -110,9 +110,9 @@ How it is designed, and how it moves: [docs/DESIGN.md](./docs/DESIGN.md).
 
 ## 🛠 Tech Stack
 
-- **Framework:** Next.js 15 (App Router)
-- **Language:** TypeScript 5.9
-- **Library:** React 18
+- **Framework:** Next.js 16 (App Router)
+- **Language:** TypeScript 6
+- **Library:** React 19
 - **Styling:** Tailwind CSS v4
 - **Database ORM:** Prisma ORM
 - **Caching/Redis:** Upstash Redis
@@ -137,7 +137,7 @@ Before you begin, ensure you have met the following requirements:
 
 ## ⚡ Quick Start
 
-With Node.js 24, and nothing else installed:
+With Node.js 26, and nothing else installed:
 
 ```bash
 git clone <repo>
@@ -308,7 +308,7 @@ Six optional agents help the people who run a deployment: they suggest improveme
 
 We ensure reliability through comprehensive testing:
 - **Unit Tests**: Powered by Vitest. Run using `npm run test`.
-- **E2E Tests**: Powered by Playwright against a real in-memory Postgres (PGlite) and a local provider stub; no `.env`, database or provider account needed. Requires Node 24 and `npx playwright install chromium`.
+- **E2E Tests**: Powered by Playwright against a real in-memory Postgres (PGlite) and a local provider stub; no `.env`, database or provider account needed. Requires Node 26 and `npx playwright install chromium`.
 - **`e2e:build`**: runs `next build` with the fixed e2e `NEXT_PUBLIC_*` values and writes `.next/e2e-build.json` (a fingerprint of those values plus `git rev-parse HEAD`) so the Playwright config can detect a stale build. A plain `npm run build` removes the stamp.
 - **Coverage**: `npm run test:coverage` fails below 80% of all lines, or 95% for money, numbering, invoices, payments and authorization.
 
