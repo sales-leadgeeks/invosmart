@@ -50,7 +50,7 @@ const startDatabase = async () => {
 };
 
 const main = async () => {
-  if (!process.versions.node.startsWith("24.")) throw new Error(`Node.js 24 is needed; this is ${process.versions.node}`);
+  if (!process.versions.node.startsWith("26.")) throw new Error(`Node.js 26 is needed; this is ${process.versions.node}`);
   if (!existsSync(join(root, "node_modules"))) throw new Error("Run `npm install` first");
   const envFile = join(root, ".env");
   if (!existsSync(envFile)) {

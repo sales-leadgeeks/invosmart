@@ -39,7 +39,7 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "npm"
       - name: Assert supported Node.js runtime
-        run: node -e "if (!process.versions.node.startsWith('24.')) { throw new Error('The e2e suite requires Node.js 24'); }"
+        run: node -e "if (!process.versions.node.startsWith('26.')) { throw new Error('The e2e suite requires Node.js 26'); }"
       - name: Install dependencies
         run: npm ci
       # Until upgrade Phase 7 adds a postinstall hook.
