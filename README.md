@@ -320,7 +320,7 @@ npm run test:integration     # Vitest DB integration layer (own PGlite)
 npm run test:coverage        # unit and integration tests with thresholds
 npm run test:e2e:contract    # no-DB browser contract gate
 npm run test:stub            # provider stub self-tests
-npm run test:db-support      # DB guard, schema helper and pglite-server filter tests
+npm run test:db-support      # DB guard, schema helper and pglite-server tests
 npm run typecheck:e2e        # typecheck test/e2e and playwright.config.ts
 node scripts/e2e-coverage-check.mjs   # every page and API route has a scenario or a waiver
 ```

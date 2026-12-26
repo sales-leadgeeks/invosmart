@@ -1,5 +1,7 @@
 import { PrismaClient, type Prisma } from "@prisma/client";
 
+import { createDbAdapter } from "@/lib/db-adapter";
+
 /**
  * Money columns are BIGINT minor units (lib/money.ts, ADR 017). Prisma reads
  * them as bigint, which JSON cannot carry and arithmetic cannot mix with
@@ -24,7 +26,7 @@ const documentAmounts = {
 } as const;
 
 export const createDb = () =>
-  new PrismaClient().$extends({
+  new PrismaClient({ adapter: createDbAdapter() }).$extends({
     name: "money",
     result: {
       invoice: {

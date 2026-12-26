@@ -22,6 +22,7 @@
 // Test-only: refuses any DATABASE_URL that is not this run's loopback pglite
 // (guard.mjs), reads only the explicit env serve.mjs hands it, and fully
 // disconnects before exiting so the app stays the only client after `ready`.
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
 
@@ -43,7 +44,7 @@ async function main() {
   const password = required("E2E_PLATFORM_ADMIN_PASSWORD");
   const name = process.env.E2E_PLATFORM_ADMIN_NAME || null;
 
-  const client = new PrismaClient({ datasources: { db: { url: databaseUrl } }, log: [] });
+  const client = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl, max: 1 }), log: [] });
   try {
     const hashed = await bcrypt.hash(password, 10);
     // upsert: a rerun against the same in-memory database keeps one row.
@@ -63,10 +64,6 @@ async function main() {
       policyStatus: "ALLOWED",
     };
     await client.optimizationLog.upsert({ where: { id: RECOMMENDATION_ID }, create: { id: RECOMMENDATION_ID, ...recommendation }, update: {} });
-    // PGlite runs ONE backend for every socket client, so session state
-    // outlives this connection: Prisma's named prepared statements (s0, s1,
-    // ...) would collide with the app's own and fail its first write.
-    await client.$executeRawUnsafe("DEALLOCATE ALL");
   } finally {
     await client.$disconnect();
   }

@@ -363,7 +363,7 @@ jobs:
       # Migrations run before `vercel deploy`, so a failed migration stops the
       # job and never ships code ahead of its schema.
       # PRODUCTION_DATABASE_URL must be the direct (non-pooled) connection
-      # string: schema.prisma has no directUrl, and a PgBouncer/transaction-
+      # string: the Prisma CLI uses this one URL, and a PgBouncer/transaction-
       # pooled URL breaks the advisory lock `migrate deploy` takes.
       # The repo is public: Prisma prints the database host in its output
       # (and in connection errors), so the host is masked in the log first.

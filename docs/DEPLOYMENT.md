@@ -25,7 +25,7 @@ address, for example `https://app.example.com`.
 
 | What | Where to get it | Where to put it | Check |
 |---|---|---|---|
-| PostgreSQL 16 or newer | A managed provider, in the same region as the Vercel functions (for Indonesia: Singapore). Turn on daily backups and restore one ([runbook](runbooks/backup-restore.md)) | `DATABASE_URL`: the pooled address. GitHub secret `PRODUCTION_DATABASE_URL`: the direct one | `curl $URL/api/health/ready` answers `200` with `"db":"ok"` |
+| PostgreSQL 16 or newer | A managed provider, in the same region as the Vercel functions (for Indonesia: Singapore). Turn on daily backups and restore one ([runbook](runbooks/backup-restore.md)) | `DATABASE_URL`: the pooled address with `?sslmode=verify-full` ([parameters](DATABASE.md#production-environment-configuration)). GitHub secret `PRODUCTION_DATABASE_URL`: the direct one | `curl $URL/api/health/ready` answers `200` with `"db":"ok"` |
 | Vercel project | vercel.com, on a plan that allows cron jobs every minute (not Hobby) | GitHub environment `production`: see [Production prerequisites](#production-prerequisites) | The `deploy` job passes **Check deployment secrets** |
 | Domain | Your registrar, then Vercel → Domains | `NEXTAUTH_URL=$URL` | `$URL` opens over HTTPS |
 | Session secret | `openssl rand -base64 32` | `NEXTAUTH_SECRET` | Open `$URL/auth/register` right after the first deploy and create your account. Only the first account needs no invitation |
@@ -297,7 +297,7 @@ repository owner sets these up in **Settings → Environments**:
 |---|---|
 | Deployment branches and tags | **Selected branches: `main` only**. The push path runs on `main`, and a `deploy_ref` dispatch must be started from `main` |
 | Required reviewers | None, so deploys stay fully automatic |
-| Secret `PRODUCTION_DATABASE_URL` | The **direct (non-pooled)** PostgreSQL connection string (see [Database migrations](#database-migrations)) |
+| Secret `PRODUCTION_DATABASE_URL` | The **direct (non-pooled)** PostgreSQL connection string, ending in `?sslmode=require&sslaccept=strict` (see [Database migrations](#database-migrations)) |
 | Secret `VERCEL_TOKEN` | A Vercel access token with access to the project's team |
 | Secret `VERCEL_ORG_ID` | The Vercel team (or personal account) ID. `vercel link` writes it to `.vercel/project.json` as `orgId` |
 | Secret `VERCEL_PROJECT_ID` | The Vercel project ID (`projectId` in `.vercel/project.json`, or the project's **Settings → General**) |
@@ -398,7 +398,7 @@ the migrations this job runs.
 > [Production prerequisites](#production-prerequisites)). Without them the
 > `deploy` job stops at the secret check.
 > `PRODUCTION_DATABASE_URL` must be the **direct (non-pooled) connection string**:
-> `prisma/schema.prisma` declares no `directUrl`, so this URL is used for DDL,
+> `prisma.config.ts` passes this URL to the Prisma CLI, which uses it for DDL,
 > and a PgBouncer or transaction-pooled URL breaks the advisory lock that
 > `migrate deploy` takes (see [DATABASE.md](DATABASE.md#32-production-migration-execution-npx-prisma-migrate-deploy)).
 

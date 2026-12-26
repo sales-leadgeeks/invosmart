@@ -1,10 +1,6 @@
-// Harness check: SQL errors on the extended protocol leave the single Prisma
-// connection usable. Before the ReadyForQuery filter in
-// test/e2e/support/db/pglite-server.mjs (electric-sql/pglite#958), PGlite sent
-// a second ReadyForQuery after the ErrorResponse; Prisma closed the
-// connection and the next queries failed with "Server has closed the
-// connection".
-import { Prisma } from "@prisma/client";
+// Harness check: the queries right after a SQL error succeed. node-postgres
+// opens a new connection after a failed statement, which the PGlite server has to
+// admit while the old one closes (test/e2e/support/db/pglite-command.mjs).
 import { describe, expect, it } from "vitest";
 
 import type { DbTx } from "@/lib/db";
@@ -12,7 +8,7 @@ import type { DbTx } from "@/lib/db";
 import { db, uid } from "./harness/fixtures";
 
 describe("pglite error handling over the socket server", () => {
-  it("keeps the connection after a P2002: count and SELECT 1 succeed straight away", async () => {
+  it("answers count and SELECT 1 straight away after a P2002", async () => {
     const email = `int+p2002-${uid()}@invosmart.test`;
     await db.user.create({ data: { email } });
 
@@ -25,28 +21,11 @@ describe("pglite error handling over the socket server", () => {
     }
   });
 
-  // A model query surfaces the aborted transaction as an unknown request error
-  // (no meta), with SQLSTATE 25P02 in the message; a raw query surfaces it as
-  // P2010 with meta.code. Both mean Postgres semantics hold: the transaction
-  // is aborted, not the connection.
+  // PostgreSQL semantics hold: the transaction is aborted, not the connection.
   it.each([
-    [
-      "model query",
-      (tx: DbTx) => tx.user.count(),
-      (error: unknown) => {
-        expect(error).toBeInstanceOf(Prisma.PrismaClientUnknownRequestError);
-        expect(String((error as Error).message)).toMatch(/code: "25P02"/);
-      },
-    ],
-    [
-      "raw query",
-      (tx: DbTx) => tx.$queryRaw`SELECT 1`,
-      (error: unknown) => {
-        expect(error).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
-        expect(error).toMatchObject({ code: "P2010", meta: { code: "25P02" } });
-      },
-    ],
-  ])("reports an aborted transaction (25P02) after a caught error, then a %s", async (_label, next, check) => {
+    ["model query", (tx: DbTx) => tx.user.count()],
+    ["raw query", (tx: DbTx) => tx.$queryRaw`SELECT 1`],
+  ])("reports an aborted transaction (25P02) after a caught error, then a %s", async (_label, next) => {
     const email = `int+txdup-${uid()}@invosmart.test`;
     await db.user.create({ data: { email } });
 
@@ -63,10 +42,9 @@ describe("pglite error handling over the socket server", () => {
         () => null,
         (e: unknown) => e,
       );
-    expect(error).not.toBeNull();
-    check(error);
+    expect(error).toMatchObject({ meta: { driverAdapterError: { cause: { originalCode: "25P02" } } } });
 
-    // The rollback left the connection idle and usable.
+    // The rollback left the database usable.
     expect(await db.user.count({ where: { email } })).toBe(1);
   });
 });

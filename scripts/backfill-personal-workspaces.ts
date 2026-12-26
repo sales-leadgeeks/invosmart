@@ -12,6 +12,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 
+import { createDbAdapter } from "../lib/db-adapter";
 import {
   backfillPersonalWorkspaces,
   describeDatabaseTarget,
@@ -38,7 +39,7 @@ async function main() {
   console.log(`Target database: ${target}`);
   console.log(apply ? "Mode: APPLY (writing)" : "Mode: dry run (no writes; pass --apply to write)");
 
-  const db = new PrismaClient();
+  const db = new PrismaClient({ adapter: createDbAdapter() });
   try {
     const result = await backfillPersonalWorkspaces(db as unknown as BackfillClient, { apply });
 

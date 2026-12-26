@@ -23,7 +23,7 @@ export function buildSchemaEnv(databaseUrl) {
 }
 
 export function schemaArgs(mode) {
-  if (mode === "push") return ["--no-install", "prisma", "db", "push", "--skip-generate", "--accept-data-loss"];
+  if (mode === "push") return ["--no-install", "prisma", "db", "push", "--accept-data-loss"];
   if (mode === "migrate") return ["--no-install", "prisma", "migrate", "deploy"];
   throw new Error(`e2e schema: unknown E2E_SCHEMA_MODE "${mode}" (expected push or migrate)`);
 }
@@ -83,16 +83,15 @@ export async function applySchemaAsync({
   return schemaOutput(mode, await run("npx", args, options));
 }
 
-/** `prisma migrate diff` from the live database to schema.prisma; exit code 2 means drift. */
-export function driftArgs(databaseUrl) {
+/** `prisma migrate diff` from the live database (DATABASE_URL, through prisma.config.ts) to schema.prisma; exit code 2 means drift. */
+export function driftArgs() {
   return [
     "--no-install",
     "prisma",
     "migrate",
     "diff",
-    "--from-url",
-    databaseUrl,
-    "--to-schema-datamodel",
+    "--from-config-datasource",
+    "--to-schema",
     "prisma/schema.prisma",
     "--script",
     "--exit-code",
@@ -107,7 +106,7 @@ export async function assertNoSchemaDrift({
 } = {}) {
   const env = buildSchemaEnv(databaseUrl);
   assertE2eDatabaseUrl(env.DATABASE_URL, port, "DATABASE_URL");
-  const res = await run("npx", driftArgs(databaseUrl), { cwd: repoRoot, env, encoding: "utf8" });
+  const res = await run("npx", driftArgs(), { cwd: repoRoot, env, encoding: "utf8" });
   if (res.status === 0) return;
   const out = `${res.stdout ?? ""}${res.stderr ?? ""}`;
   if (res.status === 2) {

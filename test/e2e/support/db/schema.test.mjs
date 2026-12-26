@@ -32,7 +32,7 @@ test("child env is explicit and ignores ambient database variables", () => {
     assert.equal(seen.opts.env.DATABASE_URL, url);
     assert.equal(seen.opts.env.DIRECT_URL, url);
     assert.equal(seen.cmd, "npx");
-    assert.deepEqual(seen.args, ["--no-install", "prisma", "db", "push", "--skip-generate", "--accept-data-loss"]);
+    assert.deepEqual(seen.args, ["--no-install", "prisma", "db", "push", "--accept-data-loss"]);
   } finally {
     process.env = prev;
   }
@@ -51,13 +51,15 @@ test("migrate is the default mode and a blank value does not change it", () => {
 });
 
 test("drift check passes on exit 0, reports the SQL on exit 2 and any other failure", async () => {
-  let args;
-  const result = (status, stdout = "") => async (_cmd, a) => {
+  let args, target;
+  const result = (status, stdout = "") => async (_cmd, a, { env }) => {
     args = a;
+    target = env.DATABASE_URL;
     return { status, stdout, stderr: "" };
   };
   await assertNoSchemaDrift({ databaseUrl: url, port: 54329, run: result(0) });
-  assert.deepEqual(args, driftArgs(url));
+  assert.deepEqual(args, driftArgs());
+  assert.equal(target, url);
   await assert.rejects(
     assertNoSchemaDrift({ databaseUrl: url, port: 54329, run: result(2, "ALTER TABLE x") }),
     /does not produce schema\.prisma[\s\S]*ALTER TABLE x/,

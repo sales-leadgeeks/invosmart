@@ -32,10 +32,22 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/invosmart?schema=pub
 ```
 
 ### Production Environment Configuration
-In production environments (e.g. cloud PostgreSQL providers like AWS RDS, Supabase, Neon, or Neon/CockroachDB), ensure connection pooling parameters (e.g. `pgbouncer=true` or connection pool limits) and SSL modes are appropriately specified if required:
 ```env
-DATABASE_URL="postgresql://invosmart_prod_user:secure_password@db.example.com:5432/invosmart_prod?schema=public&sslmode=require"
+DATABASE_URL="postgresql://invosmart_prod_user:secure_password@db.example.com:5432/invosmart_prod?schema=public&sslmode=verify-full"
 ```
+
+Prisma 7 connects through node-postgres (`lib/db-adapter.ts`), which reads these parameters of the URL:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `sslmode` | none | `verify-full` encrypts the connection and checks the server's certificate. A provider that signs with its own authority (Supabase, AWS RDS) also needs `sslrootcert=<path to its CA file>`; without it the app cannot connect |
+| `connection_limit` | 5 | Connections per process |
+| `pool_timeout` | 10 | Seconds a query waits for a connection before it fails |
+| `max_idle_connection_lifetime` | 300 | Seconds until an unused connection is closed; `0` keeps it |
+
+The Prisma CLI (`migrate deploy`) reads the URL with its own code. It encrypts the connection, but checks the certificate only with `sslmode=require&sslaccept=strict`, and takes the authority's file as `sslcert=<path>`.
+
+After a failed statement outside a transaction (a duplicate, for example) node-postgres replaces that connection. `pgbouncer=true` is not needed: the adapter does not name its prepared statements.
 
 ### Docker Local PostgreSQL Setup (Optional)
 To spin up a local PostgreSQL instance quickly using Docker:
@@ -391,7 +403,7 @@ A materialized occurrence counts as delivered only once one of its channel rows 
 | Command | Description |
 |---|---|
 | `npx prisma validate` | Validates the syntax and structural integrity of `prisma/schema.prisma`. |
-| `npx prisma generate` | Generates updated `@prisma/client` TypeScript types based on `prisma/schema.prisma`. |
+| `npx prisma generate` | Generates updated `@prisma/client` TypeScript types based on `prisma/schema.prisma`. `npm install` runs it too; `migrate dev` and `db push` do not. |
 | `npx prisma migrate dev` | Creates and applies a new migration in local development. |
 | `npx prisma migrate deploy` | Applies pending migrations to a staging/production database (the production `deploy` job runs it automatically; staging is manual; see [DEPLOYMENT.md](./DEPLOYMENT.md)). |
 | `npx prisma migrate status` | Checks pending migrations against the connected database. |

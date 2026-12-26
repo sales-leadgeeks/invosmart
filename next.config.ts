@@ -12,6 +12,9 @@ const SIGNED_LINK_PATHS = [
 
 const nextConfig: NextConfig = {
   compress: true,
+  // `next dev` would write its own rules for AI tools into AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Next streams the description and link preview into the body for clients it
   // does not know as crawlers. Ours are ready at once, so everyone gets them in the head.
   htmlLimitedBots: /.*/,

@@ -23,8 +23,7 @@ Object.assign(process.env, buildIntegrationEnv(databaseUrl, stubUrl));
 // The app's own client (with its money extension), created only now that
 // DATABASE_URL is the guarded one; it stays in globalThis.__db for modules that
 // a test reloads. One client per file; files run one after another, each in its
-// own fork. Errors no longer drop the connection: pglite-server.mjs filters
-// PGlite's duplicate ReadyForQuery after an ErrorResponse (electric-sql/pglite#958).
+// own fork.
 const { db: client } = await import("@/lib/db");
 
 beforeAll(async () => {

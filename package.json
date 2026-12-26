@@ -6,6 +6,7 @@
     "node": "26.x"
   },
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev -p 1234",
     "local": "node scripts/local.mjs",
     "build": "next build",
@@ -43,7 +44,8 @@
     "e2e:report": "playwright show-report QA-report/html"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@sentry/nextjs": "^11.29.0",
     "@upstash/redis": "^1.39.0",
     "bcrypt": "^6.0.0",
@@ -82,7 +84,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "jsdom": "^31.3.0",
-    "prisma": "^6.19.3",
+    "prisma": "^7.10.1",
     "semantic-release": "^23.1.1",
     "standardwebhooks": "^1.4.2",
     "tailwindcss": "^4.3.5",

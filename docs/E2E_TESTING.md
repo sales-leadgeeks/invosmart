@@ -23,7 +23,7 @@ npm run test:e2e:smoke                 # @smoke tier, ~25 s
 | `npm run test:e2e:staging` | `@staging` specs against `PLAYWRIGHT_BASE_URL` (user-run, see Tiers) |
 | `npm run test:integration` | Vitest DB integration layer (`vitest.integration.config.mts`, own PGlite). `INTEGRATION_POSTGRES_PORT=5432` runs it on a real PostgreSQL on that loopback port (user and password `postgres`), with parallel connections; the harness drops and creates the database `invosmart_integration`. `test/integration/pages` renders the pages in jsdom, and requests from a page reach the route handlers in the same process |
 | `npm run test:stub` | `node:test` suite for the provider stub |
-| `npm run test:db-support` | `node:test` suites for the DB guard, schema helper and the pglite-server filter |
+| `npm run test:db-support` | `node:test` suites for the DB guard, schema helper and pglite-server |
 | `npm run typecheck:e2e` | `tsc` over `test/e2e/**` and `playwright.config.ts` (the root `tsconfig.json` excludes `test/**`) |
 | `node scripts/e2e-coverage-check.mjs` | Route coverage gate (see Coverage check) |
 | `npm run e2e:db:probe` | PGlite connection probes (needs `npm run e2e:db` running) |
@@ -41,25 +41,16 @@ Playwright (workers: 1)
   projects     setup (personas) -> chromium (browser specs), api (request-only specs)
 ```
 
-### Database: PGlite behind a filtered pglite-server
+### Database: PGlite behind pglite-server
 
-- `serve.mjs` starts `test/e2e/support/db/pglite-server.mjs` (`-h 127.0.0.1 -m 1 -d memory://`), waits for its listening line, applies the schema with `applySchema()` (`test/e2e/support/db/schema.mjs`, `E2E_SCHEMA_MODE=migrate` by default, the same `prisma migrate deploy` production runs), seeds the platform admin, and only then answers `GET /ready`. The app starts after that, so it never sees an empty database. The server log is copied to `QA-report/pglite-server.log`.
-- `pglite-server.mjs` runs the unmodified `PGLiteSocketServer` over a PGlite whose `execProtocolRawStream` is wrapped. Root cause (electric-sql/pglite#958): PGlite 0.5.8 / pglite-socket 0.2.11 answers a failing extended-protocol message with `E` plus a premature ReadyForQuery `Z`, then the regular `Z` for `Sync`. Prisma treats the duplicate `Z` as a protocol violation and drops the connection, so the next 1-4 queries fail; any app path that catches a `P2002` and continues was affected. The filter drops the trailing 6-byte `Z` only for a single non-startup, non-`Q`/`S`/`F` message whose reply also contains an `E`; everything else passes through byte for byte.
-- Forward-compat guard: unexpected framing, more than one message, no `E` or no trailing `Z` all degrade to passthrough, so a fixed upstream runs through the wrapper unchanged. Remove the filter once upstream ships the fix and `test/e2e/support/db/pglite-server.test.mjs` passes against the stock CLI. Other checks: `test/integration/db/pglite-errors.test.ts`, `test/e2e/specs/support/db-errors.spec.ts` (exactly one `Client connected` after `ready`).
-- Shared-session caveat: PGlite is a single backend, so every socket client shares one session, including Prisma's named prepared statements (`s0`, `s1`, ...). A second Prisma client collides with the first one's statements, which is why `-m 2` fails. For the same reason the platform-admin seed runs `DEALLOCATE ALL` before it disconnects; otherwise the app's first write fails with `42P05`.
+- `serve.mjs` starts the stock `pglite-server` of `@electric-sql/pglite-socket` in memory (arguments in `test/e2e/support/db/pglite-command.mjs`), waits for its listening line, applies the schema with `applySchema()` (`test/e2e/support/db/schema.mjs`, `E2E_SCHEMA_MODE=migrate` by default, the same `prisma migrate deploy` production runs), seeds the platform admin, and only then answers `GET /ready`. The app starts after that, so it never sees an empty database. The server log is copied to `QA-report/pglite-server.log`.
+- PGlite is a single backend: every socket client shares one session, transactions included. The app therefore gets one connection (`connection_limit=1`).
+- The server admits two (`--max-connections=2`), because node-postgres replaces a connection after a failed statement outside a transaction, and the new one can arrive before the old one has closed. With one slot, the query after any caught `P2002` failed.
+- What the suites need from the server is checked on the wire by `test/e2e/support/db/pglite-server.test.mjs`: one `ReadyForQuery` per `Sync`, also after an error, and a working replacement connection. `test/integration/db/pglite-errors.test.ts` and `test/e2e/specs/support/db-errors.spec.ts` check the same through Prisma and through the app. Run them after every PGlite upgrade; its versions are pinned.
 
 ### The app is the only database client
 
-While the app runs, nothing else opens a Prisma client: the Playwright process creates and reads data only through the app's HTTP API. Evidence from the spike (`npm run e2e:db:probe`, PGlite 0.5.8, Node 24.21):
-
-| Probe | Setup | Result |
-|---|---|---|
-| `single` | one client, `-m 1`, `connection_limit=1`, 45 concurrent jobs (5 interactive transactions, 30 reads, 10 writes) | `failed 0`, rollback correct (~320 ms) |
-| `two-clients` | app + test runner, `-m 1` | second connection refused (`Can't reach database server`), 20 of 40 jobs failed |
-| two clients, `-m 2` | each `connection_limit=1`, 160 jobs | passed 1 of 3 runs; 2 of 3 failed with `42P05 prepared statement "s0" already exists` |
-| one client, `-m 4` | `connection_limit=4` | 3 of 45 failed (electric-sql/pglite#1046 interleaving) |
-
-The probe's exit code follows `single` only; `two-clients` documents the constraint. A serializing proxy cannot fix the `-m 2` failure because it is shared session state, not scheduling. Keep `-m 1` and `connection_limit=1`.
+While the app runs, nothing else opens a Prisma client: the Playwright process creates and reads data only through the app's HTTP API. A second client would run its statements inside the app's open transaction. `npm run e2e:db:probe` (needs `npm run e2e:db`) runs 45 concurrent jobs through one client, which must print `failed 0`, and shows what two clients do.
 
 DB-level setup and assertions that have no API (backdated invitation expiry or `nextAttemptAt`, digest-not-raw and ciphertext checks, `PaymentEvent` counts, competing webhooks) live in `test/integration/db/`. That layer starts its own pglite-server in `globalSetup` and calls route handlers or `lib/` functions in-process with no app running, so the test is the single client.
 
@@ -107,7 +98,7 @@ The e2e server is always `next start` (production), so the CSRF cookie is `__Hos
 | `CI` | unset | `retries: 1`, `forbidOnly`, video on failure |
 | `TMPDIR` | system | Put it on disk, see Local machine notes |
 
-Key app values set by `e2eAppEnv()`: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<db>/postgres?connection_limit=1&pool_timeout=30&max_idle_connection_lifetime=0`, `DATABASE_POOL_MAX=1`, `NODE_ENV=production`, `ADMIN_USER_IDS=e2e-platform-admin`, `CRON_SECRET`, `INVOICE_SHARE_SECRET`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, test-mode Stripe/Midtrans/Resend/OpenAI keys, `INVOSMART_E2E_PROVIDER_BASE_URL`, `UPTIME_MONITORED_ENDPOINTS`, `ENABLE_RECEIPTS`/`ENABLE_RECEIPT_STAMPS=true`, `POSTHOG_API_KEY`/`POSTHOG_PROJECT_ID` (answered by the stub), `ENABLE_AI_OPTIMIZER`, `ENABLE_AI_LEARNING` and `ENABLE_AI_AUTONOMY=true` (federation stays off, as by default), `AI_SA_MAX_AUTOPUBLISH_PER_DAY=10`. Read the file for the exact list.
+Key app values set by `e2eAppEnv()`: `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<db>/postgres?connection_limit=1&pool_timeout=30&max_idle_connection_lifetime=0`, `NODE_ENV=production`, `ADMIN_USER_IDS=e2e-platform-admin`, `CRON_SECRET`, `INVOICE_SHARE_SECRET`, `WORKSPACE_NOTIFICATION_ENCRYPTION_KEY`, test-mode Stripe/Midtrans/Resend/OpenAI keys, `INVOSMART_E2E_PROVIDER_BASE_URL`, `UPTIME_MONITORED_ENDPOINTS`, `ENABLE_RECEIPTS`/`ENABLE_RECEIPT_STAMPS=true`, `POSTHOG_API_KEY`/`POSTHOG_PROJECT_ID` (answered by the stub), `ENABLE_AI_OPTIMIZER`, `ENABLE_AI_LEARNING` and `ENABLE_AI_AUTONOMY=true` (federation stays off, as by default), `AI_SA_MAX_AUTOPUBLISH_PER_DAY=10`. Read the file for the exact list.
 
 ### E2E_APP_PORT and the build stamp
 
@@ -226,11 +217,3 @@ Recorded while building the suite.
 
 - Memory: `next build` and Chromium are the heavy parts. A cold `npm run e2e:build` (fresh clone, no `tsconfig.tsbuildinfo`) peaked at about 3 GB resident during "Checking validity of types" and was OOM-killed twice on a 7.6 GB machine with about 3.3 GB available; free memory before building. Under swap pressure Chromium can crash mid-test (`Target page, context or browser has been closed`), which looks like a flaky test. Close other heavy processes, or run `--project=api` for request-only work.
 - Port conflicts: the run fails fast if `E2E_APP_PORT`, `E2E_DB_PORT`/`+1` or `E2E_STUB_PORT` is taken (`reuseExistingServer: false`). Change the port with the env variable; for the app port, rebuild with the same value.
-
-## Prisma 7 notes
-
-Upgrade Phase 7 (`.plans/tech-stack-upgrade.md`) moves to Prisma 7 with `@prisma/adapter-pg`:
-
-- The `pg` pool must be created with `max: Number(process.env.DATABASE_POOL_MAX ?? 5)` (production default unchanged); e2e sets `DATABASE_POOL_MAX=1` because PGlite serves one connection. The `connection_limit=1` URL parameter is a Prisma 6 engine setting and does not size an adapter pool.
-- Prisma 7 removes `prisma db push --skip-generate`; drop the flag in `test/e2e/support/db/schema.mjs` (`schemaArgs`) at that phase and update `schema.test.mjs`.
-- Re-run `npm run e2e:db:probe` and `npm run test:db-support` after the upgrade.

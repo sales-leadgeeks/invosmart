@@ -1,17 +1,14 @@
-// Unit tests for the ReadyForQuery filter in pglite-server.mjs, plus a
-// socket-level test against the real server with a hand-rolled wire client.
+// What the suites need from the stock pglite-server, checked on the wire with a
+// hand-rolled client: PostgreSQL's one ReadyForQuery per Sync, also after an error
+// (electric-sql/pglite#958 sent two), and room for a connection that replaces another.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import net from "node:net";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { installReadyForQueryFilter, isSingleMessage, stripTrailingReadyForQuery } from "./pglite-server.mjs";
+import { pgliteServerArgs } from "./pglite-command.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-
-// ---------- protocol serialisers (frontend and backend shapes) ----------
+// ---------- protocol serialisers ----------
 
 const cstr = (s) => Buffer.from(`${s}\0`, "utf8");
 function msg(type, body = Buffer.alloc(0)) {
@@ -48,116 +45,6 @@ const Execute = (portal = "") => msg("E", Buffer.concat([cstr(portal), int32(0)]
 const Sync = () => msg("S");
 const Flush = () => msg("H");
 
-// Backend-shaped messages for the pure filter tests.
-const ReadyForQuery = (status = "I") => msg("Z", Buffer.from(status, "latin1"));
-const ErrorResponse = () => msg("E", Buffer.concat([Buffer.from("S"), cstr("ERROR"), Buffer.from([0])]));
-const DataRow = () => msg("D", Buffer.concat([int16(1), int32(1), Buffer.from("1")]));
-const ParseComplete = () => msg("1");
-
-// ---------- pure filter ----------
-
-test("stripTrailingReadyForQuery: E Z -> E", () => {
-  const e = ErrorResponse();
-  assert.deepEqual(stripTrailingReadyForQuery(Buffer.concat([e, ReadyForQuery()])), e);
-});
-
-test("stripTrailingReadyForQuery: D D E Z -> D D E", () => {
-  const head = Buffer.concat([DataRow(), DataRow(), ErrorResponse()]);
-  assert.deepEqual(stripTrailingReadyForQuery(Buffer.concat([head, ReadyForQuery("E")])), head);
-});
-
-test("stripTrailingReadyForQuery: replies without an error are unchanged", () => {
-  const one = ParseComplete();
-  assert.equal(stripTrailingReadyForQuery(one), one);
-  const z = ReadyForQuery();
-  assert.equal(stripTrailingReadyForQuery(z), z);
-  const dz = Buffer.concat([DataRow(), ReadyForQuery()]);
-  assert.equal(stripTrailingReadyForQuery(dz), dz);
-});
-
-test("stripTrailingReadyForQuery: incomplete or odd framing is unchanged", () => {
-  const e = ErrorResponse();
-  const truncatedZ = Buffer.concat([e, ReadyForQuery().subarray(0, 5)]);
-  assert.equal(stripTrailingReadyForQuery(truncatedZ), truncatedZ);
-  const overlongZ = Buffer.concat([e, msg("Z", Buffer.from("II"))]);
-  assert.equal(stripTrailingReadyForQuery(overlongZ), overlongZ);
-  const errorNotLast = Buffer.concat([e, ReadyForQuery(), ParseComplete()]);
-  assert.equal(stripTrailingReadyForQuery(errorNotLast), errorNotLast);
-  const badLength = Buffer.concat([e, Buffer.from([0x5a, 0, 0, 0, 0, 0x49])]);
-  assert.equal(stripTrailingReadyForQuery(badLength), badLength);
-  assert.equal(stripTrailingReadyForQuery(Buffer.alloc(0)).length, 0);
-});
-
-test("isSingleMessage", () => {
-  assert.equal(isSingleMessage(new Uint8Array(startup())), true);
-  assert.equal(isSingleMessage(new Uint8Array(Execute())), true);
-  assert.equal(isSingleMessage(new Uint8Array(Buffer.concat([Bind(), Execute()]))), false);
-  assert.equal(isSingleMessage(new Uint8Array(Execute().subarray(0, 6))), false);
-  // A view into a larger buffer is read at its own offset.
-  const big = Buffer.concat([Buffer.alloc(3), Sync()]);
-  assert.equal(isSingleMessage(new Uint8Array(big.buffer, big.byteOffset + 3, 5)), true);
-});
-
-// ---------- filter wrapper over a fake db ----------
-
-function fakeDb(reply) {
-  const calls = [];
-  return {
-    calls,
-    async execProtocolRawStream(message, options) {
-      calls.push({ message, options });
-      // Stream the reply in two chunks, as PGlite may.
-      const mid = Math.floor(reply.length / 2);
-      if (mid) options.onRawData(new Uint8Array(reply.subarray(0, mid)));
-      options.onRawData(new Uint8Array(reply.subarray(mid)));
-    },
-  };
-}
-async function run(db, message) {
-  const out = [];
-  await db.execProtocolRawStream(new Uint8Array(message), { onRawData: (d) => out.push(Buffer.from(d)) });
-  return Buffer.concat(out);
-}
-
-test("filter drops the premature Z after an error on a single extended message", async () => {
-  const db = installReadyForQueryFilter(fakeDb(Buffer.concat([ErrorResponse(), ReadyForQuery()])));
-  assert.deepEqual(await run(db, Execute()), ErrorResponse());
-});
-
-test("filter passes Q, S, F, startup and multi-message input through untouched", async () => {
-  const reply = Buffer.concat([ErrorResponse(), ReadyForQuery()]);
-  for (const input of [
-    Query("select x"),
-    Sync(),
-    msg("F", Buffer.alloc(4)),
-    startup(),
-    Buffer.concat([Bind(), Execute()]),
-  ]) {
-    const db = installReadyForQueryFilter(fakeDb(reply));
-    assert.deepEqual(await run(db, input), reply, `input type 0x${input[0].toString(16)}`);
-  }
-});
-
-test("filter passes non-error replies through untouched", async () => {
-  const reply = Buffer.concat([ParseComplete(), msg("2")]);
-  const db = installReadyForQueryFilter(fakeDb(reply));
-  assert.deepEqual(await run(db, Parse("select 1")), reply);
-});
-
-test("filter forwards syncToFs and calls through when there is no onRawData", async () => {
-  const db = installReadyForQueryFilter(fakeDb(ReadyForQuery()));
-  await db.execProtocolRawStream(new Uint8Array(Execute()), { syncToFs: false, onRawData: () => {} });
-  assert.equal(db.calls.at(-1).options.syncToFs, false);
-  const plain = installReadyForQueryFilter({
-    calls: 0,
-    async execProtocolRawStream() {
-      this.calls += 1;
-    },
-  });
-  await plain.execProtocolRawStream(new Uint8Array(Execute()), {});
-  assert.equal(plain.calls, 1);
-});
-
 // ---------- real server over a socket ----------
 
 function freePort() {
@@ -173,11 +60,7 @@ function freePort() {
 
 async function startServer() {
   const port = await freePort();
-  const child = spawn(
-    process.execPath,
-    [resolve(here, "pglite-server.mjs"), "-h", "127.0.0.1", "-p", String(port), "-m", "1", "-d", "memory://"],
-    { stdio: ["ignore", "pipe", "pipe"] },
-  );
+  const child = spawn(process.execPath, pgliteServerArgs({ port }), { stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   await new Promise((res, rej) => {
     const timer = setTimeout(() => rej(new Error(`server not listening within 60s:\n${log}`)), 60_000);
@@ -259,7 +142,8 @@ function connect(port) {
     },
   };
 }
-const describe = (ms) => ms.map((m) => (m.type === "Z" ? `Z(${m.body.toString("latin1")})` : m.type)).join(" ");
+// Parameter notices (S) may come at any time, so they say nothing about the reply.
+const describe = (ms) => ms.filter((m) => m.type !== "S").map((m) => (m.type === "Z" ? `Z(${m.body.toString("latin1")})` : m.type)).join(" ");
 
 test("socket: one ReadyForQuery per Sync after extended-protocol errors", { timeout: 120_000 }, async (t) => {
   const server = await startServer();
@@ -326,4 +210,29 @@ test("socket: one ReadyForQuery per Sync after extended-protocol errors", { time
 
   const connections = server.log().match(/Client connected from/g) ?? [];
   assert.equal(connections.length, 1, server.log());
+});
+
+test("socket: a new connection works while the one it replaces is still open", { timeout: 120_000 }, async (t) => {
+  const server = await startServer();
+  t.after(() => server.stop());
+  const open = async () => {
+    const c = connect(server.port);
+    t.after(() => c.close());
+    await c.ready;
+    c.send(startup());
+    await c.until(1);
+    return c;
+  };
+
+  const failed = await open();
+  failed.send(Parse("select nope"), Bind(), Execute(), Sync());
+  assert.equal(describe(await failed.until(1)), "E Z(I)");
+
+  const next = await open();
+  // Terminate, as node-postgres sends it, arrives only now.
+  failed.send(msg("X"));
+  for (let i = 0; i < 3; i += 1) {
+    next.send(Parse("select 1"), Bind(), Execute(), Sync());
+    assert.equal(describe(await next.until(1)), "1 2 D C Z(I)");
+  }
 });

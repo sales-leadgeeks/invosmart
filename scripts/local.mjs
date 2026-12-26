@@ -8,10 +8,12 @@ import { once } from "node:events";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { pgliteServerArgs } from "../test/e2e/support/db/pglite-command.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DB_PORT = 54320;
 const APP_PORT = 1234;
-// One connection, because PGlite has only one.
+// One connection, because all of them share one session in PGlite.
 const DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${DB_PORT}/postgres?connection_limit=1&pool_timeout=60`;
 
 /** Secrets that only this machine needs, and open registration to try the app with; the rest of .env.example stays as it is. */
@@ -39,9 +41,8 @@ const run = async (label, command, args) => {
 
 const startDatabase = async () => {
   mkdirSync(join(root, ".local"), { recursive: true });
-  const args = ["test/e2e/support/db/pglite-server.mjs", "-h", "127.0.0.1", "-p", String(DB_PORT), "-d", join(root, ".local/db")];
   // Its own process group: Ctrl+C must reach the app first, then the database.
-  const child = start(process.execPath, args, { stdio: ["ignore", "pipe", "inherit"], detached: true });
+  const child = start(process.execPath, pgliteServerArgs({ port: DB_PORT, dataDir: join(root, ".local/db") }), { stdio: ["ignore", "pipe", "inherit"], detached: true });
   await new Promise((ready, failed) => {
     child.stdout.on("data", (chunk) => String(chunk).includes("listening") && ready());
     child.once("exit", () => failed(new Error(`The local database did not start. Is \`npm run local\` already running, or port ${DB_PORT} in use?`)));
