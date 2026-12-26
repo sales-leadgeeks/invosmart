@@ -103,7 +103,7 @@ function stripeEvent(
   return JSON.stringify({
     id: eventId,
     object: "event",
-    api_version: "2025-02-24.acacia",
+    api_version: "2026-12-16.endive",
     created: Math.floor(Date.now() / 1000),
     livemode: false,
     type,

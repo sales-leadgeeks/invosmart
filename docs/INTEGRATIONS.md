@@ -108,7 +108,7 @@ a session, authorised by the share token ([SECURITY.md](../SECURITY.md#public-li
 
 - **Purpose**: card checkout through Stripe Checkout Sessions.
 - **Code**:
-  - `lib/payments/stripe.ts`: client, API version `2025-02-24.acacia`
+  - `lib/payments/stripe.ts`: client, API version `2026-12-16.endive`
   - `app/api/payments/stripe/create-session/route.ts`
   - `app/api/payments/stripe/webhook/route.ts`
 - **Env**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.

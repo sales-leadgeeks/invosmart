@@ -70,7 +70,7 @@ const normaliseMetricValue = (metric: WebVitalMetric) => {
     return Number(metric.value.toFixed(4));
   }
 
-  if (metric.name === "INP" || metric.name === "FID") {
+  if (metric.name === "INP") {
     return Number(metric.value.toFixed(2));
   }
 
@@ -211,21 +211,7 @@ const emitNavigationTimings = () => {
 const registerVitals = async () => {
   const mod = await import("web-vitals" /* webpackChunkName: "web-vitals" */);
 
-  const handlers = ([
-    mod.onCLS,
-    mod.onFCP,
-    mod.onLCP,
-    mod.onTTFB,
-    mod.onINP ?? mod.onFID,
-  ].filter((handler) => typeof handler === "function") as Array<
-    (onReport: (metric: unknown) => void) => void
-  >);
-
-  handlers.forEach((handler) => {
-    handler((metric) => {
-      emitMetric(metric as WebVitalMetric);
-    });
-  });
+  for (const onVital of [mod.onCLS, mod.onFCP, mod.onLCP, mod.onTTFB, mod.onINP]) onVital(emitMetric);
 
   emitNavigationTimings();
 };
